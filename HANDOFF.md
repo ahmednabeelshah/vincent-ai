@@ -395,3 +395,13 @@ The previous TieredRangeCache used exact range keys, but TensorStore coalesced a
 ## Transport continuation boundary — 2026-12-20
 
 The current safe next direction is route-aware exact-range planning, bounded priority prefetch with backpressure/stale-lookahead cancellation, transfer/compute overlap, exact model-revision-bound range reuse, and detailed wire-vs-unique-byte telemetry. Preserve original BF16 bytes, tensor hashes, token arithmetic order and layer/KV parity. No real-weight transfer or full-model benchmark is authorized by this note; only synthetic/free GitHub CPU contract work may continue until a fresh bounded real-weight authorization. See `docs/qwen480/OPTIMIZATION_STATUS.md`.
+
+
+## Bounded transport implementation — 2026-12-20
+
+- Code commit sequence on `research/qwen480-full-cache-20261220`: bounded prefetch integration `5edce81a11050e92a5f962ae7e308d65fba8b6da`; completion-slot cleanup `6a5c9fb94a00332e2cb1387ce053ec5d715eeb2e`; tests `a01369be4375137762e8448ae905838540fa5bf5`; transport telemetry and stale-lookahead cancellation `25ff6b4ac56cbb5f62a975c7402a6f1397561268`.
+- `TensorStore` now caps speculative shard jobs with a configurable `prefetch_window` (default 2, never above worker count), frees window slots on completion, skips excess lookahead instead of queuing unbounded work, and retains mandatory demand reads via direct-load fallback. New `cancel_stale_prefetch(keep_names)` cancels queued stale work; new prefetch calls cancel queued lookahead that cannot serve the current demand set.
+- `transport_snapshot()` reports wire bytes, unique tensor bytes loaded, their difference (which includes headers/gaps/retries and must not be mislabeled as duplicate bytes), tensor cache hits/misses, pending names, prefetch jobs/cancellations/skips, range requests/retries/resolution calls and summed network time.
+- Added `tests/test_prefetch_window.py` for bounded admission/demand fallback, zero-window behavior and stale queued cancellation. No CI run is currently associated with the new commits; tests are committed but **not yet executed/verified**. Do not report them as passing.
+- No changes to source weights, model revision, tensor precision, routing, attention, tokenizer or arithmetic order. No real Qwen weights were fetched. This implementation is synthetic/code-only and does not demonstrate full-model speedup.
+- Next permissible action: run the branch's existing free CPU contract suite on exact head and inspect all test receipts. Real-model benchmark remains blocked until the owner provides fresh explicit approval for a bounded source-byte ceiling, runtime/deadline, exact immutable model revision, prompt/task and parity/quality acceptance criteria. Do not reuse the consumed 003 run.
