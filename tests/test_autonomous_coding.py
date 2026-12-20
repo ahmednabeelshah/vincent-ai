@@ -79,3 +79,13 @@ def test_model_process_environment_excludes_github_credentials(tmp_path, monkeyp
     assert "GITHUB_TOKEN" not in env
     assert env["OLLAMA_API_BASE"] == "http://127.0.0.1:11434"
     assert env["AIDER_ANALYTICS_DISABLE"] == "1"
+
+
+def test_persistent_memory_redacts_credentials(tmp_path):
+    mem = ProjectMemory(tmp_path / "memory.sqlite3")
+    secret = "ghp_" + "a" * 30
+    mem.record(f"configure api_key={secret}", "branch", None, ["src/client.py"], False,
+               f"failed with password={secret}")
+    context = mem.recent_context()
+    assert secret not in context
+    assert "[REDACTED]" in context
