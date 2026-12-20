@@ -7,7 +7,24 @@ import re
 
 SHA40 = re.compile(r"^[0-9a-f]{40}$")
 SHA64 = re.compile(r"^[0-9a-f]{64}$")
+REPOSITORY = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 TASK_OPERATIONS = {"read_research", "write_research_branch", "run_bounded_offline_ci"}
+
+
+def _valid_research_branch(value):
+    if type(value) is not str or not 1 <= len(value) <= 255:
+        return False
+    branch = value.removeprefix("refs/heads/")
+    if not branch.startswith("research/") or branch.startswith("/") or branch.endswith(("/", ".")):
+        return False
+    if any(token in branch for token in ("..", "//", "@{", "\\", "~", "^", ":", "?", "*", "[", " ", "\\t", "\\n", "\\r")):
+        return False
+    return all(part not in {"", ".", ".."} and not part.endswith(".lock")
+               for part in branch.split("/"))
+
+
+def _hash(value, pattern):
+    return type(value) is str and bool(pattern.fullmatch(value))
 IDENTITY_FIELDS = ("model_revision", "config_sha256", "tokenizer_sha256",
                    "prompt_sha256", "attention")
 
@@ -22,11 +39,13 @@ def validate_task_envelope(task):
         raise ValueError("invalid task_id")
     if not isinstance(task["request"], str) or not 1 <= len(task["request"]) <= 8192:
         raise ValueError("invalid request")
-    if not isinstance(task["repository"], str) or "/" not in task["repository"]:
+    repository = task["repository"]
+    if (type(repository) is not str or not REPOSITORY.fullmatch(repository)
+            or any(part in {".", ".."} for part in repository.split("/"))):
         raise ValueError("invalid repository")
-    if not isinstance(task["branch"], str) or task["branch"] in {"main", "production"}:
-        raise ValueError("production branch delegation is prohibited")
-    if not SHA40.fullmatch(str(task["base_sha"])):
+    if not _valid_research_branch(task["branch"]):
+        raise ValueError("branch must be a safe isolated research ref")
+    if not _hash(task["base_sha"], SHA40):
         raise ValueError("base_sha must be a full commit SHA")
     if task["operation"] not in TASK_OPERATIONS:
         raise ValueError("operation not allowlisted")
@@ -41,21 +60,23 @@ def validate_result_envelope(task, result):
         raise ValueError("result task_id mismatch")
     if result.get("status") not in {"completed", "failed", "blocked"}:
         raise ValueError("invalid result status")
-    if not SHA40.fullmatch(str(result.get("commit_sha", ""))):
+    if not _hash(result.get("commit_sha"), SHA40):
         raise ValueError("result commit SHA missing or invalid")
     if not isinstance(result.get("evidence"), list) or not result["evidence"]:
         raise ValueError("result must reference evidence")
-    if any(not isinstance(x, str) or len(x) > 512 for x in result["evidence"]):
+    if any(type(x) is not str or not x.strip() or len(x) > 512 for x in result["evidence"]):
         raise ValueError("invalid evidence reference")
     return dict(result)
 
 
 def knowledge_transfer_gate(evidence):
     """Require provenance, offline tests and human review for research knowledge transfer."""
+    if not isinstance(evidence, dict):
+        evidence = {}
     checks = {
         "public_synthetic": evidence.get("data_classification") == "public_synthetic",
-        "commit_sha": bool(SHA40.fullmatch(str(evidence.get("commit_sha", "")))),
-        "artifact_sha256": bool(SHA64.fullmatch(str(evidence.get("artifact_sha256", "")))),
+        "commit_sha": _hash(evidence.get("commit_sha"), SHA40),
+        "artifact_sha256": _hash(evidence.get("artifact_sha256"), SHA64),
         "tests_passed": evidence.get("tests_passed") is True,
         "human_review": evidence.get("human_review") == "approved",
     }
@@ -67,12 +88,22 @@ def validate_checkpoint_continuity(expected, observed, *, layer_count):
     """Check an isolated resumable-state identity; never reads checkpoint bytes."""
     if not isinstance(expected, dict) or not isinstance(observed, dict):
         raise ValueError("checkpoint identities must be objects")
-    identity_match = all(expected.get(k) == observed.get(k) for k in IDENTITY_FIELDS)
-    hashes_valid = all(SHA64.fullmatch(str(observed.get(k, "")))
-                       for k in ("config_sha256", "tokenizer_sha256", "prompt_sha256"))
+    identity_values_valid = all(
+        type(expected.get(k)) is str and bool(expected.get(k))
+        and type(observed.get(k)) is str and bool(observed.get(k))
+        for k in IDENTITY_FIELDS
+    )
+    identity_match = identity_values_valid and all(
+        expected.get(k) == observed.get(k) for k in IDENTITY_FIELDS
+    )
+    hashes_valid = all(
+        _hash(observed.get(k), SHA64)
+        for k in ("config_sha256", "tokenizer_sha256", "prompt_sha256")
+    )
     cursor = observed.get("next_layer")
     position = observed.get("next_token_position")
-    cursor_valid = type(cursor) is int and 0 <= cursor <= layer_count
+    layer_count_valid = type(layer_count) is int and layer_count > 0
+    cursor_valid = layer_count_valid and type(cursor) is int and 0 <= cursor <= layer_count
     position_valid = type(position) is int and position >= 0
     return {
         "resumable": identity_match and hashes_valid and cursor_valid and position_valid,
