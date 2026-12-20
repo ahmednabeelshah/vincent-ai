@@ -25,6 +25,14 @@ assert entries[0].file_size == 4096
 meta = w.files.get_metadata(target)
 assert meta.content_length == 4096
 
+# Verify exact reviewed fixture contents, not size alone.
+import hashlib
+expected = hashlib.sha256(b"vincent-public-custody-fixture-v1-20261220").digest() * 128
+with w.files.download(target).contents as stream:
+    actual = stream.read(4097)
+assert len(actual) == 4096 and actual == expected
+assert hashlib.sha256(actual).hexdigest() == "3f9baa68854deea6ad059cf29f360eb349b594ff00d092e25e1090ddde01dff0"
+# Admin must first confirm no writers can alter this fixture before deletion.
 # Re-list immediately before the single-file delete.
 entries = list(w.files.list_directory_contents(root + "/"))
 assert len(entries) == 1
@@ -192,3 +200,6 @@ Only after B, C and D are independently evidenced, at least one E packet is admi
 - [Databricks SDK for Python](https://docs.databricks.com/aws/en/dev-tools/sdk-python) — WorkspaceClient.files for Unity Catalog volume operations.
 - [Unity Catalog privileges reference](https://docs.databricks.com/aws/en/data-governance/unity-catalog/access-control/privileges-reference) — minimum volume privileges.
 - [Delta Lake concurrency control](https://docs.delta.io/concurrency-control/) — optimistic concurrency, validation and commit conflicts.
+
+
+**Recovery correction:** do not use size-only Catalog Explorer deletion; verify exact SHA-256 first using the supported Files SDK with existing administrator identity, and ensure no concurrent writer. If download/readback fails, HOLD. Do not rerun the rejected cleanup notebook.
