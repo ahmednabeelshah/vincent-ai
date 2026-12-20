@@ -67,13 +67,23 @@ def install_blocks(model, specs, factory, *, tensors=None):
             seen.add(key)
     result = copy.deepcopy(model)
     loc = _locations(result)
+    base_width = int(getattr(result, "_base_d_model", result.d_model))
+    segments = list(getattr(result, "_hidden_dim_segments", [base_width]))[1:]
+    seeds = list(getattr(result, "_hidden_expansion_seeds", []))
+    if len(segments) != len(seeds):
+        raise ValueError("Hidden-width checkpoint seed inventory mismatch")
+    from .vincent_native.global_width import extend_peer_hidden
     for repo, blocks in specs.items():
         layer, i, base = loc[repo]
         new = []
-        for spec in blocks:
-            block = factory(spec, result.d_model, use_int8=result.use_int8)
+        for block_index, spec in enumerate(blocks):
+            block = factory(spec, base_width, use_int8=result.use_int8)
             if tensors is not None:
                 block.load_peer_tensors(tensors[(repo, spec['block_id'])])
+            for segment_index, (size, seed) in enumerate(zip(segments, seeds)):
+                generator = torch.Generator(device="cpu").manual_seed(
+                    (seed + (block_index+1)*1000003 + (segment_index+1)*9176) % (2**32))
+                extend_peer_hidden(block, size, generator)
             ref = next(base.parameters())
             new.append(block.to(device=ref.device, dtype=ref.dtype))
         layer.peers[i] = PeerBlockBank(base, new).to(next(base.parameters()).device)

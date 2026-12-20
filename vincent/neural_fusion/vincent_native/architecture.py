@@ -312,8 +312,20 @@ class VincentNativeLM(nn.Module):
             raise ValueError("VincentNativeLM requires model-neutral config (source_backbone=None)")
         self.config = json.loads(json.dumps(config))
         self.vocab_size = int(config["vocab_size"])
-        self.d_model = int(config["d_model"])
-        self.num_heads = int(config["num_heads"])
+        hidden_segments = config.get("hidden_dim_segments")
+        if hidden_segments is not None:
+            if (type(hidden_segments) is not list or not hidden_segments or
+                    any(type(v) is not int or v <= 0 for v in hidden_segments)):
+                raise ValueError("Invalid hidden-dimension segment manifest")
+            base_width = hidden_segments[0]
+            base_heads = int(config.get("base_num_heads", 0))
+            if (base_heads <= 0 or base_width % base_heads or
+                    sum(hidden_segments) != int(config["d_model"]) or
+                    int(config["num_heads"]) != sum(hidden_segments) // (base_width // base_heads)):
+                raise ValueError("Hidden-dimension checkpoint topology mismatch")
+            self.d_model, self.num_heads = base_width, base_heads
+        else:
+            self.d_model, self.num_heads = int(config["d_model"]), int(config["num_heads"])
         self.kv_latent_dim = int(config["kv_latent_dim"])
         self.max_seq_len = int(config["max_seq_len"])
         self.use_int8 = bool(config.get("use_int8_peer_weights", True))
@@ -343,6 +355,11 @@ class VincentNativeLM(nn.Module):
         )
         if len(set(self.peer_ids)) != len(self.peer_ids):
             raise ValueError("Duplicate peer across VincentNativeLM layers")
+        self._base_d_model, self._base_num_heads = self.d_model, self.num_heads
+        self._hidden_dim_segments, self._hidden_expansion_seeds = [self.d_model], []
+        if hidden_segments is not None:
+            from .global_width import restore_hidden_dimensions
+            restore_hidden_dimensions(self, hidden_segments, config.get("hidden_expansion_seeds", []))
 
     def iter_peers(self):
         for layer_idx, layer in enumerate(self.layers):

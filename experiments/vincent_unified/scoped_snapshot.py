@@ -110,8 +110,9 @@ def _validate_ref(e, ref, parent):
         if k not in ("ranks","parameters","growth_specs"):
             check(canonical(ids[k])==canonical(base[k]),"base graph")
     expected=[n for n,shape in base["parameters"]]
+    current_parameters=dict(ids["parameters"])
     check(not base["ranks"] and not base.get("growth_specs") and set(expected)==set(ref["tensors"]) and
-          ids["parameters"][:len(expected)]==base["parameters"] and
+          all(current_parameters.get(name)==shape for name,shape in base["parameters"]) and
           all(ID.fullmatch(x) for x in ref["tensors"].values()),"base tensor inventory")
 
 

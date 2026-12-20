@@ -12,13 +12,14 @@ import torch
 from torch import nn
 
 from experiments.v9b_engine.optimizer import Adam
-from experiments.v9b_engine.workload import tensors
+from experiments.v9b_engine.workload import tensors, digest as config_digest
 from experiments.vincent_b.block_adam import read_chunk, write_chunk
 from experiments.vincent_b.convert import promote_disposable
 from experiments.vincent_b.stream import GradientSpool, check, digest, view
 from .mode_contract import Tensor, scope
 from .growth_architecture import architecture, spec, estimate
 from .native_growth_modules import attach
+from .global_width import expand_global_hidden
 
 
 class Active:
@@ -175,6 +176,7 @@ class Unified:
     """Pass only a fresh disposable native model. No quantization after promotion."""
     def __init__(self, model, scratch, **options):
         self.model, self.scratch = model, scratch
+        self.parent_graph = config_digest(model.config)
         self.fast = frozenset(dict(model.named_parameters()))
         check(self.fast and any(n.endswith("_q") for n, _ in model.named_buffers()), "native parent")
         self.conversion = promote_disposable(model)
@@ -216,31 +218,62 @@ class Unified:
         self.busy = False
         self.switch(self.mode, self.active)
 
-    def expand_architecture(self, growth, arch, *, max_snapshot_bytes):
-        """Add a zero-impact native overlay; existing parameters and banks stay named.
-        Call only after the live private resource guard and plan approval.
-        """
+    def expand_architecture(self, growth, arch, *, max_snapshot_bytes, probe_ids=None, seed=261220):
+        """Add a signed-plan architecture operator to a disposable native graph."""
         self.ready()
-        a=architecture(arch)
-        g=spec(growth,a)
+        a=architecture(arch); g=spec(growth,a)
         check(self.conversion["existing"]==a["parameter_coefficients"] and
-              self.conversion["added"]==a["persistent_coefficients"],
-              "growth parent coefficients")
-        check(type(max_snapshot_bytes) is int and
-              estimate(g,a)["snapshot_tensor_bytes"]<=max_snapshot_bytes,
+              self.conversion["added"]==a["persistent_coefficients"],"growth parent coefficients")
+        check(type(max_snapshot_bytes) is int and estimate(g,a)["snapshot_tensor_bytes"]<=max_snapshot_bytes,
               "growth snapshot budget")
+        if g["kind"] == "global_width":
+            check(probe_ids is not None,"global width requires parity probe")
+            return self.expand_global_width(g["size"],a,probe_ids=probe_ids,seed=seed,
+                                            max_snapshot_bytes=max_snapshot_bytes)
         self.busy=True
         name,branch,handle=attach(self.model,g,a,len(self.growth_specs))
         self._growth_handles.append(handle)
         names=[]
         for k,p in branch.named_parameters():
-            full=name+"."+k
-            self.opt.extend(full,p)
-            names.append(full)
+            full=name+"."+k; self.opt.extend(full,p); names.append(full)
         self.growth_specs.append(dict(name=name,spec=g,architecture=a))
         self.busy=False
         self.switch(self.mode,self.active)
         return names
+
+    def expand_global_width(self, additional_heads, arch, *, probe_ids, seed, max_snapshot_bytes):
+        """Append heads and migrate existing paged Adam moments and clocks."""
+        self.ready(); a=architecture(arch)
+        check(a.get("head_dim")==self.model.d_model//self.model.num_heads and
+              a["parameter_coefficients"]==sum(p.numel() for p in self.model.parameters()),
+              "global width parent inventory")
+        estimate_row=estimate(dict(kind="global_width",layer=-1,size=additional_heads),a)
+        check(estimate_row["snapshot_tensor_bytes"]<=max_snapshot_bytes,"global width snapshot budget")
+        old_opt=self.opt; old_names=set(old_opt.params); old_clocks=dict(old_opt.count)
+        self.busy=True
+        try:
+            receipt=expand_global_hidden(self.model,additional_heads,seed=seed,probe_ids=probe_ids)
+            new_opt=StreamAdam(self.model,self.scratch,lr=old_opt.lr,chunk=old_opt.chunk)
+            for name,param in old_opt.params.items():
+                if name not in new_opt.params or new_opt.params[name] is not param:
+                    new_opt.close(); raise RuntimeError("GLOBAL_WIDTH_OPTIMIZER_PARENT_IDENTITY")
+                if name in old_clocks:
+                    m,v=old_opt.read(name); new_opt.write(name,old_clocks[name],m,v); del m,v
+            new_names=[name for name in new_opt.params if name not in old_names]
+            if sum(new_opt.params[n].numel() for n in new_names)!=receipt["additional_trainable_parameters"]:
+                new_opt.close(); raise RuntimeError("GLOBAL_WIDTH_OPTIMIZER_PARAMETER_INVENTORY")
+            self.opt=new_opt; old_opt.close()
+            self.buffers=tensors(self.model.named_buffers())
+            self.conversion=dict(self.conversion)
+            self.conversion["existing"]=sum(p.numel() for p in self.model.parameters())
+            label=f"global_width_{self.model.num_heads}_{len(self.growth_specs)}"
+            self.growth_specs.append(dict(name=label,spec=dict(kind="global_width",layer=-1,size=additional_heads),
+                                          architecture=a,receipt=receipt))
+            self.busy=False; self.switch("adaptive",new_names)
+            return new_names
+        except BaseException:
+            self.busy=True
+            raise
 
     def update(self, objective, *, gradient_ram_bytes=0):
         self.ready()
