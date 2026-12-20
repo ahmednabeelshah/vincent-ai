@@ -32,7 +32,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: |
-          python -m pip install --disable-pip-version-check torch==2.6.0 numpy==2.2.6 cryptography==44.0.2 psutil==7.0.0
+          python -m pip install --disable-pip-version-check --extra-index-url https://download.pytorch.org/whl/cpu torch==2.6.0+cpu
+          python -m pip install --disable-pip-version-check numpy==2.2.6 cryptography==44.0.2 psutil==7.0.0
+          python -c "import torch; assert torch.version.cuda is None and not torch.cuda.is_available(), 'CPU-only PyTorch required'; print('CPU-only PyTorch:', torch.__version__)"
           python -m unittest discover -s tests -p 'test_v31_*.py' -v
           python -m unittest discover -s tests -p 'test_vincent_v31_overlay.py' -v
           python -m unittest discover -s tests -p 'test_vincent_global_width.py' -v
