@@ -17,7 +17,13 @@
     },
     "scoped": {
       "path": "notebooks/research/cpu_unified_actual_scoped.py",
-      "git_blob_sha": "fad8112a57e43691b6c084832e4fbdfcb4b845ca"
+      "git_blob_sha": "fad8112a57e43691b6c084832e4fbdfcb4b845ca",
+      "seed_values": [
+        0,
+        1,
+        2
+      ],
+      "seed_count": 3
     },
     "synthetic_growth_contracts": {
       "path": "notebooks/research/cpu_adaptive_growth_v3_contracts.py",
@@ -76,6 +82,7 @@
     "standing_policy_valid": false,
     "missing_attestations": [
       "reviewed",
+      "cpu_tests_passed",
       "runner_acl_verified",
       "free_compute_verified",
       "legacy_launches_retired",
@@ -136,5 +143,11 @@
     "CPU, memory, wall-time or storage admission exceeds the explicitly authorized free profile.",
     "The sandbox is not disposable and network-isolated.",
     "Any receipt, seed pair, source pin, task pin or resource budget is inconsistent."
-  ]
+  ],
+  "github_cpu_ci": {
+    "latest_verified_run_id": 50582563251,
+    "source_commit_sha": "9d747a40c5f194f32fffe6f155fc099300619147",
+    "result": "SUCCESS",
+    "actual_model_execution_submitted": false
+  }
 }
