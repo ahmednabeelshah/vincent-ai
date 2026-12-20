@@ -64,6 +64,7 @@ class Resident:
 def valid_range(x, nonnegative=False):
     # One reduction, no tensor-sized finite/absolute/comparison temporaries.
     lo, hi = torch.aminmax(x)
+    lo, hi = lo.detach().item(), hi.detach().item()
     return math.isfinite(lo) and math.isfinite(hi) and (not nonnegative or lo >= 0)
 
 
