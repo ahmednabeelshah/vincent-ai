@@ -16,6 +16,7 @@ from q480.speculative import (
     AdaptiveBlockSizer, PrefixKVCache, decode_block, generate_greedy_adaptive, prompt_lookup,
 )
 from q480.tinyfix import TINY, build_tiny, serve
+from q480.lossless import encode_blocks, decode_block as decode_compressed_block, decode_all as decode_compressed_all
 
 
 TOKENS = [17, 23, 41, 7, 52, 11, 65, 14]
@@ -324,3 +325,28 @@ def test_cpu_thread_sweep_repeatability_and_exactness(attn, capsys):
             "note": "Tiny in-memory model only. Cross-thread digest equality is reported, not assumed; measured differences forbid claiming bitwise equivalence across thread settings.",
         }
         print("QWEN480_CPU_THREAD_RECEIPT=" + json.dumps(receipt, sort_keys=True))
+
+
+def test_independent_lossless_blocks_roundtrip_and_detect_corruption():
+    with torch.inference_mode():
+        torch.manual_seed(414)
+        data = torch.randn(4096, dtype=torch.bfloat16).view(torch.uint8).numpy().tobytes()
+        payload, manifest = encode_blocks(data, block_size=4096, level=6)
+        restored = decode_compressed_all(payload, manifest)
+        assert restored == data
+        assert decode_compressed_block(payload, manifest, 0) == data[:4096]
+        corrupt = bytearray(payload)
+        corrupt[manifest["blocks"][0]["compressed_offset"]] ^= 0x01
+        with pytest.raises(IOError, match="compressed block digest"):
+            decode_compressed_block(corrupt, manifest, 0)
+        report = {
+            "kind": "synthetic_random_bf16_lossless_block_compression",
+            "original_bytes": len(data),
+            "compressed_bytes": len(payload),
+            "compressed_to_original_ratio": len(payload) / len(data),
+            "blocks": manifest["block_count"],
+            "roundtrip_exact": True,
+            "corruption_detected": True,
+            "real_qwen480_weights_transformed": False,
+        }
+        print("QWEN480_LOSSLESS_BLOCK_RECEIPT=" + json.dumps(report, sort_keys=True))
