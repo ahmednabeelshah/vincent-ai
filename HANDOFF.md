@@ -657,3 +657,10 @@ No actual native-model training/inference, dataset admission, checkpoint transfe
 - V3.1 workflow now includes the notebook and test in path filters and runs the source-pin integrity test before installing PyTorch. Run `50582563251` SUCCESS at `9d747a40c5f194f32fffe6f155fc099300619147`: all 57 pins verified, CPU-only PyTorch 2.6.0+cpu, 46 manifest/coding/custody tests, 3 overlay tests, 3 global-width tests and 6 trust-registry tests all passed.
 - The notebook remains an actual-model execution entrypoint with explicit private-job guard, source pinning, bounded CPU configuration, in-memory only result capture and no checkpoint writes. It was not executed. Actual-model evaluation remains pending external trust/data/storage/evaluator authorization and explicit owner authorization.
 - Latest branch at this receipt: `9d747a40c5f194f32fffe6f155fc099300619147`; no merge, production activation, GPU/paid compute or Qwen480 full-weight access.
+
+
+### Native learning candidate primitives — new preparation
+
+New module \`experiments/vincent_unified/native_learning_candidates.py\` contains generic PyTorch implementations of gradient-conflict measurement/PCGrad, frozen-teacher representation alignment and distillation, top-k expert routing/load balance, EWC retention penalty, LM-head token metrics, retention deltas and resource efficiency. New tests are in \`tests/test_native_learning_candidates.py\`; a dedicated CPU-only read-only workflow is \`.github/workflows/vincent-native-learning-candidates.yml\`.
+
+These are hypotheses and research primitives only. They have not been run against Vincent's actual checkpoint or real data. No claim of reduced interference, better transfer/routing, better reasoning or reduced forgetting is supported. Keep the actual parameter inventory unchanged. A future actual A1/A2/A3/A4 campaign must pin the teacher/Fisher/task-order/epsilon/top-k/hyperparameters, use at least three paired seeds, matched CPU budgets, independent evaluation and a separate retention set. The latest dedicated candidate workflow status must be checked before treating this addition as contract-validated.
