@@ -51,3 +51,35 @@ Consequently the campaign is a prepared protocol, not an executable training
 pipeline or a measurement of Vincent coding capability. Synthetic unit-test
 receipts exercise only schema, metric and fail-closed behavior; they are not
 scientific results.
+
+
+## Repository implementation
+
+- `experiments/vincent_unified/native_coding_eval.py` builds content-addressed
+  task manifests without prompts or private tests, requires disjoint
+  train/development/acceptance/retention inventories, and pins source,
+  parent/candidate checkpoints, tokenizer, dataset manifest, contamination
+  report, runner image, evaluator and at least three independent seeds.
+- Campaign admission is a separate owner/governance signature over the exact
+  canonical manifest. Dataset, custody, trust-root, owner, CPU, sandbox and
+  source-review flags alone cannot authorize receipt review.
+- The scorecard requires independently verified paired baseline/candidate
+  receipts for every acceptance/retention task and seed. Receipts bind native
+  checkpoint, code/data task digests, runner, evaluator and measured resource
+  use. Tool calls, delegated model calls and agent orchestration are excluded
+  from native forward-pass evidence.
+- The paired scorecard reports language and task-type breakdowns for
+  functional correctness, reasoning accuracy, repair success, pass@k, CPU,
+  generated tokens and peak memory. It checks matched CPU/token budgets,
+  retention regressions and critical security findings. It never authorizes
+  execution, promotion or an improvement claim.
+- `tests/test_native_coding_eval.py` uses synthetic signed stand-ins only.
+  It validates schema, digest binding, missing admission, missing/invalid
+  signatures, duplicate or unpaired receipts, delegation rejection,
+  resource-budget mismatch, retention and security holds. It is not model
+  evaluation evidence.
+
+Native coding CI and autonomous growth CI use free CPU-only GitHub runners.
+The real code-execution evaluator is deliberately external and must be a
+disposable network-isolated sandbox. Existing Python rlimit verification does
+not block network sockets and is not acceptable as the only security boundary.
