@@ -2,7 +2,7 @@
 
 ## Supabase
 
-The connected account currently exposes one active project named **Rupaiyya**. This Studio must not reuse or modify it. The migration under `supabase/migrations/` is prepared for a separate, dedicated project only. It creates owner-scoped tables and enables RLS. No project was created and no migration was applied.
+The connected account currently exposes one active project named **Rupaiyya**. This Studio must not reuse or modify it. The migration under `supabase/migrations/` is prepared for a separate, dedicated project only. It creates owner-scoped tables and enables RLS. No project was created and no migration was applied. The Worker validates bearer sessions against Supabase Auth's /auth/v1/user endpoint; it does not trust browser-supplied JWT claims. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY only after provisioning a separate Studio project.
 
 ## Cloudflare
 
@@ -16,12 +16,12 @@ The current Cloudflare connector cannot read subscription/billing plan because t
 
 ## Google Drive
 
-No Drive connector/OAuth client is configured in this implementation. Do not request broad Drive access or upload private checkpoints. Future integration should use the minimum file permissions and only an explicitly selected Studio folder.
+OAuth and resumable upload are not implemented. No Drive connector/OAuth client is configured. The intended scope is https://www.googleapis.com/auth/drive.file and a user-selected Studio folder. Client ID, client secret, redirect URI and token-encryption key are external prerequisites.
 
 ## GitHub repository operations
 
-Current CI is read-only (`contents: read`). No repository-write token, PR creation, branch mutation, or autonomous commit capability is enabled in the app. Future write operations must use a dedicated fine-grained token, explicit repository allowlist, isolated branches, and human approval before PR or protected-branch changes.
+The Worker supports one narrow branch-creation operation. Every call requires a Supabase-authenticated user and exact ALLOWED_REPOSITORIES allowlist. The user first requests a five-minute HMAC-signed, one-use approval token bound to user ID, task ID, repository, operation and branch name. Execution consumes the nonce in Durable Object storage before calling GitHub. Only branches under studio/ can be created, from the repository main ref. No file writes, commits, PR merges, protected-branch changes or production deployment are exposed. Requires a dedicated repository-scoped GITHUB_WRITE_TOKEN and APPROVAL_HMAC_SECRET (at least 32 characters); neither is configured. The connected GitHub CI token remains contents: read. This is an approval-gated branch primitive, not yet an autonomous coding agent.
 
-## Qwen inference
+## Qwen inference and quota ledger
 
-The Worker uses the exact Qwen free model ID only. Qwen480 remains disabled. Inference is disabled unless the operator explicitly sets `ALLOW_INFERENCE=true`; do not enable it until authentication and quota controls are implemented. Provider response cost must be explicitly numeric zero; unknown cost is rejected. This response check is not a substitute for an upstream free-model guarantee, so inference remains unconfigured until provider/account controls and access are verified.
+The Worker requires a Supabase-authenticated user, reserves a durable per-minute and per-day quota slot before inference, and records token counts only after the provider returns the exact Qwen model ID and numeric cost of zero. Limits are 20 requests/minute and 50/day for this Worker. Reservations are conservative: provider errors or unverifiable-cost responses still consume a slot. Qwen480 remains disabled. This ledger measures only calls through this Worker; it cannot reconcile requests made outside Studio on the same OpenRouter account or prove that the provider will never bill. Do not enable ALLOW_INFERENCE=true until the provider account's free-model restrictions and account-level quota are independently confirmed. Cloudflare Durable Object zero-cost availability is also unverified.
