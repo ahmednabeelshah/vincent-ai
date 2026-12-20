@@ -421,6 +421,8 @@ def manifest_templates():
                 "task_inventory_sha256",
                 "tokenizer_sha256",
                 "runner_image_sha256",
+                "admission_evidence_sha256",
+                "authorization_message_sha256",
                 "evaluator_id",
                 "seeds",
                 "limits",
