@@ -530,3 +530,16 @@ The current safe next direction is route-aware exact-range planning, bounded pri
 - Latest code/test/workflow commit included in the current CPU run: 4724737e67686cf616299a8b9a014f0ddbc73116. GitHub Actions run 50669276333 (run #23) is PENDING with zero jobs created at last check. Earlier pending/cancelled runs were superseded by the serialized concurrency group. The run does not include later docs/AGENTS/HANDOFF-only commits, which do not change executable code.
 - No terminal unit-test result, Ollama model download, inference, decode speed, task pass, or model winner has been observed yet. The benchmark artifact is the acceptance gate. No claim of a proven Claude/ChatGPT replacement until that receipt is reviewed.
 - No model weights were downloaded by this assistant, no paid/GPU compute used, no main merge, no production deployment, and no changes to Qwen480 assets, native checkpoints, BF16 precision, native training or datasets.
+
+
+## V1 CPU benchmark evidence — recovered run #1 (2026-12-21)
+
+- GitHub Actions run 50668563274, job 156347242666 (cpu-model-benchmark) completed with failure; artifact 17383163123 was downloaded and inspected. The workflow unit job passed, but the model benchmark did not select a winner.
+- Runner: GitHub-hosted ubuntu-24.04 CPU, 15,511,003,136 bytes RAM, 94,512,410,624 bytes free disk, no GPU. Ollama 0.40.21; Aider 0.86.2.
+- qwen2.5-coder:3b: 1,929,912,626 bytes; 9.8225 decode tokens/s; 1.536 s load; 0/3 independent task passes. Bugfix and feature failed after two test/repair cycles. Multi-file edit changed both package files but independent pytest failed during package collection (attempted relative import with no known parent package).
+- qwen2.5-coder:7b: 4,683,087,561 bytes; 5.2793 decode tokens/s; 3.803 s load; 0/3 independent task passes. Bugfix/feature did not produce implementation edits (only .gitignore changed); multi-file task timed out without edits.
+- Winner: null. Do not select either model. These are real CPU decode measurements, not evidence of coding accuracy.
+- Run #1 predates explicit --file targeting and hardened Aider config/secret controls. Run #23 (50669276333) is the single in-flight validation using those fixes. It reached Aider virtual-environment installation; no terminal result or artifact was available at this update. No duplicate workflow was submitted.
+- No genuine Vincent source task, successful automatic correction, independently passing repository test, or draft PR has been demonstrated. Do not create a PR from unverified model output.
+- GitHub Actions is an ephemeral runner, not a persistent CPU host. No persistent free host or model-weight cache has been established. The existing Databricks CPU admission remains gated by reviewed-source owner-provenance; do not bypass it.
+- Persistent scheduling is intentionally not enabled while model selection is null and the in-flight workflow has no terminal result. Scheduling a failing/unselected agent would create unattended repository writes without validated quality.
