@@ -53,6 +53,7 @@ STAGE_CODES = {
     "install_pinned_cpu_dependencies": 17,
     "verify_lazy_cross_system_package_init": 18,
     "import_torch_nn": 19,
+    "normalize_local_package_resolution": 20,
 }
 ERROR_CODES = {
     "FileNotFoundError": 1, "RuntimeError": 2, "ValueError": 3,
@@ -140,6 +141,27 @@ def ensure_pinned_cpu_runtime(root: Path) -> None:
         raise RuntimeError("pinned CPU dependency version mismatch: " + repr(observed))
 
 
+def clear_foreign_vincent_modules(root: Path) -> list[str]:
+    """Remove task-process module-cache entries that shadow this exact checkout."""
+    root = Path(root).resolve()
+    foreign = []
+    for name, module in list(sys.modules.items()):
+        if name != "vincent" and not name.startswith("vincent."):
+            continue
+        locations = []
+        module_file = getattr(module, "__file__", None)
+        if module_file:
+            locations.append(Path(module_file).resolve())
+        else:
+            locations.extend(Path(p).resolve() for p in getattr(module, "__path__", ()))
+        if not any(path == root or root in path.parents for path in locations):
+            foreign.append(name)
+    for name in sorted(foreign, key=lambda value: (value.count("."), len(value)), reverse=True):
+        sys.modules.pop(name, None)
+    importlib.invalidate_caches()
+    return sorted(foreign)
+
+
 def hash_tree(root: Path) -> dict:
     result = {}
     for path in sorted(root.rglob("*")):
@@ -194,6 +216,8 @@ def main() -> dict:
     RUNTIME_DIAGNOSTICS["torch_nn_file"] = str(torch_nn.__file__)
     RUNTIME_DIAGNOSTICS["torch_functional_loaded"] = torch_functional is not None
 
+    CURRENT_STAGE = "normalize_local_package_resolution"
+    RUNTIME_DIAGNOSTICS["foreign_vincent_modules_removed"] = clear_foreign_vincent_modules(root)
     CURRENT_STAGE = "import_expanded_fusion"
     from vincent.neural_fusion.expanded_fusion import PeerBlockBank, restore_expanded_checkpoint
     CURRENT_STAGE = "import_paired_checkpoint_eval"
