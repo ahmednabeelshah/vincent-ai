@@ -67,3 +67,10 @@ Provider integration must additionally demonstrate: actual Ed25519 verification 
 ## Exact provider mappings still required
 
 The permission matrix above is the exact intended role-level grant/deny boundary. Actual provider principal IDs, Databricks grants, storage ACL statements, Cloudflare service bindings, GitHub environment settings and key fingerprints are not available from the current read-only interfaces and have not been provisioned. They must be supplied as signed provider exports in the activation evidence bundle; do not infer them from role names.
+
+
+## Provider storage update — 2026-12-21
+- Cloudflare account has existing SQLite-backed Durable Objects, but these are live Vincent resources and were not modified. DO SQLite is appropriate for durable nonce, lease and fencing metadata, not checkpoint payloads: Free plan account storage is 5 GB and SQL BLOB/row maximum is 8 MB. Use a new isolated class/namespace only after separately authorized Worker provisioning.
+- R2 is currently disabled (account API returned 403/error 10042; Dashboard enablement required). Published R2 Standard free tier: 10 GB-month, 1M Class A operations/month, 10M Class B operations/month, free egress. Native parent + candidate + rollback is ~2.617 GB before optimizer/RNG/staging/metadata/other account use/headroom, so it is a theoretical fit only; no capacity reservation or free headroom is verified. Qwen480 at ~960.3 GB cannot fit this free tier.
+- One unavoidable admin step for the R2 path: enable R2 in the Cloudflare Dashboard without accepting any paid plan, then obtain an account usage/headroom readback. Stop if activation requires a paid commitment or billing upgrade. The owner Ed25519 public key/fingerprint must also be provided/pinned offline before real owner-signature verification.
+- No Worker, namespace, bucket, key, ACL, signer, custody root, checkpoint, production, or training resource was changed. The policy remains inactive.
