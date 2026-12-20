@@ -36,6 +36,7 @@ class CodingConfig:
     total_timeout_seconds: int = 900
     per_model_timeout_seconds: int = 240
     allow_test_edits: bool = False
+    editable_files: tuple[str, ...] = ()
     publish: bool = False
     base_branch: str | None = None
     keep_worktree: bool = True
@@ -77,6 +78,20 @@ def _changed_paths(worktree: Path) -> list[str]:
     tracked = _git(worktree, "diff", "--name-only", "-z", "HEAD").split("\0")
     untracked = _git(worktree, "ls-files", "--others", "--exclude-standard", "-z").split("\0")
     return sorted({p for p in tracked + untracked if p})
+
+
+def _validate_editable_files(worktree: Path, files: Sequence[str]) -> list[str]:
+    result = []
+    for rel in files:
+        p = Path(rel)
+        if not rel or p.is_absolute() or ".." in p.parts:
+            raise CodingError(f"Unsafe editable path: {rel}")
+        if any(rel == prefix.rstrip("/") or rel.startswith(prefix) for prefix in PROTECTED_PREFIXES):
+            raise CodingError(f"Protected Vincent path cannot be edited: {rel}")
+        if (worktree / p).is_symlink():
+            raise CodingError(f"Symlink cannot be edited: {rel}")
+        result.append(rel)
+    return result
 
 
 def _safe_paths(worktree: Path, paths: list[str], allow_test_edits: bool) -> None:
@@ -189,6 +204,8 @@ class CodingEngine:
                        "--message", prompt]
                 for item in read_files:
                     cmd.extend(["--read", item])
+                for item in _validate_editable_files(worktree, self.config.editable_files):
+                    cmd.extend(["--file", item])
                 p = _run(cmd, worktree, min(self.config.per_model_timeout_seconds, remaining), env)
                 if p.returncode:
                     raise CodingError(f"Aider failed ({p.returncode}): {(p.stderr or p.stdout)[-5000:]}")
