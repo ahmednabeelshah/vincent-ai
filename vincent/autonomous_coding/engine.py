@@ -195,8 +195,15 @@ class CodingEngine:
                 raise CodingError("Aider CLI not found. Install the pinned aider-chat dependency.")
             memory_context = self.memory.recent_context()
             retrieved = retrieve_context(worktree, task, self.config.editable_files)
-            read_files = [rel for rel, _ in retrieved
-                          if rel not in self.config.editable_files and (worktree / rel).is_file()]
+            context_dir = home / "context"
+            read_files = []
+            for rel, body in retrieved:
+                if rel in self.config.editable_files:
+                    continue
+                snapshot = context_dir / rel
+                snapshot.parent.mkdir(parents=True, exist_ok=True)
+                snapshot.write_text(body, encoding="utf-8")
+                read_files.append(str(snapshot))
             context_manifest = "\n".join(f"- {rel}" for rel, _ in retrieved)
             ignore_file = home / "aiderignore"
             config_file = home / "aider.conf.yml"
