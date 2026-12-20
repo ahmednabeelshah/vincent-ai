@@ -117,3 +117,10 @@ Implemented on the full-cache branch after the route-stable range work:
 Code commits: `5edce81a11050e92a5f962ae7e308d65fba8b6da`, `6a5c9fb94a00332e2cb1387ce053ec5d715eeb2e`, `a01369be4375137762e8448ae905838540fa5bf5`, `25ff6b4ac56cbb5f62a975c7402a6f1397561268`.
 
 **Verification status:** no GitHub Actions run is associated with the new head yet; the tests are committed but not executed/verified. This is code-level transport engineering only, not full-model acceleration or real-weight parity. No real-weight reads or benchmark were started. Fresh explicit owner approval is still required before any bounded real-model benchmark.
+
+
+## Bounded benchmark proposal — owner approval only
+
+See `docs/qwen480/OWNER_APPROVAL_BENCHMARK_PLAN_20261220.md` (commit `86ca7e24e89d223022c1aada0ca30e685a73fa1b`). Proposed one-shot diagnostic: pinned BF16 revision, new deterministic prompt, max 4 tokens, 1,800-second wall limit, 320 GiB wire ceiling, 4 GiB shared + 2 GiB expert cache, free CPU only, exact per-layer/KV parity and no retry. This is explicitly not a coding-quality or controller benchmark. No approval signature or prompt digest exists; no run was submitted.
+
+The new bounded-prefetch test workflow is committed but has no returned Actions run ID. Tests are therefore **not verified**. Do not treat the implementation as benchmark-ready until the synthetic tests pass on the exact code head. No real model bytes were read.
