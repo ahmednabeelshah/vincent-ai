@@ -16,8 +16,10 @@ def _python_imports(path):
     except (OSError,UnicodeError,SyntaxError): return set()
     found=set()
     for node in ast.walk(tree):
-        if isinstance(node,ast.Import): found.update(a.name.split(".")[0] for a in node.names)
-        elif isinstance(node,ast.ImportFrom) and node.module: found.add(node.module.split(".")[0])
+        if isinstance(node,ast.Import):
+            for alias in node.names: found.update((alias.name.split(".")[0],alias.name.split(".")[-1]))
+        elif isinstance(node,ast.ImportFrom) and node.module:
+            found.update((node.module.split(".")[0],node.module.split(".")[-1]))
     return found
 
 def retrieve_context(root, objective, editable_files=(), max_files=8, max_bytes=48000):
