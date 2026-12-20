@@ -7,6 +7,7 @@ No credentials are used; only public Hugging Face files at a pinned revision are
 import argparse
 import hashlib
 import json
+import math
 import os
 import platform
 import sys
@@ -19,6 +20,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from q480 import EXPECTED_SHARDS, EXPECTED_TENSORS, EXPECTED_TOTAL_SIZE, MODEL_REPO, PINNED_REVISION  # noqa: E402
 from q480.engine import Cfg, Checkpoint, StreamingModel, expert_forward, peak_rss_mb, rmsnorm, route  # noqa: E402
 from q480.rangeio import Accounting, RangeClient, TensorStore, parse_header  # noqa: E402
+
+from q480.range_cache import RangeCache  # noqa: E402
 
 SMALL_FILES = ["config.json", "generation_config.json", "tokenizer_config.json", "tokenizer.json", "vocab.json",
                "merges.txt", "chat_template.jinja", "model.safetensors.index.json"]
@@ -40,8 +43,9 @@ def du(path):
 
 
 class Meter:
-    def __init__(self, acct, work_dir):
+    def __init__(self, acct, work_dir, client=None):
         self.acct, self.work_dir = acct, work_dir
+        self.client = client
         self.t0, self.c0 = time.time(), time.process_time()
         self.n_cpu = os.cpu_count()
 
@@ -53,7 +57,8 @@ class Meter:
                 "avg_cpu_cores_used": round(cpu / wall, 3) if wall else None, "logical_cpus": self.n_cpu,
                 "peak_rss_mb": round(peak_rss_mb(), 1), "network": snap,
                 "network_mb_per_s_effective": round(snap["bytes"] / 1e6 / wall, 2) if wall else None,
-                "work_dir_bytes": du(self.work_dir), "cost_usd": 0.0}
+                "work_dir_bytes": du(self.work_dir), "cost_usd": 0.0,
+                "disk_cache": self.client.snapshot() if isinstance(self.client, RangeCache) else None}
 
 
 def cpu_mem():
@@ -100,8 +105,17 @@ def setup(args):
         files.append(fetch_small(client, n, meta_dir))
     cfgd = json.load(open(os.path.join(meta_dir, "config.json")))
     idx = json.load(open(os.path.join(meta_dir, "model.safetensors.index.json")))
+    disk_gb = getattr(args, "disk_cache_gb", 0)
+    if not math.isfinite(disk_gb) or disk_gb < 0:
+        raise ValueError("invalid disk cache size")
+    if disk_gb:
+        if (args.repo, args.revision) != (MODEL_REPO, PINNED_REVISION):
+            raise ValueError("disk cache restricted to pinned public model")
+        client = RangeCache(client, args.work, int(disk_gb * (1 << 30)))
+        args._disk_cache = client
     store = TensorStore(client, idx["weight_map"], cache_bytes=int(args.cache_gb * (1 << 30)), workers=args.workers,
                         header_dir=os.path.join(args.work, "headers"), verify_double=args.verify_double)
+    args._store = store
     return acct, client, store, cfgd, idx, files, meta_dir
 
 
@@ -116,7 +130,7 @@ def write_receipt(args, name, body):
 
 def stage_retrieval(args):
     acct, client, store, cfgd, idx, files, _ = setup(args)
-    m = Meter(acct, args.work)
+    m = Meter(acct, args.work, client)
     real = args.repo == MODEL_REPO
     wm = idx["weight_map"]
     shards = sorted(set(wm.values()))
@@ -209,7 +223,7 @@ def gen_ids(cfg, n, seed):
 def stage_router(args):
     from q480.official_ref import official_rmsnorm, official_router
     acct, client, store, cfgd, idx, files, _ = setup(args)
-    m = Meter(acct, args.work)
+    m = Meter(acct, args.work, client)
     cfg = Cfg(cfgd)
     ids = gen_ids(cfg, 16, 7)
     emb = store.get_rows("model.embed_tokens.weight", ids)
@@ -238,7 +252,7 @@ def stage_router(args):
 def stage_expert(args):
     from q480.official_ref import diff_stats, official_expert
     acct, client, store, cfgd, idx, files, _ = setup(args)
-    m = Meter(acct, args.work)
+    m = Meter(acct, args.work, client)
     cfg = Cfg(cfgd)
     g = torch.Generator().manual_seed(5)
     rows = []
@@ -274,7 +288,7 @@ def stage_expert(args):
 def stage_layer(args):
     from q480.official_ref import LayerComparator
     acct, client, store, cfgd, idx, files, _ = setup(args)
-    m = Meter(acct, args.work)
+    m = Meter(acct, args.work, client)
     cfg = Cfg(cfgd)
     sm = StreamingModel(cfg, store, window=args.window, attn=args.attn)
     cmpr = LayerComparator(cfgd, sm, impls=("eager", "sdpa"))
@@ -301,7 +315,7 @@ def stage_full(args):
     from q480.official_ref import LayerComparator
     from transformers import AutoTokenizer
     acct, client, store, cfgd, idx, files, meta_dir = setup(args)
-    m = Meter(acct, args.work)
+    m = Meter(acct, args.work, client)
     cfg = Cfg(cfgd)
     tok = AutoTokenizer.from_pretrained(meta_dir)
     if args.chat:
@@ -377,6 +391,7 @@ def main():
     p.add_argument("--out", default="receipts/stage.json")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--cache-gb", type=float, default=3.0)
+    p.add_argument("--disk-cache-gb", type=float, default=0, help="optional exact-byte cache; capped by free disk")
     p.add_argument("--window", type=int, default=4)
     p.add_argument("--verify-double", action="store_true")
     p.add_argument("--small-files", nargs="*")
