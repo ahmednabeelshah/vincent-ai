@@ -31,4 +31,9 @@ jobs:
           python vincent/improve/original_dataset.py --out /tmp/vincent-original
           python -c "import json; p=json.load(open('/tmp/vincent-original/manifest.json')); assert p['row_count']==360"
           cmp data/original/vincent-arithmetic-v1/examples.jsonl /tmp/vincent-original/examples.jsonl
-          cmp data/original/vincent-arithmetic-v1/manifest.json /tmp/vincent-original/manifest.json
+          python - <<'PY'
+          import json
+          committed=json.load(open("data/original/vincent-arithmetic-v1/manifest.json"))
+          generated=json.load(open("/tmp/vincent-original/manifest.json"))
+          assert committed == generated, "committed manifest differs from deterministic generator"
+          PY
