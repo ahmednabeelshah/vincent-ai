@@ -131,3 +131,5 @@ reuse of the entire 512 MiB resident cache on every token leaves roughly
 To produce 100 tokens in 15 minutes, the earlier active-byte volume would
 require roughly 7.7 GB/s effective source bandwidth before prompt prefill and
 compute. A layer-level optimization cannot clear this deployment gate.
+
+Verified RAM-only probe and quantitative capacity/activation limitations: see `docs/qwen480/CADENCE.md`. The offline `q480.cadence` evaluator never grants execution admission.
