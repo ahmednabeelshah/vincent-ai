@@ -379,12 +379,16 @@ def stage_full(args):
                "layers_bit_identical": sum(1 for c in layer_cmp if c["bit_identical"]),
                "layers_router_logits_identical": sum(1 for c in layer_cmp if c["router_logits_identical"]),
                "layers_expert_order_identical": sum(1 for c in layer_cmp if c["expert_order_identical"]),
-               "max_abs_over_layers": max([c["max_abs"] for c in layer_cmp], default=None)}
+               "max_abs_over_layers": max([c["max_abs"] for c in layer_cmp], default=None),
+               "layer_comparison_rows_sha256": hashlib.sha256(
+                   json.dumps(layer_cmp, sort_keys=True, separators=(",", ":")).encode("utf-8")
+               ).hexdigest()}
     body = {"attn": args.attn, "prompt": args.prompt, "chat_template": args.chat, "prompt_token_ids": ids, "generated_token_ids": gen,
             "generated_text": tok.decode(gen), "resumed": resumed, "finished_eos": finished,
             "complete": len(gen) >= args.new_tokens or finished, "per_token": token_rows,
             "official_module_comparison": summary, "experts_loaded": sm.stats["experts_loaded"],
-            "cache": {"hits": store.hits, "misses": store.misses}, "small_files": files, "meter": m.report()}
+            "cache": {"hits": store.hits, "misses": store.misses},
+            "transport": store.transport_snapshot(), "small_files": files, "meter": m.report()}
     if args.keep_layer_rows:
         body["layer_rows"] = sm.stats["layers"]
     return write_receipt(args, "full", body)
