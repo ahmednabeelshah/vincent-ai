@@ -45,7 +45,7 @@ def validate_task_envelope(task):
             or any(part in {".", ".."} for part in repository.split("/"))):
         raise ValueError("invalid repository")
     if not _valid_research_branch(task["branch"]):
-        raise ValueError("branch must be a safe isolated research ref")
+        raise ValueError("production/shared branch or unsafe research ref is not allowed")
     if not _hash(task["base_sha"], SHA40):
         raise ValueError("base_sha must be a full commit SHA")
     if task["operation"] not in TASK_OPERATIONS:
