@@ -58,3 +58,26 @@ def test_direct_patch_engine_corrects_test_failure_with_full_context(tmp_path, m
     assert "PREVIOUS CHANGES" in prompts[1]
     assert "ACTUAL INDEPENDENT TEST FAILURE" in prompts[1]
     assert "AssertionError" in prompts[1]
+
+
+def test_pocketpal_provider_uses_local_openai_compatible_endpoint(monkeypatch):
+    import json
+    from vincent.autonomous_coding.patch_engine import _generate
+    captured={}
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self,*args): return False
+        def read(self):
+            return json.dumps({"choices":[{"message":{"content":json.dumps({"patch":"--- a/x.py\n+++ b/x.py\n@@ -1 +1 @@\n-a\n+b\n"})}}]}).encode()
+    def fake_urlopen(request,timeout):
+        captured["url"]=request.full_url
+        captured["headers"]=dict(request.header_items())
+        captured["payload"]=json.loads(request.data)
+        return Response()
+    monkeypatch.setattr("urllib.request.urlopen",fake_urlopen)
+    monkeypatch.setenv("POCKETPAL_API_KEY","local-test-key")
+    patch=_generate("http://192.168.1.20:12345","loaded-model","generate patch",20,"pocketpal")
+    assert patch.startswith("--- a/x.py")
+    assert captured["url"]=="http://192.168.1.20:12345/v1/chat/completions"
+    assert captured["payload"]["model"]=="loaded-model"
+    assert captured["headers"]["Authorization"]=="Bearer local-test-key"
