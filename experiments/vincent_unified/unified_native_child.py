@@ -12,7 +12,13 @@ import time
 from pathlib import Path
 
 GIB = 1024 ** 3
-TOPOLOGY = dict(peers=27, blocks=56, parameters=73586059)
+TOPOLOGY = dict(
+    peers=27,
+    blocks=56,
+    parameters=73586059,
+    persistent=543840384,
+    semantic=617426443,
+)
 
 
 def write(root: Path, mode: str, doc: dict) -> None:
@@ -29,8 +35,8 @@ def child(root: Path, mode: str, binding: str, deadline: float) -> None:
         require(mode in ("baseline", "scoped") and len(binding) == 40, "arguments")
         cfg = json.loads((root / "config.json").read_text())
         receipt["stage"] = "PREFLIGHT"
-        from experiments.v9b_round7_pilot.runtime import preflight
-        threads = preflight()
+        from experiments.v9b_round7_pilot.runtime import preflight_unified_actual
+        threads = preflight_unified_actual()
         require(threads == 4, "locked CPU thread count")
         import torch
         torch.set_num_threads(threads)
@@ -47,9 +53,28 @@ def child(root: Path, mode: str, binding: str, deadline: float) -> None:
         receipt["stage"] = "LOAD"
         guard(6 * GIB)
         model, tok, _ = restore_expanded_checkpoint(VOLUME / PARENT)
-        require(len(model.peer_ids) == TOPOLOGY["peers"] and sum(len(p.blocks) for _, p in model.iter_peers()
-                if isinstance(p, PeerBlockBank)) == TOPOLOGY["blocks"] and
-                sum(p.numel() for p in model.parameters()) == TOPOLOGY["parameters"], "parent topology")
+        parameter_count = sum(p.numel() for p in model.parameters())
+        parameter_names = set(dict(model.named_parameters()))
+        persistent_count = sum(
+            tensor.numel()
+            for name, tensor in model.state_dict().items()
+            if name not in parameter_names and not name.endswith("_scale")
+        )
+        semantic_count = parameter_count + persistent_count
+        peer_banks = len(model.peer_ids)
+        expansion_blocks = sum(
+            len(peer.blocks)
+            for _, peer in model.iter_peers()
+            if isinstance(peer, PeerBlockBank)
+        )
+        require(
+            peer_banks == TOPOLOGY["peers"]
+            and expansion_blocks == TOPOLOGY["blocks"]
+            and parameter_count == TOPOLOGY["parameters"]
+            and persistent_count == TOPOLOGY["persistent"]
+            and semantic_count == TOPOLOGY["semantic"],
+            "parent semantic inventory",
+        )
         require(cfg["max_len"] <= model.max_seq_len, "context bound")
         for p in model.parameters():
             p.requires_grad_(False)
@@ -63,10 +88,26 @@ def child(root: Path, mode: str, binding: str, deadline: float) -> None:
         result = run_baseline(model, tok, cfg, guard) if mode == "baseline" else run_scoped(model, tok, cfg, guard, emit)
         receipt["stage"] = "VERIFY"
         require(inventory(VOLUME) == before, "parent or input changed")
-        receipt.update(status="COMPLETE", stage="COMPLETE", actual_model=True, parent_unchanged=True, threads=threads,
-                       tokenizer_sha256=tok.sha256(), full_parameters=sum(p.numel() for p in model.parameters()),
-                       optimizer_steps=result["optimizer_steps"], result=result)
-    except BaseException as exc:  # noqa: BLE001 - receipt must always be written; no raw message is recorded
+        receipt.update(
+            status="COMPLETE",
+            stage="COMPLETE",
+            actual_model=True,
+            parent_unchanged=True,
+            threads=threads,
+            tokenizer_sha256=tok.sha256(),
+            full_parameters=parameter_count,
+            persistent_coefficients=persistent_count,
+            semantic_coefficients=semantic_count,
+            peer_banks=peer_banks,
+            expansion_blocks=expansion_blocks,
+            optimizer_steps=result["optimizer_steps"],
+            result=result,
+        )
+    except ModuleNotFoundError as exc:
+        receipt["error_type"] = type(exc).__name__
+        receipt["error_module"] = getattr(exc, "name", None) or "UNKNOWN"
+        raise
+    except BaseException as exc:  # noqa: BLE001 - never record raw exception messages or private paths
         receipt["error_type"] = type(exc).__name__
         raise
     finally:
