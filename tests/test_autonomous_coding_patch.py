@@ -48,7 +48,7 @@ def test_direct_patch_engine_corrects_test_failure_with_full_context(tmp_path, m
     cfg=CodingConfig(model="qwen2.5-coder:3b",test_command=(sys.executable,"-m","pytest","-q"),
                      editable_files=("src/calc.py",),max_repair_cycles=1,
                      total_timeout_seconds=60,per_model_timeout_seconds=30,keep_worktree=False)
-    result=patch_engine.StructuredPatchEngine(cfg,ProjectMemory(tmp_path/"memory.sqlite3")).run(
+    result=patch_engine.StructuredPatchEngine(cfg,ProjectMemory(tmp_path.parent/"patch-engine-memory.sqlite3")).run(
         tmp_path,"Fix add so it returns the sum of both arguments")
     assert result.ok, result.error
     assert result.test_runs==2
