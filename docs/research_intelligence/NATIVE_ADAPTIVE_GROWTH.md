@@ -121,3 +121,20 @@ The known base inventory remains 617,426,443 semantic coefficients, 27 banks and
 - No GPU/paid compute, production activation, main merge or Qwen480 modification has occurred.
 
 Accordingly, V3 is a partial implementation and its claims must stay bounded by the terminal GitHub CI result. Synthetic parity is not neural intelligence improvement.
+
+
+## V3 terminal validation addendum — 2026-12-20
+
+Initial V3 contract CI `50576832062` failed on the first implementation commit because Unified imported a nonexistent sibling module. The import and coefficient accounting were corrected in `e9c64882eb01903a658bcddd27c0c05fc705ff68`. The exact-source V3 growth workflow [50577222311](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50577222311) and reviewed-research workflow [50577222336](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50577222336) then both completed SUCCESS. Retrieved logs show 3/3 global-width tests and 2/2 trust-registry tests passed, along with the existing integration and architecture suites. V2 recovery CI [50574492860](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50574492860) remains SUCCESS.
+
+Notebook `notebooks/research/cpu_adaptive_growth_v3_contracts.py` was added at `0de2761428620bb43747fcada2e430f315ec18f6`. Its immutable-source hash is `d296b2bf65646a53f1326093a3a64e8841e690eb2f9cdfe042df1459cbb41abb`; review digest is `e8d43e13c879c50feb69f32529dc1bcd4ed6baf23554ef667d6ede6a550202e7`. Owner-push reviewed workflow [50577508885](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50577508885) completed SUCCESS. Databricks read-only CPU admission returned READY for `research-cpu-v1`, with CPU accelerator, no paid compute and no timeout override. The exact reviewed notebook was submitted and completed:
+- Job `821769521373609`; run `990475129695682`; task `175544950382583`.
+- Terminal state `TERMINATED / SUCCESS`; report `V3_CPU_CONTRACT_PASS`.
+- Task execution 38,000 ms; `cpu_only=true`, `a10=false`, `paid_compute=false`, no quota denial.
+- Terminal reconciliation `TERMINAL`, `executable=false`.
+
+The CPU notebook runs only synthetic global-width and trust-registry tests. It did not read private model weights, datasets or checkpoints; it created no candidate and made no quality/promotion claim. This independently exercises synthetic contracts on the free Databricks CPU route, not actual 617M intelligence.
+
+All actual-native blockers remain: do not repeat the existing read-only diagnostic; baseline remains 617,426,443 coefficients/27 banks/56 blocks. No V3 actual-model expansion, training, before/after inventory or coding/reasoning/learning/retention score exists. All 29 datasets remain pending/unapproved. Generic Databricks workspace standing-policy/ACL/inventory attestations remain HOLD even though the separate scoped CPU test route was READY. External root-key registry, independent receipt/custody service and protected POSIX/CAS/lease custody remain absent.
+
+V3 remains a PARTIAL implementation: synthetic architecture migration, checkpoint reconstruction, optimizer-state transfer and trust-verification contracts are tested, but actual-checkpoint migration, held-out scientific comparison and autonomous cumulative lifecycle are not complete.

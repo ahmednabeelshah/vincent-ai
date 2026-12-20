@@ -366,3 +366,48 @@ This validates the original native model inventory and read-only compatibility d
 3. Reconcile any test-reported parameter inventory mismatch before claiming formula correctness.
 4. Keep actual-native work blocked until workspace-owner standing policy, runner/free CPU ACL, dataset admission, external trust roots and protected checkpoint custody are independently established.
 5. When and only when all external gates are satisfied, use an independently approved disposable checkpoint candidate; retain the immutable 617,426,443 parent and all 27 banks/56 blocks.
+
+
+## V3 terminal CI and free-CPU synthetic validation — 2026-12-20
+
+Current branch: `research/native-adaptive-growth-20261220`. V3 commits:
+- `e234630c838da6f4380b39c68970c8bb693fdd0e` — global-width graph operator.
+- `e9c64882eb01903a658bcddd27c0c05fc705ff68` — engine integration correction, tests, trust adapter.
+- `afdcd65495d2f255a7962e134aa09f6814d1274c` — implementation handoff documentation.
+- `0de2761428620bb43747fcada2e430f315ec18f6` — synthetic CPU test notebook with exact review trailer.
+
+### Terminal verified automation
+
+| Workflow / execution | Exact source | Result |
+|---|---|---|
+| V2 recovery contracts `50574492860` | `eaef0bb276a2282aef714d3b4db7bec1464c2ea5` | SUCCESS |
+| V3 growth contracts `50577222311` | `e9c64882eb01903a658bcddd27c0c05fc705ff68` | SUCCESS |
+| V3 reviewed research `50577222336` | `e9c64882eb01903a658bcddd27c0c05fc705ff68` | SUCCESS |
+| Synthetic notebook reviewed research `50577508885` | `0de2761428620bb43747fcada2e430f315ec18f6` | SUCCESS |
+| Databricks free CPU synthetic contracts | `0de2761428620bb43747fcada2e430f315ec18f6` | `V3_CPU_CONTRACT_PASS` |
+
+The GitHub growth workflow log confirms 3/3 new global-width tests and 2/2 persistent-trust tests passed. Synthetic repeated expansion validated 128→160→192 width and 4→5→6 heads, exact zero logit/old-hidden-prefix deltas, preservation of 27 bank IDs/56 expanded blocks, strict checkpoint reconstruction, and StreamAdam moment/clock preservation. These are synthetic fixture values, not actual 617M before/after measurements.
+
+The Databricks CPU source review returned SHA-256 `d296b2bf65646a53f1326093a3a64e8841e690eb2f9cdfe042df1459cbb41abb`; review digest `e8d43e13c879c50feb69f32529dc1bcd4ed6baf23554ef667d6ede6a550202e7`. CPU preflight returned READY for `research-cpu-v1`, accelerator CPU, paid_compute=false, zero timeout override. Job `821769521373609`, run `990475129695682`, task `175544950382583` completed SUCCESS; report status `V3_CPU_CONTRACT_PASS`, 38,000 ms execution, `cpu_only=true`, `a10=false`, no quota denial. Terminal reconciliation returned `TERMINAL`, `executable=false`. The notebook did not read private model weights or datasets and did not train or promote a candidate.
+
+The intermediate V3 run `50576832062` on first commit `e234630` failed because of an incorrect module import path. The defect was corrected at `e9c6488`, and the exact-source CI above passed. This failure remains in history.
+
+### Actual-model status and external blockers
+
+- Existing read-only diagnostic `1000977301944774`: 617,426,443 semantic coefficients, 27 banks, 56 blocks. Do not repeat it.
+- No V3 expansion, actual-model training, actual before/after parameter inventory, coding/reasoning/learning/retention evaluation, or native quality claim exists.
+- All 29 datasets remain unapproved; dataset-backed A0–A4 eligibility remains zero.
+- Global Databricks workspace standing-policy/ACL/inventory attestations remain HOLD. The dedicated free CPU workload was READY and used only for synthetic tests; this does not establish global visibility or actual checkpoint access.
+- External owner/evaluator trust roots and authoritative custody/replay service remain unprovisioned. Protected POSIX/CAS/lease checkpoint custody remains absent.
+- V2-overlay composition and optional unified-memory extension are still fail-closed limits.
+- No Qwen480 changes, GPU/paid compute, main merge, checkpoint mutation or production activation.
+
+### Workstream verdict snapshot
+
+1. Global hidden-dimension expansion — PARTIAL: implemented for the native standard graph; synthetic repeated-growth/parity/reload tests pass; V2 overlays and unsupported unified memory reject; actual parent untested.
+2. Actual native validation — BLOCKED: preserve the existing base diagnostic; actual weights not accessed or trained; no admitted datasets.
+3. Cryptographic trust — PARTIAL: external-root registry verification, Ed25519 owner/evaluator separation, rotation/revocation and durable replay tested; production trust-root/custody services absent.
+4. Resource admission — PARTIAL: GitHub free CPU CI plus READY and successful free-CPU synthetic Databricks task; no global standing-policy attestations or real-model admission.
+5. Adaptive architecture growth — PARTIAL: global-width operator and live graph-derived parameter cost implemented; benefits remain unproven without matched actual-model evidence.
+6. Lifecycle integration — PARTIAL: optimizer moment migration and existing research journal/snapshot path extended; protected multi-cycle candidate custody/rollback unavailable.
+7. Execution safety — PASS for the exercised synthetic workflows only; actual-model execution and promotion remain BLOCKED.
