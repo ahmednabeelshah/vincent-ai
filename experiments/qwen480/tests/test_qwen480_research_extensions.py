@@ -13,7 +13,7 @@ from q480.engine import Cfg, StreamingModel
 from q480.rangeio import RangeClient, TensorStore
 from q480.repro import ActivationDigestTrace
 from q480.speculative import (
-    AdaptiveBlockSizer, decode_block, generate_greedy_adaptive, prompt_lookup,
+    AdaptiveBlockSizer, PrefixKVCache, decode_block, generate_greedy_adaptive, prompt_lookup,
 )
 from q480.tinyfix import TINY, build_tiny, serve
 
@@ -196,6 +196,47 @@ def test_adaptive_generation_matches_serial_greedy_and_grows():
             assert layer_kv["k"].shape[-2] == len(prompt) + len(expected) - 1
             assert layer_kv["v"].shape[-2] == len(prompt) + len(expected) - 1
 
+
+
+def test_prefix_kv_cache_identity_budget_and_copy_isolation():
+    with tempfile.TemporaryDirectory() as directory, torch.inference_mode():
+        official = build_tiny(directory, seed=707, shard="2MB")
+        cfg = Cfg(TINY)
+        cfg.eos = None
+        identity = {
+            "model_revision": "tiny-fixture-v1",
+            "config_sha256": "a" * 64,
+            "tokenizer_sha256": "b" * 64,
+            "attention": "eager",
+            "prompt_ids": [4, 9, 12],
+        }
+        cache = PrefixKVCache(max_bytes=1 << 20)
+
+        def run():
+            return generate_greedy_adaptive(
+                StreamingModel(cfg, MemoryStore(official.state_dict())),
+                identity["prompt_ids"], 2,
+                sizer=AdaptiveBlockSizer(initial=1, maximum=2),
+                draft_fn=lambda history, limit: [],
+                prefix_cache=cache, cache_identity=identity,
+                prefetch_lookahead=False,
+            )
+
+        first = run()
+        expected = list(first["tokens"])
+        first["kvs"][0]["k"].zero_()
+        second = run()
+        assert second["tokens"] == expected
+        assert cache.snapshot()["hits"] == 1
+        assert cache.snapshot()["entries"] == 1
+        changed = {**identity, "attention": "sdpa"}
+        assert cache.get(changed) is None
+        assert cache.snapshot()["misses"] == 2
+        with pytest.raises(ValueError, match="prompt does not match"):
+            generate_greedy_adaptive(
+                StreamingModel(cfg, MemoryStore(official.state_dict())),
+                [4, 9, 13], 1, prefix_cache=cache, cache_identity=identity,
+            )
 
 def test_prompt_lookup_prefers_longest_nonoverlapping_suffix():
     assert prompt_lookup([4, 5, 6, 9, 4, 5, 6], limit=4, max_suffix=3) == [9, 4, 5, 6]

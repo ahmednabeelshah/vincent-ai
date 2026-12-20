@@ -106,6 +106,95 @@ class AdaptiveBlockSizer:
         }
 
 
+
+class PrefixKVCache:
+    """Bounded in-process prefix KV cache with identity binding and copy isolation."""
+    def __init__(self, max_bytes=512 << 20):
+        if type(max_bytes) is not int or max_bytes < 0:
+            raise ValueError("invalid prefix cache byte budget")
+        from collections import OrderedDict
+        self.max_bytes = max_bytes
+        self.entries = OrderedDict()
+        self.used_bytes = 0
+        self.hits = 0
+        self.misses = 0
+        self.evictions = 0
+
+    @staticmethod
+    def _key(identity):
+        import hashlib
+        import json
+        if not isinstance(identity, dict):
+            raise ValueError("prefix identity must be an object")
+        required = ("model_revision", "config_sha256", "tokenizer_sha256",
+                    "attention", "prompt_ids")
+        if any(k not in identity for k in required):
+            raise ValueError("prefix identity is incomplete")
+        if not isinstance(identity["model_revision"], str) or not identity["model_revision"]:
+            raise ValueError("invalid model revision identity")
+        for field in ("config_sha256", "tokenizer_sha256"):
+            if not isinstance(identity[field], str) or len(identity[field]) != 64 or any(
+                ch not in "0123456789abcdef" for ch in identity[field]
+            ):
+                raise ValueError("invalid prefix identity digest")
+        if identity["attention"] not in {"eager", "sdpa"}:
+            raise ValueError("invalid prefix attention identity")
+        if not isinstance(identity["prompt_ids"], list) or any(
+            type(x) is not int or x < 0 for x in identity["prompt_ids"]
+        ):
+            raise ValueError("invalid prefix prompt IDs")
+        raw = json.dumps(identity, sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+    @staticmethod
+    def _clone(kvs):
+        copied, size = [], 0
+        for kv in kvs:
+            k, v = kv.get("k"), kv.get("v")
+            if (k is None) != (v is None):
+                raise ValueError("incomplete prefix KV pair")
+            if k is not None:
+                if not isinstance(k, torch.Tensor) or not isinstance(v, torch.Tensor):
+                    raise TypeError("prefix KV must be tensors")
+                if k.shape != v.shape or k.dtype != v.dtype:
+                    raise ValueError("prefix KV shape/dtype mismatch")
+                size += k.numel() * k.element_size() + v.numel() * v.element_size()
+                copied.append({"k": k.detach().clone(), "v": v.detach().clone()})
+            else:
+                copied.append({"k": None, "v": None})
+        return copied, size
+
+    def get(self, identity):
+        key = self._key(identity)
+        entry = self.entries.get(key)
+        if entry is None:
+            self.misses += 1
+            return None
+        self.entries.move_to_end(key)
+        self.hits += 1
+        return self._clone(entry[0])[0]
+
+    def put(self, identity, kvs):
+        key = self._key(identity)
+        copied, size = self._clone(kvs)
+        if size > self.max_bytes:
+            return False
+        old = self.entries.pop(key, None)
+        if old:
+            self.used_bytes -= old[1]
+        while self.entries and self.used_bytes + size > self.max_bytes:
+            _, (_, evicted_bytes) = self.entries.popitem(last=False)
+            self.used_bytes -= evicted_bytes
+            self.evictions += 1
+        self.entries[key] = (copied, size)
+        self.used_bytes += size
+        return True
+
+    def snapshot(self):
+        return {"max_bytes": self.max_bytes, "used_bytes": self.used_bytes,
+                "entries": len(self.entries), "hits": self.hits,
+                "misses": self.misses, "evictions": self.evictions}
+
 def _token_ids(model, ids):
     ids = list(ids)
     if not 1 <= len(ids) <= MAX_BLOCK:
@@ -242,7 +331,7 @@ def verify_greedy(model, pending, guesses, kvs, start_pos, *, prefetch_lookahead
 @torch.inference_mode()
 def generate_greedy_adaptive(model, prompt, max_new_tokens, *, sizer=None,
                              draft_fn=prompt_lookup, prefetch_lookahead=True,
-                             trace=None):
+                             prefix_cache=None, cache_identity=None, trace=None):
     """Generate greedily with target-verified prompt lookup and adaptive block sizing.
 
     The final prompt token is pending; returned KV excludes the latest emitted
@@ -258,8 +347,23 @@ def generate_greedy_adaptive(model, prompt, max_new_tokens, *, sizer=None,
     if not isinstance(sizer, AdaptiveBlockSizer) or not callable(draft_fn):
         raise TypeError("invalid adaptive sizer or draft function")
     kvs = [{} for _ in range(model.cfg.layers)]
-    if len(prompt) > 1:
-        model.forward(prompt[:-1], kvs, 0)
+    if prefix_cache is not None and not isinstance(prefix_cache, PrefixKVCache):
+        raise TypeError("prefix_cache must be PrefixKVCache")
+    if prefix_cache is not None:
+        if not isinstance(cache_identity, dict):
+            raise ValueError("cache_identity is required with prefix_cache")
+        if cache_identity.get("prompt_ids") != prompt:
+            raise ValueError("prefix identity prompt does not match request")
+        if cache_identity.get("attention") != model.attn:
+            raise ValueError("prefix identity attention does not match model")
+    cached_prefix = prefix_cache.get(cache_identity) if prefix_cache is not None else None
+    if cached_prefix is not None:
+        kvs = cached_prefix
+    else:
+        if len(prompt) > 1:
+            model.forward(prompt[:-1], kvs, 0)
+        if prefix_cache is not None:
+            prefix_cache.put(cache_identity, kvs)
     history = list(prompt)
     pending = history[-1]
     generated = []

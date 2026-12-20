@@ -5,7 +5,7 @@ import os
 import pytest
 
 from q480.agentic import (
-    ResearchMemory, decompose_task, retrieve_repository_context, test_driven_repair,
+    ResearchMemory, decompose_task, retrieve_repository_context, test_driven_repair as run_test_driven_repair,
 )
 from q480.controller import (
     DurableTaskQueue, cadence_estimate, promotion_gate, resource_admitted,
@@ -61,7 +61,7 @@ def test_context_retrieval_rejects_symlink_escape(tmp_path):
 def test_task_decomposition_repair_loop_and_rollback():
     plan = decompose_task("Repair one failing offline regression")
     assert plan["steps"][0] == "retrieve_allowlisted_repository_context"
-    result = test_driven_repair(
+    result = run_test_driven_repair(
         "bad",
         test_runner=lambda candidate: {"passed": candidate == "fixed"},
         repair=lambda candidate, outcome: {"bad": "half", "half": "fixed"}[candidate],
@@ -73,7 +73,7 @@ def test_task_decomposition_repair_loop_and_rollback():
     assert len(result["attempts"]) == 3
 
     rolled = []
-    rejected = test_driven_repair(
+    rejected = run_test_driven_repair(
         "baseline", test_runner=lambda _: False, repair=lambda candidate, _: candidate + "x",
         independent_verifier=lambda _: False, max_attempts=2, rollback=rolled.append,
     )
