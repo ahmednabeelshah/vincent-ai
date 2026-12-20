@@ -53,7 +53,7 @@ The engine creates a separate branch under \`vincent/agent/\`, keeps the worktre
 ## Guardrails
 
 - Refuses to start from \`main\` or \`master\`, or from a dirty source checkout.
-- Keeps edits out of Qwen480, checkpoints, weights, native training, serving, and workflow paths.
+- Keeps edits out of Qwen480, checkpoints, weights, existing Vincent agents/memory/security/training/serving, V9B resource admission, dataset, and workflow paths.
 - Existing test files are immutable by default; \`--allow-test-edits\` is an explicit override.
 - Uses a separate worktree and bounded Aider/test timeouts.
 - Runs tests independently and retries with actual failure output; commits only after a passing test run and \`git diff --check\`.
