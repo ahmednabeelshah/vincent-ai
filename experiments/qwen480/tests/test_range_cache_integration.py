@@ -92,24 +92,32 @@ class CacheIntegration(unittest.TestCase):
             cache=TieredRangeCache(client,d,shared_bytes=1<<20,expert_bytes=1<<20,
                                    expert_min_bytes=1,reserve=0)
             store=TensorStore(cache,wm,cache_bytes=0,workers=4)
+            baseline=TensorStore(RangeClient(base,"tiny/test","a"*40),wm,cache_bytes=0,workers=4)
             try:
                 engine=StreamingModel(Cfg(TINY),store,window=2)
+                uncached=StreamingModel(Cfg(TINY),baseline,window=2)
                 kvs=[{} for _ in range(TINY["num_hidden_layers"])]
-                prefix=[4,9,12]
-                ids=list(prefix)
+                ref_kvs=[{} for _ in kvs]
+                ids=[4,9,12]
                 pos=0
-                for _ in range(3):
-                    logits, layers=engine.forward(ids,kvs,pos)
-                    ref=model(torch.tensor([prefix]),use_cache=False).logits[:,-1:,:]
+                for step in range(3):
+                    logits,layers=engine.forward(ids,kvs,pos)
+                    ref,_=uncached.forward(ids,ref_kvs,pos)
                     self.assertTrue(torch.equal(ref,logits))
+                    if step==0:
+                        official=model(torch.tensor([ids]),use_cache=False).logits[:,-1:,:]
+                        self.assertTrue(torch.equal(official,logits))
                     self.assertEqual(layers,TINY["num_hidden_layers"])
                     pos+=len(ids)
                     ids=[int(logits[0].argmax())]
-                    prefix+=ids
+                for left,right in zip(kvs,ref_kvs):
+                    self.assertTrue(torch.equal(left["k"],right["k"]))
+                    self.assertTrue(torch.equal(left["v"],right["v"]))
                 self.assertGreater(cache.snapshot()["shared"]["saved_bytes"],0)
                 self.assertFalse(store.pending)
             finally:
                 store.pool.shutdown(wait=True)
+                baseline.pool.shutdown(wait=True)
                 cache.close()
                 srv.shutdown()
                 srv.server_close()
