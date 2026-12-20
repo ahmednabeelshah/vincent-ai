@@ -19,9 +19,9 @@ def main():
     with tempfile.TemporaryDirectory(prefix="vincent-paired-") as tmp:
         root=Path(tmp)
         for model in CANDIDATES:
-            subprocess.run(["ollama","pull",model],check=True,timeout=240,capture_output=True,text=True)
             item={"model":model,"tasks":[],"error":None}
             try:
+                subprocess.run(["ollama","pull",model],check=True,timeout=240,capture_output=True,text=True)
                 tag=next((x for x in api("/api/tags").get("models",[]) if x.get("name")==model),{})
                 item["digest"]=tag.get("digest")
                 item["size_bytes"]=tag.get("size")
