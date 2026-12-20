@@ -115,37 +115,24 @@
     "preparation_run_state": "TERMINATED",
     "preparation_run_result": "CANCELED",
     "cpu_prepare": {
-      "status": "HOLD_READINESS",
+      "status": "READY",
       "evidence": "SCOPED_EVIDENCE_VERIFIED",
-      "active": 1,
       "source_commit_sha": "162b61e687460d96e9137475b7e8c02413beddd2",
       "path": "notebooks/research/cpu_unified_actual_scoped.py",
       "ci_run_id": 50586128608,
       "review_digest": "235546195265f9e77517bb63b65ac74202ccfd9e808a2110e04201cb0f3bc442",
+      "accelerator": "CPU",
+      "paid_compute": false,
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "existing_job_id": null,
+      "compute_submitted": false,
       "submission_authorized": false,
-      "baseline": {
-        "status": "READY",
-        "commit": "07c0e376ee9736a517517a829bdb77a066f434f5",
-        "path": "notebooks/research/cpu_unified_actual_baseline.py",
-        "ci_run_id": 50586124329,
-        "review_digest": "d9b63955f02f9a8351354a79cf63a4e82978de2f04f9cd623b4bff2f9902a84d"
-      },
-      "scoped": {
-        "status": "READY",
-        "commit": "162b61e687460d96e9137475b7e8c02413beddd2",
-        "path": "notebooks/research/cpu_unified_actual_scoped.py",
-        "ci_run_id": 50586128608,
-        "review_digest": "235546195265f9e77517bb63b65ac74202ccfd9e808a2110e04201cb0f3bc442",
-        "accelerator": "CPU",
-        "paid_compute": false,
-        "compute_submitted": false,
-        "existing_job_id": null,
-        "submission_authorized": false,
-        "training_authorized": false,
-        "note": "READY confirms source and CPU resource admission only. No signed A0-A4 approval, admitted dataset, owner training authorization or independent evaluator is registered."
-      }
+      "training_authorized": false,
+      "checked_at_ist": "2026-12-20 11:18",
+      "note": "READY applies only to exact scoped source admission; it is not A0-A4 approval or training authorization."
     },
-    "visible_active_count": 1,
+    "visible_active_count": 0,
     "global_visibility_attested": false,
     "baseline_read_only_execution": {
       "workload_id": "research-cpu-v1",
@@ -169,7 +156,15 @@
     "baseline_job_id": 917049224486001,
     "baseline_run_id": 915824078986314,
     "training_submission_authorized": false,
-    "approved_immutable_plan_count": 0
+    "approved_immutable_plan_count": 0,
+    "global_visibility_probe": {
+      "oauth_verified": true,
+      "secondary_run_read_verified": true,
+      "visible_active_count": 0,
+      "inventory_verified": true,
+      "global_visibility_attested": false,
+      "checked_at_ist": "2026-12-20 11:18"
+    }
   },
   "resource_profile": {
     "execution_class": "CPU_ONLY",
@@ -261,5 +256,6 @@
     "interpretation": "Diagnostic baseline only. Not an independent coding/reasoning benchmark and not evidence of improvement."
   },
   "training_authorized": false,
-  "candidate_checkpoint_write_authorized": false
+  "candidate_checkpoint_write_authorized": false,
+  "approved_plan_count": 0
 }
