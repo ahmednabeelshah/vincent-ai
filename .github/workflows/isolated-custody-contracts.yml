@@ -1,0 +1,20 @@
+name: Isolated custody metadata contracts
+on:
+  push:
+    branches: [research/isolated-custody-authority-20261220]
+    paths: ['experiments/isolated_custody/**', '.github/workflows/isolated-custody-contracts.yml']
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          node --version
+          node --check experiments/isolated_custody/worker.mjs
+          node --test experiments/isolated_custody/protocol.test.mjs
+          node -e 'if(require("./vercel.json").git.deploymentEnabled!==false)process.exit(1)'

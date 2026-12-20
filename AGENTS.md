@@ -625,3 +625,7 @@ The complete administrator action set, exact Cloudflare/Databricks boundaries an
 ## Durable Object free-plan compatibility clarification
 
 Workers Free permits only SQLite-backed Durable Objects. The existing VincentGpuJournal namespace's storage backend was not established, so do not assume it is Free-compatible or reuse it. The proposed new CAS authority must be a dedicated SQLite-backed DO class with a new namespace/binding. Free SQLite DO limits: 5 GB total account storage, 10 GB per object, and 8 MB combined key/value or SQL row size. See the exact manual actions and guardrails in docs/research_intelligence/ADMIN_ACTIONS_20261220.md.
+
+
+## Isolated metadata custody research recovery
+See experiments/isolated_custody/README.md. Cloudflare authentication is restored; existing Vincent SQLite DOs verified read-only. Never modify production, activate R2, deploy, seed live state, or treat fixture keys as independent trust. Verify billing and independent administration before isolated deployment. Qwen 004 already submitted; never repeat.

@@ -1054,3 +1054,13 @@ No native training was resumed. Mandatory conditions remain unsatisfied: verifie
 ## Durable Object free-plan compatibility clarification
 
 Workers Free permits only SQLite-backed Durable Objects. The existing VincentGpuJournal namespace's storage backend was not established, so do not assume it is Free-compatible or reuse it. The proposed new CAS authority must be a dedicated SQLite-backed DO class with a new namespace/binding. Free SQLite DO limits: 5 GB total account storage, 10 GB per object, and 8 MB combined key/value or SQL row size. See the exact manual actions and guardrails in docs/research_intelligence/ADMIN_ACTIONS_20261220.md.
+
+
+## Execution recovery — isolated custody branch
+# Isolated custody prototype (not deployed)
+
+This new branch is intentionally separated from production and all other branches. The Cloudflare API confirmed the existing VincentGpuJournal and VincentRunRegistry are SQLite-backed; R2 returned 403/10042 (not enabled); subscriptions read returned 403/10000 (billing:read missing). Account member inventory returned one member, not proof of independent administrators. Workers Free supports SQLite Durable Objects; actual billing plan and account storage usage remain unverified. No deployment or secret generation authorized until those facts and administrator separation are proven.
+
+The prototype has a transactional SQLite metadata authority, exact signed request schema, provider/owner/evaluator public-key pins, separate externally supplied receipt signing key, monotonic leases/fencing, CAS, expiry/revocation, immutable manifest references, nonce journal, and recovery by exact signed nonce lookup. It intentionally exposes no public HTTP mutation API. It does not verify real blob existence, external capacity claims, ACLs or Databricks job termination; the independent provider must establish those facts. Never treat metadata acceptance as actual checkpoint recovery. Do not integrate with existing DeltaRootRegistry or seed live data until a single authoritative CAS design is chosen and reviewed. Need Cloudflare runtime SQLite transaction/race/expiry tests, immutable storage readback, protected service invocation, revocation of principals, key rotation and registry version checks, signed grant compatibility with existing Python verifier, and independent custody evidence before training. Tests use disposable synthetic keys only; they do not create trust.
+
+Qwen request 004: run 50651448167 at a9f27d6c1230ef41726b35f47911a7f624712222, unit job 156293695563 success (126 tests, 29 subtests), plan success, real job 156294169708 in progress at recovery. Never rerun. Check terminal issue #19 receipt.
