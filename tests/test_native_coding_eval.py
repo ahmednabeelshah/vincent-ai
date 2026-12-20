@@ -7,7 +7,6 @@ from experiments.vincent_unified.native_coding_eval import (
     CORE_LANGUAGES,
     authorize_coding_campaign,
     build_coding_campaign,
-    canonical,
     digest,
     score_coding_campaign,
 )
@@ -156,7 +155,14 @@ class NativeCodingEvaluation(unittest.TestCase):
         )["status"], "HOLD")
 
     def test_missing_or_invalid_admission_signature_holds_scorecard(self):
+        prepared = fixture()
+        baseline, candidate = signed_receipts(prepared)
+        self.assertEqual(score_coding_campaign(
+            prepared, baseline, candidate, verify_receipt=verify_receipt,
+            verify_admission=verify_admission
+        )["status"], "HOLD")
         manifest = self.authorize(fixture())
+        manifest["admission_signature"] = "invalid-signature"
         baseline, candidate = signed_receipts(manifest)
         self.assertEqual(score_coding_campaign(
             manifest, baseline, candidate, verify_receipt=verify_receipt,
@@ -167,7 +173,8 @@ class NativeCodingEvaluation(unittest.TestCase):
         manifest = self.authorize(fixture())
         baseline, candidate = signed_receipts(manifest)
         score = score_coding_campaign(
-            manifest, baseline, candidate, verify_receipt=verify_receipt
+            manifest, baseline, candidate, verify_receipt=verify_receipt,
+            verify_admission=verify_admission
         )
         self.assertEqual(score["status"], "REVIEW_REQUIRED")
         self.assertEqual(score["paired_receipts"], 24)
