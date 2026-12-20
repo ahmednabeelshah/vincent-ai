@@ -96,7 +96,7 @@ def rng_restore(row, streams):
 def baseline(e,parent):
     """Capture only from a newly restored, untouched, verified native parent."""
     e.ready()
-    check(bool(ID.fullmatch(parent)) and e.steps==0 and not e.ranks and not e.opt.count,
+    check(bool(ID.fullmatch(parent)) and e.steps==0 and not e.ranks and not getattr(e,"growth_specs",()) and not e.opt.count,
           "verified fresh base required")
     return json.loads(canonical(dict(parent=parent,graph=identity(e,parent,"0"*64),
                 tensors={n:digest(p) for n,p in e.opt.params.items()})))
@@ -107,10 +107,10 @@ def _validate_ref(e, ref, parent):
     ids=identity(e,parent,"0"*64)
     base=ref["graph"]
     for k in ids:
-        if k not in ("ranks","parameters"):
+        if k not in ("ranks","parameters","growth_specs"):
             check(canonical(ids[k])==canonical(base[k]),"base graph")
     expected=[n for n,shape in base["parameters"]]
-    check(not base["ranks"] and set(expected)==set(ref["tensors"]) and
+    check(not base["ranks"] and not base.get("growth_specs") and set(expected)==set(ref["tensors"]) and
           ids["parameters"][:len(expected)]==base["parameters"] and
           all(ID.fullmatch(x) for x in ref["tensors"].values()),"base tensor inventory")
 

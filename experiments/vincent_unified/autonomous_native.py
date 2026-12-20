@@ -24,12 +24,13 @@ import torch
 from experiments.vincent_b.stream import check
 from .scoped_snapshot import baseline, canonical, restore, save, sha
 from .growth_controller import evaluate_growth
+from .growth_architecture import architecture as checked_architecture, spec, parameter_count, estimate
 
 PARTS = ("train", "dev", "retention")
 
 
 def bind_plan(cohorts, *, parent, source, tokenizer, seed, arms, steps,
-              max_ticks, max_bytes, context, vocab, eos, generation_limit):
+              max_ticks, max_bytes, context, vocab, eos, generation_limit, architecture=None):
     """Freeze a reviewed menu, budgets and disjoint tokenized cohorts.
     IDs and semantic keys are externally supplied; equality checks do not rule
     out paraphrases or historical leakage. No scientific acceptance here.
@@ -44,13 +45,23 @@ def bind_plan(cohorts, *, parent, source, tokenizer, seed, arms, steps,
     check(type(steps) is int and 1<=steps<=64 and 2<=len(arms)<=8
           and type(max_ticks) is int and len(arms)*(steps+1)<=max_ticks<=1024
           and type(max_bytes) is int and 0<max_bytes<=2**30,"explicit finite budgets")
+    arch=checked_architecture(architecture) if architecture is not None else None
     checked=[]
     for arm in arms:
-        rank,lr=arm["rank"],arm["lr"]
-        check(set(arm)=={"rank","lr"} and type(rank) is int and 1<=rank<=64
-              and type(lr) in (float,int) and math.isfinite(lr) and 0<lr<=.01,
-              "reviewed operator menu")
-        checked.append(dict(rank=rank,lr=float(lr)))
+        lr=arm["lr"]
+        check(type(lr) in (float,int) and math.isfinite(lr) and 0<lr<=.01,
+              "reviewed operator rate")
+        if arch is None:
+            rank=arm["rank"]
+            check(set(arm)=={"rank","lr"} and type(rank) is int and 1<=rank<=64,
+                  "reviewed residual menu")
+            checked.append(dict(rank=rank,lr=float(lr)))
+        else:
+            check(set(arm)=={"growth","lr"},"reviewed architecture menu")
+            checked.append(dict(growth=spec(arm["growth"],arch),lr=float(lr)))
+    if arch is not None:
+        check(steps*sum(estimate(a["growth"],arch)["snapshot_tensor_bytes"] for a in checked)<=max_bytes,
+              "minimum cumulative growth snapshot budget")
     check(len({sha(a) for a in checked})==len(checked),"duplicate arm")
     check(set(cohorts)==set(PARTS),"development splits only")
     ids=set(); semantics=set(); prompts=set(); inputs=set(); rows={}
@@ -74,11 +85,13 @@ def bind_plan(cohorts, *, parent, source, tokenizer, seed, arms, steps,
                   "duplicate/leaked row")
             ids.add(i);semantics.add(s);prompts.add(p);inputs.add(t)
             rows[part].append(dict(id=i,semantic=s,ids=x,labels=y))
-    return dict(schema="native-dev-research-1",parent=parent,source=source,
+    plan=dict(schema="native-dev-research-1" if arch is None else "native-dev-research-2",parent=parent,source=source,
                 tokenizer=tokenizer,seed=seed,arms=checked,steps=steps,
                 max_ticks=max_ticks,max_bytes=max_bytes,context=context,vocab=vocab,
                 eos=eos,generation_limit=generation_limit,
-                data=sha(rows)),rows
+                data=sha(rows))
+    if arch is not None:plan["architecture"]=arch
+    return plan,rows
 
 
 def _atomic(path, doc):
@@ -163,9 +176,11 @@ class NativeResearch:
         b=self.plan["arms"][best["arm"]]
         def priority(i):
             a=self.plan["arms"][i]
+            arch=self.plan.get("architecture")
+            size=lambda arm: parameter_count(arm["growth"],arch) if arch is not None else arm["rank"]
             if best["dev_delta"]>=0 or not safe:
-                return (abs(math.log(a["lr"]/b["lr"])), -a["rank"],i)
-            return (abs(a["rank"]-b["rank"]),abs(math.log(a["lr"]/b["lr"])),i)
+                return (abs(math.log(a["lr"]/b["lr"])), -size(a),i)
+            return (abs(size(a)-size(b)),abs(math.log(a["lr"]/b["lr"])),i)
         return min(rest,key=priority)
 
     def propose_growth(self, evidence=None, *, verify_evidence=None, now=None):
@@ -227,15 +242,40 @@ class NativeResearch:
             try:
                 self.guard()
                 e=self.factory(a["lr"])
-                check(e.opt.lr==a["lr"] and e.model.d_model>=a["rank"],"factory config")
+                check(e.opt.lr==a["lr"],"factory config")
                 ref=baseline(e,self.plan["parent"])
                 immutable=sha([ref["tensors"],{k:v for k,v in ref["graph"].items() if k!="lr"}])
                 check(j.get("parent_reference",immutable)==immutable,"parent drift between arms")
                 j["parent_reference"]=immutable
                 random.seed(self.plan["seed"]);np.random.seed(self.plan["seed"]);torch.manual_seed(self.plan["seed"])
-                e.expand(a["rank"])
-                active=[n for n in e.opt.params if n.startswith("unified_residual_0.")]
-                check(len(active)==2,"residual scope")
+                if "architecture" in self.plan:
+                    self.guard()
+                    used=sum(p.stat().st_size for p in self.root.glob("*.snapshot"))
+                    remaining=self.plan["max_bytes"]-used
+                    # The first ticket must establish exact disabled-path parity
+                    # on the real disposable parent before any optimizer update.
+                    if c["step"]==0:
+                        e.model.eval()
+                        probe,_=_tensors(self.rows["dev"][0])
+                        with torch.no_grad():
+                            before=e.model(probe)
+                    active=e.expand_architecture(a["growth"],self.plan["architecture"],
+                                                 max_snapshot_bytes=remaining if c["step"]<self.plan["steps"] else self.plan["max_bytes"])
+                    check(bool(active),"architecture growth scope")
+                    if c["step"]==0:
+                        with torch.no_grad():
+                            after=e.model(probe)
+                        check(torch.isfinite(before["logits"]).all() and
+                              torch.equal(before["logits"],after["logits"]) and
+                              torch.equal(before["aux_loss"],after["aux_loss"]) and
+                              before["routing_weights"]==after["routing_weights"],
+                              "initial architecture growth parity")
+                        del before,after,probe
+                else:
+                    check(e.model.d_model>=a["rank"],"factory rank")
+                    e.expand(a["rank"])
+                    active=[n for n in e.opt.params if n.startswith("unified_residual_0.")]
+                    check(len(active)==2,"residual scope")
                 e.switch("adaptive",active)
                 if c["checkpoint"]:
                     z=c["checkpoint"]

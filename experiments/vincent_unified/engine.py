@@ -17,6 +17,8 @@ from experiments.vincent_b.block_adam import read_chunk, write_chunk
 from experiments.vincent_b.convert import promote_disposable
 from experiments.vincent_b.stream import GradientSpool, check, digest, view
 from .mode_contract import Tensor, scope
+from .growth_architecture import architecture, spec, estimate
+from .native_growth_modules import attach
 
 
 class Active:
@@ -179,6 +181,7 @@ class Unified:
         self.buffers = tensors(model.named_buffers())
         self.opt = StreamAdam(model, scratch, **options)
         self.steps, self.ranks = 0, []
+        self.growth_specs, self._growth_handles = [], []
         self.busy = False
         self.switch("fast")
 
@@ -213,6 +216,32 @@ class Unified:
         self.busy = False
         self.switch(self.mode, self.active)
 
+    def expand_architecture(self, growth, arch, *, max_snapshot_bytes):
+        """Add a zero-impact native overlay; existing parameters and banks stay named.
+        Call only after the live private resource guard and plan approval.
+        """
+        self.ready()
+        a=architecture(arch)
+        g=spec(growth,a)
+        check(self.conversion["existing"]==a["parameter_coefficients"] and
+              self.conversion["added"]==a["persistent_coefficients"],
+              "growth parent coefficients")
+        check(type(max_snapshot_bytes) is int and
+              estimate(g,a)["snapshot_tensor_bytes"]<=max_snapshot_bytes,
+              "growth snapshot budget")
+        self.busy=True
+        name,branch,handle=attach(self.model,g,a,len(self.growth_specs))
+        self._growth_handles.append(handle)
+        names=[]
+        for k,p in branch.named_parameters():
+            full=name+"."+k
+            self.opt.extend(full,p)
+            names.append(full)
+        self.growth_specs.append(dict(name=name,spec=g,architecture=a))
+        self.busy=False
+        self.switch(self.mode,self.active)
+        return names
+
     def update(self, objective, *, gradient_ram_bytes=0):
         self.ready()
         self.busy = True
@@ -241,4 +270,7 @@ class Unified:
             spool.close()
 
     def close(self):
+        for handle in self._growth_handles:
+            handle.remove()
+        self._growth_handles.clear()
         self.opt.close()

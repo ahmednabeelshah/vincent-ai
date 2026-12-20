@@ -11,6 +11,8 @@ import math
 import re
 import time
 
+from .growth_architecture import architecture, spec, increasing, parameter_count, estimate
+
 SCHEMA = "native-growth-evidence-1"
 HEX = re.compile(r"[0-9a-f]{64}\Z")
 BASE_PARAMETERS = 73_586_059
@@ -19,6 +21,7 @@ FIELDS = {"schema", "campaign", "parent", "source", "tokenizer", "data",
           "issued_at", "expires_at", "width", "base_parameters",
           "base_persistent", "control_rank", "candidate_rank", "lr",
           "next_seed", "limits", "admission", "replicates", "signature"}
+FIELDS_V2 = (FIELDS - {"width", "control_rank", "candidate_rank"}) | {"architecture", "control", "candidate"}
 ADMISSION = {"actual_native", "development_only", "dataset_admitted",
              "custody_admitted", "free_cpu", "lease_idle", "source_reviewed",
              "owner_authorized", "private_execution"}
@@ -84,7 +87,10 @@ def evaluate_growth(plan, evidence=None, *, verify_evidence=None, now=None):
     if not callable(verify_evidence):
         return _hold("INDEPENDENT_VERIFIER_UNAVAILABLE")
     try:
-        _require(_keys(evidence, FIELDS) and evidence["schema"] == SCHEMA,
+        version2 = type(evidence) is dict and evidence.get("schema") == "native-growth-evidence-2"
+        _require(_keys(evidence, FIELDS_V2 if version2 else FIELDS) and
+                 evidence["schema"] == ("native-growth-evidence-2" if version2 else SCHEMA) and
+                 version2 == ("architecture" in plan),
                  "INVALID_EVIDENCE_SCHEMA")
         now = int(time.time()) if now is None else now
         _require(_integer(now, 1, 2**53) and
@@ -118,23 +124,40 @@ def evaluate_growth(plan, evidence=None, *, verify_evidence=None, now=None):
                  _integer(limits["min_gain_bp"], 1, 10000) and
                  _integer(limits["plateau_bp"], 0, limits["min_gain_bp"] - 1),
                  "INVALID_REVIEWED_LIMITS")
-        _require(e["base_parameters"] == BASE_PARAMETERS and
-                 e["base_persistent"] == BASE_PERSISTENT,
-                 "NATIVE_PARENT_INVENTORY_MISMATCH")
-        width, old, new = e["width"], e["control_rank"], e["candidate_rank"]
-        _require(_integer(width, 1, 2**20) and
-                 _integer(old, 1, min(width, 64)) and
-                 _integer(new, old + 1, min(width, 64)),
-                 "UNSUPPORTED_RESIDUAL_GROWTH")
-        lr = e["lr"]
-        _require(type(lr) in (int, float) and math.isfinite(lr) and 0 < lr <= .01 and
-                 {"rank": old, "lr": lr} in plan["arms"] and
-                 {"rank": new, "lr": lr} in plan["arms"],
+        lr=e["lr"]
+        _require(type(lr) in (int,float) and math.isfinite(lr) and 0<lr<=.01,
                  "UNREVIEWED_PILOT_MENU")
-        # Unified.Residual has exactly two bias-free matrices. No peer buffer
-        # or frozen coefficient may be counted as a new trainable parameter.
-        added = 2 * width * new
-        _require(added <= limits["max_added_parameters"], "PARAMETER_BUDGET_HOLD")
+        if version2:
+            arch=architecture(e["architecture"])
+            _require(arch==plan["architecture"] and
+                     e["base_parameters"]==arch["parameter_coefficients"] and
+                     e["base_persistent"]==arch["persistent_coefficients"],
+                     "NATIVE_PARENT_INVENTORY_MISMATCH")
+            control,candidate=spec(e["control"],arch),spec(e["candidate"],arch)
+            _require(increasing(control,candidate,arch),"UNSUPPORTED_ARCHITECTURE_GROWTH")
+            old_arm,new_arm={"growth":control,"lr":lr},{"growth":candidate,"lr":lr}
+            added=parameter_count(candidate,arch)
+            incremental=added-parameter_count(control,arch)
+            _require(estimate(candidate,arch)["snapshot_tensor_bytes"]<=plan["max_bytes"],
+                     "MEASURED_RESOURCE_HOLD")
+            base_parameters,base_persistent=arch["parameter_coefficients"],arch["persistent_coefficients"]
+            details={"control_growth":control,"candidate_growth":candidate,
+                     "resource_estimate":estimate(candidate,arch)}
+        else:
+            _require(e["base_parameters"] == BASE_PARAMETERS and
+                     e["base_persistent"] == BASE_PERSISTENT,
+                     "NATIVE_PARENT_INVENTORY_MISMATCH")
+            width,old,new=e["width"],e["control_rank"],e["candidate_rank"]
+            _require(_integer(width,1,2**20) and _integer(old,1,min(width,64)) and
+                     _integer(new,old+1,min(width,64)),"UNSUPPORTED_RESIDUAL_GROWTH")
+            old_arm,new_arm={"rank":old,"lr":lr},{"rank":new,"lr":lr}
+            added=2*width*new
+            incremental=2*width*(new-old)
+            base_parameters,base_persistent=BASE_PARAMETERS,BASE_PERSISTENT
+            details={"control_rank":old,"candidate_rank":new}
+        _require(old_arm in plan["arms"] and new_arm in plan["arms"],
+                 "UNREVIEWED_PILOT_MENU")
+        _require(added<=limits["max_added_parameters"],"PARAMETER_BUDGET_HOLD")
         reps = e["replicates"]
         _require(type(reps) is list and 3 <= len(reps) <= 16 and
                  _integer(e["next_seed"], 0, 2**32 - 1), "REPLICATION_HOLD")
@@ -191,14 +214,14 @@ def evaluate_growth(plan, evidence=None, *, verify_evidence=None, now=None):
                 "REPLICATED_PROGRESS_AND_CAPACITY_GAIN" if all(progress)
                 else "REPLICATED_CAPACITY_GAIN_WITHOUT_LEARNING_REGRESSION",
                 "evidence_sha256": hashlib.sha256(payload).hexdigest(),
-                "control_rank": old, "candidate_rank": new, "next_seed": e["next_seed"],
-                "parent_parameter_coefficients": BASE_PARAMETERS,
-                "parent_persistent_coefficients": BASE_PERSISTENT,
+                **details, "next_seed": e["next_seed"],
+                "parent_parameter_coefficients": base_parameters,
+                "parent_persistent_coefficients": base_persistent,
                 "candidate_added_trainable_parameters": added,
-                "incremental_trainable_parameters_vs_control": 2 * width * (new - old),
-                "candidate_parameter_coefficients": BASE_PARAMETERS + added,
-                "candidate_semantic_coefficients": BASE_PARAMETERS + BASE_PERSISTENT + added,
-                "next_arms": [{"rank": old, "lr": lr}, {"rank": new, "lr": lr}],
+                "incremental_trainable_parameters_vs_control": incremental,
+                "candidate_parameter_coefficients": base_parameters + added,
+                "candidate_semantic_coefficients": base_parameters + base_persistent + added,
+                "next_arms": [old_arm,new_arm],
                 "replicates": len(reps), "execution_allowed": False,
                 "promotion_allowed": False}
     except ValueError as exc:

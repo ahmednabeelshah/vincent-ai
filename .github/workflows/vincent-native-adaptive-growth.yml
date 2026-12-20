@@ -4,6 +4,14 @@ on:
     branches: [research/native-adaptive-growth-20261220]
     paths:
       - 'experiments/vincent_unified/growth_controller.py'
+      - 'experiments/vincent_unified/growth_architecture.py'
+      - 'experiments/vincent_unified/native_growth_modules.py'
+      - 'experiments/vincent_unified/growth_verifier.py'
+      - 'experiments/vincent_unified/engine.py'
+      - 'experiments/vincent_unified/snapshot.py'
+      - 'experiments/vincent_unified/scoped_snapshot.py'
+      - 'tests/test_vincent_growth_architecture_policy.py'
+      - 'tests/test_vincent_growth_architecture.py'
       - 'experiments/vincent_unified/autonomous_native.py'
       - 'tests/test_vincent_growth_controller.py'
       - 'tests/test_vincent_growth_integration.py'
@@ -16,7 +24,7 @@ concurrency:
 jobs:
   contracts:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       CUDA_VISIBLE_DEVICES: ''
       VINCENT_CPU_PROFILE: github-public
@@ -32,11 +40,15 @@ jobs:
       - name: Verify deployment isolation
         run: python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
       - name: Pure evidence gate synthetic contracts
-        run: python -m unittest discover -s tests -p test_vincent_growth_controller.py -v
+        run: |
+          python -m unittest discover -s tests -p test_vincent_growth_controller.py -v
+          python -m unittest discover -s tests -p test_vincent_growth_architecture_policy.py -v
       - name: Install pinned CPU dependencies
         run: |
           python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
           python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
           python -m pip check
       - name: Native supervisor integration (synthetic journal only)
-        run: python -m unittest discover -s tests -p test_vincent_growth_integration.py -v
+        run: |
+          python -m unittest discover -s tests -p test_vincent_growth_integration.py -v
+          python -m unittest discover -s tests -p test_vincent_growth_architecture.py -v

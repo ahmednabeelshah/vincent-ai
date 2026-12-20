@@ -19,11 +19,15 @@ from experiments.vincent_b.stream import check, view
 
 def identity(e, parent, plan_sha):
     check(all(re.fullmatch("[0-9a-f]{64}", s) for s in (parent, plan_sha)), "identity")
-    return dict(schema="unified-cpu-v1", parent=parent, plan=plan_sha,
+    doc = dict(schema="unified-cpu-v1", parent=parent, plan=plan_sha,
                 peers=list(e.model.peer_ids), graph=digest(e.model.config),
                 buffers=e.buffers, fast=sorted(e.fast), ranks=e.ranks, lr=e.opt.lr,
                 parameters=[[n, list(p.shape)] for n, p in e.opt.params.items()],
                 torch=str(torch.__version__), threads=torch.get_num_threads())
+    # Keep legacy residual-only snapshot identity byte-compatible.
+    if getattr(e,"growth_specs",None):
+        doc["growth_specs"]=e.growth_specs
+    return doc
 
 
 def save(e, parent, plan_sha, dest):
