@@ -345,6 +345,7 @@ class NativeResearch:
                 except Exception:
                     pass
                 raise
+            if j["status"]=="RESEARCH_MEMORY_HIT":return j
             if j["status"] in ("COMPLETE","BUDGET_STOP","INTEGRITY_STOP"):break
         if j["status"]=="COMPLETE":
             j=dict(j,growth=self.propose_growth(growth_evidence,verify_evidence=verify_growth_evidence))
@@ -353,9 +354,13 @@ class NativeResearch:
         return j
 
     def tick(self):
-        """One resource-guarded ticket. An interrupted attempt burns a ticket.
-        Orphan snapshots remain counted against the hard storage budget.
+        """One resource-guarded ticket; persistent memory prevents campaign replay.
+        An interrupted attempt burns a ticket. Orphan snapshots count against budget.
         """
+        previous=self._read_memory()["records"].get(self.memory_key)
+        if previous is not None:
+            return dict(status="RESEARCH_MEMORY_HIT",previous=previous,
+                        execution_allowed=False,promotion_allowed=False)
         with _controller_lock(self.root):
             j=self._read()
             if j["status"] in ("COMPLETE","BUDGET_STOP","INTEGRITY_STOP"):return j
