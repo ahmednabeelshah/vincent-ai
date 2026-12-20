@@ -80,6 +80,7 @@ def parse_timeout_layer_rows(log_text):
 
 def make_timeout_receipt(step, parent, log_text, run_id, sha, wall_seconds, timeout_seconds):
     args = step.get("args", [])
+    checkpoint_requested = "--checkpoint" in args
     def flag_value(flag):
         try:
             return args[args.index(flag) + 1]
@@ -109,8 +110,9 @@ def make_timeout_receipt(step, parent, log_text, run_id, sha, wall_seconds, time
         "owner_authorization": parent.get("owner_authorization") if isinstance(parent, dict) else None,
         "log_sha256": hashlib.sha256(log_text.encode("utf-8")).hexdigest(),
         "receipt_generated_by_run_stage": False,
-        "checkpoint_written": False,
-        "checkpoint_artifact_uploaded": False,
+        "checkpoint_requested": checkpoint_requested,
+        "checkpoint_written": False if not checkpoint_requested else None,
+        "checkpoint_artifact_uploaded": None,
         "notes": [
             "Partial evidence synthesized by ci_run after the stage subprocess timeout.",
             "No response-body/cache counters are inferred when the stage process did not emit its normal receipt.",
@@ -123,6 +125,9 @@ def run_step(step, parent):
     extra = validate(step)
     rid = step["id"]
     out = os.path.join(HERE, "receipts", f"{rid}.json")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    if os.path.exists(out):
+        os.remove(out)
     work = os.path.join(HERE, "work_q480")
     script = "stage_throughput.py" if step["stage"] == "throughput" else "run_stage.py"
     cmd = [sys.executable, os.path.join(HERE, script), "--stage", step["stage"], "--out", out, "--work", work] + extra
