@@ -41,8 +41,10 @@ class Custody(unittest.TestCase):
             os.chmod(bucket, 0o700)
             alias = Path(d) / "hardlink"
             os.link(object_path, alias)
-            with self.assertRaisesRegex(ValueError, "CAS_OBJECT_TYPE_OWNER_OR_LINKS"):
+            with self.assertRaisesRegex(ValueError, "CUSTODY_FILE_PERMISSIONS"):
                 cas.get(digest)
+            with self.assertRaisesRegex(ValueError, "CAS_OBJECT_TYPE_OWNER_OR_LINKS"):
+                cas.usage_bytes()
             alias.unlink()
             self.assertEqual(cas.get(digest), b"protected-checkpoint")
 
