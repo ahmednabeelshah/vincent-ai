@@ -47,8 +47,13 @@ def _open_ledger(path: Path):
         fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
         os.close(fd)
     row = path.stat()
-    if not stat.S_ISREG(row.st_mode) or row.st_uid != os.geteuid() or stat.S_IMODE(row.st_mode) & 0o077:
-        raise ValueError("REPLAY_LEDGER_PERMISSIONS")
+    if (
+        not stat.S_ISREG(row.st_mode)
+        or row.st_uid != os.geteuid()
+        or stat.S_IMODE(row.st_mode) & 0o077
+        or row.st_nlink != 1
+    ):
+        raise ValueError("REPLAY_LEDGER_PERMISSIONS_OR_LINKS")
     conn = sqlite3.connect(path, timeout=10, isolation_level=None)
     conn.execute("PRAGMA synchronous=FULL")
     conn.execute("PRAGMA journal_mode=DELETE")
