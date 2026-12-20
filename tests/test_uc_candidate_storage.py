@@ -18,6 +18,7 @@ class SparkFixture:
         self.race=False
     def sql(self,sql,args=None):
         if sql.startswith("SHOW"): return Result([{"value":self.isolation}])
+        if sql.startswith("DESCRIBE DETAIL"): return Result([{"format":"delta","properties":{"delta.isolationLevel":self.isolation}}])
         if sql.startswith("SELECT"): return Result([dict(self.row)])
         assert "revision = :revision" in sql and "fence = :fence" in sql and "expires_at > current_timestamp()" in sql
         if self.race:
