@@ -3,6 +3,15 @@ import { issueApprovalToken, verifyApprovalToken } from "./security/github-appro
 import { createDriveAuthorizationUrl, exchangeDriveCode, refreshDriveAccessToken, encryptDriveTokens, decryptDriveTokens, uploadDriveFile } from "./integrations/google-drive.mjs";
 import { QWEN_MODELS, selectQwenModel, assertZeroCostQwenResponse } from "./qwen-policy.mjs";
 
+async function secretEquals(candidate, expected) {
+  if (typeof candidate !== "string" || typeof expected !== "string" || !candidate || !expected) return false;
+  const [a,b] = await Promise.all([crypto.subtle.digest("SHA-256",new TextEncoder().encode(candidate)),crypto.subtle.digest("SHA-256",new TextEncoder().encode(expected))]);
+  const x = new Uint8Array(a), y = new Uint8Array(b);
+  let diff = 0;
+  for (let i=0;i<x.length;i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
+
 const json = (body, status = 200, origin) => {
   const headers = new Headers({ "content-type":"application/json; charset=utf-8", "cache-control":"no-store", "vary":"Origin" });
   if (origin) {
@@ -35,6 +44,30 @@ export default {
     if (request.method === "GET" && url.pathname === "/api/providers") {
       return json({ providers: QWEN_MODELS.map(({ id, provider, enabled, reason }) => ({ id, provider, enabled, reason: reason ?? null })) }, 200, origin);
     }
+    if (url.pathname.startsWith("/internal/tasks/") && request.method === "POST") {
+      if (!await secretEquals(request.headers.get("authorization")?.replace(/^Bearer\\s+/i,""),env.STUDIO_CONTROLLER_SECRET)) return json({error:"CONTROLLER_UNAUTHORIZED"},401,origin);
+      if (!env.STUDIO_STATE) return json({error:"DURABLE_TASK_STORE_NOT_CONFIGURED"},503,origin);
+      const route = url.pathname.slice("/internal/tasks/".length);
+      const allowed = new Set(["lease","heartbeat","complete"]);
+      if (!allowed.has(route)) return json({error:"NOT_FOUND"},404,origin);
+      let input;
+      try { input = await request.json(); } catch { return json({error:"INVALID_JSON"},400,origin); }
+      const stub = env.STUDIO_STATE.get(env.STUDIO_STATE.idFromName("studio-task-queue"));
+      const response = await stub.fetch("https://state/tasks/"+route,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(input)});
+      return new Response(response.body,{status:response.status,headers:{"content-type":"application/json","cache-control":"no-store"}});
+    }
+    if (url.pathname === "/api/tasks/control" && request.method === "POST") {
+      const auth = await authenticateSupabaseRequest(request,env);
+      if (!auth.ok) return json({error:auth.error},auth.status,origin);
+      if (!env.STUDIO_STATE) return json({error:"DURABLE_TASK_STORE_NOT_CONFIGURED"},503,origin);
+      let input;
+      try { input = await request.json(); } catch { return json({error:"INVALID_JSON"},400,origin); }
+      if (!["pause","resume","cancel"].includes(input.action) || typeof input.taskId !== "string") return json({error:"TASK_CONTROL_INVALID"},400,origin);
+      const stub = env.STUDIO_STATE.get(env.STUDIO_STATE.idFromName("studio-task-queue"));
+      const response = await stub.fetch("https://state/tasks/"+input.action,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({taskId:input.taskId,ownerId:auth.user.id})});
+      return new Response(response.body,{status:response.status,headers:{"content-type":"application/json","cache-control":"no-store",...(origin?{"access-control-allow-origin":origin}:{})}});
+    }
+
     if (url.pathname === "/api/drive/connect" && request.method === "GET") {
       const auth = await authenticateSupabaseRequest(request,env);
       if (!auth.ok) return json({error:auth.error},auth.status,origin);
