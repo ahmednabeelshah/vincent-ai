@@ -37,7 +37,9 @@ class TimeoutReceiptTests(unittest.TestCase):
         self.assertEqual(rec["response_body_bytes"], None)
         self.assertEqual(rec["max_response_body_bytes"], 342523641856)
         self.assertEqual(rec["max_range_attempts"], 1)
+        self.assertFalse(rec["checkpoint_requested"])
         self.assertFalse(rec["checkpoint_written"])
+        self.assertIsNone(rec["checkpoint_artifact_uploaded"])
         self.assertFalse(rec["receipt_generated_by_run_stage"])
         self.assertEqual(len(rec["log_sha256"]), 64)
 
