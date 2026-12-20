@@ -36,6 +36,7 @@ class DeltaRootRegistry:
                 "INVALID_REGISTRY_CONFIGURATION")
         self.spark, self.campaign, self.run_id, self.fence = spark, campaign, run_id, fence
         self.verify_admission = verify_admission
+        self.ticket = None
 
     def _query(self, sql, args=None):
         return [r.asDict() for r in self.spark.sql(sql, args=args or {}).collect()]
@@ -49,7 +50,7 @@ class DeltaRootRegistry:
         require(len(props) == 1 and props[0].get("value") == "Serializable",
                 "REGISTRY_REQUIRES_SERIALIZABLE")
         rows = self._query(f"""SELECT campaign, root_sha, fence, owner_run, revision,
-            remaining_bytes, expires_at > current_timestamp() AS active
+            remaining_bytes, pending_ticket, expires_at > current_timestamp() AS active
             FROM {TABLE} WHERE campaign = :campaign""", {"campaign": self.campaign})
         require(len(rows) == 1, "REGISTRY_ROW_NOT_UNIQUE")
         row = rows[0]
@@ -69,18 +70,37 @@ class DeltaRootRegistry:
     def _update(self, row, clause, extra):
         condition = """campaign = :campaign AND owner_run = :owner AND fence = :fence
             AND revision = :revision AND expires_at > current_timestamp()
-            AND root_sha <=> CAST(:old AS STRING)"""
+            AND root_sha <=> CAST(:old AS STRING)
+            AND pending_ticket <=> CAST(:pending AS STRING)"""
         args = {"campaign":self.campaign, "owner":self.run_id, "fence":self.fence,
-                "revision":row["revision"], "old":row["root_sha"], **extra}
+                "revision":row["revision"], "old":row["root_sha"], "pending":row["pending_ticket"], **extra}
         result = self._query(f"UPDATE {TABLE} SET {clause}, revision = revision + 1 WHERE {condition}", args)
         # Refuse ambiguous DML responses even if an update might have committed.
         require(len(result) == 1 and type(result[0].get("num_affected_rows")) is int,
                 "REGISTRY_DML_OUTCOME_UNKNOWN")
         return result[0]["num_affected_rows"] == 1
 
+    def begin_ticket(self, expected_root):
+        row = self._row()
+        require(self.ticket is None and row["pending_ticket"] is None
+                and row["root_sha"] == expected_root, "UNRESOLVED_TICKET_OR_ROOT")
+        token = uuid.uuid4().hex
+        require(self._update(row, "pending_ticket = :token", {"token":token}),
+                "TICKET_RESERVATION_REJECTED")
+        current = self._row()
+        require(current["pending_ticket"] == token and current["revision"] == row["revision"] + 1,
+                "TICKET_RESERVATION_UNKNOWN")
+        self.ticket = token
+        return token
+
+    def _ticket_guard(self,row):
+        require(self.ticket is not None and row["pending_ticket"] == self.ticket,
+                "NO_ACTIVE_DURABLE_TICKET")
+
     def reserve(self, size):
         require(type(size) is int and size > 0, "INVALID_CAPACITY_CHARGE")
         row = self._row()
+        self._ticket_guard(row)
         require(size <= row["remaining_bytes"], "VERIFIED_FREE_CAPACITY_EXHAUSTED")
         require(self._update(row, "remaining_bytes = remaining_bytes - :size", {"size":size}),
                 "CAPACITY_CAS_REJECTED")
@@ -94,13 +114,15 @@ class DeltaRootRegistry:
         require((expected is None or digest(expected)) and digest(new) and expected != new,
                 "INVALID_ROOT_CAS")
         row = self._row()
+        self._ticket_guard(row)
         if row["root_sha"] != expected:
             return False
-        if not self._update(row, "root_sha = :new", {"new":new}):
+        if not self._update(row, "root_sha = :new, pending_ticket = NULL", {"new":new}):
             return False
         current = self._row()
-        require(current["root_sha"] == new and current["revision"] == row["revision"] + 1,
+        require(current["root_sha"] == new and current["pending_ticket"] is None and current["revision"] == row["revision"] + 1,
                 "REGISTRY_ROOT_READBACK_MISMATCH")
+        self.ticket = None
         return True
 
 
@@ -219,7 +241,13 @@ class CampaignBundle:
         ticks = self._validate(files)
         if expected_root is not None:
             old, old_files = self.restore(expected_root)
-            require(ticks > old["ticks"], "NON_ADVANCING_TICKET")
+            old_j = json.loads(old_files["journal.json"])
+            new_j = json.loads(files["journal.json"])
+            terminal_only = (ticks == old["ticks"] and old_j["status"] == "RUNNING"
+                and new_j["status"] in ("COMPLETE","BUDGET_STOP","INTEGRITY_STOP")
+                and {k:v for k,v in old_j.items() if k != "status"} ==
+                    {k:v for k,v in new_j.items() if k != "status"})
+            require(ticks > old["ticks"] or terminal_only, "NON_ADVANCING_TICKET")
             require(all(files.get(n) == data for n,data in old_files.items() if FILE.fullmatch(n)),
                     "HISTORICAL_SNAPSHOT_NOT_PRESERVED")
         objects = {n:self.cas.put(data) for n,data in sorted(files.items())}
@@ -249,3 +277,46 @@ class CampaignBundle:
                 os.fsync(stream.fileno())
             require(target.read_bytes() == data, "SCRATCH_RESTORE_MISMATCH")
         return True
+
+def run_durable_ticket(bundle, campaign_dir, memory_dir, worker):
+    """Bridge one existing native worker ticket. No automatic unresolved retry."""
+    import os
+    c,m=Path(campaign_dir),Path(memory_dir)
+    for folder in (c,m):
+        require(folder.is_dir() and not folder.is_symlink() and folder.resolve()==folder
+                and folder.stat().st_uid==os.geteuid() and not folder.stat().st_mode&0o077,
+                "PRIVATE_SCRATCH_REQUIRED")
+    def read_file(path):
+        require(path.is_file() and not path.is_symlink() and path.stat().st_uid==os.geteuid()
+                and not path.stat().st_mode&0o077, "PRIVATE_CAMPAIGN_FILE_REQUIRED")
+        return path.read_bytes()
+    def capture():
+        data={n:read_file(c/n) for n in ("config.json","journal.json")}
+        mem=m/"research-memory.json"
+        data["research-memory.json"]=(read_file(mem) if mem.exists() else
+                canonical({"schema":"native-research-memory-v1","records":{}}))
+        for path in c.glob("*.snapshot"):
+            data[path.name]=read_file(path)
+        if (c/"worker-latest.json").exists():
+            data["worker-latest.json"]=read_file(c/"worker-latest.json")
+        return data
+    root=bundle.registry.get_root()
+    if root is not None:
+        _, remote=bundle.restore(root)
+        require(capture()==remote,"SCRATCH_NOT_RESTORED_FROM_CURRENT_ROOT")
+        require(json.loads(remote["journal.json"])["status"]=="RUNNING",
+                "CAMPAIGN_ALREADY_TERMINAL")
+    else:
+        require(not (c/"journal.json").exists() and not list(c.glob("*.snapshot"))
+                and not (m/"research-memory.json").exists(), "NEW_CAMPAIGN_NOT_EMPTY")
+        cfg=json.loads(read_file(c/"config.json"))
+        require(sha(canonical(cfg["plan"]))==bundle.plan and cfg["plan"]["parent"]==bundle.parent,
+                "INITIAL_PLAN_MISMATCH")
+    bundle.registry.begin_ticket(root)
+    result=worker(c,1)
+    require(isinstance(result,dict) and result.get("actual_model") is True
+            and result.get("parent_inventory_unchanged") is True
+            and result.get("status") in ("RUNNING","COMPLETE","BUDGET_STOP","INTEGRITY_STOP"),
+            "WORKER_OUTCOME_REQUIRES_RECONCILIATION")
+    new_root=bundle.publish(capture(),root)
+    return {"root":new_root,"status":result["status"],"promotion_allowed":False}

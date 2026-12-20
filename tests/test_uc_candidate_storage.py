@@ -13,7 +13,7 @@ class Result:
 class SparkFixture:
     def __init__(self,campaign):
         self.row=dict(campaign=campaign,root_sha=None,fence=7,owner_run="run1",
-                      revision=0,remaining_bytes=1000000,active=True)
+                      revision=0,remaining_bytes=1000000,active=True,pending_ticket=None)
         self.isolation="Serializable"
         self.race=False
     def sql(self,sql,args=None):
@@ -24,10 +24,11 @@ class SparkFixture:
             self.row["fence"]+=1
             self.race=False
         if not all((self.row["revision"]==args["revision"],self.row["fence"]==args["fence"],
-                    self.row["owner_run"]==args["owner"],self.row["root_sha"]==args["old"],self.row["active"])):
+                    self.row["owner_run"]==args["owner"],self.row["root_sha"]==args["old"],self.row["active"], self.row["pending_ticket"]==args["pending"])):
             return Result([{"num_affected_rows":0}])
         if "size" in args: self.row["remaining_bytes"]-=args["size"]
-        if "new" in args: self.row["root_sha"]=args["new"]
+        if "token" in args: self.row["pending_ticket"]=args["token"]
+        if "new" in args: self.row["root_sha"]=args["new"]; self.row["pending_ticket"]=None
         self.row["revision"]+=1
         return Result([{"num_affected_rows":1}])
 
@@ -45,13 +46,14 @@ class TestUCContract(unittest.TestCase):
         self.approved=True
         self.reg=u.DeltaRootRegistry(self.spark,campaign=self.campaign,run_id="run1",fence=7,
                                      verify_admission=lambda:self.approved)
+        self.reg.begin_ticket(None)
         self.cas=u.ManagedVolumeCAS(self.reg,self.campaign)
         self.bundle=u.CampaignBundle(self.cas,self.reg,parent=self.parent,plan=self.campaign)
     def files(self,ticks=1):
         snap=b"fake checkpoint bytes"
         n="b"*32+".snapshot"
         return {"config.json":u.canonical({"plan":self.plan}),
-            "journal.json":u.canonical({"plan":self.campaign,"ticks":ticks,"completed":[],
+            "journal.json":u.canonical({"plan":self.campaign,"ticks":ticks,"status":"RUNNING","completed":[],
             "current":{"step":1,"checkpoint":{"file":n,"sha256":u.sha(snap),"bytes":len(snap),"cursor":1,"steps":1}}}),
             "research-memory.json":u.canonical({"schema":"native-research-memory-v1","records":{}}),n:snap}
     def test_cas_readback_dedup_capacity(self):
@@ -83,11 +85,13 @@ class TestUCContract(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"CAPACITY_EXHAUSTED"): self.cas.put(b"fixture")
     def test_bundle_restore_and_progress(self):
         first=self.bundle.publish(self.files(),None)
+        self.reg.begin_ticket(first)
         second=self.bundle.publish(self.files(2),first)
         doc,files=self.bundle.restore(second)
         self.assertEqual(doc["previous"],first)
         self.assertEqual(files,self.files(2))
         with self.assertRaisesRegex(ValueError,"STALE_ROOT"): self.bundle.publish(self.files(3),first)
+        self.reg.begin_ticket(second)
         with self.assertRaisesRegex(ValueError,"NON_ADVANCING"): self.bundle.publish(self.files(2),second)
     def test_bad_snapshot_refused_before_write(self):
         files=self.files()
@@ -103,3 +107,13 @@ class TestUCContract(unittest.TestCase):
         self.assertEqual((c/("b"*32+".snapshot")).read_bytes(),b"fake checkpoint bytes")
         self.assertEqual((m/"research-memory.json").read_bytes(),self.files()["research-memory.json"])
         with self.assertRaisesRegex(ValueError,"PRIVATE_EMPTY_SCRATCH"): self.bundle.restore_scratch(root,c,m)
+
+    def test_unresolved_ticket_blocks_other_process(self):
+        reg2=u.DeltaRootRegistry(self.spark,campaign=self.campaign,run_id="run1",fence=7,
+                                  verify_admission=lambda:True)
+        with self.assertRaisesRegex(ValueError,"UNRESOLVED_TICKET"): reg2.begin_ticket(None)
+    def test_ticket_cleared_only_on_root_commit(self):
+        root=self.bundle.publish(self.files(),None)
+        self.assertIsNone(self.spark.row["pending_ticket"])
+        self.reg.begin_ticket(root)
+        self.assertIsNotNone(self.spark.row["pending_ticket"])
