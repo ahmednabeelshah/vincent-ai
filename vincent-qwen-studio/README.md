@@ -8,6 +8,7 @@ Isolated Next.js static PWA plus a separate Cloudflare Worker API. This project 
 - `qwen/qwen3-coder:free` is the only enabled inference model.
 - Qwen3-Coder-480B candidate is deliberately disabled pending exact live model-ID, access, and zero-cost verification.
 - Every upstream response must identify the exact requested model and provide explicit numeric zero-cost metadata; absent cost metadata fails closed.
+- Inference is disabled by default and requires explicit Worker variable `ALLOW_INFERENCE=true`; do not enable it before authentication and quota controls exist.
 - API key exists only as Worker secret `OPENROUTER_API_KEY`; never put it in browser code or Git.
 - No paid fallback, trial, billing activation, GPU, or paid compute.
 - Autonomous GitHub writes, persistent queue, Supabase auth/storage, and Drive integration are not enabled in this foundation.
