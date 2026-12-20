@@ -58,7 +58,7 @@ export async function decryptDriveTokens(value, encodedKey) {
 
 export async function uploadDriveFile({ accessToken, fileName, mimeType, bytes, folderId, fetchImpl = fetch }) {
   if (!accessToken || !fileName || !mimeType || !(bytes instanceof ArrayBuffer) || bytes.byteLength < 1 || bytes.byteLength > 5*1024*1024) throw new Error("DRIVE_UPLOAD_INPUT_INVALID");
-  const safeName = fileName.replace(/[\\/\\0-\\x1f]/g,"_").slice(0,180);
+  const safeName = fileName.replace(/[^a-zA-Z0-9 .()_-]/g,"_").slice(0,180);
   const metadata = { name:safeName, mimeType };
   if (folderId) metadata.parents = [folderId];
   const init = await fetchImpl("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,mimeType,size,md5Checksum", {
