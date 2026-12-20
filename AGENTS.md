@@ -173,3 +173,10 @@ Exact code head before benchmark request: f72ef406ff56e7df8f57a4606857920cff5de1
 Owner explicitly authorized one four-token BF16 diagnostic in chat. Request experiments/qwen480/requests/004.json triggered workflow run 50651448167 on the free ubuntu-24.04 CPU runner. Its real job is still in progress at the time of this update. Limits: 30-minute real job timeout, 25-minute step/deadline, max 4 tokens, 319 GiB response-body hard cap (1 GiB reserved protocol overhead), 4 GB RAM tensor cache, 2 GB temporary repeat-admission range cache, 4 workers, prefetch window 2, one range attempt, no resume/checkpoint. No model quality or full-model acceleration claim until a receipt is available.
 
 Do not submit another benchmark request or retry run 004. Do not change model precision, weights, prompt, revision, token count, limits or cache budgets. If the run is incomplete, record it as incomplete and require fresh owner authorization for any further real-weight read.
+
+
+## Qwen run 004 final result — 2026-12-20
+
+The one authorized run 004 has terminated INCOMPLETE_TIMEOUT. GitHub Actions run 50651448167, real job 156294169708, step exit 124 at the 1,500-second timeout. It completed 10/62 layer comparisons, generated 0 tokens and did not produce a normal run_stage receipt. The ten observed layers were all bit-identical to the official eager reference (max_abs=0, n_diff=0, router logits and expert order identical). No checkpoint/artifact was written. Response-body byte count/cache telemetry are unavailable; do not infer that the byte cap was or was not reached. Manual sanitized evidence is committed at docs/qwen480/receipts/004-owner-approved-four-token-bf16-timeout.json.
+
+This does not validate full-model parity, end-to-end transport acceleration or coding quality. Do not retry, resume, change the prompt, or launch another real-weight read. Any further real-model run requires fresh explicit owner authorization and a materially different approved runtime/resource envelope. Preserve the existing model revision and BF16 precision.
