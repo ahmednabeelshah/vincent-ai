@@ -240,3 +240,24 @@ A Databricks workspace owner/admin must produce a signed workspace-wide principa
 - Prior growth commit `2f8be306190a06dcf81a329d019acc49a2b4783a` passed exact CI 50573630166 and 50573630167. Successor adds versioned readout/internal feed-forward width/causal transformer-depth/routed-expert overlays on the same disposable native graph, pre-allocation estimates and remaining snapshot-budget checks, exact initial parity and a two-independent-key Ed25519 verifier adapter.
 - Preserve the 617,426,443 parent semantic-coefficient invariant and 27 banks/56 blocks. New module descriptors are scoped-snapshot lineage, not a standalone V9B checkpoint rewrite. Global hidden-width resizing and original peer-router migration are not implemented. Any future parent inventory requires independently verified checkpoint custody and existing owner-authorized acceptance/promotion. Do not claim full architecture migration or production activation.
 - No verifier trust roots, data admission, free provider guarantees or execution authority are provisioned by this change. Real jobs remain gated, no paid/GPU compute, main merge or deployment. See `docs/research_intelligence/NATIVE_ADAPTIVE_GROWTH.md` for exact behavior and v2 CI pending.
+
+## Adaptive growth recovery and execution gates — 2026-12-20
+
+Controlling recovery references for this branch:
+- Base native migration: `4d6e1b65bc0eab1a53f75ca0dcef32d4c82cdc18`.
+- V1 controller: `2f8be306190a06dcf81a329d019acc49a2b4783a`.
+- V2 controller/current recovered head: `eaef0bb276a2282aef714d3b4db7bec1464c2ea5`.
+- V2 contract CI: `50574492860` SUCCESS; reviewed-research CI: `50574492863` SUCCESS.
+- Exact actual-model base diagnostic (do not repeat): commit `48466eb14a66d1bbed04004153577f2139304880`, Databricks run `1000977301944774`, job `799822859192435`, task `521303172184525`.
+
+V2 supplies disposable-graph overlays for readout, internal FFN width, causal depth and routed experts. These retain original parent tensors and graph identity; they do not resize global `d_model`, replace original routers, migrate the standalone checkpoint schema, or implement cumulative promoted-parent expansion. V2 CI is synthetic fixture/contract evidence only. Never describe it as actual-checkpoint growth or intelligence improvement. The actual-model diagnostic verifies the pre-growth 617,426,443 invariant and topology only; it did not train or mutate the checkpoint.
+
+The actual native baseline is 617,426,443 semantic coefficients, 27 banks and 56 blocks. Preserve the existing parent and lineage. A future global-dimension migration must be a separate disposable candidate with exact initial-output parity, explicit mapping for attention/RoPE/RMSNorm, peer bridges/routers, embedding and LM head, source/checkpoint pins, resource accounting and reversible snapshots. No in-place parent rewrite.
+
+Trust infrastructure remains fail-closed until an externally administered owner/evaluator Ed25519 trust-root pair and authoritative receipt/replay/custody checker are provisioned. The repository adapter is verification plumbing, not a trust-root deployment. Never generate or embed production signing keys in this public repository.
+
+The reviewed free CPU route is `research-cpu-v1`; its admission is exact-source and CI-bound. Use `vincent_general_review_file` then read-only `vincent_general_cpu_prepare`; submit only after exact-source READY and owner authorization. This scoped CPU route is distinct from global workspace standing-policy readiness. The current connection probe reports global visibility/standing policy false and missing `reviewed`, `cpu_tests_passed`, `runner_acl_verified`, `free_compute_verified`, `legacy_launches_retired`, and `inventory_scope_attested`. No installed MCP operation can create those workspace-owner attestations. Do not fabricate flags, use alternate APIs, or bypass HOLD.
+
+The checkpoint authorization diagnostic reports `scope_verified=true` but `file_access_attempted=false`; it does not prove a new checkpoint file read. The successful base diagnostic is an existing receipt, not authorization to repeat it.
+
+All 29 registered datasets remain quarantined/unapproved; eligible dataset-backed A0–A4 experiments: zero. Do not train on them. Continuous autonomous execution remains disabled until protected private POSIX storage, authoritative CAS root registry, independent lease/checkpoint custody and valid data admission exist. Preserve Qwen480 on its separate branch and never merge these research changes to main.
