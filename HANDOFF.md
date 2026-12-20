@@ -568,3 +568,12 @@ The current safe next direction is route-aware exact-range planning, bounded pri
 - PocketPal assessment: GGUF/llama.cpp on-device inference with optional local OpenAI-compatible API. Requires LAN access setting for another device, API key and loaded model; app-store API server requires Plus, while upstream documents feature inclusion in official GitHub releases after v1.23.0 and source builds. No phone app/model was installed or run.
 - No actual model inference, paired comparative result, successful genuine Vincent repository coding task, draft PR, persistent host or recurring schedule has been verified. Do not enable scheduling until corrected CI and real task verification succeed.
 - No changes to Qwen480 assets, checkpoints, BF16 precision, native training, semantic coefficients, neural banks, datasets, production or Vercel deployment.
+
+
+## Comparative route validation workflow correction (2026-12-21)
+
+- The first comparative unit-test workflow record 50671126591 failed before any job was exposed; the workflow API initially reported its name as the file path rather than the declared workflow name. The workflow commands were changed to YAML block scalars.
+- Corrected comparative unit-test workflow run 50671402584 (run number 24) is queued on commit e165b9b3daed3f685bc855fb0b594acb60f33f39. It runs only deterministic unit tests and does not install Ollama, download model weights, or perform inference. Do not claim test results until its terminal job logs are verified.
+- Comparative implementation also now redacts inline credential values before context injection, stores sanitized Aider context snapshots inside the excluded worktree, preserves CodingConfig positional compatibility, validates provider selection, classifies route failure stages, and retries structured-output/unified-diff parse failures with full-context repair.
+- PocketPal requests disable thinking for bounded JSON patch generation. The API adapter is tested with a mocked HTTP response only; no phone endpoint was contacted.
+- Latest implementation commit before this handoff update: see branch head. No workflow #26 polling or duplicate execution was performed.
