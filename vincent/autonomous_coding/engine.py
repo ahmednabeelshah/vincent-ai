@@ -88,9 +88,10 @@ def _sensitive_path(rel: str) -> bool:
     name = p.name.lower()
     parts = {part.lower() for part in p.parts}
     return (
-        name.startswith(".env") or bool(parts & {"secrets", "credentials"}) or
-        any(name.endswith(ext) for ext in (".pem", ".key", ".p12", ".pfx")) or
-        "secret" in name or "credential" in name or name.startswith("id_rsa")
+        name.startswith(".env") or bool(parts & {"secrets", "credentials", ".ssh", ".aws"}) or
+        any(name.endswith(ext) for ext in (".pem", ".key", ".p12", ".pfx", ".token")) or
+        "secret" in name or "credential" in name or "apikey" in name or "api_key" in name or
+        name.startswith(("id_rsa", "id_ed25519"))
     )
 
 
