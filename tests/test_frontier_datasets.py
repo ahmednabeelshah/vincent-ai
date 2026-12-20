@@ -109,6 +109,28 @@ def test_phase_1_domain_gate_remains_strict():
     envelope["verified_domains"]=["science"]
     assert admission(row,envelope,1,verify_signed_evidence=lambda _:True,now=1_800_000_000)=="HOLD_PHASE1_DOMAIN"
 
+def test_extended_integrity_rights_and_suitability_claims_are_mandatory():
+    required = {
+        "usage_rights_reviewed",
+        "content_integrity_verified",
+        "deduplication_audited",
+        "security_audited",
+        "training_suitability_reviewed",
+        "evaluation_suitability_reviewed",
+    }
+    assert required <= BASE_CLAIMS
+    row = candidates()[0]
+    envelope = signed_envelope(row)
+    for name in required:
+        broken = copy.deepcopy(envelope)
+        del broken["claims"][name]
+        assert admission(
+            row, broken, 1,
+            verify_signed_evidence=lambda _: True,
+            now=1_800_000_000,
+        ) == "HOLD_EVIDENCE_CLAIMS"
+
+
 def test_unknown_dataset_is_not_admitted():
     row=dict(candidates()[0],repo="unknown/dataset")
     envelope=signed_envelope(row)
