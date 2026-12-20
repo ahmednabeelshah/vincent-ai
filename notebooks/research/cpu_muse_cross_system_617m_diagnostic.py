@@ -37,6 +37,7 @@ CHECKPOINT = Path("/Volumes/workspace/default/vincent_checkpoints/native_sampled
 CHECKPOINT_MANIFEST = "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661"
 EXPECTED = {"parameters": 617426443, "neural_banks": 27, "expansion_blocks": 56, "dataset_registrations": 29}
 CURRENT_STAGE = "bootstrap"
+RUNTIME_DIAGNOSTICS = {}
 REPORT_MARKER = "VINCENT_DIAGNOSTIC_RESULT_JSON="
 STAGE_CODES = {
     "bootstrap": 0, "locate_repository_root": 1,
@@ -51,6 +52,7 @@ STAGE_CODES = {
     "import_vendor_learning_core_tasks": 16,
     "install_pinned_cpu_dependencies": 17,
     "verify_lazy_cross_system_package_init": 18,
+    "import_torch_nn": 19,
 }
 ERROR_CODES = {
     "FileNotFoundError": 1, "RuntimeError": 2, "ValueError": 3,
@@ -178,8 +180,19 @@ def main() -> dict:
     CURRENT_STAGE = "import_torch"
     import torch
     torch.set_num_threads(2)
-    if torch.cuda.is_available():
+    cuda_visible = bool(torch.cuda.is_available())
+    RUNTIME_DIAGNOSTICS.update({
+        "torch_version": str(torch.__version__),
+        "torch_file": str(torch.__file__),
+        "torch_cuda_available": cuda_visible,
+    })
+    if cuda_visible:
         raise RuntimeError("CPU-only admission violated: CUDA is visible")
+    CURRENT_STAGE = "import_torch_nn"
+    import torch.nn as torch_nn
+    import torch.nn.functional as torch_functional
+    RUNTIME_DIAGNOSTICS["torch_nn_file"] = str(torch_nn.__file__)
+    RUNTIME_DIAGNOSTICS["torch_functional_loaded"] = torch_functional is not None
 
     CURRENT_STAGE = "import_expanded_fusion"
     from vincent.neural_fusion.expanded_fusion import PeerBlockBank, restore_expanded_checkpoint
@@ -406,7 +419,14 @@ if __name__ == "__main__":
             "verdict": "HOLD",
             "quality_claim_allowed": False,
             "promotion_allowed": False,
-            "diagnostic_metrics": {"optimizer_steps": 0},
+            "diagnostic_metrics": {
+                "optimizer_steps": 0,
+                "failed_stage": CURRENT_STAGE,
+                "error_type": type(exc).__name__,
+                "error_message": str(exc)[:2000],
+                "traceback_tail": traceback.format_exc()[-6000:],
+                "runtime": dict(RUNTIME_DIAGNOSTICS),
+            },
             # Match the established Vincent report contract: quality_gate.result.
             "quality_gate": {
                 "status": "NATIVE_DIAGNOSTIC_FAILED",
