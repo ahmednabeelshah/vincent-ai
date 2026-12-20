@@ -219,9 +219,7 @@ class RangeClient:
                         self.acct.consume(n)
                         reserved -= n
                         got += n
-                    # Reserve the one-byte overrun probe before reading it.
-                    self.acct.reserve(1)
-                    reserved += 1
+                    # The initial length+1 reservation already covers this probe.
                     extra = r.read(1)
                     if extra:
                         self.acct.consume(1)
