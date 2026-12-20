@@ -664,3 +664,24 @@ No actual native-model training/inference, dataset admission, checkpoint transfe
 New module \`experiments/vincent_unified/native_learning_candidates.py\` contains generic PyTorch implementations of gradient-conflict measurement/PCGrad, frozen-teacher representation alignment and distillation, top-k expert routing/load balance, EWC retention penalty, LM-head token metrics, retention deltas and resource efficiency. New tests are in \`tests/test_native_learning_candidates.py\`; a dedicated CPU-only read-only workflow is \`.github/workflows/vincent-native-learning-candidates.yml\`.
 
 These are hypotheses and research primitives only. They have not been run against Vincent's actual checkpoint or real data. No claim of reduced interference, better transfer/routing, better reasoning or reduced forgetting is supported. Keep the actual parameter inventory unchanged. A future actual A1/A2/A3/A4 campaign must pin the teacher/Fisher/task-order/epsilon/top-k/hyperparameters, use at least three paired seeds, matched CPU budgets, independent evaluation and a separate retention set. The latest dedicated candidate workflow status must be checked before treating this addition as contract-validated.
+
+
+## PCGrad validation and actual-notebook pin CI repair — 2026-12-20
+
+Implementation commit: `5ea2ab604f1648f08e1fba2feb660362dd0471eb` on `research/native-adaptive-growth-20261220`.
+
+### Failure diagnosis and correction
+- Run `50583159336` failed in `test_pcgrad_rejects_layout_and_nonfinite_values`: `_flatten_task_gradients` validated the first selected gradient as `PCGRAD_REFERENCE` before validating every gradient as `PCGRAD_INPUT`. A NaN in the first task therefore raised `PCGRAD_REFERENCE_NONFINITE`, conflicting with the shared input-gradient contract. Removed the redundant reference-only finite check; every non-`None` gradient, including the selected reference, is now checked uniformly as `PCGRAD_INPUT`. Added regression coverage for both first-task and later-task NaNs through both `gradient_conflict_matrix` and `pcgrad_project`.
+- Run `50583155533` failed in the notebook pin test because the regex itself was over-escaped and did not recognize the notebooks' single-line `PINS={...}` assignments. Replaced regex extraction with a direct single-assignment line lookup plus `ast.literal_eval`; the test now also requires baseline/scoped pin maps to be identical before checking file hashes.
+- Independently compared all 57 declared pin hashes against the current recursive Git tree before the final run: **57/57 matched**, no stale pin values.
+
+### Final affected CI — same implementation commit
+| Workflow | Run | Result | Verified tests |
+|---|---:|---|---|
+| Vincent Native Learning Candidates (CPU Contracts) | `50584607965` | **SUCCESS** | 19 tests, including the PCGrad error-contract regression |
+| Vincent V3.1 CPU contracts | `50584607986` | **SUCCESS** | Notebook pin audit; 46 V3.1 manifest/coding/custody tests; 3 overlay tests; 3 global-width tests; 6 trust-registry tests |
+| Vincent reviewed research | `50584607975` | **SUCCESS** | Reviewed-research workflow |
+
+All affected runs used head SHA `5ea2ab604f1648f08e1fba2feb660362dd0471eb`. The V3.1 workflow uses the pinned CPU-only PyTorch wheel; no GPU, paid compute, Databricks job, private checkpoint load, model training, checkpoint write, production merge or activation occurred.
+
+The correction changes only PCGrad validation/error consistency and static notebook-pin test parsing/coverage. Existing checkpoints, research state, dataset quarantine, Qwen480 assets, and production were not modified.
