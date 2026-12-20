@@ -103,3 +103,10 @@ When every required field and evidence item above is complete, submit exactly on
 **UTC timestamp:** ____________________
 
 Approval applies only to the exact scope digest above. Any change to code, principal grants, namespace, checkpoint, dataset, budget or action requires a new consolidated approval. Until this request is complete and approved, the current live multi-party policy remains in force and no live activation or training is permitted.
+
+
+## 2026-12-21 provider and data evidence update
+- R2 remains disabled (403/error 10042). Free Standard tier is 10 GB-month; native parent + candidate + rollback estimated ~2.617 GB before optimizer/staging/other account use. This is not yet a verified allocation. Qwen480 ~960.3 GB is not supported by the free tier. SQLite DO free account storage 5 GB / SQL BLOB row limit 8 MB is suitable for fencing metadata only.
+- Additive candidate dataset `vincent-original-arithmetic-v1`: 360 original examples, CI `50664654435` SUCCESS (4 tests and committed artifact parity). It is not admitted for native training pending relevance and independent review. Existing 29 candidates remain preserved.
+- Qwen offline bounded-prefetch suite `50664494469` SUCCESS (14 tests). No actual-weight optimization or speedup evidence.
+- **NOT READY TO SUBMIT:** R2 enablement/headroom, owner public-key fingerprint, isolated provider Worker/DO deployment and end-to-end fencing/ACL tests, dataset admission, independent evaluator, and final scope digest remain open. No final activation or training is authorized by this package update.
