@@ -1,0 +1,145 @@
+{
+  "owner_confirmed_table_scoped_select": true,
+  "commit": "adef0087d5a5bfd557c4ad6b9c0c521741e199c6",
+  "ci_run": 50631072853,
+  "prepare": {
+    "status": "READY",
+    "commit": "adef0087d5a5bfd557c4ad6b9c0c521741e199c6",
+    "digest": "3bb758bd7dad2f1e1248d6ecac70da69c2d214fde947d42dd1b6f1f64689b051",
+    "accelerator": "CPU",
+    "paid_compute": false,
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "existing_job_id": null,
+    "compute_submitted": false
+  },
+  "submit": {
+    "status": "SUBMITTED",
+    "commit": "adef0087d5a5bfd557c4ad6b9c0c521741e199c6",
+    "digest": "3bb758bd7dad2f1e1248d6ecac70da69c2d214fde947d42dd1b6f1f64689b051",
+    "accelerator": "CPU",
+    "paid_compute": false,
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "job_id": 893572877491761,
+    "run_id": 658557116474067,
+    "task_run_id": 68291221772114,
+    "registered": true,
+    "settings_verified": true,
+    "state": "RUNNING"
+  },
+  "terminal": {
+    "run_id": 658557116474067,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS"
+    },
+    "tasks": [
+      {
+        "run_id": 68291221772114,
+        "state": {
+          "life_cycle_state": "TERMINATED",
+          "result_state": "SUCCESS"
+        },
+        "task_key": "vincent"
+      }
+    ],
+    "tasks_truncated": false,
+    "start_time": 1797773296862,
+    "end_time": 1797773331075,
+    "run_duration": 34213,
+    "reports": [
+      {
+        "run_id": 68291221772114,
+        "task_key": "vincent",
+        "status": "RETRIEVED",
+        "report": {
+          "diagnostic_metrics": {
+            "optimizer_steps": 0
+          },
+          "verdict": null,
+          "report_status": "UC_SELECT_READBACK_HOLD_CUSTODY_ID1_READ1_SCHEMA1_ISO1_DELTA1_EMPTY1_VOL1",
+          "stopped_reason": null,
+          "elapsed_minutes": null,
+          "config_hash": null,
+          "profile": null,
+          "platform": null,
+          "quality_claim_allowed": false,
+          "promotion_allowed": false,
+          "completed_candidates": [],
+          "selection": {
+            "lr": null,
+            "step": null,
+            "validation_loss": null,
+            "validation_loss_step0": null,
+            "manifest_sha256": null,
+            "training_helped_on_validation": null
+          },
+          "quality_gate": {
+            "status": "UC_SELECT_READBACK_HOLD_CUSTODY_ID1_READ1_SCHEMA1_ISO1_DELTA1_EMPTY1_VOL1",
+            "promotable": null,
+            "failed": [],
+            "metrics": {},
+            "recorded_candidate_replies": null,
+            "recorded_base_replies": null
+          },
+          "data": {
+            "train_rows": null,
+            "test_rows": null,
+            "supervised_tokens": null,
+            "trainable_params": null
+          },
+          "sequence_length": null,
+          "generation_limit": null,
+          "source_integrity": null,
+          "dependency_lock_ok": null
+        }
+      }
+    ],
+    "automatic_monitor": null,
+    "settings": {
+      "job_id": 893572877491761,
+      "commit": "adef0087d5a5bfd557c4ad6b9c0c521741e199c6",
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "a10": false,
+      "cpu_only": true,
+      "task_execution_ms": 24000,
+      "quota_signal": false,
+      "provider_quota_denied": false
+    },
+    "registration": "research-journal"
+  },
+  "reconcile": {
+    "status": "TERMINAL",
+    "run_id": 658557116474067,
+    "executable": false
+  },
+  "flags": {
+    "identity_present": true,
+    "registry_read": true,
+    "schema": true,
+    "serializable": true,
+    "delta": true,
+    "empty": true,
+    "volume_visible": true
+  },
+  "historical_preflight": {
+    "status": "REGISTRATION_VERIFIED",
+    "job_id": 721781345840708,
+    "canonical_digest": "1450a94151f3406e3a1136c38ed7f6a9e92404d70241ee8666f7b5b56fdbb13d",
+    "execution_enabled": true,
+    "capacity": {
+      "required_bytes": 151552,
+      "artifact_bytes": 0,
+      "receipt_run_id": 861318360200954,
+      "bounded_write_read_verified": true,
+      "remote_quota_verified": false
+    }
+  },
+  "free_capacity_verified": false,
+  "provider_fence_verified": false,
+  "training_started": false,
+  "candidate_writes": 0,
+  "original_checkpoint_mutations": 0
+}
