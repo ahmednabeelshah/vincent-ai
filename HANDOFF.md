@@ -1,3 +1,24 @@
+## Qwen480 actual RAM-only result and cadence admission assessment (2026-12-20)
+
+Run 50568129111 PASS at 4c2e44909e521b4ff7cde9e9d7d3c348ba1b0d00; bot
+issue comment 7878702914, receipt docs/qwen480/receipts/real-layer-shared-ram-50568129111.json.
+Offline 37 tests / 7 subtests passed. Actual layer 31 warm B 5.2904 vs uncached
+6.2238 seconds (15.0% elapsed reduction, 1.176x speedup), exact within-run
+output, KV, router and used weight digests, 329,146,880 bytes saved, zero disk
+writes and evictions, RAM used 329,146,880 bytes, peak RSS 2021.1 MiB, no paid
+compute. Cross-run uncached B output and V-cache hash differ from first probe
+despite matched used weights and router; cause/magnitude unknown. No claim
+of cross-run bitwise determinism. Both real probes consumed; do not rerun.
+
+Offline q480.cadence and docs/qwen480/CADENCE.md evaluate capacity against the
+prior complete full-model receipt 50533951985, never authorize execution.
+Example 100 output tokens with only 512 MiB residency assumes perfect cache
+reuse and the historical four-token prompt: ~5.32 h transfer alone, ~7.72 GB/s
+required for 15 min or ~3.86 GB/s for 30 min. This is not an actual new full
+model benchmark. Even fully credited 8.5 GiB is far short. Test this new
+offline evaluator on the exact commit. No full model inference run, controller
+activation, native migration, GPU, paid compute, main merge or deployment.
+
 ## Qwen480 shared-only RAM tier and second distinct bounded probe (2026-12-20)
 
 Selective admission CI 50567345338 passed 34 tests, 7 subtests, 10 separate
