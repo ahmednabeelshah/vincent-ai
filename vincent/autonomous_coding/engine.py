@@ -235,7 +235,8 @@ class CodingEngine:
                 if remaining <= 0:
                     raise CodingError("Total coding time budget exhausted.")
                 cmd = ["aider", "--model", self.config.model, "--yes-always", "--no-auto-commits",
-                       "--no-show-model-warnings", "--map-tokens", "512", "--aiderignore", str(ignore_file),
+                       "--no-show-model-warnings", "--no-gitignore", "--disable-playwright",
+                       "--map-tokens", "512", "--aiderignore", str(ignore_file),
                        "--config", str(config_file), "--env-file", str(env_file),
                        "--model-settings-file", str(model_settings_file),
                        "--model-metadata-file", str(model_metadata_file),
