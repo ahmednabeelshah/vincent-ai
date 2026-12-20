@@ -413,3 +413,12 @@ The current safe next direction is route-aware exact-range planning, bounded pri
 - The proposed four-token run is a transport/forward diagnostic only, not a useful coding-quality evaluation or controller-readiness test. No prompt hash or approval signature exists. It is NOT authorized or submitted.
 - The workflow file `.github/workflows/qwen480-prefetch-contracts.yml` is committed, but no Actions run was returned for its push commit. The connector exposes no workflow-dispatch action; do not claim tests passed or submit real weights while the synthetic suite remains unverified.
 - Current work remains code-only: no real-weight reads, no external inference, no precision/model changes, no native coupling or deployment.
+
+
+## Qwen480 implementation and test result — 2026-12-20
+
+- Fixed a completed-prefetch retention defect: callback now caches successful completed tensors in the bounded LRU and clears pending mappings; the pending mapping is established before registering the callback to close the immediate-completion race.
+- Added tests for completed-result cache admission, pending cleanup, and immediate completion; retained tests for bounded window/demand fallback, zero-window behavior and stale queued cancellation.
+- CI: run 50649479051, commit 673401ab7456f734df740b77021f860e2535d19d, conclusion SUCCESS. CPU-only PyTorch 2.10.0+cpu; five tests passed in 0.002 seconds. The first two failed attempts are resolved: first was unavailable torch 2.6 wheel; second had string fixtures in a cache callback test; the third passed.
+- Synthetic result confirms bounded scheduler behavior and cache reuse, not end-to-end transport throughput or full-model acceleration. No real weights downloaded, no model run or precision change.
+- Owner authorization for the four-token BF16 diagnostic was explicitly provided in chat on 2026-12-20. Exact prompt (201 bytes) and SHA-256 are recorded in OWNER_APPROVAL_BENCHMARK_PLAN_20261220.md. Provider-side independent signature and Databricks PREPARE/lease remain mandatory. Do not submit until those gates pass.
