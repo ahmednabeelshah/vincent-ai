@@ -1,5 +1,6 @@
 import { authenticateSupabaseRequest } from "./security/supabase-auth.mjs";
 import { issueApprovalToken, verifyApprovalToken } from "./security/github-approval.mjs";
+import { createDriveAuthorizationUrl, exchangeDriveCode, refreshDriveAccessToken, encryptDriveTokens, decryptDriveTokens, uploadDriveFile } from "./integrations/google-drive.mjs";
 import { QWEN_MODELS, selectQwenModel, assertZeroCostQwenResponse } from "./qwen-policy.mjs";
 
 const json = (body, status = 200, origin) => {
@@ -34,6 +35,68 @@ export default {
     if (request.method === "GET" && url.pathname === "/api/providers") {
       return json({ providers: QWEN_MODELS.map(({ id, provider, enabled, reason }) => ({ id, provider, enabled, reason: reason ?? null })) }, 200, origin);
     }
+    if (url.pathname === "/api/drive/connect" && request.method === "GET") {
+      const auth = await authenticateSupabaseRequest(request,env);
+      if (!auth.ok) return json({error:auth.error},auth.status,origin);
+      if (!env.STUDIO_STATE || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_REDIRECT_URI) return json({error:"DRIVE_OAUTH_NOT_CONFIGURED"},503,origin);
+      const state = crypto.randomUUID();
+      const stub = env.STUDIO_STATE.get(env.STUDIO_STATE.idFromName("studio-task-queue"));
+      const saved = await stub.fetch("https://state/drive/oauth/begin",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({ownerId:auth.user.id,state,expiresAt:Date.now()+5*60*1000})});
+      if (!saved.ok) return json({error:"DRIVE_OAUTH_STATE_FAILED"},503,origin);
+      const authorizationUrl = createDriveAuthorizationUrl({clientId:env.GOOGLE_CLIENT_ID,redirectUri:env.GOOGLE_REDIRECT_URI,state});
+      return Response.redirect(authorizationUrl,302);
+    }
+    if (url.pathname === "/api/drive/callback" && request.method === "GET") {
+      if (!env.STUDIO_STATE || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.GOOGLE_REDIRECT_URI || !env.DRIVE_TOKEN_ENCRYPTION_KEY || !env.STUDIO_APP_ORIGIN) return json({error:"DRIVE_OAUTH_NOT_CONFIGURED"},503,origin);
+      const code = url.searchParams.get("code");
+      const stateValue = url.searchParams.get("state");
+      if (!code || !stateValue) return json({error:"DRIVE_OAUTH_CALLBACK_INVALID"},400,origin);
+      const stub = env.STUDIO_STATE.get(env.STUDIO_STATE.idFromName("studio-task-queue"));
+      const consumed = await stub.fetch("https://state/drive/oauth/consume",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({state:stateValue})});
+      if (!consumed.ok) return json({error:"DRIVE_OAUTH_STATE_INVALID"},400,origin);
+      const {ownerId} = await consumed.json();
+      try {
+        const tokens = await exchangeDriveCode({code,clientId:env.GOOGLE_CLIENT_ID,clientSecret:env.GOOGLE_CLIENT_SECRET,redirectUri:env.GOOGLE_REDIRECT_URI});
+        const ciphertext = await encryptDriveTokens(tokens,env.DRIVE_TOKEN_ENCRYPTION_KEY);
+        const stored = await stub.fetch("https://state/drive/token/set",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({ownerId,ciphertext})});
+        if (!stored.ok) throw new Error("DRIVE_TOKEN_STORAGE_FAILED");
+        const appOrigin = new URL(env.STUDIO_APP_ORIGIN);
+        if (appOrigin.protocol !== "https:") throw new Error("STUDIO_APP_ORIGIN_INVALID");
+        return Response.redirect(new URL("/settings/integrations?drive=connected",appOrigin),303);
+      } catch {
+        const appOrigin = new URL(env.STUDIO_APP_ORIGIN);
+        return Response.redirect(new URL("/settings/integrations?drive=error",appOrigin),303);
+      }
+    }
+    if (url.pathname === "/api/drive/upload" && request.method === "POST") {
+      const auth = await authenticateSupabaseRequest(request,env);
+      if (!auth.ok) return json({error:auth.error},auth.status,origin);
+      if (!env.STUDIO_STATE || !env.DRIVE_TOKEN_ENCRYPTION_KEY || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.DRIVE_FOLDER_ID) return json({error:"DRIVE_UPLOAD_NOT_CONFIGURED"},503,origin);
+      const declaredSize = Number(request.headers.get("content-length") || 0);
+      if (declaredSize > 5*1024*1024) return json({error:"DRIVE_FILE_TOO_LARGE"},413,origin);
+      const bytes = await request.arrayBuffer();
+      if (bytes.byteLength < 1 || bytes.byteLength > 5*1024*1024) return json({error:"DRIVE_FILE_SIZE_INVALID"},413,origin);
+      const stub = env.STUDIO_STATE.get(env.STUDIO_STATE.idFromName("studio-task-queue"));
+      const stored = await stub.fetch("https://state/drive/token/get",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({ownerId:auth.user.id})});
+      if (!stored.ok) return json({error:"DRIVE_NOT_CONNECTED"},404,origin);
+      const {ciphertext} = await stored.json();
+      let tokens;
+      try { tokens = await decryptDriveTokens(ciphertext,env.DRIVE_TOKEN_ENCRYPTION_KEY); }
+      catch { return json({error:"DRIVE_TOKEN_DECRYPT_FAILED"},503,origin); }
+      if (!tokens.accessToken || tokens.expiresAt <= Date.now()+30000) {
+        try {
+          const refreshed = await refreshDriveAccessToken({refreshToken:tokens.refreshToken,clientId:env.GOOGLE_CLIENT_ID,clientSecret:env.GOOGLE_CLIENT_SECRET});
+          tokens = {...tokens,...refreshed};
+          const nextCiphertext = await encryptDriveTokens(tokens,env.DRIVE_TOKEN_ENCRYPTION_KEY);
+          await stub.fetch("https://state/drive/token/set",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({ownerId:auth.user.id,ciphertext:nextCiphertext})});
+        } catch { return json({error:"DRIVE_TOKEN_REFRESH_FAILED"},503,origin); }
+      }
+      try {
+        const result = await uploadDriveFile({accessToken:tokens.accessToken,fileName:request.headers.get("x-file-name") || "studio-file",mimeType:request.headers.get("content-type") || "application/octet-stream",bytes,folderId:env.DRIVE_FOLDER_ID});
+        return json({uploaded:true,file:result},201,origin);
+      } catch (error) { return json({error:error.message || "DRIVE_UPLOAD_FAILED"},502,origin); }
+    }
+
     if (url.pathname === "/api/github/approve-branch" && request.method === "POST") {
       const auth = await authenticateSupabaseRequest(request, env);
       if (!auth.ok) return json({ error: auth.error }, auth.status, origin);
