@@ -23,7 +23,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      - run: npm install --ignore-scripts
+      - name: Resolve and install pinned dependency graph
+        run: |
+          npm install --package-lock-only --ignore-scripts
+          npm ci --ignore-scripts
+      - name: Block high and critical production dependency vulnerabilities
+        run: npm audit --omit=dev --audit-level=high
+      - name: Block high and critical vulnerabilities across all dependency scopes
+        run: npm audit --audit-level=high
       - name: Report dependency advisories without hiding test results
         run: |
           npm audit --json > /tmp/npm-audit.json || true
