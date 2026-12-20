@@ -1,0 +1,125 @@
+{
+  "owner_screenshot": "SQL CREATE TABLE returned OK; schema and isolation not independently read",
+  "source": "5844e09ad837e93e97e3f4a63805d0371bead929",
+  "ci": 50628084567,
+  "review_digest": "3f2a94b24c9de3d4213b2baaf4dc59962fa3384a79dbe15623442ac8613a50ef",
+  "prepare": {
+    "status": "READY",
+    "commit": "5844e09ad837e93e97e3f4a63805d0371bead929",
+    "digest": "3f2a94b24c9de3d4213b2baaf4dc59962fa3384a79dbe15623442ac8613a50ef",
+    "accelerator": "CPU",
+    "paid_compute": false,
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "existing_job_id": null,
+    "compute_submitted": false
+  },
+  "submit": {
+    "status": "SUBMITTED",
+    "commit": "5844e09ad837e93e97e3f4a63805d0371bead929",
+    "digest": "3f2a94b24c9de3d4213b2baaf4dc59962fa3384a79dbe15623442ac8613a50ef",
+    "accelerator": "CPU",
+    "paid_compute": false,
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "job_id": 472072198650313,
+    "run_id": 157532568952399,
+    "task_run_id": 882222254730328,
+    "registered": true,
+    "settings_verified": true,
+    "state": "RUNNING"
+  },
+  "terminal": {
+    "run_id": 157532568952399,
+    "state": {
+      "life_cycle_state": "TERMINATED",
+      "result_state": "SUCCESS"
+    },
+    "tasks": [
+      {
+        "run_id": 882222254730328,
+        "state": {
+          "life_cycle_state": "TERMINATED",
+          "result_state": "SUCCESS"
+        },
+        "task_key": "vincent"
+      }
+    ],
+    "tasks_truncated": false,
+    "start_time": 1797771481320,
+    "end_time": 1797771504536,
+    "run_duration": 23216,
+    "reports": [
+      {
+        "run_id": 882222254730328,
+        "task_key": "vincent",
+        "status": "RETRIEVED",
+        "report": {
+          "diagnostic_metrics": {},
+          "verdict": null,
+          "report_status": "UC_REGISTRY_READINESS_HOLD_SCHEMA",
+          "stopped_reason": null,
+          "elapsed_minutes": null,
+          "config_hash": null,
+          "profile": null,
+          "platform": null,
+          "quality_claim_allowed": false,
+          "promotion_allowed": false,
+          "completed_candidates": [],
+          "selection": {
+            "lr": null,
+            "step": null,
+            "validation_loss": null,
+            "validation_loss_step0": null,
+            "manifest_sha256": null,
+            "training_helped_on_validation": null
+          },
+          "quality_gate": {
+            "status": "UC_REGISTRY_READINESS_HOLD_SCHEMA",
+            "promotable": null,
+            "failed": [],
+            "metrics": {},
+            "recorded_candidate_replies": null,
+            "recorded_base_replies": null
+          },
+          "data": {
+            "train_rows": null,
+            "test_rows": null,
+            "supervised_tokens": null,
+            "trainable_params": null
+          },
+          "sequence_length": null,
+          "generation_limit": null,
+          "source_integrity": null,
+          "dependency_lock_ok": null
+        }
+      }
+    ],
+    "automatic_monitor": null,
+    "settings": {
+      "job_id": 472072198650313,
+      "commit": "5844e09ad837e93e97e3f4a63805d0371bead929",
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "a10": false,
+      "cpu_only": true,
+      "task_execution_ms": 14000,
+      "quota_signal": false,
+      "provider_quota_denied": false
+    },
+    "registration": "research-journal"
+  },
+  "catalog_repair": {
+    "commit": "3ceab59d7fa6716d86a649fbe261cdc7e6a662f8",
+    "ci": 50628273349,
+    "review_digest": "1f779c8a5dedda6ba344c24cee5f4bb800b947f2ba519283639b74c00fe7a99d",
+    "prepare": {
+      "status": "HOLD_READINESS",
+      "evidence": "SCOPED_EVIDENCE_VERIFIED",
+      "active": 0
+    },
+    "submitted": false
+  },
+  "checkpoint_writes": 0,
+  "actual_model_training": false
+}
