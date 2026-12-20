@@ -33,7 +33,7 @@ def cpu_inventory():
     info = {}
     try:
         text = Path("/proc/cpuinfo").read_text()
-        first = text.split("\\n\\n", 1)[0]
+        first = text.split("\n\n", 1)[0]
         for line in first.splitlines():
             if ":" in line:
                 k, v = line.split(":", 1)
