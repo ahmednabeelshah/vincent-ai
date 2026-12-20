@@ -1,3 +1,4 @@
+import { EXACT_QWEN_MODEL_ID, EXACT_QWEN_REVISION } from "../src/qwen-policy.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { StudioState } from "../src/runtime/studio-state.mjs";
@@ -35,7 +36,7 @@ async function createTask(state, overrides = {}) {
   const created = await post(state, "/tasks/create", {
     ownerId: "owner-a",
     prompt: "Add a testable parser.",
-    modelId: "qwen/qwen3-coder:free",
+    modelId: EXACT_QWEN_MODEL_ID,
     repository: "example/repo",
     idempotencyKey: "task-create-key-01",
     ...overrides
@@ -46,6 +47,11 @@ async function createTask(state, overrides = {}) {
 
 function passingCheckpoint(task, baseSha = "a".repeat(40)) {
   return {
+    taskId: task.id,
+    modelId: EXACT_QWEN_MODEL_ID,
+    modelRevision: EXACT_QWEN_REVISION,
+    phase: "final",
+    approved: false,
     repository: task.repository,
     baseBranch: "main",
     baseSha,
@@ -53,9 +59,9 @@ function passingCheckpoint(task, baseSha = "a".repeat(40)) {
     summary: "Add parser",
     edits: [{ path: "src/parser.mjs", operation: "create", content: "export const parse = value => String(value);\n" }],
     diff: "diff --git a/src/parser.mjs b/src/parser.mjs\n+export const parse = value => String(value);\n",
-    verification: { status: "passed", passed: true, attempts: 1, repairsUsed: 0, receipts: [{ attempt: 0, ok: true }] },
+    verification: { status: "passed", passed: true, attempts: 1, repairsUsed: 0, receipts: [{ attempt: 0, supported: true, ok: true, exitCode: 0, commands: ["npm test"] }] },
     repairAttempt: 0,
-    testReceipts: [{ attempt: 0, ok: true }]
+    testReceipts: [{ attempt: 0, supported: true, ok: true, exitCode: 0, commands: ["npm test"] }]
   };
 }
 
@@ -65,7 +71,7 @@ test("task creation is idempotent per owner and input model/repository are valid
   const duplicate = await post(state, "/tasks/create", {
     ownerId: "owner-a",
     prompt: "Different retry payload is ignored by the idempotency key.",
-    modelId: "qwen/qwen3-coder:free",
+    modelId: EXACT_QWEN_MODEL_ID,
     repository: "example/repo",
     idempotencyKey: "task-create-key-01"
   });
@@ -81,7 +87,7 @@ test("task creation is idempotent per owner and input model/repository are valid
   });
   assert.equal(disabledQwen.response.status, 400);
   const badRepo = await post(state, "/tasks/create", {
-    ownerId: "owner-a", prompt: "x", modelId: "qwen/qwen3-coder:free", repository: "../repo"
+    ownerId: "owner-a", prompt: "x", modelId: EXACT_QWEN_MODEL_ID, repository: "../repo"
   });
   assert.equal(badRepo.response.status, 400);
 });
@@ -214,4 +220,25 @@ test("expired leases can be reclaimed, bounded attempts fail, and task pause/res
   assert.equal(wrongOwner.response.status, 404);
   const resumed = await post(state, "/tasks/resume", { taskId: pausedTask.id, ownerId: "owner-a" });
   assert.equal(resumed.data.task.status, "queued");
+});
+
+test("checkpoint model binding and unsupported or nonzero test receipts are rejected", async () => {
+  const { state } = makeState();
+  const task = await createTask(state);
+  const lease = await post(state, "/tasks/lease", {taskId:task.id});
+  const access = {taskId:task.id, ownerId:task.ownerId, leaseToken:lease.data.leased.leaseToken, repository:task.repository};
+  const wrong = {...passingCheckpoint(task),modelRevision:"0".repeat(40)};
+  assert.equal((await post(state,"/tasks/checkpoint",{...access,checkpoint:wrong})).response.status,400);
+  for (const receipt of [
+    {attempt:0,supported:true,ok:true,exitCode:1,commands:["npm test"]},
+    {attempt:0,supported:true,ok:true,exitCode:0,commands:["npm run build"]}
+  ]) {
+    const cp=passingCheckpoint(task);
+    cp.verification.receipts=[receipt];
+    cp.testReceipts=[receipt];
+    assert.equal((await post(state,"/tasks/checkpoint",{...access,checkpoint:cp})).response.status,200);
+    const rejected=await post(state,"/tasks/complete",{...access,status:"awaiting_approval"});
+    assert.equal(rejected.response.status,409);
+    assert.equal(rejected.data.error,"TESTS_MUST_PASS_BEFORE_APPROVAL");
+  }
 });
