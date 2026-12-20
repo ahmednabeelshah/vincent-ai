@@ -132,3 +132,9 @@ The bounded-prefetch completion callback now admits completed speculative tensor
 Verified tests cover bounded admission/demand fallback, zero-window demand reads, queued stale cancellation, completed result cache reuse and pending cleanup, and fast completion cleanup. This validates scheduler correctness and synthetic cache reuse only. No real-model throughput or end-to-end transport acceleration has been measured.
 
 The owner explicitly authorized the proposed four-token BF16 diagnostic in chat on 2026-12-20. Exact prompt and digest are in OWNER_APPROVAL_BENCHMARK_PLAN_20261220.md. Do not submit until independent signing and Databricks provider PREPARE/lease controls validate. No real model bytes have been read.
+
+## Owner-authorized Qwen run 004 — pending receipt
+
+Free CPU preflight passed on code head f72ef406ff56e7df8f57a4606857920cff5de103: full suite run 50651228113 (126 tests + 29 subtests), plus bounded prefetch/byte-budget contracts and route-stable parity. Owner authorized one four-token BF16 diagnostic in chat; request 004 was submitted once in experiments/qwen480/requests/004.json, workflow run 50651448167. The real job is still in progress at this update; no final receipt or measured result is available yet.
+
+Run caps: free ubuntu-24.04 CPU; 30-minute real-job timeout; 25-minute step/deadline; 4 tokens; 319 GiB response-body cap with 1 GiB protocol overhead reserve; 4 CPU threads; 4 GiB tensor LRU; 2 GiB temporary repeat-admission disk cache; 4 workers; prefetch window 2; one range attempt; no checkpoint/resume/artifact. Do not rerun or retry. A partial result must remain INCOMPLETE and is not a coding-quality benchmark.
