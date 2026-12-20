@@ -39,7 +39,16 @@ def retrieve_context(root, objective, editable_files=(), max_files=8, max_bytes=
         candidates.append((score,rel,content))
     candidates.sort(key=lambda x:(-x[0],x[1]))
     selected=[]; chosen=set(); used=0
+    # Project instructions are mandatory read-only context, even when lexical relevance is low.
+    mandatory={"AGENTS.md","HANDOFF.md","docs/autonomous_coding/AGENT_CONTEXT.md"}
     for score,rel,content in candidates:
+        if rel not in mandatory: continue
+        content=content[:10000]
+        size=len(content.encode("utf-8"))
+        if used+size<=max_bytes and len(selected)<max_files:
+            selected.append((rel,content)); chosen.add(rel); used+=size
+    for score,rel,content in candidates:
+        if rel in chosen: continue
         if score<=0 and rel not in editable_files: continue
         size=len(content.encode("utf-8"))
         if len(selected)>=max_files or used+size>max_bytes: continue
