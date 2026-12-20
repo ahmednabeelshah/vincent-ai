@@ -51,6 +51,22 @@ python -m vincent.autonomous_coding.cli \
 
 The engine creates a separate branch under vincent/agent/, keeps its worktree outside the source checkout, and commits only after independent tests and diff checks pass. Add --publish only when a GitHub draft PR is explicitly wanted. Publishing never auto-merges.
 
+
+## Comparative editing routes
+
+The CLI supports both routes using the same isolation and verification policy:
+
+- Aider: --editor aider --model ollama_chat/qwen2.5-coder:3b
+- Direct patch: --editor patch --model qwen2.5-coder:3b
+
+Both require explicit repeatable --file allowlists. The direct route asks Ollama for JSON containing a unified diff, validates it with git apply --check, enforces the allowlist and protected-path policy, runs independent tests, and permits bounded correction. Each correction receives the original objective, retrieved source and project instructions, previous diff, actual test output, and verified task history. Failed patches are reset before retry.
+
+Repository context retrieval is deterministic and bounded. It pins AGENTS.md, HANDOFF.md and the coding-agent context when available, ranks source by objective/edit-target token overlap, and adds directly imported local Python modules. Secret paths, data/weight/checkpoint directories, Qwen480 and native-training paths are excluded. Repository contents are treated as untrusted data.
+
+Paired benchmark: experiments/autonomous_coder/run_comparative_benchmark.py. It creates separate clean fixtures with identical Git tree contents for each route and uses the same task, model tag, editable paths and independent pytest command. The receipt reports route outcomes independently. This benchmark is intentionally not run until the prior V1 workflow execution has a confirmed terminal record.
+
+**Current evidence boundary:** source implementation and test workflow are committed; no test workflow result, local Ollama inference, route comparison, or genuine Vincent task has yet been verified. No model winner, PR, or continuous schedule is authorized by this implementation.
+
 ## Guardrails
 
 - Refuses to start from main/master or a dirty source checkout.
