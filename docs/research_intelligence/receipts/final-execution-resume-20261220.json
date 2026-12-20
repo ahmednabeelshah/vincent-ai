@@ -1,0 +1,120 @@
+{
+  "schema": "vincent-execution-resume-v1",
+  "status": "IMPLEMENTATION_CI_COMPLETE_EXTERNAL_GATES_HOLD",
+  "anchors": {
+    "native": "098de76196023e2ff8e06375b2be15ff44579099",
+    "qwen": "ad42b99aa9a455de9b8f0049e062759ba02dae74"
+  },
+  "branches": [
+    {
+      "workstream": "custody",
+      "branch": "research/isolated-custody-runtime-20261220",
+      "head": "ff0db153653113e1b9ac8e86e666f206a74efbe6",
+      "runs": [
+        50658139958,
+        50658635710,
+        50658635614
+      ]
+    },
+    {
+      "workstream": "native",
+      "branch": "research/native-gradient-audit-20261220",
+      "head": "06ff767c61cb3a73745b3e2d03682f4b967dae5d",
+      "runs": [
+        50658142723,
+        50658142662,
+        50658492185,
+        50658492110
+      ]
+    },
+    {
+      "workstream": "datasets",
+      "branch": "research/dataset-admission-hardening-20261220",
+      "head": "8c92f821b649b14867f7fc494e883bfda5244307",
+      "runs": [
+        50658097269,
+        50658097114,
+        50658440735,
+        50658440700,
+        50658560545,
+        50658561445
+      ]
+    },
+    {
+      "workstream": "qwen_transport",
+      "branch": "research/qwen480-paired-parity-20261220",
+      "head": "75d093461373c3f72b94c578cb796451b2f42df2",
+      "runs": [
+        50658105291
+      ]
+    },
+    {
+      "workstream": "qwen_offline_queue",
+      "branch": "research/qwen480-controller-lease-20261220",
+      "head": "68393c98de477a523136f5d7ebada2900d541dea",
+      "runs": [
+        50658657664
+      ]
+    },
+    {
+      "workstream": "studio",
+      "branch": "feature/vincent-qwen-studio-20261220",
+      "head": "79388b50239d79768f91deb487c3d6032ae072a0",
+      "runs": [
+        50658524307
+      ],
+      "prior_failed": [
+        50658302682
+      ]
+    }
+  ],
+  "qwen": {
+    "request": "004",
+    "run": 50651448167,
+    "completed_layers": 10,
+    "total_layers": 62,
+    "generated_tokens": 0,
+    "actual_speedup_proven": false,
+    "paired_fixture_wire_bytes": {
+      "legacy": 1019896,
+      "paired": 663544
+    },
+    "new_real_transfer": false
+  },
+  "custody": {
+    "canonical_private_release_assets": 6,
+    "canonical_private_release_bytes": 872249716,
+    "new_binary_restore": false,
+    "live_cloudflare_deploy": false,
+    "fixture_cleanup": "HOLD_SOURCE",
+    "billing_read": "MISSING",
+    "independent_signers": "NOT_PROVISIONED",
+    "capacity": "UNVERIFIED"
+  },
+  "datasets": {
+    "total": 29,
+    "immutable_inventory_complete": 26,
+    "priority_inventory_complete": 7,
+    "admitted": 0,
+    "payload_bytes": 0
+  },
+  "native": {
+    "actual_training": false,
+    "held_out_improvement_verified": false,
+    "original_assets_unchanged": true
+  },
+  "studio": {
+    "actual_inference": false,
+    "cadence_verified": false
+  },
+  "restrictions": [
+    "free CPU only",
+    "no production/main changes",
+    "no paid resources or payment details",
+    "no duplicate executions",
+    "no original checkpoint changes",
+    "no full model transfer without fresh authorization",
+    "no training until independent gates pass"
+  ],
+  "admin_runbook": "docs/research_intelligence/ADMIN_ACTIONS_20261220.md"
+}
