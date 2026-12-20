@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { authenticateSupabaseRequest } from "../src/security/supabase-auth.mjs";
 import { StudioState } from "../src/runtime/studio-state.mjs";
+import { issueApprovalToken, verifyApprovalToken } from "../src/security/github-approval.mjs";
 
 class MemoryStorage {
   data = new Map();
@@ -63,4 +64,15 @@ test("durable tasks are owner-isolated and cancellable only before execution", a
   assert.equal((await visible.json()).tasks[0].id,task.id);
   const cancelled = await post(object,"/tasks/cancel",{ ownerId:"a", taskId:task.id });
   assert.equal((await cancelled.json()).task.status,"cancelled");
+});
+
+test("GitHub approvals are signed, short-lived, and tamper evident", async () => {
+  const secret = "a-test-secret-with-more-than-32-characters";
+  const claims = { userId:"user-1", taskId:"task-1", repository:"owner/repo", operation:"create_branch", branchName:"studio/task-1", nonce:"once", expiresAt:Date.now()+60000 };
+  const token = await issueApprovalToken(secret,claims);
+  const verified = await verifyApprovalToken(secret,token);
+  assert.equal(verified.repository,"owner/repo");
+  await assert.rejects(() => verifyApprovalToken(secret,token+"x"));
+  await assert.rejects(() => verifyApprovalToken(secret,await issueApprovalToken(secret,{...claims,expiresAt:Date.now()-1})));
+  await assert.rejects(() => issueApprovalToken("weak",claims));
 });
