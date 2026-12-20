@@ -164,12 +164,25 @@ class StreamAdam(Adam):
 class Residual(nn.Module):
     def __init__(self, width, rank):
         super().__init__()
+        self.width = int(width)
         self.down = nn.Linear(width, rank, bias=False)
         self.up = nn.Linear(rank, width, bias=False)
         nn.init.zeros_(self.up.weight)
 
     def forward(self, x):
         return x + self.up(torch.nn.functional.silu(self.down(x)))
+
+    @torch.no_grad()
+    def extend_hidden_segment(self, size, generator):
+        from vincent.neural_fusion.vincent_native.global_width import _linear
+        _linear(self, "down").append_input_segment(size)
+        up = _linear(self, "up")
+        up.append_output_segment(size, generator)
+        for oi in range(1, len(up.output_segments)):
+            up.extra_weights[f"o{oi}_i0"].zero_()
+            for ii in range(1, len(up.input_segments)):
+                up.extra_weights[f"o{oi}_i{ii}"].zero_()
+        self.width += size
 
 
 class Unified:
