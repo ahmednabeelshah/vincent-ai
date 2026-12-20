@@ -37,6 +37,7 @@ jobs:
       OLLAMA_HOST: "127.0.0.1:11434"
       OLLAMA_API_BASE: "http://127.0.0.1:11434"
       RUNNER_CPU_INFO: "GitHub-hosted ubuntu-24.04 standard CPU runner"
+      PYTHONPATH: .
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
