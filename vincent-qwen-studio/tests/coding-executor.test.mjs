@@ -133,7 +133,6 @@ test("repair count is capped at two and a persistently failing task is not appro
   assert.equal(calls.completions.at(-1).status, "failed");
   assert.equal(calls.progress.some(event => event.stage === "awaiting_approval"), false);
   assert.equal(calls.rollbacks.length, 1);
-  assert.equal(calls.rollbacks.length, 1);
 });
 
 test("private or archived repositories are blocked before branch creation", async () => {
@@ -165,8 +164,8 @@ test("a checkpoint on the unchanged base is restored, re-tested, and does not re
     baseSha: "a".repeat(40),
     branchName: "studio/task-12345678",
     summary: "Resumed proposal",
-    edits: [{ path: "src/index.js", operation: "update", content: "export const value = 9;\\n" }],
-    diff: "diff --git a/src/index.js b/src/index.js\\n+export const value = 9;\\n",
+    edits: [{ path: "src/index.js", operation: "update", content: "export const value = 9;\n" }],
+    diff: "diff --git a/src/index.js b/src/index.js\n+export const value = 9;\n",
     repairAttempt: 0,
     testReceipts: []
   };

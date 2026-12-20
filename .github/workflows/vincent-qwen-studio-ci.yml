@@ -50,7 +50,7 @@ jobs:
       - name: Report dependency advisories without hiding test results
         run: |
           npm audit --json > /tmp/npm-audit.json || true
-          node -e 'const a=require("/tmp/npm-audit.json"); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(\`${name}: ${v.severity}; fix=${JSON.stringify(v.fixAvailable)}\`); console.log(\`total=${a.metadata?.vulnerabilities?.total ?? "unknown"}\`)'
+          node -e 'const a=require("/tmp/npm-audit.json"); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name+": "+v.severity+"; fix="+JSON.stringify(v.fixAvailable)); console.log("total="+(a.metadata?.vulnerabilities?.total ?? "unknown"))'
       - run: npm test
       - run: npm run build
       - run: npx --no-install wrangler deploy --dry-run --outdir .wrangler-dry-run
