@@ -41,7 +41,7 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
     def test_reviewed_notebook_sha256_is_exact(self):
         raw = NOTEBOOK.read_bytes()
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
-                         "a2214c4a4d520747c5290d6b71ff60fe36acdd3a05fd8495e3c79f6f7b48ec5e")
+                         "be60f40f2b3c3d66fe8a7e3fc939be4752b925eeeb3e72bcbb70c7314745e91e")
 
     def test_expanded_fusion_imports_with_pinned_cpu_torch(self):
         code = (
@@ -126,6 +126,9 @@ assert a.share_backbone_layers is False
         self.assertIn('"adapter_status_probe": 22', source)
         self.assertIn('"stage_code": STAGE_CODES.get(CURRENT_STAGE, 99)', source)
         self.assertIn('"error_code": ERROR_CODES.get(type(exc).__name__, 99)', source)
+        self.assertIn('"checkpoint_manifest_reverify": 44', source)
+        self.assertIn('"optimizer_custody_inventory": 46', source)
+        self.assertIn('"checkpoint_immutability_validation": 50', source)
         self.assertIn('"traceback": traceback.format_exc()[-10000:]', source)
 
 
