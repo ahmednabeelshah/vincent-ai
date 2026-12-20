@@ -1,0 +1,35 @@
+{
+  "github_run_id": 50564944425,
+  "head_sha": "cd085682e887c562f9c380ab7acd6ff5d1712448",
+  "conclusion": "success",
+  "jobs": [
+    {
+      "id": 156023710673,
+      "name": "contract",
+      "tests_passed": 8,
+      "duration_test_seconds": 0.007
+    },
+    {
+      "id": 156023710909,
+      "name": "parity",
+      "tests_passed": 21,
+      "duration_test_seconds": 17.93
+    }
+  ],
+  "fixture": {
+    "kind": "synthetic tiny Qwen3-MoE",
+    "seed": 27,
+    "layers": 3,
+    "comparison": "exact cached versus uncached logits and KV; first-step official logits",
+    "uncached_network_bytes": 891976,
+    "cached_network_bytes": 310280,
+    "network_reduction_percent": 65.214,
+    "cache_saved_bytes": 582080,
+    "cache_hits": 58,
+    "cache_misses": 80,
+    "fresh_reads": 1
+  },
+  "actual_480b_inference": false,
+  "paid_compute": false,
+  "production_changes": false
+}
