@@ -1,0 +1,338 @@
+"""Immutable A0-A4 experiment manifests; preparation never authorizes execution.
+
+All approvals are represented by externally verified evidence. A complete-looking
+boolean checklist cannot authorize an experiment without a separate verifier.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import secrets
+import stat
+from pathlib import Path
+
+SCHEMA = "vincent-a0-a4-manifest-v2"
+SHA1 = re.compile(r"[0-9a-f]{40}\\Z")
+SHA256 = re.compile(r"[0-9a-f]{64}\\Z")
+
+ADMISSION_FIELDS = frozenset({
+    "dataset_admitted",
+    "license_verified",
+    "provenance_verified",
+    "privacy_security_passed",
+    "dedup_passed",
+    "contamination_passed",
+    "protected_checkpoint_custody",
+    "trust_registry_provisioned",
+    "owner_authorized",
+    "independent_evaluator_ready",
+    "isolated_sandbox_ready",
+    "free_cpu_authorized",
+})
+LIMIT_FIELDS = frozenset({
+    "max_train_steps",
+    "max_cpu_ms",
+    "max_memory_bytes",
+    "max_tokens",
+    "max_storage_bytes",
+    "compute_tolerance_bp",
+})
+MECHANISMS = frozenset({
+    "residual_growth",
+    "transformer_depth_growth",
+    "internal_width_growth",
+    "global_hidden_width_growth",
+    "routed_expert_growth",
+    "neural_fusion",
+    "knowledge_transfer",
+    "routing",
+    "lm_head",
+    "optimizer_strategy",
+})
+
+STAGE_DESIGNS = {
+    "A0": {
+        "name": "baseline_reproducibility",
+        "paired_candidate": False,
+        "single_mechanism": False,
+        "retention_required": False,
+        "independent_replication": False,
+        "minimum_seeds": 3,
+    },
+    "A1": {
+        "name": "single_mechanism_ablation",
+        "paired_candidate": True,
+        "single_mechanism": True,
+        "retention_required": False,
+        "independent_replication": False,
+        "minimum_seeds": 3,
+    },
+    "A2": {
+        "name": "matched_compute_comparison",
+        "paired_candidate": True,
+        "single_mechanism": False,
+        "retention_required": False,
+        "independent_replication": False,
+        "minimum_seeds": 3,
+    },
+    "A3": {
+        "name": "retention_and_regression",
+        "paired_candidate": True,
+        "single_mechanism": False,
+        "retention_required": True,
+        "independent_replication": False,
+        "minimum_seeds": 3,
+    },
+    "A4": {
+        "name": "independent_replication",
+        "paired_candidate": True,
+        "single_mechanism": False,
+        "retention_required": True,
+        "independent_replication": True,
+        "minimum_seeds": 3,
+    },
+}
+
+
+def canonical_json(value):
+    return json.dumps(
+        value, sort_keys=True, separators=(",", ":"), allow_nan=False
+    ).encode("utf-8")
+
+
+def _digest(value, pattern=SHA256):
+    return isinstance(value, str) and pattern.fullmatch(value) is not None
+
+
+def _limits(value):
+    if not isinstance(value, dict) or set(value) != LIMIT_FIELDS:
+        raise ValueError("A0_A4_LIMIT_FIELDS_INVALID")
+    for key in LIMIT_FIELDS - {"compute_tolerance_bp"}:
+        if type(value[key]) is not int or value[key] <= 0:
+            raise ValueError("A0_A4_LIMIT_VALUE_INVALID")
+    if (
+        type(value["compute_tolerance_bp"]) is not int
+        or not 0 <= value["compute_tolerance_bp"] <= 5000
+    ):
+        raise ValueError("A0_A4_COMPUTE_TOLERANCE_INVALID")
+    return dict(value)
+
+
+def build_experiment_manifest(
+    *,
+    stage,
+    source_commit,
+    parent_checkpoint_sha256,
+    dataset_manifest_sha256,
+    task_inventory_sha256,
+    tokenizer_sha256,
+    runner_image_sha256,
+    evaluator_id,
+    seeds,
+    limits,
+    admission,
+    created_at,
+    expires_at,
+    mechanism=None,
+    candidate_checkpoint_sha256=None,
+    baseline_evaluator_id=None,
+    verify_admission=None,
+):
+    """Build a content-addressed experiment plan; no verifier means PREPARED_HOLD."""
+    if stage not in STAGE_DESIGNS:
+        raise ValueError("UNKNOWN_A0_A4_STAGE")
+    design = STAGE_DESIGNS[stage]
+    if not _digest(source_commit, SHA1):
+        raise ValueError("INVALID_A0_A4_SOURCE_COMMIT")
+    for value in (
+        parent_checkpoint_sha256,
+        dataset_manifest_sha256,
+        task_inventory_sha256,
+        tokenizer_sha256,
+        runner_image_sha256,
+    ):
+        if not _digest(value):
+            raise ValueError("INVALID_A0_A4_PINNED_DIGEST")
+    if design["paired_candidate"]:
+        if not _digest(candidate_checkpoint_sha256):
+            raise ValueError("A0_A4_CANDIDATE_CHECKPOINT_REQUIRED")
+    elif candidate_checkpoint_sha256 is not None:
+        raise ValueError("A0_A4_BASELINE_MUST_NOT_PIN_CANDIDATE")
+    if design["single_mechanism"]:
+        if mechanism not in MECHANISMS:
+            raise ValueError("A1_REQUIRES_EXACTLY_ONE_SUPPORTED_MECHANISM")
+    elif mechanism is not None and mechanism not in MECHANISMS:
+        raise ValueError("UNKNOWN_A0_A4_MECHANISM")
+    if design["independent_replication"]:
+        if not isinstance(baseline_evaluator_id, str) or not baseline_evaluator_id:
+            raise ValueError("A4_INDEPENDENT_EVALUATOR_REQUIRED")
+        if evaluator_id == baseline_evaluator_id:
+            raise ValueError("A4_EVALUATOR_MUST_BE_INDEPENDENT")
+    if not isinstance(evaluator_id, str) or not evaluator_id.strip():
+        raise ValueError("A0_A4_EVALUATOR_REQUIRED")
+    if (
+        not isinstance(seeds, (list, tuple))
+        or any(type(seed) is not int or seed < 0 for seed in seeds)
+        or len(set(seeds)) != len(seeds)
+        or len(seeds) < design["minimum_seeds"]
+    ):
+        raise ValueError("A0_A4_REQUIRES_THREE_UNIQUE_SEEDS")
+    if type(created_at) is not int or type(expires_at) is not int or created_at <= 0 or expires_at <= created_at:
+        raise ValueError("A0_A4_VALIDITY_INVALID")
+    if not isinstance(admission, dict) or set(admission) != ADMISSION_FIELDS or any(type(v) is not bool for v in admission.values()):
+        raise ValueError("A0_A4_ADMISSION_FIELDS_INVALID")
+    budget = _limits(limits)
+    try:
+        externally_verified = (
+            callable(verify_admission)
+            and verify_admission(dict(admission), stage) is True
+        )
+    except Exception:
+        externally_verified = False
+    ready = all(admission.values()) and externally_verified
+    payload = {
+        "schema": SCHEMA,
+        "stage": stage,
+        "design": dict(design),
+        "source_commit": source_commit,
+        "parent_checkpoint_sha256": parent_checkpoint_sha256,
+        "candidate_checkpoint_sha256": candidate_checkpoint_sha256,
+        "dataset_manifest_sha256": dataset_manifest_sha256,
+        "task_inventory_sha256": task_inventory_sha256,
+        "tokenizer_sha256": tokenizer_sha256,
+        "runner_image_sha256": runner_image_sha256,
+        "evaluator_id": evaluator_id,
+        "baseline_evaluator_id": baseline_evaluator_id,
+        "seeds": list(seeds),
+        "limits": budget,
+        "admission": dict(admission),
+        "admission_verified": bool(ready),
+        "created_at": created_at,
+        "expires_at": expires_at,
+        "status": "PREPARED" if ready else "PREPARED_HOLD",
+        "execution_allowed": bool(ready),
+        "training_allowed": bool(ready),
+        "promotion_allowed": False,
+        "gpu_allowed": False,
+        "paid_compute_allowed": False,
+        "private_dataset_content_in_manifest": False,
+        "actual_checkpoint_bytes_in_manifest": False,
+        "matched_compute_required": stage in ("A1", "A2", "A3", "A4"),
+        "retention_assessment_required": design["retention_required"],
+        "independent_replication_required": design["independent_replication"],
+        "acceptance_requires_independent_receipts": True,
+        "external_sandbox_required": True,
+    }
+    payload["manifest_sha256"] = hashlib.sha256(canonical_json(payload)).hexdigest()
+    return payload
+
+
+def verify_experiment_manifest(manifest, *, verify_admission=None):
+    if not isinstance(manifest, dict):
+        raise ValueError("A0_A4_MANIFEST_INVALID")
+    supplied = manifest.get("manifest_sha256")
+    body = dict(manifest)
+    body.pop("manifest_sha256", None)
+    if (
+        body.get("schema") != SCHEMA
+        or not _digest(supplied)
+        or hashlib.sha256(canonical_json(body)).hexdigest() != supplied
+    ):
+        raise ValueError("A0_A4_MANIFEST_HASH_MISMATCH")
+    stage = body.get("stage")
+    if stage not in STAGE_DESIGNS or body.get("design") != STAGE_DESIGNS[stage]:
+        raise ValueError("A0_A4_STAGE_DESIGN_MISMATCH")
+    if body.get("promotion_allowed") is not False or body.get("gpu_allowed") is not False or body.get("paid_compute_allowed") is not False:
+        raise ValueError("A0_A4_POLICY_VIOLATION")
+    if body.get("execution_allowed") is not body.get("admission_verified") or body.get("training_allowed") is not body.get("execution_allowed"):
+        raise ValueError("A0_A4_ADMISSION_STATE_MISMATCH")
+    if body["execution_allowed"]:
+        if not callable(verify_admission):
+            raise ValueError("A0_A4_ADMISSION_VERIFIER_REQUIRED")
+        if verify_admission(dict(body["admission"]), stage) is not True:
+            raise ValueError("A0_A4_ADMISSION_SIGNATURE_INVALID")
+    return True
+
+
+def publish_immutable_manifest(directory, manifest):
+    """Publish once into an owner-only directory; differing bytes never overwrite."""
+    verify_experiment_manifest(manifest)
+    root = Path(directory)
+    if (
+        not root.is_absolute()
+        or root != root.resolve()
+        or root.is_symlink()
+        or not root.is_dir()
+    ):
+        raise ValueError("A0_A4_MANIFEST_ROOT_INVALID")
+    info = root.stat()
+    if (
+        info.st_uid != os.geteuid()
+        or stat.S_IMODE(info.st_mode) & 0o077
+    ):
+        raise ValueError("A0_A4_MANIFEST_ROOT_NOT_PRIVATE")
+    data = canonical_json(manifest) + b"\n"
+    name = stage_name = manifest["stage"] + "-" + manifest["manifest_sha256"] + ".json"
+    target = root / name
+    try:
+        fd = os.open(
+            target,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+            0o600,
+        )
+    except FileExistsError:
+        existing = os.open(target, os.O_RDONLY | os.O_NOFOLLOW)
+        try:
+            old = os.read(existing, len(data) + 1)
+        finally:
+            os.close(existing)
+        if old != data:
+            raise ValueError("A0_A4_IMMUTABLE_MANIFEST_CONFLICT")
+        return target
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        dfd = os.open(root, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+        try:
+            os.fsync(dfd)
+        finally:
+            os.close(dfd)
+    except Exception:
+        try:
+            target.unlink()
+        except FileNotFoundError:
+            pass
+        raise
+    return target
+
+
+def manifest_templates():
+    """Return design-only templates; null pins are explicit and not executable."""
+    return {
+        stage: {
+            "schema": SCHEMA,
+            "stage": stage,
+            "purpose": design["name"],
+            "design": dict(design),
+            "status": "TEMPLATE_HOLD",
+            "execution_allowed": False,
+            "promotion_allowed": False,
+            "required_real_pins": [
+                "source_commit",
+                "parent_checkpoint_sha256",
+                "dataset_manifest_sha256",
+                "task_inventory_sha256",
+                "tokenizer_sha256",
+                "runner_image_sha256",
+                "evaluator_id",
+                "seeds",
+                "limits",
+                "external_admission_signatures",
+            ],
+        }
+        for stage, design in STAGE_DESIGNS.items()
+    }
