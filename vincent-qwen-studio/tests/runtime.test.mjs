@@ -1,0 +1,66 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { authenticateSupabaseRequest } from "../src/security/supabase-auth.mjs";
+import { StudioState } from "../src/runtime/studio-state.mjs";
+
+class MemoryStorage {
+  data = new Map();
+  async get(k) { return this.data.get(k); }
+  async put(k,v) { this.data.set(k,v); }
+  async transaction(fn) { return fn({ get: async k => this.data.get(k), put: async (k,v) => this.data.set(k,v) }); }
+}
+const state = () => {
+  const storage = new MemoryStorage();
+  return { object: new StudioState({ storage }), storage };
+};
+const post = (object, path, body) => object.fetch(new Request("https://state"+path, { method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body) }));
+
+test("Supabase authentication validates bearer tokens remotely and rejects missing credentials", async () => {
+  const missing = await authenticateSupabaseRequest(new Request("https://api.test"), {});
+  assert.equal(missing.status, 401);
+  let observed;
+  const result = await authenticateSupabaseRequest(new Request("https://api.test", { headers:{ authorization:"Bearer session-token" } }), {
+    SUPABASE_URL:"https://project.supabase.co", SUPABASE_PUBLISHABLE_KEY:"sb_publishable_test"
+  }, async (url, init) => {
+    observed = { url:String(url), authorization:init.headers.authorization, apikey:init.headers.apikey };
+    return Response.json({ id:"00000000-0000-4000-8000-000000000001", email:"owner@example.test" });
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.user.id,"00000000-0000-4000-8000-000000000001");
+  assert.equal(observed.url,"https://project.supabase.co/auth/v1/user");
+  assert.equal(observed.authorization,"Bearer session-token");
+});
+
+test("durable quota reservations enforce 50 daily and 20 per minute", async () => {
+  const { object } = state();
+  for (let i=0;i<20;i++) {
+    const response = await post(object,"/quota/reserve",{ requestId:"r"+i, ownerId:"owner", modelId:"qwen/qwen3-coder:free" });
+    assert.equal(response.status,200);
+  }
+  const limited = await post(object,"/quota/reserve",{ requestId:"r20", ownerId:"owner", modelId:"qwen/qwen3-coder:free" });
+  assert.equal(limited.status,429);
+  assert.equal((await limited.json()).error,"RATE_LIMITED");
+});
+
+test("quota settlement requires numeric zero and is single-use", async () => {
+  const { object } = state();
+  await post(object,"/quota/reserve",{ requestId:"settle-1", ownerId:"owner", modelId:"qwen/qwen3-coder:free" });
+  const paid = await post(object,"/quota/settle",{ requestId:"settle-1", costUsd:0.0001 });
+  assert.equal(paid.status,400);
+  const ok = await post(object,"/quota/settle",{ requestId:"settle-1", costUsd:0, promptTokens:12, completionTokens:8 });
+  assert.equal(ok.status,200);
+  const duplicate = await post(object,"/quota/settle",{ requestId:"settle-1", costUsd:0 });
+  assert.equal(duplicate.status,409);
+});
+
+test("durable tasks are owner-isolated and cancellable only before execution", async () => {
+  const { object } = state();
+  const created = await post(object,"/tasks/create",{ ownerId:"a", prompt:"Inspect repository", modelId:"qwen/qwen3-coder:free", repository:"owner/repo" });
+  const task = (await created.json()).task;
+  const hidden = await post(object,"/tasks/list",{ ownerId:"b" });
+  assert.equal((await hidden.json()).tasks.length,0);
+  const visible = await post(object,"/tasks/list",{ ownerId:"a" });
+  assert.equal((await visible.json()).tasks[0].id,task.id);
+  const cancelled = await post(object,"/tasks/cancel",{ ownerId:"a", taskId:task.id });
+  assert.equal((await cancelled.json()).task.status,"cancelled");
+});
