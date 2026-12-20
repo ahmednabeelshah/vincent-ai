@@ -141,6 +141,30 @@ class NativeLearningCandidates(unittest.TestCase):
         self.assertEqual(result["regressions"], ["reasoning"])
         self.assertAlmostEqual(result["worst_delta"], -0.1, places=6)
 
+    def test_nonfinite_controls_and_incompatible_tensor_layouts_reject(self):
+        with self.assertRaisesRegex(ValueError, "PCGRAD_EPS_INVALID"):
+            pcgrad_project(
+                [[torch.ones(1)], [torch.ones(1)]],
+                eps=float("nan"),
+            )
+        with self.assertRaisesRegex(ValueError, "ALIGNMENT_WEIGHT_INVALID"):
+            representation_alignment_loss(
+                torch.randn(2, 3), torch.randn(2, 3), mse_weight=float("nan")
+            )
+        with self.assertRaisesRegex(ValueError, "DISTILLATION_LOGIT_LAYOUT_MISMATCH"):
+            knowledge_distillation_loss(
+                torch.randn(2, 3, dtype=torch.float32),
+                torch.randn(2, 3, dtype=torch.float64),
+            )
+        with self.assertRaisesRegex(ValueError, "RETENTION_SCORE_INVALID"):
+            retention_summary({"task": 0.5}, {"task": float("nan")})
+
+    def test_lm_head_requires_int64_targets_on_logits_device(self):
+        with self.assertRaisesRegex(ValueError, "LM_HEAD_TARGET_TYPE_OR_DEVICE_INVALID"):
+            causal_lm_head_metrics(
+                torch.randn(1, 2, 3), torch.tensor([[0, 1]], dtype=torch.int32)
+            )
+
     def test_retention_and_efficiency_reject_incomplete_or_invalid_measurements(self):
         with self.assertRaisesRegex(ValueError, "RETENTION_TASK_INVENTORY_MISMATCH"):
             retention_summary({"a": 0.5}, {"b": 0.5})
