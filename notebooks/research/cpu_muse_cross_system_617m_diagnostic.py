@@ -81,6 +81,9 @@ STAGE_CODES = {
     "assemble_muse_result": 66, "assemble_checkpoint_custody": 67,
     "assemble_execution_flags": 68, "assemble_resource_metrics": 69,
     "assemble_final_receipt": 70,
+    "diagnostic_report_serialization": 71,
+    "diagnostic_report_persistence": 72,
+    "notebook_exit_handoff": 73,
 }
 ERROR_CODES = {
     "FileNotFoundError": 1, "RuntimeError": 2, "ValueError": 3,
@@ -553,14 +556,17 @@ def main() -> dict:
     CURRENT_STAGE = "assemble_final_receipt"
     return result
 
-def emit_durable_diagnostic_report(payload: dict) -> None:
-    """Emit a machine-readable report even when native startup or execution fails."""
+def emit_durable_diagnostic_report(payload: dict) -> str:
+    """Serialize and persist a machine-readable receipt without exiting the notebook."""
+    global CURRENT_STAGE
+    CURRENT_STAGE = "diagnostic_report_serialization"
     encoded = json.dumps(payload, sort_keys=True, indent=2, allow_nan=False)
     print(REPORT_MARKER + encoded, flush=True)
+    CURRENT_STAGE = "diagnostic_report_persistence"
     # Best-effort task-local persistence; never write into the model/checkpoint tree.
     try:
         report_path = Path("/tmp/vincent-native-617m-diagnostic-report.json")
-        report_path.write_text(encoded + "\n", encoding="utf-8")
+        report_path.write_text(encoded + "\\n", encoding="utf-8")
     except Exception as report_error:
         print(REPORT_MARKER + json.dumps({
             "report_schema": "vincent-native-diagnostic-report-v2",
@@ -568,18 +574,13 @@ def emit_durable_diagnostic_report(payload: dict) -> None:
             "error_type": type(report_error).__name__,
             "error": str(report_error)[:2000],
         }, sort_keys=True), flush=True)
-    # Databricks Jobs captures notebook exit values; stdout alone is not a
-    # notebook result and previously produced NO_NOTEBOOK_RESULT.
-    try:
-        dbutils.notebook.exit(encoded)
-    except NameError:
-        pass
+    return encoded
 
 
 if __name__ == "__main__":
     try:
         result = main()
-        emit_durable_diagnostic_report(result)
+        encoded = emit_durable_diagnostic_report(result)
     except BaseException as exc:
         RUNTIME_DIAGNOSTICS["failure"] = {
             "stage": CURRENT_STAGE, "stage_code": STAGE_CODES.get(CURRENT_STAGE, 99),
@@ -663,3 +664,12 @@ if __name__ == "__main__":
         }
         emit_durable_diagnostic_report(failure)
         raise
+
+    # Databricks notebook.exit uses a platform control-flow signal. Keep it
+    # outside the diagnostic exception handler so a successful receipt is not
+    # reclassified as a new diagnostic failure.
+    CURRENT_STAGE = "notebook_exit_handoff"
+    try:
+        dbutils.notebook.exit(encoded)
+    except NameError:
+        pass
