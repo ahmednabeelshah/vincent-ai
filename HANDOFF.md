@@ -577,3 +577,11 @@ The current safe next direction is route-aware exact-range planning, bounded pri
 - Comparative implementation also now redacts inline credential values before context injection, stores sanitized Aider context snapshots inside the excluded worktree, preserves CodingConfig positional compatibility, validates provider selection, classifies route failure stages, and retries structured-output/unified-diff parse failures with full-context repair.
 - PocketPal requests disable thinking for bounded JSON patch generation. The API adapter is tested with a mocked HTTP response only; no phone endpoint was contacted.
 - Latest implementation commit before this handoff update: see branch head. No workflow #26 polling or duplicate execution was performed.
+
+
+## Comparative unit-test failure diagnosis (2026-12-21)
+
+- Comparative unit-test run 50671402584 (run number 24) reached the test job and reported 12 passed / 1 failed. The failure was test-fixture setup, not production engine behavior: the test created its SQLite memory database inside the source fixture repository, so the engine correctly rejected the dirty source checkout.
+- Corrected the test to place SQLite memory outside the fixture repo and updated the fake inference function to accept the provider argument introduced by the PocketPal adapter.
+- The two sequential pushes created intermediate run 50671457763 (run number 25, commit 26e5317...) and final run 50671466263 (run number 26, commit c09d4d9...). The final run includes both test corrections. Await its terminal receipt before claiming unit-test success. These are comparative unit-test workflow run numbers and are unrelated to original V1 workflow #26.
+- No original V1 workflow #26 polling, cancellation, rerun or duplicate execution was performed.
