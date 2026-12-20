@@ -2,6 +2,7 @@
 from __future__ import annotations
 import ast, re
 from pathlib import Path
+from .memory import _redact
 
 _SKIP={".git",".venv","venv","__pycache__",".pytest_cache","node_modules","checkpoints","weights","models","datasets","data","secrets","credentials"}
 _SECRET=re.compile(r"(?i)(^\.env|secret|credential|api[_-]?key|\.pem$|\.key$|\.token$)")
@@ -29,7 +30,7 @@ def retrieve_context(root, objective, editable_files=(), max_files=8, max_bytes=
         if any(part in _SKIP for part in path.parts) or _SECRET.search(path.name): continue
         if rel.startswith(("experiments/qwen480/","checkpoints/","weights/","models/","vincent/training/","vincent/security/","native/")): continue
         if path.suffix not in {".py",".md",".toml",".yaml",".yml"}: continue
-        try: content=path.read_text(encoding="utf-8")
+        try: content=_redact(path.read_text(encoding="utf-8"))
         except (OSError,UnicodeError): continue
         if len(content.encode("utf-8"))>12000 and rel not in {"AGENTS.md","HANDOFF.md"}: continue
         if rel in {"AGENTS.md","HANDOFF.md"}: content=content[:10000]
@@ -61,7 +62,7 @@ def retrieve_context(root, objective, editable_files=(), max_files=8, max_bytes=
         rel=path.relative_to(root).as_posix()
         if rel in chosen or any(part in _SKIP for part in path.parts) or _SECRET.search(path.name): continue
         if path.stem not in modules or path.is_symlink(): continue
-        try: content=path.read_text(encoding="utf-8")
+        try: content=_redact(path.read_text(encoding="utf-8"))
         except (OSError,UnicodeError): continue
         size=len(content.encode("utf-8"))
         if size<=12000 and used+size<=max_bytes and len(selected)<max_files:
