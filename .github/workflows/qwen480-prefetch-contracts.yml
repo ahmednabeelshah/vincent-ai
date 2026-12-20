@@ -14,6 +14,7 @@ on:
       - "experiments/qwen480/ci_run.py"
       - "experiments/qwen480/tests/test_prefetch_window.py"
       - "experiments/qwen480/tests/test_wire_budget.py"
+      - "experiments/qwen480/tests/test_ci_run_timeout.py"
       - ".github/workflows/qwen480-prefetch-contracts.yml"
 
 permissions:
@@ -42,3 +43,4 @@ jobs:
         run: |
           python -m unittest discover -s experiments/qwen480/tests -p "test_prefetch_window.py" -v
           python -m unittest discover -s experiments/qwen480/tests -p "test_wire_budget.py" -v
+          python -m unittest discover -s experiments/qwen480/tests -p "test_ci_run_timeout.py" -v
