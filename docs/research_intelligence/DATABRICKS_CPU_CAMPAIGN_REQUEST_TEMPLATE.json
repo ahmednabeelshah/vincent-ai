@@ -9,7 +9,7 @@
   "paid_compute_allowed": false,
   "repository": "ahmednabeelshah/vincent-ai",
   "research_branch": "research/native-adaptive-growth-20261220",
-  "source_commit_sha": "a1a3becc720dbd6eac040d5de2993957c34c5f03",
+  "source_commit_sha": "782554a8ddf64b4362e29e8d648c21e564670784",
   "notebook_sources": {
     "baseline": {
       "path": "notebooks/research/cpu_unified_actual_baseline.py",
@@ -17,10 +17,11 @@
     },
     "scoped": {
       "path": "notebooks/research/cpu_unified_actual_scoped.py",
-      "git_blob_sha": "49211d2bb5a9e35b1597b65f8d33a42bb35021d7"
+      "git_blob_sha": "fad8112a57e43691b6c084832e4fbdfcb4b845ca"
     },
     "synthetic_growth_contracts": {
-      "path": "notebooks/research/cpu_adaptive_growth_v3_contracts.py"
+      "path": "notebooks/research/cpu_adaptive_growth_v3_contracts.py",
+      "git_blob_sha": "c9438df305a7526304d06215ceeb4197a2a933a8"
     }
   },
   "experiment_manifests": {
@@ -58,7 +59,7 @@
     "admission_signatures": null
   },
   "databricks": {
-    "mcp_available_in_preparation_session": false,
+    "mcp_available_in_preparation_session": true,
     "workspace_host": null,
     "workspace_id": null,
     "global_visibility_attestation": null,
@@ -69,7 +70,20 @@
     "run_id": null,
     "submission_client": null,
     "submission_authorized": false,
-    "free_cpu_entitlement_attestation": null
+    "free_cpu_entitlement_attestation": null,
+    "oauth_verified": true,
+    "secondary_run_read_verified": true,
+    "standing_policy_valid": false,
+    "missing_attestations": [
+      "reviewed",
+      "runner_acl_verified",
+      "free_compute_verified",
+      "legacy_launches_retired",
+      "inventory_scope_attested"
+    ],
+    "preparation_run_id": 685738115387835,
+    "preparation_run_state": "TERMINATED",
+    "preparation_run_result": "CANCELED"
   },
   "resource_profile": {
     "execution_class": "CPU_ONLY",
