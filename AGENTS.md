@@ -384,3 +384,10 @@ The final native branch head subsequently advanced to 980229d016d262775506f5a51d
 - V3.1 workflow now includes the notebook and test in path filters and runs the source-pin integrity test before installing PyTorch. Run `50582563251` SUCCESS at `9d747a40c5f194f32fffe6f155fc099300619147`: all 57 pins verified, CPU-only PyTorch 2.6.0+cpu, 46 manifest/coding/custody tests, 3 overlay tests, 3 global-width tests and 6 trust-registry tests all passed.
 - The notebook remains an actual-model execution entrypoint with explicit private-job guard, source pinning, bounded CPU configuration, in-memory only result capture and no checkpoint writes. It was not executed. Actual-model evaluation remains pending external trust/data/storage/evaluator authorization and explicit owner authorization.
 - Latest branch at this receipt: `9d747a40c5f194f32fffe6f155fc099300619147`; no merge, production activation, GPU/paid compute or Qwen480 full-weight access.
+
+
+## Native learning candidates — preparation delta
+
+Added \`experiments/vincent_unified/native_learning_candidates.py\` with isolated, synthetic-testable research primitives: pairwise gradient-conflict diagnostics, deterministic PCGrad projection, frozen-teacher representation alignment, KL/CE distillation, top-k expert routing/load-balance diagnostics, diagonal-Fisher EWC retention penalty, causal LM-head token-loss/perplexity diagnostics, per-task retention deltas and measured CPU token efficiency.
+
+Added \`tests/test_native_learning_candidates.py\` and a dedicated, read-only, CPU-only Actions workflow \`.github/workflows/vincent-native-learning-candidates.yml\` using pinned \`torch==2.6.0+cpu\`, explicit test discovery, a 15-minute timeout and no write permission. The functions are not wired to the private 617M weights, do not mutate the parent, do not autonomously choose a promotion, and are not scientific evidence. Verify the latest workflow reaches terminal PASS before marking them validated. PCGrad task order, eps, EWC Fisher source, top-k settings, teacher hashes and matched compute must be recorded in future A1–A4 manifests.
