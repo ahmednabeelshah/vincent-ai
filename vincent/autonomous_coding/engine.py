@@ -110,6 +110,11 @@ def _safe_env(home: Path, ollama_base_url: str) -> dict:
         "GIT_AUTHOR_EMAIL": "vincent-ai@users.noreply.github.com",
         "GIT_COMMITTER_NAME": "Vincent Autonomous Coding Engine",
         "GIT_COMMITTER_EMAIL": "vincent-ai@users.noreply.github.com",
+        "AIDER_INPUT_HISTORY_FILE": str(home / "aider.input.history"),
+        "AIDER_CHAT_HISTORY_FILE": str(home / "aider.chat.history.md"),
+        "AIDER_ANALYTICS_DISABLE": "1",
+        "AIDER_ANALYTICS": "false",
+        "AIDER_CHECK_UPDATE": "false",
     })
     return env
 
@@ -154,7 +159,21 @@ class CodingEngine:
             if shutil.which("aider", path=env.get("PATH")) is None:
                 raise CodingError("Aider CLI not found. Install the pinned aider-chat dependency.")
             memory_context = self.memory.recent_context()
-            read_files = [p for p in ("AGENTS.md", "HANDOFF.md", "README.md") if (worktree / p).is_file()]
+            read_files = ["docs/autonomous_coding/AGENT_CONTEXT.md"] if (worktree / "docs/autonomous_coding/AGENT_CONTEXT.md").is_file() else []
+            ignore_file = home / "aiderignore"
+            ignore_file.write_text(
+                "**/.git/**\\nexperiments/qwen480/**\\ncheckpoints/**\\nmodels/**\\nweights/**\\n"
+                "vincent/training/**\\nvincent/serve/**\\nnative/**\\ndata/**\\ndatasets/**\\n"
+                "*.ipynb\\n*.safetensors\\n*.gguf\\n*.pt\\n",
+                encoding="utf-8",
+            )
+            exclude_rel = _git(worktree, "rev-parse", "--git-path", "info/exclude")
+            exclude_path = Path(exclude_rel)
+            if not exclude_path.is_absolute():
+                exclude_path = worktree / exclude_path
+            exclude_path.parent.mkdir(parents=True, exist_ok=True)
+            with exclude_path.open("a", encoding="utf-8") as exclude:
+                exclude.write("\\n.aider*\\n.pytest_cache/\\n__pycache__/\\n*.pyc\\n")
             prompt = (
                 "Implement the requested repository change. Inspect the repository instructions first. "
                 "Make the smallest complete change, preserve existing architecture and public interfaces, "
@@ -167,7 +186,8 @@ class CodingEngine:
                 if remaining <= 0:
                     raise CodingError("Total coding time budget exhausted.")
                 cmd = ["aider", "--model", self.config.model, "--yes-always", "--no-auto-commits",
-                       "--no-show-model-warnings", "--map-tokens", "1024", "--message", prompt]
+                       "--no-show-model-warnings", "--map-tokens", "512", "--aiderignore", str(ignore_file),
+                       "--message", prompt]
                 for item in read_files:
                     cmd.extend(["--read", item])
                 p = _run(cmd, worktree, min(self.config.per_model_timeout_seconds, remaining), env)
