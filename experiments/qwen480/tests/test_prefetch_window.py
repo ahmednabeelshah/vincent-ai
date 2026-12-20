@@ -1,5 +1,6 @@
 """Bounded look-ahead scheduling contracts; no external model or network access."""
 import threading
+import time
 import unittest
 
 from q480.rangeio import TensorStore
@@ -43,6 +44,52 @@ class PrefetchWindowTests(unittest.TestCase):
         try:
             self.assertEqual(store.get_many(["a", "b"]), ["A", "B"])
             self.assertEqual(store.prefetch_skipped, 2)
+        finally:
+            store.pool.shutdown(wait=True, cancel_futures=True)
+
+
+    def test_completed_prefetch_is_cached_and_pending_is_cleared(self):
+        store = self.make_store(workers=1, window=1)
+        entered = threading.Event()
+        release = threading.Event()
+        inserted = threading.Event()
+        original_insert = store._insert
+
+        def slow_load(names):
+            entered.set()
+            release.wait(2)
+            return {name: name.upper() for name in names}
+
+        def observed_insert(name, tensor):
+            original_insert(name, tensor)
+            inserted.set()
+
+        store._load = slow_load
+        store._insert = observed_insert
+        try:
+            store.prefetch(["a"])
+            self.assertTrue(entered.wait(1))
+            future = store.pending["a"]
+            release.set()
+            self.assertTrue(inserted.wait(1))
+            self.assertTrue(future.done())
+            self.assertNotIn("a", store.pending)
+            self.assertIn("a", store.cache)
+            self.assertEqual(store.get_many(["a"]), ["A"])
+        finally:
+            release.set()
+            store.pool.shutdown(wait=True, cancel_futures=True)
+
+    def test_fast_completion_does_not_leave_orphan_pending_reference(self):
+        store = self.make_store(workers=1, window=1)
+        try:
+            store.prefetch(["a"])
+            deadline = time.monotonic() + 1
+            while "a" in store.pending and time.monotonic() < deadline:
+                time.sleep(0.001)
+            self.assertNotIn("a", store.pending)
+            self.assertIn("a", store.cache)
+            self.assertEqual(store.get_many(["a"]), ["A"])
         finally:
             store.pool.shutdown(wait=True, cancel_futures=True)
 
