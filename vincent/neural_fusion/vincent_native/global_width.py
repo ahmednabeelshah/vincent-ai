@@ -258,6 +258,10 @@ def expand_global_hidden(model, additional_heads: int, *, seed: int, probe_ids: 
     if getattr(model, "unified_memory", None) is not None and not callable(
             getattr(model.unified_memory, "extend_hidden_segment", None)):
         raise ValueError("GLOBAL_WIDTH_UNSUPPORTED_MEMORY_EXTENSION")
+    overlays = [name for name, _ in model.named_children()
+                if name.startswith(("unified_growth_", "unified_residual_"))]
+    if overlays or getattr(model.lm_head, "_forward_pre_hooks", {}):
+        raise ValueError("GLOBAL_WIDTH_OVERLAY_COMPOSITION_NOT_SUPPORTED")
     old_width, old_heads = int(model.d_model), int(model.num_heads)
     if old_width <= 0 or old_heads <= 0 or old_width % old_heads:
         raise ValueError("INVALID_NATIVE_HEAD_LAYOUT")
@@ -327,7 +331,9 @@ def _branch_rows(peer: nn.Module) -> Iterable[nn.Module]:
         yield peer
 
 
-def architecture_descriptor(model: nn.Module, *, max_added_parameters: int) -> dict:
+def architecture_descriptor(model: nn.Module, *, max_added_parameters: int,
+                            parent_parameter_coefficients: int | None = None,
+                            parent_persistent_coefficients: int | None = None) -> dict:
     """Derive exact hidden-growth cost metadata from a live native graph."""
     if type(max_added_parameters) is not int or max_added_parameters <= 0:
         raise ValueError("INVALID_GLOBAL_WIDTH_BUDGET")
@@ -337,8 +343,17 @@ def architecture_descriptor(model: nn.Module, *, max_added_parameters: int) -> d
         raise ValueError("GLOBAL_WIDTH_GRAPH_INVENTORY_UNSUPPORTED")
     params, state = dict(model.named_parameters()), model.state_dict()
     persistent = sum(t.numel() for n, t in state.items() if n not in params and not n.endswith("_scale"))
+    parameter_count = sum(p.numel() for p in params.values())
+    if parent_parameter_coefficients is not None:
+        if type(parent_parameter_coefficients) is not int or parent_parameter_coefficients <= 0:
+            raise ValueError("INVALID_SEMANTIC_PARAMETER_INVENTORY")
+        parameter_count = parent_parameter_coefficients
+    if parent_persistent_coefficients is not None:
+        if type(parent_persistent_coefficients) is not int or parent_persistent_coefficients < 0:
+            raise ValueError("INVALID_SEMANTIC_PERSISTENT_INVENTORY")
+        persistent = parent_persistent_coefficients
     return {"width": int(model.d_model), "heads": int(model.num_heads), "layers": len(model.layers),
-        "parameter_coefficients": sum(p.numel() for p in params.values()),
+        "parameter_coefficients": parameter_count,
         "persistent_coefficients": persistent, "max_added_parameters": max_added_parameters,
         "head_dim": int(model.d_model // model.num_heads), "kv_latent_dim": int(model.kv_latent_dim),
         "vocab_size": int(model.vocab_size),

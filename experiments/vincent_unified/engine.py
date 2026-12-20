@@ -19,7 +19,7 @@ from experiments.vincent_b.stream import GradientSpool, check, digest, view
 from .mode_contract import Tensor, scope
 from .growth_architecture import architecture, spec, estimate
 from .native_growth_modules import attach
-from .global_width import expand_global_hidden
+from vincent.neural_fusion.vincent_native.global_width import expand_global_hidden, architecture_descriptor
 
 
 class Active:
@@ -180,6 +180,8 @@ class Unified:
         self.fast = frozenset(dict(model.named_parameters()))
         check(self.fast and any(n.endswith("_q") for n, _ in model.named_buffers()), "native parent")
         self.conversion = promote_disposable(model)
+        self.semantic_parameter_coefficients = self.conversion["existing"]
+        self.semantic_persistent_coefficients = self.conversion["added"]
         self.buffers = tensors(model.named_buffers())
         self.opt = StreamAdam(model, scratch, **options)
         self.steps, self.ranks = 0, []
@@ -214,6 +216,7 @@ class Unified:
         self.model.lm_head.register_forward_pre_hook(lambda mod, args: (branch(args[0]),))
         for k, p in branch.named_parameters():
             self.opt.extend(name+"."+k, p)
+        self.semantic_parameter_coefficients += sum(p.numel() for p in branch.parameters())
         self.ranks.append(rank)
         self.busy = False
         self.switch(self.mode, self.active)
@@ -222,8 +225,8 @@ class Unified:
         """Add a signed-plan architecture operator to a disposable native graph."""
         self.ready()
         a=architecture(arch); g=spec(growth,a)
-        check(self.conversion["existing"]==a["parameter_coefficients"] and
-              self.conversion["added"]==a["persistent_coefficients"],"growth parent coefficients")
+        check(self.semantic_parameter_coefficients==a["parameter_coefficients"] and
+              self.semantic_persistent_coefficients==a["persistent_coefficients"],"growth parent coefficients")
         check(type(max_snapshot_bytes) is int and estimate(g,a)["snapshot_tensor_bytes"]<=max_snapshot_bytes,
               "growth snapshot budget")
         if g["kind"] == "global_width":
@@ -237,15 +240,25 @@ class Unified:
         for k,p in branch.named_parameters():
             full=name+"."+k; self.opt.extend(full,p); names.append(full)
         self.growth_specs.append(dict(name=name,spec=g,architecture=a))
+        self.semantic_parameter_coefficients += sum(self.opt.params[n].numel() for n in names)
         self.busy=False
         self.switch(self.mode,self.active)
         return names
+
+    def growth_architecture(self, *, max_added_parameters):
+        """Return a dynamic graph descriptor with stable checkpoint-semantic counts."""
+        return architecture_descriptor(
+            self.model, max_added_parameters=max_added_parameters,
+            parent_parameter_coefficients=self.semantic_parameter_coefficients,
+            parent_persistent_coefficients=self.semantic_persistent_coefficients,
+        )
 
     def expand_global_width(self, additional_heads, arch, *, probe_ids, seed, max_snapshot_bytes):
         """Append heads and migrate existing paged Adam moments and clocks."""
         self.ready(); a=architecture(arch)
         check(a.get("head_dim")==self.model.d_model//self.model.num_heads and
-              a["parameter_coefficients"]==sum(p.numel() for p in self.model.parameters()),
+              a["parameter_coefficients"]==self.semantic_parameter_coefficients and
+              a["persistent_coefficients"]==self.semantic_persistent_coefficients,
               "global width parent inventory")
         estimate_row=estimate(dict(kind="global_width",layer=-1,size=additional_heads),a)
         check(estimate_row["snapshot_tensor_bytes"]<=max_snapshot_bytes,"global width snapshot budget")
@@ -264,8 +277,7 @@ class Unified:
                 new_opt.close(); raise RuntimeError("GLOBAL_WIDTH_OPTIMIZER_PARAMETER_INVENTORY")
             self.opt=new_opt; old_opt.close()
             self.buffers=tensors(self.model.named_buffers())
-            self.conversion=dict(self.conversion)
-            self.conversion["existing"]=sum(p.numel() for p in self.model.parameters())
+            self.semantic_parameter_coefficients += receipt["additional_trainable_parameters"]
             label=f"global_width_{self.model.num_heads}_{len(self.growth_specs)}"
             self.growth_specs.append(dict(name=label,spec=dict(kind="global_width",layer=-1,size=additional_heads),
                                           architecture=a,receipt=receipt))
