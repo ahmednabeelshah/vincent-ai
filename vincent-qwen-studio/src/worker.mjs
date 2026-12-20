@@ -1,4 +1,5 @@
 import { authenticateSupabaseRequest } from "./security/supabase-auth.mjs";
+import { issueApprovalToken, verifyApprovalToken } from "./security/github-approval.mjs";
 import { QWEN_MODELS, selectQwenModel, assertZeroCostQwenResponse } from "./qwen-policy.mjs";
 
 const json = (body, status = 200, origin = "*") => new Response(JSON.stringify(body), {
@@ -31,6 +32,56 @@ export default {
     if (request.method === "GET" && url.pathname === "/api/providers") {
       return json({ providers: QWEN_MODELS.map(({ id, provider, enabled, reason }) => ({ id, provider, enabled, reason: reason ?? null })) }, 200, origin);
     }
+    if (url.pathname === "/api/github/approve-branch" && request.method === "POST") {
+      const auth = await authenticateSupabaseRequest(request, env);
+      if (!auth.ok) return json({ error: auth.error }, auth.status, origin);
+      if (!env.STUDIO_STATE || !env.APPROVAL_HMAC_SECRET) return json({ error: "APPROVALS_NOT_CONFIGURED" }, 503, origin);
+      let input;
+      try { input = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400, origin); }
+      const allowedRepos = (env.ALLOWED_REPOSITORIES || "").split(",").map(x => x.trim()).filter(Boolean);
+      if (typeof input.repository !== "string" || !allowedRepos.includes(input.repository)) return json({ error: "REPOSITORY_NOT_ALLOWLISTED" }, 403, origin);
+      if (input.operation !== "create_branch" || typeof input.branchName !== "string" || !/^studio\/[a-z0-9][a-z0-9._/-]{0,70}$/.test(input.branchName) || input.branchName.includes("..")) return json({ error: "OPERATION_NOT_ALLOWED" }, 400, origin);
+      const stub = env.STUDIO_STATE.get(env.STUDIO_STATE.idFromName("studio-task-queue"));
+      const taskResponse = await stub.fetch("https://state/tasks/get", { method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({ taskId:input.taskId, ownerId:auth.user.id }) });
+      if (!taskResponse.ok) return json({ error:"TASK_NOT_FOUND" },404,origin);
+      const { task } = await taskResponse.json();
+      if (task.repository !== input.repository || task.status === "cancelled") return json({ error:"TASK_REPOSITORY_MISMATCH" },403,origin);
+      const expiresAt = Date.now() + 5*60*1000;
+      const nonce = crypto.randomUUID();
+      const token = await issueApprovalToken(env.APPROVAL_HMAC_SECRET,{ userId:auth.user.id, taskId:task.id, repository:input.repository, operation:"create_branch", branchName:input.branchName, nonce, expiresAt });
+      return json({ approved:true, approvalToken:token, expiresAt, warning:"This token authorizes exactly one branch creation in the allowlisted repository." },200,origin);
+    }
+    if (url.pathname === "/api/github/create-branch" && request.method === "POST") {
+      const auth = await authenticateSupabaseRequest(request, env);
+      if (!auth.ok) return json({ error: auth.error }, auth.status, origin);
+      if (!env.STUDIO_STATE || !env.APPROVAL_HMAC_SECRET || !env.GITHUB_WRITE_TOKEN) return json({ error: "GITHUB_WRITE_NOT_CONFIGURED" }, 503, origin);
+      let input;
+      try { input = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400, origin); }
+      let claims;
+      try { claims = await verifyApprovalToken(env.APPROVAL_HMAC_SECRET,input.approvalToken); }
+      catch (error) { return json({ error:error.message },403,origin); }
+      if (claims.userId !== auth.user.id || claims.operation !== "create_branch") return json({ error:"APPROVAL_SCOPE_MISMATCH" },403,origin);
+      const allowedRepos = (env.ALLOWED_REPOSITORIES || "").split(",").map(x => x.trim()).filter(Boolean);
+      if (!allowedRepos.includes(claims.repository)) return json({ error:"REPOSITORY_NOT_ALLOWLISTED" },403,origin);
+      const stub = env.STUDIO_STATE.get(env.STUDIO_STATE.idFromName("studio-task-queue"));
+      const taskResponse = await stub.fetch("https://state/tasks/get",{ method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({taskId:claims.taskId,ownerId:auth.user.id}) });
+      if (!taskResponse.ok) return json({error:"TASK_NOT_FOUND"},404,origin);
+      const { task } = await taskResponse.json();
+      if (task.repository !== claims.repository) return json({error:"TASK_REPOSITORY_MISMATCH"},403,origin);
+      const consumed = await stub.fetch("https://state/approvals/consume",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({nonce:claims.nonce,expiresAt:claims.expiresAt})});
+      if (!consumed.ok) return json({error:"APPROVAL_ALREADY_USED"},409,origin);
+      const [owner, name] = claims.repository.split("/");
+      const api = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`;
+      const headers = { authorization:`Bearer ${env.GITHUB_WRITE_TOKEN}`, accept:"application/vnd.github+json", "x-github-api-version":"2022-11-28", "content-type":"application/json", "user-agent":"Vincent-Qwen-Studio" };
+      const base = await fetch(`${api}/git/ref/heads/main`,{headers});
+      if (!base.ok) return json({error:"GITHUB_BASE_REF_LOOKUP_FAILED",status:base.status},502,origin);
+      const baseData = await base.json();
+      const created = await fetch(`${api}/git/refs`,{method:"POST",headers,body:JSON.stringify({ref:`refs/heads/${claims.branchName}`,sha:baseData.object.sha})});
+      if (!created.ok) return json({error:"GITHUB_BRANCH_CREATE_FAILED",status:created.status},502,origin);
+      const branchData = await created.json();
+      return json({created:true,repository:claims.repository,branch:claims.branchName,ref:branchData.ref},201,origin);
+    }
+
     if (url.pathname === "/api/tasks" && request.method === "POST") {
       const auth = await authenticateSupabaseRequest(request, env);
       if (!auth.ok) return json({ error: auth.error }, auth.status, origin);
