@@ -153,6 +153,9 @@ class NativeCodingPipeline(unittest.TestCase):
         authorized = authorize_campaign_manifest(
             manifest, "unit-owner-signature", verify_admission=verifier
         )
+        with self.assertRaisesRegex(ValueError, "CAMPAIGN_ADMISSION_VERIFIER_REQUIRED"):
+            verify_campaign_manifest(authorized)
+        self.assertTrue(verify_campaign_manifest(authorized, verify_admission=verifier))
         self.assertTrue(authorized["execution_allowed"])
         self.assertTrue(authorized["admission_verified"])
         receipts = fixture_receipts(authorized)
@@ -215,6 +218,34 @@ class NativeCodingPipeline(unittest.TestCase):
         self.assertEqual(score["security"]["candidate_critical_findings"], 1)
         self.assertFalse(score["promotion_allowed"])
         self.assertFalse(score["scientific_improvement_claim_allowed"])
+
+    def test_signed_campaign_with_retention_or_security_regression_stays_hold(self):
+        manifest = fixture_campaign(admission_approved=True)
+        verifier = lambda payload, signature: signature == "unit-owner-signature"
+        authorized = authorize_campaign_manifest(
+            manifest, "unit-owner-signature", verify_admission=verifier
+        )
+        score = score_campaign_receipts(
+            authorized, fixture_receipts(authorized),
+            verify_receipt=lambda row: row["signature"] == "synthetic-unit-test-only",
+            verify_runner=lambda _: True,
+            verify_admission=verifier,
+            now=150,
+        )
+        self.assertEqual(score["status"], "HOLD")
+        self.assertEqual(score["retention"]["regressions_vs_baseline"], 1)
+        self.assertEqual(score["security"]["candidate_critical_findings"], 1)
+
+    def test_replicates_require_three_distinct_paired_seeds(self):
+        manifest = fixture_campaign()
+        receipts = fixture_receipts(manifest)
+        rows = [row for row in receipts if row["task_id"] == "python-development" and row["arm"] == "candidate"]
+        rows[2]["seed"] = rows[1]["seed"]
+        with self.assertRaisesRegex(ValueError, "NON_DISTINCT_SEED_REPLICATES"):
+            score_campaign_receipts(
+                manifest, receipts, verify_receipt=lambda _: True,
+                verify_runner=lambda _: True, now=150,
+            )
 
     def test_native_performance_is_separated_from_tool_assistance(self):
         manifest = fixture_campaign()
