@@ -215,3 +215,42 @@ The last actual native run above is **not** a successful native diagnostic. The 
 2. Have the authorized workspace owner/controller establish the missing global visibility, inventory-scope, runner ACL, free-compute and standing readiness attestations, then verify them using the supported probes. Preserve fail-closed behavior until then.
 3. Complete independent rights/provenance/data-quality admission for one or more specific registry entries; only then select a preregistered A0–A4 experiment with an exact source/data/resource pin and matched controls. Current eligible A0–A4 count is zero.
 4. Keep GPU and paid compute disabled. Preserve the immutable parent checkpoint and all prior negative results.
+
+
+## Final governance, dataset and experiment admission reconciliation — 2026-12-20 IST
+
+### Verified execution preserved
+
+- Native diagnostic `1000977301944774` / job `799822859192435` / task `521303172184525` remains the final actual-model diagnostic. Terminal Jobs SUCCESS, report PASS, quality_gate PASS, 617,426,443 semantic coefficients exactly, 27 banks, 56 blocks, 29 registry entries. CPU-only/free, no quota denial, timeout overrides 0; optimizer steps 0, no training, no candidate, no checkpoint write or promotion. Gemini and Codex disabled deltas 0; parent checkpoint and RNG unchanged. Do not rerun.
+- Latest exact read-only source review at code commit `f4e4edbd22083e36001b0265a69e40d8ebbec2c9` covered the diagnostic notebook, config and modified dataset-admission dependency: digest `1d22ce9474fdd752326fe5d327ca81f77bbc61cb5a0054567429aaa1d19d2eb2`. Notebook SHA `9d34d8e3435d55724e232e84a272fe0800189a55d5d660a3b589ba80c34306e8`; config SHA `6ddc4651b3f155fd8d5af1f8e6239cab096799cc37b2580ecba22255be785db3`.
+- Reviewed research CI `50569050206`: SUCCESS. Native contract CI `50569050212`: SUCCESS, `92 passed, 27 subtests passed`. The contract tests use stand-in fixtures, not actual private model data. These are code/contract receipts, not training evidence.
+
+### Governance resolution status
+
+- Current capability probe: free CPU workload `research-cpu-v1`, CPU accelerator, paid_compute false, job/task timeout zero; shared lease `IDLE`. Latest scoped connection probe: OAuth and read verified, active-visible count 0, inventory check verified. No stale lease to reconcile. No Qwen480 run or permission was changed.
+- Generic workspace owner policy remains invalid/unconfigured: `standing_policy_valid=false`, `global_visibility_attested=false`, `workload_count=0`. Missing flags: `reviewed`, `cpu_tests_passed`, `runner_acl_verified`, `free_compute_verified`, `legacy_launches_retired`, `inventory_scope_attested`. The current CPU admission route is separately exempt from generic standing policy and had already returned READY for the successful diagnostic; do not conflate this with permanent global governance resolution.
+- No installed Databricks MCP action can write workspace ACLs, sign owner attestations, inventory all jobs/principals across the workspace or retire legacy launches. Databricks Jobs inventory is scoped to the calling principal and active runs; it cannot establish global visibility. Do not fabricate the six flags, synthesize a generic workload or delete/cancel unknown jobs. A Databricks workspace owner/admin must supply signed full inventory, runner ACL, free-compute and legacy-launch cutover evidence, then a valid standing grant. No production Worker or MCP deployment was made.
+
+### Dataset admission outcome
+
+- Registry blob `e1c3dcbcacc81023a90befb925d38d71aced6a67` remains `discovery_candidates_not_admitted`; 29/29 pending review, 29/29 `training_approved=false`.
+- Public metadata/card review for each record is captured in `docs/research_intelligence/DATASET_ADMISSION_AUDIT_20261220.md`. It is not a row-level rights/privacy/contamination/correctness certification. Some cards are mixed or non-commercial; others claim permissive rights but lack the complete evidence chain. No archive/row dataset was read into a training runtime and none was approved.
+- Code `0622602eb1583570f402fc763e705c7c31648aa5` hardens `frontier_datasets.admission`: exact evidence schema, independent reviewers, fixed revision, per-criterion evidence references and hashes, time bound, phase scope and Ed25519 verification callback. Without an independently provisioned trust root/verifier, default is `HOLD_EVIDENCE_VERIFIER_UNAVAILABLE`. Logic-only test verifier does not confer authority. Tests commit `854df262dbc3a486db8674ce5cf630c117dbe7f3`; dataset audit commit `bbc531a6e813853ecdecb2c4646270f9af535ce0`.
+
+### A0–A4 protocol status
+
+- Full branch tree and protocol documents were inspected. No canonical A0/A1/A2/A3/A4 protocol manifest, run plan or experiment mapping exists in the inspected branch. Do not infer or rename another project phase as A0–A4.
+- Existing R3 evidence: `PREREGISTRATION.md`, `NATIVE_CPU.md`, `INDEPENDENT_EVALUATION.md`, `REPLICATION.md`. They record prior A/B negative outcomes and C/D not ready/not run. Preserve the negative evidence.
+- `experiments/v9b_next/PROTOCOL.md` describes offline CPU software diagnostics only, with no private weights, training, or model update.
+- `experiments/v9b_r3/cpu_head_research.py` is the next actual-native readout study and requires existing private `native_unification_inputs_v2` corpus/validation, pinned parent, rights/provenance clearance and secure private checkpoint/custody. Those prerequisites remain unverified/admission-blocked.
+- Current eligible dataset-backed A0–A4 learning experiments: **0**. None submitted. Do not start until data and custody gates pass and the owner supplies the canonical A0–A4 mapping if that label is a separate protocol set.
+
+### Commits on this research branch
+
+- Admission implementation `0622602eb1583570f402fc763e705c7c31648aa5`; tests `854df262dbc3a486db8674ce5cf630c117dbe7f3`; dataset audit `bbc531a6e813853ecdecb2c4646270f9af535ce0`.
+- Pin refresh/generated-notebook alignment: `25f90e84b4e591ecfe12203525ce82c6b8d11917`, `e98fbd0ea17c584b098bdc19b743fb9c34f87ec7`, `2bd0bf341bcffb5cad09c68cc21217d3c12942ba`; exact final pin/test commit `f4e4edbd22083e36001b0265a69e40d8ebbec2c9`.
+- All updates remain on `research/native-617m-migration-20261219`; no main merge, production deployment, GPU, paid compute, local training, checkpoint mutation or Qwen interference.
+
+### Required external authority
+
+Only a Databricks workspace owner/admin can complete global workspace inventory/ACL/runner/legacy-launch attestations. Dataset admission requires an independent two-reviewer evidence bundle, an external Ed25519 trust root and private custody evidence. Until those are delivered, preserve fail-closed controls and do not run A0–A4 training.
