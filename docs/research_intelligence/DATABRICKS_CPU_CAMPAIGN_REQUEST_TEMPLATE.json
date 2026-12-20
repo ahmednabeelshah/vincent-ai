@@ -1,6 +1,6 @@
 {
   "schema": "vincent-databricks-native-cpu-request-template-v1",
-  "status": "BASELINE_READ_ONLY_VERIFIED_TRAINING_BLOCKED",
+  "status": "BASELINE_READ_ONLY_VERIFIED_SCOPED_SOURCE_READY_TRAINING_BLOCKED",
   "execution_allowed": false,
   "training_allowed": false,
   "evaluation_allowed": false,
@@ -131,14 +131,18 @@
         "review_digest": "d9b63955f02f9a8351354a79cf63a4e82978de2f04f9cd623b4bff2f9902a84d"
       },
       "scoped": {
-        "status": "HOLD_READINESS",
-        "evidence": "SCOPED_EVIDENCE_VERIFIED",
-        "active": 0,
+        "status": "READY",
         "commit": "162b61e687460d96e9137475b7e8c02413beddd2",
         "path": "notebooks/research/cpu_unified_actual_scoped.py",
         "ci_run_id": 50586128608,
         "review_digest": "235546195265f9e77517bb63b65ac74202ccfd9e808a2110e04201cb0f3bc442",
-        "submission_authorized": false
+        "accelerator": "CPU",
+        "paid_compute": false,
+        "compute_submitted": false,
+        "existing_job_id": null,
+        "submission_authorized": false,
+        "training_authorized": false,
+        "note": "READY confirms source and CPU resource admission only. No signed A0-A4 approval, admitted dataset, owner training authorization or independent evaluator is registered."
       }
     },
     "visible_active_count": 1,
@@ -163,7 +167,9 @@
       "remote_bytes_written": 0
     },
     "baseline_job_id": 917049224486001,
-    "baseline_run_id": 915824078986314
+    "baseline_run_id": 915824078986314,
+    "training_submission_authorized": false,
+    "approved_immutable_plan_count": 0
   },
   "resource_profile": {
     "execution_class": "CPU_ONLY",
