@@ -180,3 +180,38 @@ The last actual native run above is **not** a successful native diagnostic. The 
 - This is a genuine external owner/controller readiness blocker. Do not infer `READY` from green CI, do not bypass `HOLD_READINESS`, do not use GPU or paid compute, and do not submit through an alternate API. Resume only after an authorized owner/controller supplies the missing visibility/inventory/readiness attestations and the exact-source CPU prepare returns `READY`.
 - The last source-level native diagnostic was run `1097274743911774` on free CPU (`a10=false`, no quota denial, zero timeout overrides). All previous run IDs above are terminal; do not duplicate them.
 - The checkpoint remains read-only and unchanged. No optimizer step, training, candidate, promotion, or main merge occurred. The 29 dataset registrations remain quarantined/unapproved; A0-A4 and autonomous scheduling remain gated by data rights/provenance and protected private CAS/checkpoint/lease custody.
+
+
+## Corrected 617M CPU diagnostic — terminal PASS (2026-12-20 IST)
+
+### Admission and execution receipt
+
+- This entry supersedes the earlier `HOLD_READINESS` for the exact final code source; it does not represent a repair of the separate generic standing-policy attestations.
+- Exact reviewed source: `48466eb14a66d1bbed04004153577f2139304880`; `notebooks/research/cpu_muse_cross_system_617m_diagnostic.py`; SHA-256 `3d186cff95c09d2862a7faf3bb2a33530f6cef8bc274dc195053fd0c73d16dd3`; review digest `8a83263a95416fb491fde94bdc43ceaf4188c9696943583563b5a730333bd917`. Reviewed-research CI `50566558884` and native-contract CI `50566558859` were SUCCESS (86 tests, 27 subtests).
+- Fresh read-only CPU preparation returned `READY` for this exact commit, digest, CI receipt and notebook path. It reported accelerator `CPU`, `paid_compute=false`, job/task timeout overrides `0`, and no existing job.
+- Exactly one submission was made to `research-cpu-v1`: job `799822859192435`, run `1000977301944774`, task `521303172184525`. It terminated `SUCCESS`; the task report was retrieved with `report_status=PASS`, `quality_gate.status=PASS`, and an empty failed list. Runtime: 77,521 ms overall / 67,000 ms task execution. Settings verified CPU-only (`a10=false`, `cpu_only=true`), no quota signal/denial, and zero timeout overrides. Terminal reconciliation returned `TERMINAL`, `executable=false`. Do not duplicate this completed run.
+
+### Native invariant and safety checks
+
+- Exact semantic coefficient invariant: expected **617,426,443**, measured **617,426,443**.
+  - Semantic parameters: 73,586,059 coefficients across 395 tensors.
+  - Persistent semantic buffers: 543,840,384 coefficients across 125 tensors.
+  - Runtime-only non-persistent buffers: 49,152 coefficients across 6 tensors, reported separately and excluded.
+  - Quantization scales: 178,040 coefficients, reported separately and excluded.
+- Native topology also matched: 27 neural banks, 56 expansion blocks, 29 dataset registrations. The canonical count is the state-dict semantic inventory; do not revert to counting `persistent=False` RoPE caches or alter the expected value.
+- Gemini and Codex disabled parity were exactly zero max-absolute logit difference; `missing_adapters={}`. Parent checkpoint unchanged; RNG unchanged after restoring the temporary Torch RNG consumption; Python and Torch states were both restored.
+- `optimizer_steps=0`, `training_performed=false`, `candidate_created=false`, `checkpoint_written=false`, `promotion=false`, no completed candidates and no problem details. This validates the diagnostic/compatibility invariants only. It does not establish intelligence improvement, candidate eligibility, or permission to promote.
+
+### Remaining workspace governance and data gates
+
+- Post-run connection probe: OAuth and scoped run-read verified; visible active count `0`; `global_visibility_attested=false`; `standing_policy_valid=false`. Generic standing-policy diagnostics still list `reviewed`, `cpu_tests_passed`, `runner_acl_verified`, `free_compute_verified`, `legacy_launches_retired`, and `inventory_scope_attested` as missing. Capabilities show `standing_policy_configured=false` and `shared_lease=BUSY_OR_UNRESOLVED` even though the CPU run is terminal. The CPU capability contract explicitly says generic standing policy and checkpoint permission claims are not required for `research-cpu-v1`; the exact-source CPU prepare returned READY and its run settings confirm free CPU use. Do not equate that scoped admission with a global workspace-owner attestation or claim the missing keys were repaired.
+- The installed Vincent General MCP exposed read-only capability/connection/inventory probes, registration/status/reconcile, exact-source review and gated CPU preparation/submission. It exposed no workspace-owner standing-policy, global-visibility, inventory-scope or runner-ACL attestation mutation operation in this session. Do not synthesize those values, bypass controller gates, use alternate APIs, or use GPU/paid compute to work around them. Obtain missing global attestations through the authorized Databricks workspace-owner/controller process, then verify with fresh probes.
+- The dataset registry `vincent/neural_fusion/frontier_dataset_registry.json` (blob `e1c3dcbcacc81023a90befb925d38d71aced6a67`) remains `discovery_candidates_not_admitted`: all 29 records are `pending_review`, each with `training_approved=false`, and revision/license/provenance reviews are unset. Admission requires independently verified access, license and commercial-training permission, upstream provenance, schema, contamination/privacy audits, row-verifier readiness, and phase-specific acceptance where applicable. Therefore there are **zero currently eligible dataset-backed A0–A4 learning experiments**. None was started. The next output-head study in `experiments/v9b_r3/cpu_head_research.py` remains blocked until rights and CPU resource admission are documented.
+- Protected private POSIX storage, authoritative CAS root registry, and independent lease/checkpoint custody remain absent for continuous autonomous research. No scheduler activation, candidate, checkpoint mutation, promotion or main merge.
+
+### Resume conditions
+
+1. Do not rerun the successful 617M diagnostic or repeat any completed historical run.
+2. Have the authorized workspace owner/controller establish the missing global visibility, inventory-scope, runner ACL, free-compute and standing readiness attestations, then verify them using the supported probes. Preserve fail-closed behavior until then.
+3. Complete independent rights/provenance/data-quality admission for one or more specific registry entries; only then select a preregistered A0–A4 experiment with an exact source/data/resource pin and matched controls. Current eligible A0–A4 count is zero.
+4. Keep GPU and paid compute disabled. Preserve the immutable parent checkpoint and all prior negative results.
