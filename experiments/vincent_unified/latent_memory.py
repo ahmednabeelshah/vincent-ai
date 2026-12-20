@@ -52,6 +52,18 @@ class LatentMemory(nn.Module):
         self.output = nn.Linear(rank, width, bias=False)
         nn.init.zeros_(self.output.weight)
 
+    @torch.no_grad()
+    def extend_hidden_segment(self, size, generator):
+        from vincent.neural_fusion.vincent_native.global_width import _linear
+        _linear(self, "input").append_input_segment(size)
+        output = _linear(self, "output")
+        output.append_output_segment(size, generator)
+        for oi in range(1, len(output.output_segments)):
+            output.extra_weights[f"o{oi}_i0"].zero_()
+            for ii in range(1, len(output.input_segments)):
+                output.extra_weights[f"o{oi}_i{ii}"].zero_()
+        self.width += size
+
     def empty(self, event):
         b = event.shape[0]
         return MemoryState(event.new_zeros(b, self.slots, self.rank),
