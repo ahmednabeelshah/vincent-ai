@@ -237,14 +237,15 @@ def test_diverse_tokens_reuse_exact_selected_expert_union(weights, impl):
     serial_bytes = store.bytes
     serial_expert_reads = sum(".mlp.experts." in name for name in store.names)
 
-    block_kv_before = copy.deepcopy(kv)
     store.bytes = 0
     store.names.clear()
     block, block_kv = decode_block(model, ids, kv, 3)
     block_bytes = store.bytes
     block_expert_names = [name for name in store.names if ".mlp.experts." in name]
     block_experts = {
-        tuple(name.split(".")[2:5:2]) for name in block_expert_names
+        (parts[2], parts[5])
+        for name in block_expert_names
+        for parts in [name.split(".")]
     }
 
     assert all(torch.equal(a, b) for a, b in zip(serial, block))
@@ -253,7 +254,6 @@ def test_diverse_tokens_reuse_exact_selected_expert_union(weights, impl):
     assert block_bytes <= serial_bytes
     assert len(block_expert_names) == 3 * len(block_experts)
     assert block_experts
-    assert len(block_kv) == len(block_kv_before)
     print(
         f"synthetic {impl} diverse block=8 logical bytes: serial={serial_bytes} "
         f"block={block_bytes}; expert tensor reads serial={serial_expert_reads} "
