@@ -191,6 +191,24 @@ class A0A4ManifestTests(unittest.TestCase):
             path = publish_immutable_manifest(root, manifest, verify_admission=verifier)
             self.assertTrue(path.is_file())
 
+    def test_manifest_verifier_rejects_missing_or_coerced_admission_fields(self):
+        manifest = build("A0")
+        manifest["admission"].pop("license_verified")
+        body = {key: value for key, value in manifest.items() if key != "manifest_sha256"}
+        body["authorization_message_sha256"] = hashlib.sha256(canonical_json(_authorization_body(body))).hexdigest()
+        manifest["authorization_message_sha256"] = body["authorization_message_sha256"]
+        manifest["manifest_sha256"] = hashlib.sha256(canonical_json(body)).hexdigest()
+        with self.assertRaisesRegex(ValueError, "A0_A4_ADMISSION_FIELDS_INVALID"):
+            verify_experiment_manifest(manifest)
+        malformed = build("A0")
+        malformed["admission"]["dataset_admitted"] = 1
+        body = {key: value for key, value in malformed.items() if key != "manifest_sha256"}
+        body["authorization_message_sha256"] = hashlib.sha256(canonical_json(_authorization_body(body))).hexdigest()
+        malformed["authorization_message_sha256"] = body["authorization_message_sha256"]
+        malformed["manifest_sha256"] = hashlib.sha256(canonical_json(body)).hexdigest()
+        with self.assertRaisesRegex(ValueError, "A0_A4_ADMISSION_FIELDS_INVALID"):
+            verify_experiment_manifest(malformed)
+
     def test_manifest_tampering_is_detected(self):
         manifest = build("A0")
         broken = dict(manifest)
