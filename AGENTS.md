@@ -169,3 +169,11 @@ The owner explicitly authorized the bounded four-token BF16 diagnostic in chat o
 ## Qwen480 benchmark guard continuation — 2026-12-20
 - Isolated branch `research/qwen480-benchmark-guard-20261220` adds fail-closed validation: full stages require `--checkpoint`; outer stage timeout must exceed inner deadline by at least three minutes.
 - Offline contract tests cover the historical request 004 rejection and safe/unsafe timeout combinations. No benchmark request was changed, no authorization reused, no model bytes fetched, and no inference launched. See `docs/qwen480/BENCHMARK_GUARD_20261220.md`.
+
+
+## Single-owner custody policy proposal — 2026-12-20
+- Draft only: `docs/security/SINGLE_OWNER_AUTHORIZATION_POLICY_PROPOSAL_20261220.md` on `research/single-owner-custody-review-20261220`. Owner approved drafting, not activation.
+- Existing multi-party policy remains active. No key, signer, identity, ACL, custody root, production Worker, dataset admission, checkpoint, or training state may be changed until the owner separately approves activation.
+- The draft explicitly treats owner-controlled service identities as execution agents, not independent human approvers. It requires a one-use signed manifest, isolated identities, provider-backed CAS/fencing, immutable checkpoint generations, audit export and documented single-owner residual risks.
+- Storage decision: free Databricks CPU workload is advertised, but no provider-backed 960 GB free storage allocation is verified. Full BF16 Qwen480 persistence remains blocked under the free-only policy; do not shard across free tiers or use paid/GPU/local alternatives. See `docs/research_intelligence/FREE_STORAGE_CAPACITY_DECISION_20261220.md`.
+- Dataset metadata review continued; 0/29 admitted and 0 payload bytes downloaded. See `docs/research_intelligence/DATASET_RIGHTS_CONTINUATION_20261220.md`.
