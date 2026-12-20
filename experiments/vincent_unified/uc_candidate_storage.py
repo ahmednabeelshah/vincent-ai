@@ -46,8 +46,13 @@ class DeltaRootRegistry:
 
     def _row(self):
         self._guard()
-        props = self._query(f"SHOW TBLPROPERTIES {TABLE} ('delta.isolationLevel')")
-        require(len(props) == 1 and props[0].get("value") == "Serializable",
+        # The scoped live CPU readback verified DESCRIBE DETAIL against this
+        # registry. Require its authoritative format and isolation together.
+        details = self._query(f"DESCRIBE DETAIL {TABLE}")
+        require(len(details) == 1 and str(details[0].get("format", "")).lower() == "delta",
+                "REGISTRY_REQUIRES_DELTA")
+        props = details[0].get("properties")
+        require(isinstance(props, dict) and props.get("delta.isolationLevel") == "Serializable",
                 "REGISTRY_REQUIRES_SERIALIZABLE")
         rows = self._query(f"""SELECT campaign, root_sha, fence, owner_run, revision,
             remaining_bytes, pending_ticket, expires_at > current_timestamp() AS active
