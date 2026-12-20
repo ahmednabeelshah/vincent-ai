@@ -225,22 +225,46 @@ jobs:
         id: coding
         env:
           VINCENT_CPU_ADMISSION_RECEIPT: ${{ runner.temp }}/coding-admission.json
-          VINCENT_TASK: "Harden Vincent editable-path validation against symlinked parent directories. Both _validate_editable_files and _safe_paths must reject any symlink component in the relative path and reject resolved targets that escape the worktree root. Preserve the existing traversal, protected-path, sensitive-path, test-immutability and file-size rules. Modify only vincent/autonomous_coding/engine.py; do not edit tests or protected assets."
+          VINCENT_TASK: "Harden Vincent editable-path validation against symlinked parent directories. Add a small shared path-validation helper in vincent/autonomous_coding/engine.py. It must walk every path component from the resolved worktree root, reject any symlink component, and reject targets whose resolved path is outside the root. Call it from both _validate_editable_files and _safe_paths. Preserve all existing traversal, protected-path, sensitive-path, test-immutability and file-size rules. Modify only vincent/autonomous_coding/engine.py; do not edit tests or protected assets."
         run: |
           set -euo pipefail
-          test_cmd="python -m pytest -q tests/test_autonomous_coding.py tests/test_autonomous_coding_patch.py tests/test_autonomous_coding_context_security.py $RUNNER_TEMP/test_symlink_parent.py"
-          "$VINCENT_ADMISSION_PYTHON" experiments/autonomous_coder/admitted_process.py python -m vincent.autonomous_coding.cli             --repo . --task "$VINCENT_TASK" --model ollama_chat/qwen2.5-coder:7b             --provider ollama --editor aider --file vincent/autonomous_coding/engine.py             --test-cmd "$test_cmd" --timeout 600 --repair-cycles 2 > "$RUNNER_TEMP/coding-result.json"
-          python - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, os
-          result = json.load(open(os.environ["RUNNER_TEMP"] + "/coding-result.json", encoding="utf-8"))
-          if not result.get("ok"):
-              raise SystemExit("Autonomous coding failed: " + str(result.get("error")))
-          if result.get("changed_files") != ["vincent/autonomous_coding/engine.py"]:
-              raise SystemExit("Unexpected changed files: " + repr(result.get("changed_files")))
-          print("branch=" + result["branch"])
-          print("worktree=" + result["worktree"])
-          print("commit=" + result["commit"])
+          cat > "$RUNNER_TEMP/run_real_task.py" <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          from vincent.autonomous_coding.engine import CodingConfig, CodingEngine
+
+          runner_temp = Path(os.environ["RUNNER_TEMP"])
+          test_command = (
+              os.environ["VINCENT_TEST_PYTHON"], "-m", "pytest", "-q",
+              "tests/test_autonomous_coding.py",
+              "tests/test_autonomous_coding_patch.py",
+              "tests/test_autonomous_coding_context_security.py",
+              str(runner_temp / "test_symlink_parent.py"),
+          )
+          config = CodingConfig(
+              model="ollama_chat/qwen2.5-coder:7b",
+              ollama_base_url=os.environ.get("OLLAMA_API_BASE", "http://127.0.0.1:11434"),
+              test_command=test_command,
+              max_repair_cycles=2,
+              total_timeout_seconds=600,
+              per_model_timeout_seconds=480,
+              editable_files=("vincent/autonomous_coding/engine.py",),
+              keep_worktree=True,
+          )
+          result = CodingEngine(config).run(Path("."), os.environ["VINCENT_TASK"])
+          payload = result.to_dict()
+          (runner_temp / "coding-result.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps(payload, indent=2))
+          if not result.ok:
+              raise SystemExit(1)
+          if result.changed_files != ["vincent/autonomous_coding/engine.py"]:
+              raise SystemExit("Unexpected changed files: " + repr(result.changed_files))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("branch=" + result.branch + "\n")
+              output.write("worktree=" + result.worktree + "\n")
+              output.write("commit=" + str(result.commit) + "\n")
           PY
+          "$VINCENT_ADMISSION_PYTHON" experiments/autonomous_coder/admitted_process.py python "$RUNNER_TEMP/run_real_task.py"
       - name: Independently verify committed change
         env:
           WORKTREE: ${{ steps.coding.outputs.worktree }}
@@ -253,6 +277,14 @@ jobs:
           test "$changed" = "vincent/autonomous_coding/engine.py"
           test -z "$(git status --porcelain)"
           python -m py_compile vincent/autonomous_coding/engine.py
+      - name: Upload real-task result receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vincent-autonomous-coder-real-task
+          path: ${{ runner.temp }}/coding-result.json
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Push verified branch and open draft PR
         env:
           GH_TOKEN: ${{ github.token }}
