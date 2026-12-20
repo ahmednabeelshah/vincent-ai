@@ -95,7 +95,7 @@ export class StudioState {
 
     if (url.pathname === "/tasks/create") {
       if (typeof input.ownerId !== "string" || typeof input.prompt !== "string" || input.prompt.trim().length < 1 || input.prompt.length > 12000 ||
-          typeof input.repository !== "string" || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(input.repository) || !MODEL_IDS.has(input.modelId)) {
+          typeof input.repository !== "string" || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(input.repository) || input.repository.split("/").some(part => part === "." || part === "..") || !MODEL_IDS.has(input.modelId)) {
         return json({ error: "INVALID_TASK" }, 400);
       }
       if (input.idempotencyKey !== undefined && (typeof input.idempotencyKey !== "string" || !/^[A-Za-z0-9._:-]{8,128}$/.test(input.idempotencyKey))) return json({ error: "IDEMPOTENCY_KEY_INVALID" }, 400);

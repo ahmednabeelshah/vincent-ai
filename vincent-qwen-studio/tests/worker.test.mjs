@@ -24,7 +24,7 @@ test("preflight is supported and inference fails closed without a provider secre
   const unconfigured = await worker.fetch(new Request("https://studio.test/api/chat", {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ messages: [{ role: "user", content: "hello" }] })
-  }), { ALLOW_INFERENCE: "true" });
+  }), { ALLOW_INFERENCE: "true", QWEN_ACCOUNT_ZERO_COST_CONFIRMED: "true" });
   assert.equal(unconfigured.status, 503);
   assert.equal((await unconfigured.json()).error, "PROVIDER_NOT_CONFIGURED");
 });
@@ -32,7 +32,7 @@ test("disabled and non-Qwen models never reach inference", async () => {
   const response = await worker.fetch(new Request("https://studio.test/api/chat", {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ model: "openrouter/free", messages: [{ role: "user", content: "hello" }] })
-  }), { ALLOW_INFERENCE: "true", OPENROUTER_API_KEY: "test-only-not-used" });
+  }), { ALLOW_INFERENCE: "true", QWEN_ACCOUNT_ZERO_COST_CONFIRMED: "true", OPENROUTER_API_KEY: "test-only-not-used" });
   assert.equal(response.status, 400);
   assert.equal((await response.json()).error, "MODEL_NOT_ALLOWLISTED_OR_DISABLED");
 });
