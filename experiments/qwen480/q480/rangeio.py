@@ -29,27 +29,66 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-class Accounting:
-    """Thread-safe network accounting."""
+class ByteBudgetExceeded(RuntimeError):
+    """Raised before a request/read would exceed the configured response-body budget."""
 
-    def __init__(self):
+
+class Accounting:
+    """Thread-safe response-body accounting with concurrent byte reservations."""
+
+    def __init__(self, max_bytes=0):
+        if type(max_bytes) is not int or max_bytes < 0:
+            raise ValueError("max_bytes must be a non-negative integer")
         self.lock = threading.Lock()
         self.bytes = 0
+        self.reserved_bytes = 0
+        self.max_bytes = max_bytes or None
         self.requests = 0
         self.retries = 0
         self.net_seconds = 0.0
         self.resolves = 0
 
-    def add(self, nbytes, secs):
+    def reserve(self, nbytes):
+        if type(nbytes) is not int or nbytes < 0:
+            raise ValueError("invalid byte reservation")
         with self.lock:
+            if self.max_bytes is not None and self.bytes + self.reserved_bytes + nbytes > self.max_bytes:
+                raise ByteBudgetExceeded("response-body byte budget would be exceeded")
+            self.reserved_bytes += nbytes
+
+    def consume(self, nbytes):
+        if type(nbytes) is not int or nbytes < 0:
+            raise ValueError("invalid consumed byte count")
+        with self.lock:
+            if nbytes > self.reserved_bytes:
+                raise RuntimeError("response body exceeded reserved byte count")
+            self.reserved_bytes -= nbytes
             self.bytes += nbytes
+
+    def release(self, nbytes):
+        if type(nbytes) is not int or nbytes < 0:
+            raise ValueError("invalid released byte count")
+        with self.lock:
+            if nbytes > self.reserved_bytes:
+                raise RuntimeError("released more bytes than reserved")
+            self.reserved_bytes -= nbytes
+
+    def begin_request(self):
+        with self.lock:
             self.requests += 1
+
+    def finish_request(self, secs):
+        with self.lock:
             self.net_seconds += secs
 
     def snapshot(self):
         with self.lock:
             return {
                 "bytes": self.bytes,
+                "response_body_bytes": self.bytes,
+                "max_response_body_bytes": self.max_bytes,
+                "remaining_response_body_bytes": None if self.max_bytes is None else max(0, self.max_bytes - self.bytes - self.reserved_bytes),
+                "reserved_response_body_bytes": self.reserved_bytes,
                 "requests": self.requests,
                 "retries": self.retries,
                 "resolves": self.resolves,
@@ -123,6 +162,10 @@ class RangeClient:
         last = None
         for attempt in range(self.max_retries):
             t0 = time.time()
+            reserved = 0
+            self.acct.reserve(length)
+            reserved = length
+            self.acct.begin_request()
             try:
                 rec = self.resolve(fname, force=attempt > 0)
                 size = rec["size"]
@@ -138,19 +181,26 @@ class RangeClient:
                     if (r.headers.get("Content-Encoding") or "identity").lower() != "identity":
                         raise IOError("encoded range body")
                     if r.status == 200:
-                        # Only a known small file may ignore Range. Bound reads even
-                        # if the server lies about the Content-Length.
+                        # Only a known small file may ignore Range. Reserve the
+                        # complete bounded response before reading any body bytes.
                         if size is None or size > (64 << 20):
                             raise IOError("unbounded whole-file response rejected")
+                        whole_reservation = size + 1
+                        if whole_reservation > reserved:
+                            extra = whole_reservation - reserved
+                            self.acct.reserve(extra)
+                            reserved += extra
                         body = r.read(size + 1)
+                        if body:
+                            self.acct.consume(len(body))
+                            reserved -= len(body)
                         if len(body) != size:
                             raise IOError("whole-file length mismatch")
-                        self.acct.add(len(body), time.time() - t0)
                         return bytearray(body[start:start + length])
                     if r.status != 206:
                         raise IOError(f"expected 206 got {r.status}")
                     cr = r.headers.get("Content-Range", "")
-                    match = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", cr)
+                    match = re.fullmatch(r"bytes (\\d+)-(\\d+)/(\\d+)", cr)
                     if not match:
                         raise IOError("malformed Content-Range")
                     lo, hi, total = map(int, match.groups())
@@ -166,19 +216,37 @@ class RangeClient:
                         n = r.readinto(mv[got:])
                         if not n:
                             break
+                        self.acct.consume(n)
+                        reserved -= n
                         got += n
-                    if got != length or r.read(1):
+                    # Reserve the one-byte overrun probe before reading it.
+                    self.acct.reserve(1)
+                    reserved += 1
+                    extra = r.read(1)
+                    if extra:
+                        self.acct.consume(1)
+                        reserved -= 1
+                    else:
+                        self.acct.release(1)
+                        reserved -= 1
+                    if got != length or extra:
                         raise IOError("range body length mismatch")
-                self.acct.add(length, time.time() - t0)
                 return buf
+            except ByteBudgetExceeded:
+                raise
             except (OSError, ValueError, http.client.HTTPException) as exc:
                 last = exc
                 with self.acct.lock:
                     self.acct.retries += 1
                 if attempt + 1 < self.max_retries:
                     time.sleep(min(30, 1.5 ** attempt))
+            finally:
+                if reserved:
+                    self.acct.release(reserved)
+                self.acct.finish_request(time.time() - t0)
         # Do not print signed CDN URLs in diagnostics.
         raise IOError(f"range read failed {fname} {start}+{length}: {type(last).__name__}") from None
+
 
 
 def parse_header(client, fname):
