@@ -200,7 +200,7 @@ class RangeClient:
                     if r.status != 206:
                         raise IOError(f"expected 206 got {r.status}")
                     cr = r.headers.get("Content-Range", "")
-                    match = re.fullmatch(r"bytes (\\d+)-(\\d+)/(\\d+)", cr)
+                    match = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", cr)
                     if not match:
                         raise IOError("malformed Content-Range")
                     lo, hi, total = map(int, match.groups())
