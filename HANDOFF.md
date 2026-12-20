@@ -254,3 +254,8 @@ The last actual native run above is **not** a successful native diagnostic. The 
 ### Required external authority
 
 Only a Databricks workspace owner/admin can complete global workspace inventory/ACL/runner/legacy-launch attestations. Dataset admission requires an independent two-reviewer evidence bundle, an external Ed25519 trust root and private custody evidence. Until those are delivered, preserve fail-closed controls and do not run A0–A4 training.
+
+
+## Adaptive growth controller handoff — 2026-12-20
+
+Isolated branch: `research/native-adaptive-growth-20261220`, base `4d6e1b65bc0eab1a53f75ca0dcef32d4c82cdc18`. Added `experiments/vincent_unified/growth_controller.py` and integrated the post-campaign proposal into `NativeResearch.run` / `propose_growth`. The controller uses the existing zero-initialized residual rank mechanism, requires verified replicated actual-native development receipts, and returns a new bounded confirmation plan or HOLD. No checkpoint mutation, auto-submission, training, promotion, scheduler activation or production deployment. Default HOLD because an independent verifier/trust root is not provisioned. Existing native data/custody/owner gates remain intact. The current branch-only CI checks pure policy and actual native supervisor integration on a synthetic journal; CI receipt pending. See `docs/research_intelligence/NATIVE_ADAPTIVE_GROWTH.md` for the signed receipt contract, limitations and operational requirements.

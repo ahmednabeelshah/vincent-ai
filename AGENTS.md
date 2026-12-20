@@ -226,3 +226,10 @@ Do not rerun this completed diagnostic. Keep GPU/paid compute, candidate/promoti
 ### Owner action required for global governance
 
 A Databricks workspace owner/admin must produce a signed workspace-wide principal/job/permission inventory, exact runner ACL/identity proof, complete legacy launch-path inventory and retirement proof, free-compute evidence, and a standing-policy grant with a non-empty exact workload registry. The current agent/MCP scope cannot obtain or sign these facts. Dataset approval additionally requires independent signed per-revision/per-criterion evidence and an external Ed25519 trust root. Until then fail closed.
+
+
+## Adaptive native growth proposal — 2026-12-20
+
+- On `research/native-adaptive-growth-20261220`, the bounded native supervisor evaluates signed, independently verified replicated actual-native development evidence and may propose a larger reviewed residual-rank confirmation plan. The original 617,426,443 semantic-coefficient invariant (73,586,059 parameters plus 543,840,384 persistent buffers) stays unchanged. No parameter-size target alone authorizes growth.
+- The gate requires paired coding improvement, reasoning/retention non-regression, matched training/compute, measured resource limits, fresh evidence and independent source, data, execution and custody admission. Default HOLD without the external verifier. The new plan requires separate review, private root, lease and free CPU admission and never authorizes promotion or automatic production changes. No actual native or Qwen job is launched by this code.
+- See `docs/research_intelligence/NATIVE_ADAPTIVE_GROWTH.md`. Branch-only synthetic CPU contract CI is required before integration; no claim of verified learning or actual model expansion.

@@ -1,0 +1,42 @@
+name: Vincent native adaptive growth contracts
+on:
+  push:
+    branches: [research/native-adaptive-growth-20261220]
+    paths:
+      - 'experiments/vincent_unified/growth_controller.py'
+      - 'experiments/vincent_unified/autonomous_native.py'
+      - 'tests/test_vincent_growth_controller.py'
+      - 'tests/test_vincent_growth_integration.py'
+      - '.github/workflows/vincent-native-adaptive-growth.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-native-adaptive-growth-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CUDA_VISIBLE_DEVICES: ''
+      VINCENT_CPU_PROFILE: github-public
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Verify deployment isolation
+        run: python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+      - name: Pure evidence gate synthetic contracts
+        run: python -m unittest discover -s tests -p test_vincent_growth_controller.py -v
+      - name: Install pinned CPU dependencies
+        run: |
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip check
+      - name: Native supervisor integration (synthetic journal only)
+        run: python -m unittest discover -s tests -p test_vincent_growth_integration.py -v

@@ -23,6 +23,7 @@ import torch
 
 from experiments.vincent_b.stream import check
 from .scoped_snapshot import baseline, canonical, restore, save, sha
+from .growth_controller import evaluate_growth
 
 PARTS = ("train", "dev", "retention")
 
@@ -167,12 +168,38 @@ class NativeResearch:
             return (abs(a["rank"]-b["rank"]),abs(math.log(a["lr"]/b["lr"])),i)
         return min(rest,key=priority)
 
-    def run(self, tickets):
+    def propose_growth(self, evidence=None, *, verify_evidence=None, now=None):
+        """Plan a larger, disposable confirmation arm after a completed campaign.
+
+        This is deliberately not a submit or promotion API. The protected driver
+        must independently review/admit the returned plan, allocate a fresh
+        private root and obtain the existing execution lease before training.
+        """
+        with os.fdopen(os.open(self.root/"lock",os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600),"r+b") as lock:
+            fcntl.flock(lock,fcntl.LOCK_SH|fcntl.LOCK_NB)
+            j=self._read()
+            if j["status"]!="COMPLETE" or j["current"] is not None or len(j["completed"])!=len(self.plan["arms"]):
+                return dict(status="HOLD",reason="CAMPAIGN_NOT_COMPLETE",execution_allowed=False,promotion_allowed=False)
+            if {v["arm"] for v in j["completed"]}!=set(range(len(self.plan["arms"]))):
+                return dict(status="HOLD",reason="CAMPAIGN_JOURNAL_MISMATCH",execution_allowed=False,promotion_allowed=False)
+            decision=evaluate_growth(self.plan,evidence,verify_evidence=verify_evidence,now=now)
+            if decision["status"]=="PROPOSE_GROWTH":
+                kwargs={k:v for k,v in self.plan.items() if k not in ("schema","data")}
+                kwargs.update(arms=decision["next_arms"],seed=decision["next_seed"])
+                plan,_=bind_plan(self.rows,**kwargs)
+                decision.update(next_plan=plan,next_plan_sha256=sha(plan))
+            return decision
+
+    def run(self, tickets, *, growth_evidence=None, verify_growth_evidence=None):
         """Run an explicitly bounded number of tickets; resume later on same root."""
         check(type(tickets) is int and 1<=tickets<=self.plan["max_ticks"],"invocation ticket budget")
         for _ in range(tickets):
             j=self.tick()
             if j["status"] in ("COMPLETE","BUDGET_STOP","INTEGRITY_STOP"):break
+        if j["status"]=="COMPLETE":
+            # Return the proposal in the result only; do not change a committed
+            # journal or launch another run. Missing independent evidence HOLDs.
+            j=dict(j,growth=self.propose_growth(growth_evidence,verify_evidence=verify_growth_evidence))
         return j
 
     def tick(self):
