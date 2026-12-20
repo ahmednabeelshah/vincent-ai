@@ -187,3 +187,9 @@ On isolated branch research/qwen480-timeout-receipts-20261220, added atomic meta
 
 
 Verified new receipt-contract CI 50654669820 / job 156303759133 SUCCESS on 20f025245f700a182f06c41106cbe66c6937c52e. This validates deadline argument margin and run/SHA-bound snapshot recovery with synthetic JSON, plus source compile. No full model or end-to-end stage test on actual Qwen; runtime integration and acceleration remain unverified. The isolated custody authority journal is on research/isolated-custody-authority-20261220, commit 098de76196023e2ff8e06375b2be15ff44579099. Do not rerun request 004.
+
+
+### Qwen480 paired comparison research recovery — 2026-12-20
+- Isolated branch `research/qwen480-paired-parity-20261220` from `ad42b99aa9a455de9b8f0049e062759ba02dae74`. Request 004 run 50651448167 was terminal: 10/62 layers, 0 tokens, 10 bit-identical layers, deadline 1,500 seconds, no final accounting. Native layer timer excludes comparator. Prompt workloads differ from historical one-token baseline; official second pass can reread evicted experts and repeated reads are a source-level inefficiency, not yet quantified on the real model.
+- Implemented explicit opt-in `--compare-single-read` (full stage, compare, no checkpoint/resume): paired independent native and official decoder arithmetic with exact shared tensor reads, matching expert traversal or failure, separate routing/accumulation, bounded retrieval. Legacy comparison remains default. Paired timings include both calculations. Existing CI request schema has not been changed; no new real model transfer authorized or triggered.
+- Synthetic-only isolated workflow tests eager/SDPA prefill/decode and actual tiny HTTP byte counts versus old path under zero cache, plus traversal failure. CI outcome pending. Follow up with exact run/commit and metrics. No real speed or autonomous cadence claim until fresh owner authorization and real paired benchmark evidence.

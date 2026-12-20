@@ -344,7 +344,7 @@ def stage_full(args):
             raise ValueError("generation checkpoint inconsistent")
         log("resuming", st)
     kvs = [{} for _ in range(cfg.layers)]
-    cmpr = LayerComparator(cfgd, sm, impls=(args.attn,)) if (args.compare and not resumed) else None
+    cmpr = LayerComparator(cfgd, sm, impls=(args.attn,), paired=getattr(args, "compare_single_read", False)) if (args.compare and not resumed) else None
     deadline = stage_started + args.deadline_minutes * 60 if args.deadline_minutes else None
     token_rows = []
     abort_reason = None
@@ -354,6 +354,7 @@ def stage_full(args):
         rows = [l["compare"][args.attn] for l in sm.stats["layers"] if "compare" in l]
         atomic_json(args.out + ".progress.json", {
             "status": "IN_PROGRESS", "scope": "last_completed_boundary",
+            "comparison_mode": "paired_single_read" if getattr(args, "compare_single_read", False) else "legacy",
             "stage": "full", "repo": args.repo, "revision": args.revision,
             "github_run_id": os.environ.get("GITHUB_RUN_ID"),
             "github_sha": os.environ.get("GITHUB_SHA"),
@@ -414,7 +415,7 @@ def stage_full(args):
                "layer_comparison_rows_sha256": hashlib.sha256(
                    json.dumps(layer_cmp, sort_keys=True, separators=(",", ":")).encode("utf-8")
                ).hexdigest()}
-    body = {"attn": args.attn, "prompt": args.prompt, "chat_template": args.chat, "prompt_token_ids": ids, "generated_token_ids": gen,
+    body = {"attn": args.attn, "comparison_mode": "paired_single_read" if getattr(args, "compare_single_read", False) else "legacy", "prompt": args.prompt, "chat_template": args.chat, "prompt_token_ids": ids, "generated_token_ids": gen,
             "generated_text": tok.decode(gen), "resumed": resumed, "finished_eos": finished,
             "complete": len(gen) >= args.new_tokens or finished,
             "status": "COMPLETE" if (len(gen) >= args.new_tokens or finished) else "INCOMPLETE",
@@ -455,6 +456,8 @@ def main():
     p.add_argument("--chat", action="store_true")
     p.add_argument("--new-tokens", type=int, default=1)
     p.add_argument("--compare", action="store_true")
+    p.add_argument("--compare-single-read", action="store_true",
+                   help="opt-in paired full-layer reference, shares immutable expert tensor reads")
     p.add_argument("--checkpoint", action="store_true")
     p.add_argument("--deadline-minutes", type=float, default=0)
     p.add_argument("--max-response-bytes", type=int, default=0,
@@ -464,6 +467,8 @@ def main():
     p.add_argument("--keep-layer-rows", action="store_true")
     p.add_argument("--attn", default="eager", choices=["eager", "sdpa"])
     a = p.parse_args()
+    if a.compare_single_read and (not a.compare or a.stage != "full" or a.checkpoint):
+        p.error("paired comparison requires --stage full --compare and no checkpoint/resume")
     if a.max_response_bytes < 0 or a.max_range_attempts < 1:
         p.error("invalid response byte budget or range attempt count")
     torch.set_grad_enabled(False)

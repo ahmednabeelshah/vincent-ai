@@ -1,0 +1,40 @@
+name: Qwen480 paired parity bounded synthetic
+on:
+  push:
+    branches: [research/qwen480-paired-parity-20261220]
+    paths:
+      - 'experiments/qwen480/**'
+      - '.github/workflows/qwen480-paired-parity.yml'
+permissions:
+  contents: read
+concurrency:
+  group: qwen480-paired-parity
+  cancel-in-progress: false
+env:
+  OMP_NUM_THREADS: '4'
+  HF_HUB_OFFLINE: '1'
+  TRANSFORMERS_OFFLINE: '1'
+  HF_HUB_DISABLE_TELEMETRY: '1'
+jobs:
+  synthetic-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Verify isolated execution
+        run: python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+      - name: Install CPU dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          .venv/bin/pip install -q 'transformers==4.57.1' safetensors tokenizers numpy pytest
+      - name: Test paired independent arithmetic and actual fixture HTTP bytes
+        working-directory: experiments/qwen480
+        shell: bash
+        run: |
+          ../../.venv/bin/python -m py_compile q480/engine.py q480/official_ref.py run_stage.py
+          ../../.venv/bin/python -m pytest -s -q tests/test_paired_parity.py tests/test_ref_harness.py

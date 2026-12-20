@@ -181,23 +181,38 @@ class StreamingModel:
         hit = torch.greater(mask.sum(dim=(-1, -2)), 0).nonzero().flatten().tolist()
         final = torch.zeros_like(flat)
         self.store.prefetch([n for e in hit[: self.window] for n in self.expert_names(layer, e)])
-        for i, e in enumerate(hit):
+        paired = hook is not None and getattr(hook, "paired", False)
+
+        def consume_expert(e, i):
             nxt = hit[i + self.window: i + self.window + 1]
             if nxt:
                 self.store.prefetch(self.expert_names(layer, nxt[0]))
-            wg, wu, wd = self.store.get_many(self.expert_names(layer, e))
+            weights = self.store.get_many(self.expert_names(layer, e))
+            wg, wu, wd = weights
             idx, top_x = torch.where(mask[e])
             cur = flat[top_x]
             out = expert_forward(cur, wg, wu, wd) * rw[top_x, idx, None]
             final.index_add_(0, top_x, out.to(flat.dtype))
-            if hook is None:
+            if hook is None or paired:
                 self.store.drop(self.expert_names(layer, e))
             self.stats["experts_loaded"] += 1
-        out_h = residual + final.reshape(hidden.shape)
+            return weights
+
+        if paired:
+            out_h, comparison = hook.compare_paired(
+                layer, layer_in, logits, hit, w, consume_expert,
+                lambda: residual + final.reshape(hidden.shape))
+        else:
+            for i, e in enumerate(hit):
+                consume_expert(e, i)
+            out_h = residual + final.reshape(hidden.shape)
         if trace is not None:
             trace("layer.output", out_h)
         info = {"layer": layer, "seconds": round(time.time() - t0, 3), "experts_hit": len(hit)}
-        if hook is not None:
+        if paired:
+            info["compare"] = comparison
+            info["timing_scope"] = "native_and_reference"
+        elif hook is not None:
             info["compare"] = hook(layer, layer_in=layer_in, attn_out=attn_out, ours=out_h, sel=sel, rw=rw,
                                    logits=logits, hit=hit, weights=w)
             self.store.drop([n for e in hit for n in self.expert_names(layer, e)])
