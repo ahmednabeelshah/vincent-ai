@@ -19,7 +19,7 @@ import torch
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from q480 import EXPECTED_SHARDS, EXPECTED_TENSORS, EXPECTED_TOTAL_SIZE, MODEL_REPO, PINNED_REVISION  # noqa: E402
 from q480.engine import Cfg, Checkpoint, StreamingModel, expert_forward, peak_rss_mb, rmsnorm, route  # noqa: E402
-from q480.rangeio import Accounting, RangeClient, TensorStore, parse_header  # noqa: E402
+from q480.rangeio import Accounting, ByteBudgetExceeded, RangeClient, TensorStore, parse_header  # noqa: E402
 
 from q480.range_cache import RangeCache, admit_shared_ram_mib  # noqa: E402
 
@@ -345,6 +345,7 @@ def stage_full(args):
     cmpr = LayerComparator(cfgd, sm, impls=(args.attn,)) if (args.compare and not resumed) else None
     deadline = time.time() + args.deadline_minutes * 60 if args.deadline_minutes else None
     token_rows = []
+    abort_reason = None
     eos = cfg.eos if isinstance(cfg.eos, list) else ([] if cfg.eos is None else [cfg.eos])
     finished = bool(gen and gen[-1] in eos)
     while len(gen) < args.new_tokens and not finished:
@@ -352,9 +353,15 @@ def stage_full(args):
         b0 = acct.snapshot()["bytes"]
         if cmpr:
             cmpr.set_step(pos, len(cur))
-        logits, nxt_layer = sm.forward(cur, kvs, pos, ckpt=ck, deadline=deadline, hook=cmpr)
+        try:
+            logits, nxt_layer = sm.forward(cur, kvs, pos, ckpt=ck, deadline=deadline, hook=cmpr)
+        except ByteBudgetExceeded:
+            abort_reason = "RESPONSE_BODY_BYTE_BUDGET"
+            log("hard response-body byte budget reached; aborting without retry")
+            break
         if logits is None:
-            log("deadline reached; state checkpointed at layer", nxt_layer)
+            abort_reason = "WALL_CLOCK_DEADLINE"
+            log("deadline reached at layer", nxt_layer)
             break
         pos += len(cur)
         top = torch.topk(logits[0, -1].float(), 5)
@@ -385,7 +392,9 @@ def stage_full(args):
                ).hexdigest()}
     body = {"attn": args.attn, "prompt": args.prompt, "chat_template": args.chat, "prompt_token_ids": ids, "generated_token_ids": gen,
             "generated_text": tok.decode(gen), "resumed": resumed, "finished_eos": finished,
-            "complete": len(gen) >= args.new_tokens or finished, "per_token": token_rows,
+            "complete": len(gen) >= args.new_tokens or finished,
+            "status": "COMPLETE" if (len(gen) >= args.new_tokens or finished) else "INCOMPLETE",
+            "abort_reason": abort_reason, "per_token": token_rows,
             "official_module_comparison": summary, "experts_loaded": sm.stats["experts_loaded"],
             "cache": {"hits": store.hits, "misses": store.misses},
             "transport": store.transport_snapshot(), "small_files": files, "meter": m.report()}
