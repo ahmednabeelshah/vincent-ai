@@ -243,3 +243,17 @@ The owner explicitly authorized the bounded four-token BF16 diagnostic in chat o
 - DavidAU Fable Cold Fusion coder variant's published claims were recorded explicitly: SWE-bench Pro 61.7, Terminal-Bench 2.1 73.0, NL2Repo-Bench 42.3, DeepSWE 1.1 42.2, in-house QwenSWEBench 79.0. Treat as publisher-reported and non-comparable to Qwen3-Coder-Next's official benchmark versions until independently reproduced.
 
 - Databricks read-only source review for the CPU preflight on commit `12aa89bcbd5577c106499bcc6f7e46566e13c6c9` produced source SHA-256 `2a725ad55d9219fbb453452533faf73c9eed5258e0247376df7f8a4c24a0d129` and bundle digest `6bd0782e108a85df394ed999055df3ddaad519f086e6a3e6bddd4286b2316607`. CPU admission returned `HOLD_SOURCE`; no compute/job was submitted. The remaining gate is an owner-originated push/review of the exact preflight source with the required Vincent-Review trailer and successful pinned reviewed-research workflow; the current branch/API commits do not satisfy that provenance gate.
+
+
+## Autonomous Coding Engine V1 — isolated coding-agent scope (2026-12-21)
+
+- Scope is only branch research/autonomous-coding-engine-v1-20261221 and additive files under vincent/autonomous_coding/, experiments/autonomous_coder/, tests/test_autonomous_coding.py, and docs/autonomous_coding/. Do not merge to main or touch production.
+- V1 uses Aider CLI (aider-chat==0.86.2) as the open-source code-editing framework and Ollama as the local inference server. Runtime must use a locally hosted open-weight model; no Claude, ChatGPT, paid API, cloud model, or Ollama Cloud dependency.
+- Benchmark candidates are Qwen2.5-Coder 3B and 7B on a standard GitHub-hosted CPU runner only. A model is selected only from a receipt containing exact Ollama digest, decode speed, and independent bugfix/feature/multi-file test results. If neither passes, do not choose a winner or claim an operational replacement.
+- Keep GitHub Actions bounded, CPU-only, serialized, and subject to runner RAM/disk preflight. No GPU, larger/paid runner, private model/checkpoint, training, or deployment. Public workflow uses only public model weights and no repository write token.
+- Coding tasks run in a separate git worktree and feature branch. main/master, dirty source checkouts, Qwen480, checkpoints, weights, native training, serving, Vercel configuration and workflow paths are protected. Existing tests are immutable unless the user explicitly enables test edits.
+- Model output is not verification. Vincent runs the configured test command and git diff --check; test failure feedback may be sent to Aider for bounded repair. A commit is created only after independent verification passes.
+- GitHub publishing is opt-in (--publish), token is withheld from the model process, branch push and draft PR only; never auto-merge. Do not pass secrets or raw model transcripts into persistent memory.
+- Persistent coding memory is a separate SQLite run journal storing only task summary and outcome metadata. It does not replace or mutate the existing Vincent semantic memory subsystem.
+- Local repository test commands execute project code and are not a full OS sandbox. For untrusted repositories use a disposable isolated host/container. Do not overstate sandboxing or autonomous safety.
+- Preserve all Qwen480 assets/research, BF16 native checkpoint precision, 617,426,443 semantic coefficients, 27 neural banks, 56 expansion blocks, dataset candidate inventory, original 360-row dataset, optimizer/checkpoint state, and all existing production/release gates.
