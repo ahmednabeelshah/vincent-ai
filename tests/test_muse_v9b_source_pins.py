@@ -41,7 +41,7 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
     def test_reviewed_notebook_sha256_is_exact(self):
         raw = NOTEBOOK.read_bytes()
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
-                         "9cbd5bf5cd21d9532512accea5afeacbb33f07d125811f73c1b9d61e0434470a")
+                         "7ab92b8127a874b3da8feac88bd57dd1c834a2993757240dd8eae0d972d5820e")
 
     def test_expanded_fusion_imports_with_pinned_cpu_torch(self):
         code = (
@@ -91,6 +91,10 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
         self.assertEqual(git_blob_sha1(ROOT / "vincent/cross_system/__init__.py"),
                          "1d03f465c7f150d4c9cb67fcda7278db00d886ff")
         self.assertIn('"profile": (', source)
+        self.assertIn('"expanded_fusion_import"', source)
+        self.assertIn('"error_message": str(exc)[:2000]', source)
+        self.assertIn('"adapter_status_probe"', source)
+        self.assertIn('"claude_native_answer_verification"', source)
 
 
 if __name__ == "__main__":
