@@ -54,8 +54,8 @@ def build(stage, *, flags=None, verifier=None, mechanism=None, evaluator="eval-a
         seeds=list(seeds),
         limits=limits(),
         admission=admission() if flags is None else flags,
-        created_at=1800000000,
-        expires_at=1800003600,
+        created_at=1797730000,
+        expires_at=1797816400,
         mechanism=mechanism,
         verify_admission=verifier,
     )
@@ -71,6 +71,7 @@ class A0A4ManifestTests(unittest.TestCase):
             self.assertFalse(template["execution_allowed"])
             self.assertFalse(template["promotion_allowed"])
             self.assertIn("parent_checkpoint_sha256", template["required_real_pins"])
+            self.assertIn("admission_evidence_sha256", template["required_real_pins"])
 
     def test_all_stages_are_content_pinned_but_quarantined(self):
         for stage in ("A0", "A1", "A2", "A3", "A4"):
@@ -159,6 +160,24 @@ class A0A4ManifestTests(unittest.TestCase):
                 evaluator_id="eval", seeds=[1, 2, 3], limits=bad_limits,
                 admission=admission(), created_at=1, expires_at=2,
             )
+
+    def test_expired_and_not_yet_valid_manifests_fail_closed(self):
+        manifest = build("A0")
+        with self.assertRaisesRegex(ValueError, "A0_A4_MANIFEST_EXPIRED_OR_NOT_YET_VALID"):
+            verify_experiment_manifest(manifest, now=manifest["created_at"] - 1)
+        with self.assertRaisesRegex(ValueError, "A0_A4_MANIFEST_EXPIRED_OR_NOT_YET_VALID"):
+            verify_experiment_manifest(manifest, now=manifest["expires_at"])
+
+    def test_authorized_manifest_publication_requires_same_verifier(self):
+        verifier = lambda *_: True
+        manifest = build("A2", flags=admission(True), verifier=verifier)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            root.chmod(0o700)
+            with self.assertRaisesRegex(ValueError, "A0_A4_ADMISSION_VERIFIER_REQUIRED"):
+                publish_immutable_manifest(root, manifest)
+            path = publish_immutable_manifest(root, manifest, verify_admission=verifier)
+            self.assertTrue(path.is_file())
 
     def test_manifest_tampering_is_detected(self):
         manifest = build("A0")
