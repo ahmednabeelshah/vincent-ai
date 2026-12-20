@@ -791,3 +791,8 @@ The baseline path now uses a dedicated \`preflight_unified_actual\`, avoiding th
 ### Final verdict
 
 Actual checkpoint access and read-only integrity baseline: **PASS**. Synthetic engineering CI: **PASS** for tested contracts. Actual coding/reasoning intelligence gain: **NOT ESTABLISHED**. Formal A0–A4 training and independent evaluation: **BLOCKED**. Candidate promotion: **NOT AUTHORIZED**. V3.1 is **not fully complete**.
+
+
+### Scoped CPU source recheck
+
+A fresh \`cpu_prepare\` for the reviewed scoped notebook on \`162b61e687460d96e9137475b7e8c02413beddd2\` subsequently returned **READY** with \`paid_compute=false\` and \`compute_submitted=false\`. This supersedes the earlier \`HOLD_READINESS/active=0\` response. No scoped job was submitted: this source admission is not an A0–A4 signed plan or training approval. The administrator-approved plan registry remains empty, the 29 datasets remain quarantined, and external owner/evaluator signatures, production trust roots and independent evaluator remain absent. Keep the 600-step candidate path blocked.
