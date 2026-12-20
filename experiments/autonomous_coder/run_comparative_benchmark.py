@@ -1,6 +1,6 @@
 """Paired Aider versus direct-patch benchmark on identical task fixtures."""
 from __future__ import annotations
-import json, os, platform, sys, tempfile, time
+import json, os, platform, sys, tempfile, time, subprocess
 from pathlib import Path
 from experiments.autonomous_coder.run_benchmark import TASKS, make_repo, generation_probe, api, wait_server
 from vincent.autonomous_coding.engine import CodingConfig, CodingEngine
@@ -19,6 +19,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="vincent-paired-") as tmp:
         root=Path(tmp)
         for model in CANDIDATES:
+            subprocess.run(["ollama","pull",model],check=True,timeout=240,capture_output=True,text=True)
             item={"model":model,"tasks":[],"error":None}
             try:
                 tag=next((x for x in api("/api/tags").get("models",[]) if x.get("name")==model),{})
@@ -33,7 +34,6 @@ def main():
                         parent.mkdir()
                         fixture=dict(task); fixture["name"]="fixture"
                         repo=make_repo(parent,fixture)
-                        import subprocess
                         tree=subprocess.run(["git","rev-parse","HEAD^{tree}"],cwd=repo,text=True,capture_output=True,check=True).stdout.strip()
                         tree_ids.append(tree)
                         cfg=CodingConfig(model="ollama_chat/"+model,ollama_base_url=BASE,
