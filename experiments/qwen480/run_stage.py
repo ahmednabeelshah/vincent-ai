@@ -111,7 +111,8 @@ def setup(args):
     if disk_gb:
         if (args.repo, args.revision) != (MODEL_REPO, PINNED_REVISION):
             raise ValueError("disk cache restricted to pinned public model")
-        client = RangeCache(client, args.work, int(disk_gb * (1 << 30)))
+        client = RangeCache(client, args.work, int(disk_gb * (1 << 30)),
+                            admission=getattr(args, "disk_cache_admission", "shared-only"))
         args._disk_cache = client
     store = TensorStore(client, idx["weight_map"], cache_bytes=int(args.cache_gb * (1 << 30)), workers=args.workers,
                         header_dir=os.path.join(args.work, "headers"), verify_double=args.verify_double)
@@ -399,6 +400,8 @@ def main():
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--cache-gb", type=float, default=3.0)
     p.add_argument("--disk-cache-gb", type=float, default=0, help="optional exact-byte cache; capped by free disk")
+    p.add_argument("--disk-cache-admission", choices=["shared-only", "repeat", "all"], default="shared-only",
+                   help="avoid one-use expert writes by default when disk cache is enabled")
     p.add_argument("--window", type=int, default=4)
     p.add_argument("--verify-double", action="store_true")
     p.add_argument("--small-files", nargs="*")
