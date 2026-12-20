@@ -1,0 +1,25 @@
+{
+  "source": "934e1a388ad8993e920b85cad47c2306bbac3774",
+  "review": {
+    "commit": "934e1a388ad8993e920b85cad47c2306bbac3774",
+    "path": "notebooks/research/cpu_native_adapter_ephemeral.py",
+    "ci_run": "50623545044",
+    "digest": "3a0dbd2096e00a2f2ef67749c339e462420959cdeb1f2a013170570ed7a4f474"
+  },
+  "ci": {
+    "reviewed": 50623545044,
+    "contracts": 50623544999,
+    "conclusion": "success"
+  },
+  "prepare": {
+    "status": "DENIED"
+  },
+  "submitted": false,
+  "owner_approved_private_store_verification": true,
+  "store_created": false,
+  "acl_verified": false,
+  "free_capacity_verified": false,
+  "fenced_custody_verified": false,
+  "checkpoint_published": false,
+  "independent_evaluation": false
+}
