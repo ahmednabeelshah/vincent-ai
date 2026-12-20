@@ -14,10 +14,12 @@ class CountingStore:
     def __init__(self, tensors):
         self.tensors = tensors
         self.bytes = 0
+        self.names = []
 
     def get(self, name):
         t = self.tensors[name]
         self.bytes += t.numel() * t.element_size()
+        self.names.append(name)
         return t
 
     def get_many(self, names):
@@ -216,3 +218,55 @@ def test_adaptive_block_size_guards():
         sizer.limit(1.5)
     with pytest.raises(ValueError):
         sizer.observe(0, 1, stopped=1)
+
+
+@pytest.mark.parametrize("impl", ["eager", "sdpa"])
+def test_diverse_tokens_reuse_exact_selected_expert_union(weights, impl):
+    model, store = setup(weights, impl)
+    kv = prefix(model)
+    before = copy.deepcopy(kv)
+    # Distinct IDs avoid the intentionally repeated-token pattern in the
+    # block-size sweep; routing still comes from the model, not a hand-written
+    # expert list.
+    ids = [4, 9, 27, 38, 13, 21, 32, 48]
+
+    serial_kv = copy.deepcopy(kv)
+    store.bytes = 0
+    store.names.clear()
+    serial = sequential(model, ids, serial_kv, 3)
+    serial_bytes = store.bytes
+    serial_expert_reads = sum(".mlp.experts." in name for name in store.names)
+
+    block_kv_before = copy.deepcopy(kv)
+    store.bytes = 0
+    store.names.clear()
+    block, block_kv = decode_block(model, ids, kv, 3)
+    block_bytes = store.bytes
+    block_expert_names = [name for name in store.names if ".mlp.experts." in name]
+    block_experts = {
+        tuple(name.split(".")[2:5:2]) for name in block_expert_names
+    }
+
+    assert all(torch.equal(a, b) for a, b in zip(serial, block))
+    equal_kv(serial_kv, block_kv)
+    equal_kv(kv, before)
+    assert block_bytes <= serial_bytes
+    assert len(block_expert_names) == 3 * len(block_experts)
+    assert block_experts
+    assert len(block_kv) == len(block_kv_before)
+    print(
+        f"synthetic {impl} diverse block=8 logical bytes: serial={serial_bytes} "
+        f"block={block_bytes}; expert tensor reads serial={serial_expert_reads} "
+        f"block={len(block_expert_names)} unique_experts={len(block_experts)}; exact logits/KV"
+    )
+
+
+def test_adaptive_sizer_partial_acceptance_and_recovery():
+    sizer = AdaptiveBlockSizer(initial=4)
+    assert sizer.observe(2, 4) == 3
+    assert sizer.observe(3, 3) == 4
+    assert sizer.observe(1, 3) == 2
+    assert sizer.snapshot()["total_accepted"] == 6
+    assert sizer.snapshot()["total_proposed"] == 10
+    assert sizer.snapshot()["full_acceptance_blocks"] == 1
+    assert sizer.snapshot()["rejected_blocks"] == 2
