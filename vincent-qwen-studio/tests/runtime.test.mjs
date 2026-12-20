@@ -74,6 +74,7 @@ test("GitHub approvals are signed, short-lived, and tamper evident", async () =>
   const verified = await verifyApprovalToken(secret,token);
   assert.equal(verified.repository,"owner/repo");
   await assert.rejects(() => verifyApprovalToken(secret,token+"x"));
-  await assert.rejects(() => verifyApprovalToken(secret,await issueApprovalToken(secret,{...claims,expiresAt:Date.now()-1})));
+  const expiredToken = await issueApprovalToken(secret,{...claims,expiresAt:Date.now()-1});
+  await assert.rejects(() => verifyApprovalToken(secret,expiredToken));
   await assert.rejects(() => issueApprovalToken("weak",claims));
 });
