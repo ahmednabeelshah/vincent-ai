@@ -483,11 +483,13 @@ class TensorStore:
             cancelled = self.prefetch_cancelled
             skipped = self.prefetch_skipped
         acct = self.client.acct.snapshot() if hasattr(self.client, "acct") else {}
-        wire = int(acct.get("bytes", 0))
+        response_body = int(acct.get("response_body_bytes", acct.get("bytes", 0)))
         return {
-            "wire_bytes": wire,
+            "response_body_bytes": response_body,
+            "max_response_body_bytes": acct.get("max_response_body_bytes"),
+            "remaining_response_body_bytes": acct.get("remaining_response_body_bytes"),
             "unique_tensor_bytes_loaded": unique,
-            "wire_minus_unique_tensor_bytes": max(0, wire - unique),
+            "response_body_minus_unique_tensor_bytes": max(0, response_body - unique),
             "tensor_cache_hits": tensor_hits,
             "tensor_cache_misses": tensor_misses,
             "pending_tensor_names": pending_names,
