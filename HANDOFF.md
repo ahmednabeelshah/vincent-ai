@@ -495,3 +495,6 @@ The current safe next direction is route-aware exact-range planning, bounded pri
 - Preserve Qwen480 research, BF16 native assets, 617,426,443 semantic coefficients, 27 neural banks, 56 expansion blocks, all 29 existing dataset candidates and the additive 360-row original dataset. Native training preparation continues independently. No model weights merged into Vincent; no training, main/production, checkpoint, or live authorization changes.
 
 - Weight-free host preflight CI run `50667784301` SUCCESS on commit `46e06804009eda68ead2f0484d9f13353f20b51a`: 2 unit tests passed and inventory executed on GitHub Actions without downloading model weights. This validates the preflight script only; GitHub Actions hardware is not the Databricks CPU host and provides no candidate tokens/s measurement.
+
+- Additional free-host check: Oracle's current Always Free A1 allowance is only 2 OCPUs / 12 GB RAM (official docs updated 2026-06-12); it cannot host 27B/30B Q4. Older 4 OCPU / 24 GB references are stale. See the model-selection report's Oracle source.
+- Exact first candidate GGUF repository corrected to `unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF` (UD-Q4_K_XL artifact measured in the CPU study).
