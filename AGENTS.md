@@ -375,3 +375,12 @@ The final native branch head subsequently advanced to 980229d016d262775506f5a51d
 - A0–A4 immutable manifest builder, authorization-message digest, expiry check, three-seed minimum, stage-specific constraints and write-once local publication are prepared. All static templates remain TEMPLATE_HOLD. Confirm the current V3.1 workflow's terminal result for the latest A0–A4 source before marking that part validated.
 - \`docs/research_intelligence/DATABRICKS_CPU_CAMPAIGN_REQUEST_TEMPLATE.json\` and \`ACTUAL_NATIVE_CPU_CAMPAIGN.md\` are blocked operator artifacts with null workspace/cluster/job/receipt and resource measurements. They are not a Databricks Job API submission or authorization.
 - Do not infer resource sizes from semantic coefficient counts. Actual CPU/RAM/wall-time/storage figures must be measured on the authorized workspace after data/custody/compute approval.
+
+
+## Final actual-model notebook source-integrity receipt — 2026-12-20
+
+- The scoped private CPU notebook `notebooks/research/cpu_unified_actual_scoped.py` declares 57 source blob pins. A full audit found three stale entries; `vincent/neural_fusion/expanded_fusion.py` and `vincent/neural_fusion/vincent_native/architecture.py` were refreshed in addition to the earlier `frontier_datasets.py` pin.
+- Added `tests/test_actual_scoped_notebook_pins.py`, a standard-library-only test that statically parses the notebook's PINS literal and recomputes Git blob SHA-1 for every pinned source file. It never imports or executes the notebook, loads a checkpoint, or starts training.
+- V3.1 workflow now includes the notebook and test in path filters and runs the source-pin integrity test before installing PyTorch. Run `50582563251` SUCCESS at `9d747a40c5f194f32fffe6f155fc099300619147`: all 57 pins verified, CPU-only PyTorch 2.6.0+cpu, 46 manifest/coding/custody tests, 3 overlay tests, 3 global-width tests and 6 trust-registry tests all passed.
+- The notebook remains an actual-model execution entrypoint with explicit private-job guard, source pinning, bounded CPU configuration, in-memory only result capture and no checkpoint writes. It was not executed. Actual-model evaluation remains pending external trust/data/storage/evaluator authorization and explicit owner authorization.
+- Latest branch at this receipt: `9d747a40c5f194f32fffe6f155fc099300619147`; no merge, production activation, GPU/paid compute or Qwen480 full-weight access.
