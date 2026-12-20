@@ -31,9 +31,13 @@ export default {
       return json({ providers: QWEN_MODELS.map(({ id, provider, enabled, reason }) => ({ id, provider, enabled, reason: reason ?? null })) }, 200, origin);
     }
     if (request.method !== "POST" || url.pathname !== "/api/chat") return json({ error: "NOT_FOUND" }, 404, origin);
+    if (env.ALLOW_INFERENCE !== "true") return json({ error: "INFERENCE_DISABLED" }, 503, origin);
     if (!env.OPENROUTER_API_KEY) return json({ error: "PROVIDER_NOT_CONFIGURED" }, 503, origin);
     let input;
-    try { input = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400, origin); }
+    let raw;
+    try { raw = await request.text(); } catch { return json({ error: "INVALID_BODY" }, 400, origin); }
+    if (new TextEncoder().encode(raw).byteLength > 65536) return json({ error: "REQUEST_TOO_LARGE" }, 413, origin);
+    try { input = JSON.parse(raw); } catch { return json({ error: "INVALID_JSON" }, 400, origin); }
     if (!Array.isArray(input.messages) || input.messages.length < 1 || input.messages.length > 40) return json({ error: "INVALID_MESSAGES" }, 400, origin);
     let model;
     try { model = selectQwenModel(input.model ?? "qwen/qwen3-coder:free"); }
