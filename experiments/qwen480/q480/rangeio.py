@@ -131,7 +131,7 @@ class RangeClient:
                 if size is not None and end >= size:
                     raise IOError("range exceeds source size")
                 req = urllib.request.Request(
-                    rec["direct"], headers={"Range": f"bytes={start}-{end}", "User-Agent": self.ua",
+                    rec["direct"], headers={"Range": f"bytes={start}-{end}", "User-Agent": self.ua,
                                            "Accept-Encoding": "identity"}
                 )
                 with urllib.request.urlopen(req, timeout=self.timeout) as r:
