@@ -36,3 +36,28 @@ streamed through the same range client and compared with its LFS SHA-256.
 "Lossless" is claimed only as: bit-identical to the official BF16 `transformers` modules on identical weights and
 inputs, for the layers and tokens actually measured (receipts). The full 480B model cannot be instantiated in the
 official implementation on a 16 GB runner, so end-to-end official logits are not available for comparison.
+
+## Optional byte cache (isolated lossless-cache branch)
+
+The opt-in `--disk-cache-gb` option defaults to zero. When explicitly enabled
+for the pinned public model, it creates a temporary process-local cache beneath
+the work directory, capped by available disk with 1 GiB reserved. Exact original
+byte ranges are SHA-256 checked on every hit; corrupt entries are discarded and
+retrieved from the original source. Shared (attention, normalization, router and
+head) ranges stay resident once admitted, while expert ranges may occupy spare
+capacity without evicting shared weights. Independent double verification always
+bypasses the cache and forces fresh source resolution. Cache metrics are included
+in the stage receipt. No new weight downloads are triggered on this branch.
+
+This is an engineering optimization, not a solved 480B inference service.
+Even an ideal 8 GiB cache could save at most 8.59 GB of the observed 69.08 GB
+streamed per decode token (assuming each range is requested once in that step).
+At the previous observed throughput, the remaining network traffic alone is
+about 167 seconds per token. Actual savings and throughput depend on cache
+admission, repeat frequency, transfer patterns, and disk speed, and have NOT
+been measured on the 480B model with this cache. No autonomous-controller
+activation, deployment, paid service, or native training is authorized.
+
+Synthetic regression workflow: `.github/workflows/qwen480-cache-contract.yml`.
+The first prototype passed run 50564518881. Subsequent tests exercise the
+cache contract and a tiny synthetic model, not the full 480B checkpoint.
