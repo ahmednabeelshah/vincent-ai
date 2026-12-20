@@ -76,9 +76,10 @@ def _validate_task(row):
         raise ValueError("CODING_TASK_ID_INVALID")
     if not all(_sha(row[k]) for k in ("item_sha256", "prompt_sha256", "source_sha256")):
         raise ValueError("CODING_TASK_DIGEST_INVALID")
-    if row["language"] not in LANGUAGES or row["task_type"] not in TASK_TYPES:
+    if (type(row["language"]) is not str or row["language"] not in LANGUAGES
+            or type(row["task_type"]) is not str or row["task_type"] not in TASK_TYPES):
         raise ValueError("CODING_TASK_CATEGORY_INVALID")
-    if row["split"] not in SPLITS:
+    if type(row["split"]) is not str or row["split"] not in SPLITS:
         raise ValueError("CODING_TASK_SPLIT_INVALID")
     return dict(row)
 
@@ -333,31 +334,44 @@ def score_coding_campaign(manifest, baseline_receipts, candidate_receipts, *,
             if (a["compute_budget_cpu_ms"] != b["compute_budget_cpu_ms"]
                     or a["compute_budget_tokens"] != b["compute_budget_tokens"]
                     or abs(a["cpu_ms"] - b["cpu_ms"]) * 10000
-                       > max(a["cpu_ms"], b["cpu_ms"]) * tolerance):
+                       > max(a["cpu_ms"], b["cpu_ms"]) * tolerance
+                    or abs(a["token_count"] - b["token_count"]) * 10000
+                       > max(a["token_count"], b["token_count"]) * tolerance):
                 raise ValueError("CODING_UNMATCHED_COMPUTE")
             pairs.append((a, b))
 
         acceptance = [(a, b) for a, b in pairs if a["split"] == "acceptance"]
         retention = [(a, b) for a, b in pairs if a["split"] == "retention"]
+
+        def summarize(group):
+            if not group:
+                return {"pairs": 0}
+            wins = sum(b["functional_correct"] and not a["functional_correct"] for a, b in group)
+            losses = sum(a["functional_correct"] and not b["functional_correct"] for a, b in group)
+            count = len(group)
+            fields = ("functional_correct", "reasoning_correct", "repair_success",
+                      "retention_passed", "pass_at_k", "cpu_ms", "token_count",
+                      "peak_memory_bytes")
+            output = {"pairs": count, "paired_wins": wins, "paired_losses": losses,
+                      "paired_sign_test_p": _paired_p_value(wins, losses)}
+            for field in fields:
+                output[f"baseline_{field}"] = sum(a[field] for a, _ in group) / count
+                output[f"candidate_{field}"] = sum(b[field] for _, b in group) / count
+            return output
+
         by_language = {}
         for language in CORE_LANGUAGES:
             group = [(a, b) for a, b in acceptance if a["language"] == language]
             if not group:
                 raise ValueError("CODING_CORE_LANGUAGE_COVERAGE_MISSING")
-            wins = sum(b["functional_correct"] and not a["functional_correct"] for a, b in group)
-            losses = sum(a["functional_correct"] and not b["functional_correct"] for a, b in group)
-            by_language[language] = {
-                "pairs": len(group),
-                "baseline_functional_accuracy": sum(a["functional_correct"] for a, _ in group) / len(group),
-                "candidate_functional_accuracy": sum(b["functional_correct"] for _, b in group) / len(group),
-                "baseline_reasoning_accuracy": sum(a["reasoning_correct"] for a, _ in group) / len(group),
-                "candidate_reasoning_accuracy": sum(b["reasoning_correct"] for _, b in group) / len(group),
-                "baseline_pass_at_k": sum(a["pass_at_k"] for a, _ in group) / len(group),
-                "candidate_pass_at_k": sum(b["pass_at_k"] for _, b in group) / len(group),
-                "paired_wins": wins,
-                "paired_losses": losses,
-                "paired_sign_test_p": _paired_p_value(wins, losses),
-            }
+            by_language[language] = summarize(group)
+        task_types = sorted({a["task_type"] for a, _ in acceptance})
+        by_task_type = {
+            task_type: summarize([(a, b) for a, b in acceptance if a["task_type"] == task_type])
+            for task_type in task_types
+        }
+        if not by_task_type or any(row["pairs"] == 0 for row in by_task_type.values()):
+            raise ValueError("CODING_TASK_TYPE_COVERAGE_MISSING")
         retention_regressions = sum(a["retention_passed"] and not b["retention_passed"]
                                     for a, b in retention)
         candidate_security_findings = sum(b["security_critical_findings"] for _, b in pairs)
@@ -369,10 +383,11 @@ def score_coding_campaign(manifest, baseline_receipts, candidate_receipts, *,
             "acceptance_pairs": len(acceptance),
             "retention_pairs": len(retention),
             "by_language": by_language,
+            "by_task_type": by_task_type,
             "candidate_retention_regressions": retention_regressions,
             "candidate_security_critical_findings": candidate_security_findings,
             "candidate_functional_improved_all_core_languages": all(
-                row["candidate_functional_accuracy"] >= row["baseline_functional_accuracy"]
+                row["candidate_functional_correct"] >= row["baseline_functional_correct"]
                 for row in by_language.values()
             ),
             "matched_compute": True,
