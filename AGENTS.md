@@ -103,3 +103,12 @@ peak RSS and actual headroom. Only claim measured layer-level changes.
 - Synthetic distinct-token block mode issued 33 expert tensor reads for 11 selected `(layer,expert)` pairs (gate/up/down each once), versus 144 serial expert tensor reads; total logical tensor bytes 1,377,792 -> 234,560 (-82.98%). See `docs/qwen480/BLOCK_DECODE.md` and `docs/qwen480/receipts/cache-contract-diverse-union-50570450533.json`. Not HTTP bytes or actual 480B route statistics.
 - This complements, but does not replace, the 1–8 block-size repeated-pattern sweep at `50570014483`. Neither fixture establishes a real-model acceptance rate or full-model speed.
 - No real weight read, model stage run, real-layer probe, main merge, deployment, or controller change was made.
+
+## Qwen480 TensorStore speculative-prefetch integration — 2026-12-20 IST
+
+- Latest tested code commit: `331e3db498d30254c8d90bbf0864b298b478af30`; CI `50571059607` SUCCESS (12 contract tests, 69 pytest tests, 7 subtests).
+- The async block decoder schedules next-layer attention weights, the bounded selected-expert window, one look-ahead expert and final norm/head through existing `TensorStore.prefetch`. Model arithmetic/order and weights are unchanged.
+- The integration test is genuinely collected in `test_range_cache_integration.py`: generated tiny BF16 Qwen-MoE checkpoint served via local HTTP Range, two actual `RangeClient`/`TensorStore` instances, four workers/window two. Eight distinct token IDs produce exact serial/block logits and KV; caller-owned prefix remains unchanged; prefetch futures resolved with pending count zero.
+- This proves synthetic local-range integration, not external CDN concurrency or Qwen480 full-model speed. No Qwen480 real-weight run was started. See `docs/qwen480/OPTIMIZATION_STATUS.md`.
+- Compression remains unimplemented: source range client explicitly requests identity encoding and validates exact Content-Range offsets; any useful compression needs precompressed original-BF16 artifacts and an index plus exact decompression/checksums. No authorized full-weight transformation exists.
+- Preserve the two one-time actual layer receipts and unresolved cross-run V/output hash discrepancy; no repetitions. No GPU/paid/Databricks/local heavy work, Qwen model/checkpoint mutation, native changes, main merge, production deploy or autonomous controller activation.

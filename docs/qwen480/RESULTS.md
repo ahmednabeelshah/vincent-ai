@@ -69,3 +69,7 @@ Per-token cost is dominated by bytes moved, not by compute, so layer-pipeline sh
 ## Supplemental synthetic expert-union verification — 2026-12-20
 
 Commit `98a6621f3ca3b824c442eb5c640ef180ce04f0c4`, Actions `50570450533`: SUCCESS, 12 cache contracts and 67 pytest / 7 subtests. A diverse eight-token tiny fixture verified exact eager/SDPA logits and KV; the union loaded each selected layer/expert gate/up/down triplet once. Logical reads 1,377,792 -> 234,560 and expert-tensor reads 144 -> 33. This does not measure network bytes, real Qwen480 routing or full-model speed; see `BLOCK_DECODE.md` and the JSON receipt.
+
+## 2026-12-20 async prefetch integration receipt
+
+Block decoding now schedules next-layer and selected-expert range reads using the existing bounded `TensorStore` worker pool. Actions `50571059607` passes the local synthetic HTTP Range integration against real `TensorStore`/`RangeClient` classes: exact serial logits/KV for eight distinct IDs, caller prefix unchanged, pending futures zero. CI: 12 contract tests, 69 pytest tests, 7 subtests. No Qwen480 weight source was accessed. See `BLOCK_DECODE.md` and `OPTIMIZATION_STATUS.md`.

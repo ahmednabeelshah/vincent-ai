@@ -43,3 +43,11 @@ The follow-up distinct-token regression avoids the repeated-ID pattern used in t
 GitHub Actions [50570450533](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50570450533) — SUCCESS at commit `98a6621f3ca3b824c442eb5c640ef180ce04f0c4`: contract job 12 tests; parity 67 pytest tests and 7 subtests. In the diverse-token fixture, serial evaluation made 144 expert-tensor reads; block mode made 33, corresponding to 11 distinct `(layer, expert)` pairs and exactly three gate/up/down tensors per pair. Logical tensor reads were 1,377,792 serial versus 234,560 block (82.98% reduction). No HTTP traffic or model weights were fetched. The machine-readable receipt is `docs/qwen480/receipts/cache-contract-diverse-union-50570450533.json`.
 
 This verifies the union implementation on a varied tiny synthetic route; it does not establish the expert-union distribution or transfer savings of the 480B model. Preserve the distinction.
+
+## Bounded asynchronous prefetch in speculative blocks — 2026-12-20
+
+Commit `61ed7387d449daa6483fb44f66ef21d6d4939c42` adds look-ahead scheduling to `decode_block`: next-layer attention tensors, the first window of exact selected experts, one expert look-ahead while the current expert is evaluated, and final norm/head weights are requested through the existing `store.prefetch` interface. The model arithmetic and ordered per-token accumulation are unchanged.
+
+Commit `331e3db498d30254c8d90bbf0864b298b478af30`, Actions [50571059607](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50571059607), adds and actually collects an integration test using a locally generated tiny checkpoint served over HTTP Range through two real `TensorStore`/`RangeClient` instances (four workers; prefetch window two). It compares serial single-token forwarding against block forwarding for eight distinct IDs, checks exact logits/KV and unchanged caller prefix, and asserts zero unresolved pending futures. CI SUCCESS: 12 cache contracts, 69 pytest tests, 7 subtests. Exact log marker: `tiny TensorStore speculative block: exact serial logits/KV; thread-pool prefetch futures resolved; pending=0`.
+
+This validates the asynchronous range/prefetch code path and block correctness on a local synthetic artifact. It does not establish external-network overlap, 480B weight throughput or latency reduction.

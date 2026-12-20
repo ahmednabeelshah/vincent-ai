@@ -1,3 +1,16 @@
+# Qwen480 current execution handoff — 2026-12-20 IST
+
+Latest branch head code commit: `331e3db498d30254c8d90bbf0864b298b478af30`.
+
+- Actions `50571059607` SUCCESS: 12 cache contracts; 69 pytest tests; 7 subtests. The corrected local HTTP integration test is collected and emits: `tiny TensorStore speculative block: exact serial logits/KV; thread-pool prefetch futures resolved; pending=0`.
+- It uses a generated tiny BF16 checkpoint and local HTTP Range server with real `RangeClient`/`TensorStore` objects (4 workers, prefetch window 2), comparing eight distinct input IDs under serial and block decode. It verifies exact logits/KV, caller prefix immutability and no pending futures. No external model source, no Qwen480 checkpoint.
+- Block prototype now schedules next-layer attention, the selected-expert union window and one-expert look-ahead; final norm/head are also prefetched. Model math/order remains unchanged. This validates scheduling, not real external bandwidth/latency.
+- Adaptive sizing and diverse-token expert union remain synthetic-only. Eight distinct IDs: 144 serial expert reads vs 33 block union reads (11 layer/expert pairs × three tensors), exact output/KV.
+- Real full-model performance remains unverified. Baseline ~190.3 s/token, 69.08 GB/token, ~363 MB/s; prompt prefill >=44 min. Layer-only disk cache saved bytes but was 13.6% slower; separate 512 MiB RAM-only layer cache was 15.0% faster within-run. Cross-run V-cache/output hashes still disagree while 33 used weights/router/expert IDs/K-cache match; cause unknown.
+- No more real-weight runs: both one-time probes consumed. No Qwen480 weight transformation/compression, 100-token benchmark, full-model run, GPU, paid compute, Databricks, local heavy work, native checkpoint/architecture changes, main merge, production deploy or autonomous controller activation.
+
+---
+
 # Qwen480 latest test update — 2026-12-20 IST
 
 Branch `research/qwen480-lossless-cache-20261220`; latest code commit `98a6621f3ca3b824c442eb5c640ef180ce04f0c4`.

@@ -1,0 +1,56 @@
+{
+  "schema": "qwen480-synthetic-tensorstore-prefetch-ci-v1",
+  "github_run_id": 50571059607,
+  "commit": "331e3db498d30254c8d90bbf0864b298b478af30",
+  "branch": "research/qwen480-lossless-cache-20261220",
+  "execution": {
+    "runner": "GitHub-hosted ubuntu-24.04 standard CPU",
+    "cost_usd": 0,
+    "torch": "2.11.0+cpu",
+    "transformers": "4.57.1",
+    "hf_hub_offline": true,
+    "transformers_offline": true
+  },
+  "ci": {
+    "conclusion": "success",
+    "jobs": {
+      "contract": {
+        "conclusion": "success",
+        "tests_passed": 12
+      },
+      "parity": {
+        "conclusion": "success",
+        "pytest_passed": 69,
+        "subtests_passed": 7
+      }
+    }
+  },
+  "workload": {
+    "kind": "generated tiny Qwen3-MoE checkpoint served by local HTTP range fixture",
+    "external_model_source": false,
+    "real_qwen480_weights_read": false,
+    "full_model_forward": false,
+    "remote_network_bytes": 0
+  },
+  "integration": {
+    "tensor_store_workers": 4,
+    "prefetch_window": 2,
+    "block_token_ids": [
+      17,
+      23,
+      41,
+      7,
+      52,
+      11,
+      65,
+      14
+    ],
+    "serial_block_logits_exact": true,
+    "serial_block_kv_exact": true,
+    "caller_prefix_kv_unchanged": true,
+    "prefetch_futures_resolved": true,
+    "pending_futures_after_decode": 0,
+    "marker": "tiny TensorStore speculative block: exact serial logits/KV; thread-pool prefetch futures resolved; pending=0"
+  },
+  "scope_note": "Validates actual TensorStore/RangeClient thread-pool prefetch and exactness over a local synthetic fixture. Does not measure remote bandwidth, Qwen480 weights, full-model latency, or speedup."
+}

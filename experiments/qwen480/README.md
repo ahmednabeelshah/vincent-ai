@@ -148,3 +148,9 @@ Exact CI: [50570014483](https://github.com/ahmednabeelshah/vincent-ai/actions/ru
 ## Diverse-token expert-union regression (2026-12-20)
 
 The follow-up distinct-token tiny-model test at commit `98a6621f3ca3b824c442eb5c640ef180ce04f0c4` passed in Actions `50570450533`: 12 contract tests, 67 pytest tests, 7 subtests. Eager and SDPA logits/KV were exact for eight distinct input IDs. Serial ran 144 expert tensor reads versus 33 block-union reads (11 distinct layer/expert pairs, three tensors each); logical reads fell 82.98%. Synthetic only; not a real Qwen480 transfer or throughput measurement. Receipt: `docs/qwen480/receipts/cache-contract-diverse-union-50570450533.json`.
+
+## Bounded asynchronous prefetch in speculative blocks (2026-12-20)
+
+`decode_block` now schedules next-layer attention, a bounded initial window of selected experts, one-expert look-ahead, and final norm/head reads through the existing `TensorStore.prefetch` pool. It does not change per-token arithmetic or KV handling.
+
+Actions `50571059607` SUCCESS: local synthetic checkpoint over the local HTTP Range server, actual `RangeClient`/`TensorStore` workers, exact serial/block logits and KV, prefix unchanged, pending futures zero; 69 pytest tests and 7 subtests plus 12 cache contract tests. This verifies the prefetch path, not real Qwen480 latency.
