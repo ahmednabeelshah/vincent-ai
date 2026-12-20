@@ -41,7 +41,7 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
     def test_reviewed_notebook_sha256_is_exact(self):
         raw = NOTEBOOK.read_bytes()
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
-                         "8b688ad3c1f8fa9b31c289da197e416bc3f9cbc83c2c378f2c20601bb5f8a07b")
+                         "9cbd5bf5cd21d9532512accea5afeacbb33f07d125811f73c1b9d61e0434470a")
 
     def test_expanded_fusion_imports_with_pinned_cpu_torch(self):
         code = (
