@@ -1,0 +1,87 @@
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+const DAY_LIMIT = 50;
+const MINUTE_LIMIT = 20;
+
+export class StudioState {
+  constructor(state) { this.state = state; this.storage = state.storage; }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (request.method !== "POST") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
+    let input;
+    try { input = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
+
+    if (url.pathname === "/quota/reserve") {
+      if (!input.requestId || !input.ownerId || !input.modelId) return json({ error: "INVALID_RESERVATION" }, 400);
+      const now = Date.now();
+      const day = new Date(now).toISOString().slice(0, 10);
+      const minute = Math.floor(now / 60000);
+      const result = await this.storage.transaction(async tx => {
+        const existing = await tx.get(`reservation:${input.requestId}`);
+        if (existing) return { ok: false, error: "DUPLICATE_RESERVATION" };
+        const dailyKey = `daily:${day}`;
+        const minuteKey = `minute:${minute}`;
+        const daily = await tx.get(dailyKey) || 0;
+        const perMinute = await tx.get(minuteKey) || 0;
+        if (daily >= DAY_LIMIT) return { ok: false, error: "DAILY_FREE_QUOTA_EXHAUSTED" };
+        if (perMinute >= MINUTE_LIMIT) return { ok: false, error: "RATE_LIMITED" };
+        await tx.put(dailyKey, daily + 1);
+        await tx.put(minuteKey, perMinute + 1, { expirationTtl: 180 });
+        await tx.put(`reservation:${input.requestId}`, { ownerId: input.ownerId, modelId: input.modelId, reservedAt: now, status: "reserved" }, { expirationTtl: 172800 });
+        return { ok: true, remainingDaily: DAY_LIMIT - daily - 1, remainingMinute: MINUTE_LIMIT - perMinute - 1 };
+      });
+      return json(result, result.ok ? 200 : 429);
+    }
+
+    if (url.pathname === "/quota/settle") {
+      if (!input.requestId || typeof input.costUsd !== "number" || input.costUsd !== 0) return json({ error: "ZERO_COST_NOT_PROVEN" }, 400);
+      const result = await this.storage.transaction(async tx => {
+        const key = `reservation:${input.requestId}`;
+        const reservation = await tx.get(key);
+        if (!reservation) return { ok: false, error: "RESERVATION_NOT_FOUND" };
+        if (reservation.status === "settled") return { ok: false, error: "ALREADY_SETTLED" };
+        reservation.status = "settled";
+        reservation.settledAt = Date.now();
+        reservation.promptTokens = Number.isInteger(input.promptTokens) ? input.promptTokens : 0;
+        reservation.completionTokens = Number.isInteger(input.completionTokens) ? input.completionTokens : 0;
+        reservation.providerRequestId = typeof input.providerRequestId === "string" ? input.providerRequestId.slice(0, 160) : null;
+        await tx.put(key, reservation, { expirationTtl: 172800 });
+        return { ok: true };
+      });
+      return json(result, result.ok ? 200 : 409);
+    }
+
+    if (url.pathname === "/tasks/create") {
+      if (typeof input.ownerId !== "string" || typeof input.prompt !== "string" || input.prompt.trim().length < 1 || input.prompt.length > 12000) return json({ error: "INVALID_TASK" }, 400);
+      const id = crypto.randomUUID();
+      const task = { id, ownerId: input.ownerId, prompt: input.prompt, modelId: input.modelId, repository: input.repository, status: "queued", createdAt: Date.now(), attemptCount: 0 };
+      await this.storage.put(`task:${id}`, task);
+      const queue = await this.storage.get("task-queue") || [];
+      queue.push(id);
+      await this.storage.put("task-queue", queue);
+      return json({ task }, 201);
+    }
+
+    if (url.pathname === "/tasks/list") {
+      const queue = await this.storage.get("task-queue") || [];
+      const tasks = [];
+      for (const id of queue) {
+        const task = await this.storage.get(`task:${id}`);
+        if (task?.ownerId === input.ownerId) tasks.push(task);
+      }
+      return json({ tasks });
+    }
+
+    if (url.pathname === "/tasks/cancel") {
+      const task = await this.storage.get(`task:${input.taskId}`);
+      if (!task || task.ownerId !== input.ownerId) return json({ error: "TASK_NOT_FOUND" }, 404);
+      if (task.status !== "queued" && task.status !== "paused") return json({ error: "TASK_NOT_CANCELLABLE" }, 409);
+      task.status = "cancelled";
+      task.updatedAt = Date.now();
+      await this.storage.put(`task:${task.id}`, task);
+      return json({ task });
+    }
+
+    return json({ error: "NOT_FOUND" }, 404);
+  }
+}
