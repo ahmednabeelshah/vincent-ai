@@ -1,0 +1,30 @@
+name: Vincent Qwen Studio CI
+on:
+  push:
+    branches: [feature/vincent-qwen-studio-20261220]
+    paths: ['vincent-qwen-studio/**', '.github/workflows/vincent-qwen-studio-ci.yml']
+  pull_request:
+    paths: ['vincent-qwen-studio/**', '.github/workflows/vincent-qwen-studio-ci.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vincent-qwen-studio-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: vincent-qwen-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: vincent-qwen-studio/package-lock.json
+      - run: npm install --ignore-scripts
+      - run: npm test
+      - run: npx --no-install wrangler deploy --dry-run --outdir .wrangler-dry-run
