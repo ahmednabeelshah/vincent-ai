@@ -12,7 +12,7 @@ def _generate(base_url, model, prompt, timeout, provider="ollama"):
             {"role":"system","content":"Return a JSON object with a unified diff in the patch field. No Markdown."},
             {"role":"user","content":prompt}],
             "stream":False,"temperature":0,"max_tokens":2048,
-            "response_format":{"type":"json_object"}}).encode()
+            "response_format":{"type":"json_object"},"chat_template_kwargs":{"enable_thinking":False}}).encode()
         url=base_url.rstrip("/")+"/v1/chat/completions"
         headers={"Content-Type":"application/json"}
         key=os.environ.get("POCKETPAL_API_KEY")
