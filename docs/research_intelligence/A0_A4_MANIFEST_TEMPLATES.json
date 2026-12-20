@@ -1,0 +1,126 @@
+{
+  "schema": "vincent-a0-a4-template-catalogue-v1",
+  "status": "TEMPLATE_HOLD",
+  "execution_allowed": false,
+  "training_allowed": false,
+  "promotion_allowed": false,
+  "gpu_allowed": false,
+  "paid_compute_allowed": false,
+  "actual_checkpoint_or_dataset_bytes_included": false,
+  "required_real_pins": [
+    "source_commit",
+    "parent_checkpoint_sha256",
+    "candidate_checkpoint_sha256_when_required",
+    "dataset_manifest_sha256",
+    "task_inventory_sha256",
+    "tokenizer_sha256",
+    "runner_image_sha256",
+    "evaluator_id",
+    "at_least_three_unique_seeds",
+    "cpu_memory_token_storage_limits",
+    "external_admission_signatures"
+  ],
+  "mandatory_admission": [
+    "dataset_admitted",
+    "license_verified",
+    "provenance_verified",
+    "privacy_security_passed",
+    "dedup_passed",
+    "contamination_passed",
+    "protected_checkpoint_custody",
+    "trust_registry_provisioned",
+    "owner_authorized",
+    "independent_evaluator_ready",
+    "isolated_sandbox_ready",
+    "free_cpu_authorized"
+  ],
+  "templates": [
+    {
+      "stage": "A0",
+      "purpose": "baseline_reproducibility",
+      "paired_candidate": false,
+      "single_mechanism_only": false,
+      "retention_required": false,
+      "independent_replication": false,
+      "minimum_unique_seeds": 3,
+      "protocol": [
+        "Freeze the parent checkpoint, tokenizer, task inventory and runner image.",
+        "Run the same baseline on at least three fixed seeds.",
+        "Record functional, reasoning, resource and variance metrics.",
+        "Require repeated-run reproducibility before testing candidates."
+      ]
+    },
+    {
+      "stage": "A1",
+      "purpose": "single_mechanism_ablation",
+      "paired_candidate": true,
+      "single_mechanism_only": true,
+      "retention_required": false,
+      "independent_replication": false,
+      "minimum_unique_seeds": 3,
+      "allowed_single_mechanisms": [
+        "residual_growth",
+        "transformer_depth_growth",
+        "internal_width_growth",
+        "global_hidden_width_growth",
+        "routed_expert_growth",
+        "neural_fusion",
+        "knowledge_transfer",
+        "routing",
+        "lm_head",
+        "optimizer_strategy"
+      ],
+      "protocol": [
+        "Change exactly one mechanism relative to the pinned parent.",
+        "Pair baseline and candidate tasks and seeds.",
+        "Keep tokenizer, runner, evaluator and declared training budget fixed.",
+        "Reject any candidate whose parameter or compute change exceeds its signed budget."
+      ]
+    },
+    {
+      "stage": "A2",
+      "purpose": "matched_compute_comparison",
+      "paired_candidate": true,
+      "single_mechanism_only": false,
+      "retention_required": false,
+      "independent_replication": false,
+      "minimum_unique_seeds": 3,
+      "protocol": [
+        "Compare the preregistered candidate against the A0 baseline.",
+        "Match prompt tokens and enforce declared CPU, memory, training-step and storage limits.",
+        "Report functional correctness, reasoning accuracy, pass@k and resource efficiency.",
+        "Do not promote from an unmatched-compute result."
+      ]
+    },
+    {
+      "stage": "A3",
+      "purpose": "retention_and_regression",
+      "paired_candidate": true,
+      "single_mechanism_only": false,
+      "retention_required": true,
+      "independent_replication": false,
+      "minimum_unique_seeds": 3,
+      "protocol": [
+        "Evaluate the frozen acceptance inventory and a separate retention inventory.",
+        "Measure prior-skill retention and regressions against the same baseline.",
+        "Track catastrophic forgetting, reasoning, debugging and security outcomes.",
+        "Reject candidates violating preregistered retention or critical-security limits."
+      ]
+    },
+    {
+      "stage": "A4",
+      "purpose": "independent_replication",
+      "paired_candidate": true,
+      "single_mechanism_only": false,
+      "retention_required": true,
+      "independent_replication": true,
+      "minimum_unique_seeds": 3,
+      "protocol": [
+        "Use a distinct evaluator identity and separately controlled runner.",
+        "Replicate with pinned task hashes and fresh preregistered seeds.",
+        "Verify signed evidence, checkpoint lineage, runner and independent custody receipts.",
+        "Keep promotion disabled; any later acceptance requires separate owner authorization."
+      ]
+    }
+  ]
+}
