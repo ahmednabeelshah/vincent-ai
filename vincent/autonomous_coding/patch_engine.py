@@ -68,10 +68,18 @@ class StructuredPatchEngine:
                 if remaining<=0: raise CodingError("Total coding time budget exhausted.")
                 context=retrieve_context(worktree,task,allowed)
                 prompt=_prompt(task,context,previous_diff,failure,self.memory.recent_context())
-                patch=_generate(self.config.ollama_base_url,self.config.model,prompt,
-                                min(self.config.per_model_timeout_seconds,remaining),self.config.provider)
+                try:
+                    patch=_generate(self.config.ollama_base_url,self.config.model,prompt,
+                                    min(self.config.per_model_timeout_seconds,remaining),self.config.provider)
+                except CodingError as exc:
+                    failure="Structured output parsing failure: "+str(exc)
+                    if cycle < self.config.max_repair_cycles: continue
+                    raise
                 check=subprocess.run(["git","apply","--check","-"],cwd=worktree,input=patch,text=True,capture_output=True,timeout=30,env=env)
-                if check.returncode: raise CodingError("Structured patch rejected: "+check.stderr[-4000:])
+                if check.returncode:
+                    failure="Unified-diff parsing/application failure from git apply --check: "+check.stderr[-4000:]
+                    if cycle < self.config.max_repair_cycles: continue
+                    raise CodingError(failure)
                 subprocess.run(["git","apply","-"],cwd=worktree,input=patch,text=True,capture_output=True,check=True,timeout=30,env=env)
                 changed=_changed_paths(worktree); _safe_paths(worktree,changed,self.config.allow_test_edits)
                 unexpected=set(changed)-set(allowed)
