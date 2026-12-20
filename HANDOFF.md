@@ -443,3 +443,7 @@ The current safe next direction is route-aware exact-range planning, bounded pri
 - No checkpoint was written and the workflow found no checkpoint artifact. No retry or resume was attempted.
 - Sanitized manual evidence: docs/qwen480/receipts/004-owner-approved-four-token-bf16-timeout.json.
 - Decision: INCOMPLETE. No full-model parity, end-to-end transport acceleration or coding-quality claim. Do not rerun without fresh explicit owner authorization and a new approved resource envelope.
+
+
+## Qwen partial receipt recovery repair — 2026-12-20
+On isolated branch research/qwen480-timeout-receipts-20261220, added atomic metadata snapshots at stage setup, each completed layer and emitted token; outer process timeout recovers exact run/SHA-bound last observed telemetry, marked INCOMPLETE, never fabricates terminal counters. Reserve up to 60 s inside hard outer timeout for finalization and include setup in cooperative deadline. Long in-flight layer can still exceed the cooperative time; hard outer deadline unchanged. Run 004 official log: 10/62 parity layers, 0 tokens, 1500 s, no artifact, no terminal telemetry. Historical 520.8 s first token and 190.3 s/token incomparable with no completed token; realistic longer prompt triggers 67–105 experts/layer. No acceleration claimed. No new real transfer allowed. Workflow on this branch tests only new receipt contracts, no weight downloads. Main and production unchanged.

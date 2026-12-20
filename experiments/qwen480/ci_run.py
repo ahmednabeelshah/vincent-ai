@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import time
+from progress_receipt import atomic_json, bounded_deadline_args, timeout_receipt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NL = chr(10)
@@ -60,13 +61,15 @@ def post(issue, body):
 
 
 def run_step(step, parent):
-    extra = validate(step)
+    extra = bounded_deadline_args(validate(step), int(step.get("timeout_minutes",60))*60, step["stage"])
     rid = step["id"]
     out = os.path.join(HERE, "receipts", f"{rid}.json")
     work = os.path.join(HERE, "work_q480")
     script = "stage_throughput.py" if step["stage"] == "throughput" else "run_stage.py"
     cmd = [sys.executable, os.path.join(HERE, script), "--stage", step["stage"], "--out", out, "--work", work] + extra
     log_path = os.path.join(HERE, f"{rid}.log")
+    if os.path.exists(out) or os.path.exists(out + ".progress.json"):
+        raise RuntimeError("receipt path already exists; refuse stale evidence")
     t0 = time.time()
     with open(log_path, "w") as lf:
         try:
@@ -77,8 +80,13 @@ def run_step(step, parent):
     run_id = os.environ.get("GITHUB_RUN_ID", "local")
     sha = os.environ.get("GITHUB_SHA", "")
     head = f"Q480 request `{rid}` stage `{step['stage']}` run {run_id} sha `{sha[:12]}` exit {rc} wall {round(time.time() - t0)}s"
-    if rc == 0 and os.path.exists(out):
+    if rc == 124:
+        rec = timeout_receipt(out + ".progress.json", run_id, sha)
+        atomic_json(out, rec)
+    if os.path.exists(out):
         rec = json.load(open(out))
+        if rec.get("status") == "INCOMPLETE" and rc == 0:
+            rc = 1
         body = head + NL + NL + FENCE + "json" + NL + json.dumps(compact(rec), indent=1, sort_keys=True) + NL + FENCE + NL
     else:
         body = head + NL + NL + "FAILED or timed out. Log tail:" + NL + NL + FENCE + NL + tail + NL + FENCE + NL

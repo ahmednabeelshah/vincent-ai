@@ -208,7 +208,7 @@ class StreamingModel:
     def embed(self, ids):
         return self.store.get_rows("model.embed_tokens.weight", list(ids)).unsqueeze(0)
 
-    def forward(self, ids, kvs, start_pos, ckpt=None, deadline=None, hook=None, trace=None):
+    def forward(self, ids, kvs, start_pos, ckpt=None, deadline=None, hook=None, trace=None, progress=None):
         cfg = self.cfg
         t = len(ids)
         positions = torch.arange(start_pos, start_pos + t)
@@ -230,6 +230,8 @@ class StreamingModel:
             if ckpt is not None:
                 ckpt.save(start_pos, t, layer + 1, hidden, kvs)
             self.log(f"layer {layer} {info}")
+            if progress is not None:
+                progress(layer + 1)
             if deadline is not None and time.time() > deadline and layer + 1 < cfg.layers:
                 return None, layer + 1
         hidden = rmsnorm(hidden, self.store.get("model.norm.weight"), cfg.eps)

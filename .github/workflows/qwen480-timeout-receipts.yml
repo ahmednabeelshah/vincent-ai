@@ -1,0 +1,19 @@
+name: Qwen deadline receipt contracts
+on:
+  push:
+    branches: [research/qwen480-timeout-receipts-20261220]
+    paths: ['experiments/qwen480/**', '.github/workflows/qwen480-timeout-receipts.yml']
+permissions:
+  contents: read
+jobs:
+  receipts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - working-directory: experiments/qwen480
+        run: |
+          python3 -m py_compile run_stage.py ci_run.py q480/engine.py progress_receipt.py
+          python3 -m unittest discover -s tests -p 'test_progress_receipt.py' -v

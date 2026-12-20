@@ -22,6 +22,7 @@ from q480.engine import Cfg, Checkpoint, StreamingModel, expert_forward, peak_rs
 from q480.rangeio import Accounting, ByteBudgetExceeded, RangeClient, TensorStore, parse_header  # noqa: E402
 
 from q480.range_cache import RangeCache, admit_shared_ram_mib  # noqa: E402
+from progress_receipt import atomic_json  # noqa: E402
 
 SMALL_FILES = ["config.json", "generation_config.json", "tokenizer_config.json", "tokenizer.json", "vocab.json",
                "merges.txt", "chat_template.jinja", "model.safetensors.index.json"]
@@ -125,8 +126,7 @@ def setup(args):
 def write_receipt(args, name, body):
     body = {"stage": name, "repo": args.repo, "revision": args.revision, "env": env_info(), **body}
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-    with open(args.out, "w") as f:
-        json.dump(body, f, indent=1, sort_keys=True)
+    atomic_json(args.out, body)
     log("receipt", args.out)
     return body
 
@@ -317,6 +317,7 @@ def stage_layer(args):
 def stage_full(args):
     from q480.official_ref import LayerComparator
     from transformers import AutoTokenizer
+    stage_started = time.time()
     acct, client, store, cfgd, idx, files, meta_dir = setup(args)
     m = Meter(acct, args.work, client)
     cfg = Cfg(cfgd)
@@ -344,18 +345,39 @@ def stage_full(args):
         log("resuming", st)
     kvs = [{} for _ in range(cfg.layers)]
     cmpr = LayerComparator(cfgd, sm, impls=(args.attn,)) if (args.compare and not resumed) else None
-    deadline = time.time() + args.deadline_minutes * 60 if args.deadline_minutes else None
+    deadline = stage_started + args.deadline_minutes * 60 if args.deadline_minutes else None
     token_rows = []
     abort_reason = None
     eos = cfg.eos if isinstance(cfg.eos, list) else ([] if cfg.eos is None else [cfg.eos])
     finished = bool(gen and gen[-1] in eos)
+    def progress(next_layer):
+        rows = [l["compare"][args.attn] for l in sm.stats["layers"] if "compare" in l]
+        atomic_json(args.out + ".progress.json", {
+            "status": "IN_PROGRESS", "scope": "last_completed_boundary",
+            "stage": "full", "repo": args.repo, "revision": args.revision,
+            "github_run_id": os.environ.get("GITHUB_RUN_ID"),
+            "github_sha": os.environ.get("GITHUB_SHA"),
+            "generated_token_ids": list(gen), "prompt_token_count": len(ids),
+            "next_layer": next_layer, "num_layers": cfg.layers,
+            "layers_compared": len(rows),
+            "layers_bit_identical": sum(c["bit_identical"] for c in rows),
+            "layers_router_logits_identical": sum(c["router_logits_identical"] for c in rows),
+            "layers_expert_order_identical": sum(c["expert_order_identical"] for c in rows),
+            "max_abs_over_layers": max((c["max_abs"] for c in rows), default=None),
+            "per_token": list(token_rows), "transport": store.transport_snapshot(),
+            "meter": m.report(), "stage_elapsed_seconds": round(time.time()-stage_started,2),
+        })
+    progress(0)
     while len(gen) < args.new_tokens and not finished:
+        if deadline is not None and time.time() >= deadline:
+            abort_reason = "WALL_CLOCK_DEADLINE"
+            break
         t0 = time.time()
         b0 = acct.snapshot()["bytes"]
         if cmpr:
             cmpr.set_step(pos, len(cur))
         try:
-            logits, nxt_layer = sm.forward(cur, kvs, pos, ckpt=ck, deadline=deadline, hook=cmpr)
+            logits, nxt_layer = sm.forward(cur, kvs, pos, ckpt=ck, deadline=deadline, hook=cmpr, progress=progress)
         except ByteBudgetExceeded:
             abort_reason = "RESPONSE_BODY_BYTE_BUDGET"
             log("hard response-body byte budget reached; aborting without retry")
@@ -372,6 +394,7 @@ def stage_full(args):
                            "top5": [[int(i), round(float(v), 4)] for i, v in zip(top.indices, top.values)],
                            "seconds": round(time.time() - t0, 1), "network_bytes": acct.snapshot()["bytes"] - b0})
         cur = [nxt]
+        progress(0)
         if ck:
             json.dump({"prompt_ids": ids, "generated": gen, "pos": pos, "cur": cur}, open(state_path + ".tmp", "w"))
             os.replace(state_path + ".tmp", state_path)
