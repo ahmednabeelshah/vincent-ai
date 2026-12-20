@@ -1,7 +1,9 @@
+import { EXACT_QWEN_MODEL_ID, EXACT_QWEN_REVISION, hasExactQwenBinding } from "../qwen-policy.mjs";
+import { hasPassingTestReceipt } from "./coding-executor.mjs";
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 const DAY_LIMIT = 50;
 const MINUTE_LIMIT = 20;
-const MODEL_IDS = new Set(["qwen/qwen3-coder:free"]);
+const MODEL_IDS = new Set([EXACT_QWEN_MODEL_ID]);
 const MAX_CHECKPOINT_BYTES = 512 * 1024;
 const EVENT_LIMIT = 200;
 
@@ -113,6 +115,7 @@ export class StudioState {
           ownerId: input.ownerId,
           prompt: input.prompt,
           modelId: input.modelId,
+          modelRevision: EXACT_QWEN_REVISION,
           repository: input.repository,
           baseBranch: typeof input.baseBranch === "string" && /^[A-Za-z0-9][A-Za-z0-9._/-]{0,119}$/.test(input.baseBranch) && !input.baseBranch.includes("..") && !input.baseBranch.includes("//") && !input.baseBranch.endsWith("/") && !input.baseBranch.includes("@{") ? input.baseBranch : "main",
           status: "queued",
@@ -265,7 +268,7 @@ export class StudioState {
       const encoded = JSON.stringify(input.checkpoint);
       if (new TextEncoder().encode(encoded).byteLength > MAX_CHECKPOINT_BYTES) return json({ error: "CHECKPOINT_TOO_LARGE" }, 413);
       const checkpoint = input.checkpoint;
-      if (checkpoint.repository !== input.repository || !/^[a-f0-9]{40}$/i.test(checkpoint.baseSha || "") ||
+      if (!hasExactQwenBinding(checkpoint) || checkpoint.taskId !== input.taskId || !["proposal", "failed_test", "final"].includes(checkpoint.phase) || checkpoint.repository !== input.repository || !/^[a-f0-9]{40}$/i.test(checkpoint.baseSha || "") ||
           typeof checkpoint.branchName !== "string" || !/^studio\/[a-z0-9-]{8,80}$/.test(checkpoint.branchName) ||
           !Array.isArray(checkpoint.edits) || checkpoint.edits.length < 1 || checkpoint.edits.length > 24 ||
           (checkpoint.repairAttempt !== undefined && (!Number.isInteger(checkpoint.repairAttempt) || checkpoint.repairAttempt < 0 || checkpoint.repairAttempt > 2)) ||
@@ -290,7 +293,7 @@ export class StudioState {
       const result = await this.storage.transaction(async tx => {
         const task = await this.activeLease(tx, input);
         if (!task || task.ownerId !== input.ownerId || task.repository !== input.repository) return null;
-        if (checkpoint.branchName !== `studio/${task.id.toLowerCase()}` || checkpoint.baseBranch !== task.baseBranch) return null;
+        if (!hasExactQwenBinding(task) || checkpoint.branchName !== `studio/${task.id.toLowerCase()}` || checkpoint.baseBranch !== task.baseBranch) return null;
         await tx.put(`task-checkpoint:${task.id}`, checkpoint);
         task.checkpointUpdatedAt = Date.now();
         task.updatedAt = Date.now();
@@ -305,11 +308,11 @@ export class StudioState {
       const result = await this.storage.transaction(async tx => {
         const task = await this.activeLease(tx, input);
         if (!task || task.ownerId !== input.ownerId) return null;
-        if (!["succeeded", "failed", "paused", "awaiting_approval"].includes(input.status)) return { error: "TASK_STATUS_INVALID" };
+        if (!["failed", "paused", "awaiting_approval"].includes(input.status)) return { error: "TASK_STATUS_INVALID" };
         if (input.status === "awaiting_approval") {
           const checkpoint = await tx.get(`task-checkpoint:${task.id}`);
           if (!checkpoint) return { error: "CHECKPOINT_REQUIRED" };
-          if (checkpoint.verification?.status !== "passed" || checkpoint.verification?.passed !== true) return { error: "TESTS_MUST_PASS_BEFORE_APPROVAL" };
+          if (!hasPassingTestReceipt(checkpoint)) return { error: "TESTS_MUST_PASS_BEFORE_APPROVAL" };
         }
         task.status = input.status;
         task.stage = input.status;

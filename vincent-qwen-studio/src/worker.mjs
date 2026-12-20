@@ -1,7 +1,8 @@
+import { hasPassingTestReceipt } from "./runtime/coding-executor.mjs";
 import { authenticateSupabaseRequest } from "./security/supabase-auth.mjs";
 import { issueApprovalToken, verifyApprovalToken } from "./security/github-approval.mjs";
 import { createDriveAuthorizationUrl, exchangeDriveCode, refreshDriveAccessToken, encryptDriveTokens, decryptDriveTokens, uploadDriveFile } from "./integrations/google-drive.mjs";
-import { QWEN_MODELS, selectQwenModel, assertZeroCostQwenResponse } from "./qwen-policy.mjs";
+import { QWEN_MODELS, EXACT_QWEN_MODEL_ID, selectQwenModel, assertZeroCostQwenResponse, hasExactQwenBinding } from "./qwen-policy.mjs";
 
 async function secretEquals(candidate, expected) {
   if (typeof candidate !== "string" || typeof expected !== "string" || !candidate || !expected) return false;
@@ -117,7 +118,7 @@ export default {
       const { task } = await taskResponse.json();
       if (task.ownerId !== input.ownerId || task.status !== "running" || task.leaseToken !== input.leaseToken || task.leaseExpiresAt <= Date.now()) return json({ error: "LEASE_INVALID" }, 409, origin);
       let model;
-      try { model = selectQwenModel(task.modelId); } catch { return json({ error: "MODEL_NOT_ALLOWLISTED_OR_DISABLED" }, 400, origin); }
+      try { if (!hasExactQwenBinding(task)) throw new Error("MODEL_BINDING_INVALID"); model = selectQwenModel(task.modelId); if (model.provider !== "openrouter") throw new Error("PROVIDER_ADAPTER_NOT_AVAILABLE"); } catch { return json({ error: "MODEL_NOT_ALLOWLISTED_OR_DISABLED" }, 400, origin); }
       if (input.messages.some(item => !item || !["system", "user", "assistant"].includes(item.role) || typeof item.content !== "string")) return json({ error: "INFERENCE_MESSAGE_INVALID" }, 400, origin);
       const messages = input.messages.map(item => ({ role: item.role, content: item.content }));
       const messageBytes = messages.reduce((sum, item) => sum + new TextEncoder().encode(item.content).byteLength, 0);
@@ -286,7 +287,7 @@ export default {
       let input;
       try { input = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400, origin); }
       let model;
-      try { model = selectQwenModel(input.model ?? "qwen/qwen3-coder:free"); } catch { return json({ error: "MODEL_NOT_ALLOWLISTED_OR_DISABLED" }, 400, origin); }
+      try { model = selectQwenModel(input.model ?? EXACT_QWEN_MODEL_ID); if (model.provider !== "openrouter") throw new Error("PROVIDER_ADAPTER_NOT_AVAILABLE"); } catch { return json({ error: "MODEL_NOT_ALLOWLISTED_OR_DISABLED" }, 400, origin); }
       const allowedRepos = (env.ALLOWED_REPOSITORIES || "").split(",").map(x => x.trim()).filter(Boolean);
       if (typeof input.repository !== "string" || !allowedRepos.includes(input.repository)) return json({ error: "REPOSITORY_NOT_ALLOWLISTED" }, 403, origin);
       const id = env.STUDIO_STATE.idFromName("studio-task-queue");
@@ -329,7 +330,7 @@ export default {
       if (!taskResponse.ok) return json({ error: "TASK_NOT_FOUND" }, 404, origin);
       const { task, checkpoint } = await taskResponse.json();
       if (task.status !== "awaiting_approval" || !checkpoint) return json({ error: "TASK_NOT_AWAITING_APPROVAL" }, 409, origin);
-      if (checkpoint.verification?.status !== "passed" || checkpoint.verification?.passed !== true) return json({ error: "TESTS_MUST_PASS_BEFORE_APPROVAL" }, 409, origin);
+      if (!hasPassingTestReceipt(checkpoint)) return json({ error: "TESTS_MUST_PASS_BEFORE_APPROVAL" }, 409, origin);
       const allowedRepos = (env.ALLOWED_REPOSITORIES || "").split(",").map(x => x.trim()).filter(Boolean);
       if (!allowedRepos.includes(task.repository)) return json({ error: "REPOSITORY_NOT_ALLOWLISTED" }, 403, origin);
       const branchName = "studio/" + task.id.toLowerCase();
@@ -372,7 +373,7 @@ export default {
       if (task.status !== "awaiting_approval" || task.repository !== claims.repository || !checkpoint) return json({ error: "TASK_NOT_AWAITING_APPROVAL" }, 409, origin);
       const actualHash = await sha256Hex(JSON.stringify(checkpoint));
       if (actualHash !== claims.checkpointSha256 || checkpoint.baseSha !== claims.baseSha || checkpoint.branchName !== claims.branchName ||
-          checkpoint.verification?.status !== "passed" || checkpoint.verification?.passed !== true) return json({ error: "APPROVAL_CHECKPOINT_MISMATCH" }, 409, origin);
+          !hasPassingTestReceipt(checkpoint)) return json({ error: "APPROVAL_CHECKPOINT_MISMATCH" }, 409, origin);
       const [owner, name] = claims.repository.split("/");
       const api = "https://api.github.com/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(name);
       const repoInfo = await githubApi(api, env.GITHUB_WRITE_TOKEN);
@@ -437,7 +438,7 @@ export default {
     try { input = JSON.parse(raw); } catch { return json({ error: "INVALID_JSON" }, 400, origin); }
     if (!Array.isArray(input.messages) || input.messages.length < 1 || input.messages.length > 40) return json({ error: "INVALID_MESSAGES" }, 400, origin);
     let model;
-    try { model = selectQwenModel(input.model ?? "qwen/qwen3-coder:free"); }
+    try { model = selectQwenModel(input.model ?? EXACT_QWEN_MODEL_ID); if (model.provider !== "openrouter") throw new Error("PROVIDER_ADAPTER_NOT_AVAILABLE"); }
     catch { return json({ error: "MODEL_NOT_ALLOWLISTED_OR_DISABLED" }, 400, origin); }
     const auth = await authenticateSupabaseRequest(request, env);
     if (!auth.ok) return json({ error: auth.error }, auth.status, origin);

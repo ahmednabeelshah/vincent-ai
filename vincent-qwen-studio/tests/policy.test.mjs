@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { QWEN_MODELS, selectQwenModel, assertZeroCostQwenResponse } from "../src/qwen-policy.mjs";
+import { QWEN_MODELS, EXACT_QWEN_MODEL_ID, EXACT_QWEN_REVISION, selectQwenModel, assertZeroCostQwenResponse } from "../src/qwen-policy.mjs";
 
 test("no provider route is enabled until exact Qwen availability and zero-cost billing are proven", () => {
   assert.equal(QWEN_MODELS.some(item => item.enabled), false);
+  assert.equal(QWEN_MODELS.find(item => item.id === EXACT_QWEN_MODEL_ID).revision, EXACT_QWEN_REVISION);
+  assert.throws(() => selectQwenModel(EXACT_QWEN_MODEL_ID), /MODEL_NOT_ALLOWLISTED_OR_DISABLED/);
   assert.equal(QWEN_MODELS.find(item => item.id === "qwen/qwen3-coder:free").enabled, false);
   assert.equal(QWEN_MODELS.find(item => item.id === "qwen3-coder-next").enabled, false);
   assert.throws(() => selectQwenModel("qwen/qwen3-coder:free"), /MODEL_NOT_ALLOWLISTED_OR_DISABLED/);

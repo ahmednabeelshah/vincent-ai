@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 const API_URL = (process.env.NEXT_PUBLIC_VINCENT_API_URL || "http://localhost:8787").replace(/\/+$/, "");
 const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/+$/, "");
 const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "";
-const DEFAULT_MODEL = "qwen/qwen3-coder:free";
+const DEFAULT_MODEL = "Qwen/Qwen3-Coder-480B-A35B-Instruct";
 
 async function readJson(response) {
   let body;

@@ -39,3 +39,7 @@ The existing OpenRouter adapter requires exact provider model identity and a num
 ## Google Drive
 
 The Worker has OAuth connect/callback routes, one-use random OAuth state in Durable Object storage, AES-256-GCM encrypted per-user refresh/access tokens, token refresh and a resumable upload endpoint. It requests only https://www.googleapis.com/auth/drive.file. Uploads are capped at 5 MiB and require exact Content-Length. Required values/secrets: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI, DRIVE_TOKEN_ENCRYPTION_KEY (base64-encoded 32-byte key), DRIVE_FOLDER_ID, and STUDIO_APP_ORIGIN. None are configured or live-tested.
+
+## Exact-model and recovery hardening — 2026-12-20
+
+Coding-task state and checkpoints now bind the original Qwen480 model and immutable revision. Legacy model IDs and mismatched checkpoints fail closed, and a persisted failed test resumes the next bounded repair. Approval requires a fresh recognized test command with numeric zero process exit and a sequenced receipt; direct worker success cannot bypass owner publication. These are public mock-component safeguards, not actual Qwen intelligence/evaluation or free-inference proof. The target remains disabled; no live provider or autonomous cadence is authorized by this change.

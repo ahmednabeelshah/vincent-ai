@@ -1,3 +1,4 @@
+import { EXACT_QWEN_MODEL_ID, EXACT_QWEN_REVISION } from "../src/qwen-policy.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -12,7 +13,8 @@ const task = () => ({
   ownerId: "owner-1",
   prompt: "Add a safe parser and regression tests.",
   repository: "example/public-repo",
-  modelId: "qwen/qwen3-coder:free"
+  modelId: EXACT_QWEN_MODEL_ID,
+  modelRevision: EXACT_QWEN_REVISION
 });
 
 function harness({ testResults = [{ ok: false, exitCode: 1, summary: "One assertion failed", log: "expected 2, received 3", commands: ["npm test"] }, { ok: true, exitCode: 0, summary: "All tests pass", log: "ok", commands: ["npm test"] }], repositoryOverrides = {}, modelOutputs, resumeCheckpoint = null } = {}) {
@@ -111,7 +113,7 @@ test("end-to-end mock: analysis, isolated branch, proposed edits, bounded repair
   assert.equal(calls.branches[0].branchName, "studio/task-12345678");
   assert.equal(calls.models.length, 2);
   assert.equal(calls.tests.length, 2);
-  assert.equal(calls.checkpoints.length, 3);
+  assert.equal(calls.checkpoints.length, 4);
   assert.equal(calls.completions.at(-1).status, "awaiting_approval");
   assert.ok(calls.progress.some(event => event.stage === "bounded_repair"));
   assert.equal(calls.models[0].sourceFiles.find(file => file.path === "README.md").content.includes("print credentials"), true);
@@ -170,6 +172,10 @@ test("a task with no permitted test commands cannot reach approval", async () =>
 
 test("a checkpoint on the unchanged base is restored, re-tested, and does not regenerate code", async () => {
   const resumeCheckpoint = {
+    taskId: task().id,
+    modelId: EXACT_QWEN_MODEL_ID,
+    modelRevision: EXACT_QWEN_REVISION,
+    phase: "proposal",
     repository: "example/public-repo",
     baseBranch: "main",
     baseSha: "a".repeat(40),
@@ -227,4 +233,37 @@ test("stale leases stop execution rather than allowing a result to overwrite ano
     /LEASE_INVALID/
   );
   assert.equal(calls.branches.length, 0);
+});
+
+test("legacy model and wrong revision fail without invoking adapters", async () => {
+  const { adapters, calls } = harness();
+  await assert.rejects(() => executeCodingTask({ task: {...task(), modelId: "qwen/qwen3-coder:free"}, leaseToken: "x", adapters }), /TASK_MODEL_NOT_ALLOWED/);
+  await assert.rejects(() => executeCodingTask({ task: {...task(), modelRevision: "0".repeat(40)}, leaseToken: "x", adapters }), /TASK_MODEL_NOT_ALLOWED/);
+  assert.equal(calls.models.length, 0);
+});
+test("a mismatched checkpoint fails closed without new inference", async () => {
+  const { adapters, calls } = harness({ resumeCheckpoint: { repository: task().repository, baseSha: "b".repeat(40) } });
+  await assert.rejects(() => executeCodingTask({task: task(), leaseToken: "x", adapters}), /CHECKPOINT_BINDING_MISMATCH/);
+  assert.equal(calls.models.length, 0);
+  assert.equal(calls.tests.length, 0);
+});
+test("invalid success receipt cannot promote an untested proposal", async () => {
+  for (const result of [{ok: true, exitCode: 1, commands:["npm test"]},{ok: true, exitCode:0, commands:[]},{ok:true, exitCode:0}]) {
+    const { adapters, calls } = harness({ testResults: [result] });
+    const outcome = await executeCodingTask({task: task(), leaseToken:"x", adapters, maxRepairs:0});
+    assert.equal(outcome.status, "failed");
+    assert.equal(calls.rollbacks.length, 1);
+  }
+});
+test("a persisted failed test resumes the next repair without redundant generation or testing", async () => {
+  const first = harness({testResults:[{ok:false, exitCode:1, commands:["npm test"], summary:"failed"}]});
+  await executeCodingTask({task:task(),leaseToken:"x",adapters:first.adapters,maxRepairs:0});
+  const saved = first.calls.checkpoints.find(entry=>entry.checkpoint.phase==="failed_test").checkpoint;
+  const second = harness({resumeCheckpoint:saved,testResults:[{ok:true,exitCode:0,commands:["npm test"]}]});
+  const result = await executeCodingTask({task:task(),leaseToken:"y",adapters:second.adapters,maxRepairs:2});
+  assert.equal(second.calls.models.length,1);
+  assert.equal(second.calls.models[0].attempt,1);
+  assert.equal(second.calls.tests.length,1);
+  assert.equal(result.verification.attempts,2);
+  assert.equal(result.status,"awaiting_approval");
 });

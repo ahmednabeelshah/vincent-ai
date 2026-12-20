@@ -26,7 +26,7 @@ An isolated coding workspace under vincent-qwen-studio/. It does not modify Vinc
 
 ## Zero-cost and inference policy
 
-The Studio's internal quota counters are not evidence of provider-side zero-cost billing. Inference is disabled unless both ALLOW_INFERENCE=true and QWEN_ACCOUNT_ZERO_COST_CONFIRMED=true are explicitly set after the exact model ID, current provider pricing and account-level controls are independently verified. Every response must still identify qwen/qwen3-coder:free and contain numeric usage cost 0. A missing cost field, different model, provider error or nonzero cost fails closed. Failed provider attempts consume an internal quota reservation conservatively. The Qwen 480B candidate remains disabled. No inference was activated for this implementation.
+The Studio's internal quota counters are not evidence of provider-side zero-cost billing. Inference is disabled unless both ALLOW_INFERENCE=true and QWEN_ACCOUNT_ZERO_COST_CONFIRMED=true are explicitly set after the exact model ID, current provider pricing and account-level controls are independently verified. The only permitted coding-task binding is the original Qwen/Qwen3-Coder-480B-A35B-Instruct BF16 model at revision 9d90cf8fca1bf7b7acca42d3fc9ae694a2194069. The stale OpenRouter adapter cannot serve this binding; no interactive provider adapter is validated. Numeric zero cost and exact revision/identity require proof before any future integration. A missing cost field, different model, provider error or nonzero cost fails closed. Failed provider attempts consume an internal quota reservation conservatively. The Qwen 480B candidate remains disabled. No inference was activated for this implementation.
 
 Never configure paid fallback, credits, subscriptions, GPU or paid compute to get around a provider gate.
 
@@ -64,3 +64,7 @@ Do not claim production readiness until the workflow can lease a real task, exec
 
 A disposable test workspace is created as a separate temporary-directory sibling of the protected repository checkout. The unprivileged test user cannot traverse into the original checkout or its .git directory. Test files are copied after filtering sensitive paths and symlinks, and the workspace is deleted after execution. A build/lint-only plan is not sufficient for approval: at least one recognized test command must pass.
 
+
+## Exact-model and recovery hardening — 2026-12-20
+
+Coding-task state and checkpoints now bind the original Qwen480 model and immutable revision. Legacy model IDs and mismatched checkpoints fail closed, and a persisted failed test resumes the next bounded repair. Approval requires a fresh recognized test command with numeric zero process exit and a sequenced receipt; direct worker success cannot bypass owner publication. These are public mock-component safeguards, not actual Qwen intelligence/evaluation or free-inference proof. The target remains disabled; no live provider or autonomous cadence is authorized by this change.

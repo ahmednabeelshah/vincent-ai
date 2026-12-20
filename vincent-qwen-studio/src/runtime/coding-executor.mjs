@@ -1,3 +1,4 @@
+import { hasExactQwenBinding } from "../qwen-policy.mjs";
 const MAX_REPAIRS = 2;
 const MAX_FILES = 24;
 const MAX_FILE_BYTES = 128 * 1024;
@@ -28,6 +29,21 @@ const REQUIRED_TEST_COMMANDS = new Set([
   "go test ./...",
   "cargo test --offline"
 ]);
+
+export function hasPassingTestReceipt(checkpoint) {
+  const verification = checkpoint?.verification;
+  const receipts = verification?.receipts;
+  const last = Array.isArray(receipts) ? receipts.at(-1) : null;
+  return hasExactQwenBinding(checkpoint) && checkpoint.phase === "final" &&
+    checkpoint.approved === false && verification?.status === "passed" &&
+    verification.passed === true && Array.isArray(receipts) && receipts.length > 0 &&
+    receipts.length === verification.attempts &&
+    receipts.length === checkpoint.repairAttempt + 1 &&
+    receipts.every((receipt, index) => receipt.attempt === index) &&
+    last?.supported === true && last.ok === true && last.exitCode === 0 &&
+    Array.isArray(last.commands) && last.commands.some(command => REQUIRED_TEST_COMMANDS.has(command)) &&
+    last.commands.every(command => ALLOWED_TEST_COMMANDS.has(command));
+}
 
 const FORBIDDEN_PATHS = [
   /^\.git(?:\/|$)/i,
@@ -127,7 +143,7 @@ function validateTask(task) {
   if (typeof task.ownerId !== "string" || task.ownerId.length < 1) throw new Error("TASK_OWNER_INVALID");
   if (typeof task.prompt !== "string" || !task.prompt.trim() || task.prompt.length > 12000) throw new Error("TASK_PROMPT_INVALID");
   if (typeof task.repository !== "string" || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(task.repository)) throw new Error("TASK_REPOSITORY_INVALID");
-  if (task.modelId !== "qwen/qwen3-coder:free") throw new Error("TASK_MODEL_NOT_ALLOWED");
+  if (!hasExactQwenBinding(task)) throw new Error("TASK_MODEL_NOT_ALLOWED");
 }
 
 function assertSupportedTestCommands(commands) {
@@ -220,30 +236,40 @@ export async function executeCodingTask({
 
     if (typeof adapters.persistence.loadCheckpoint === "function") {
       const saved = await adapters.persistence.loadCheckpoint({ taskId: task.id, ownerId: task.ownerId });
-      if (saved && saved.repository === task.repository && saved.baseSha === baseSha &&
-          saved.baseBranch === repository.defaultBranch && saved.branchName === branchName &&
-          Number.isInteger(saved.repairAttempt) && saved.repairAttempt >= 0 && saved.repairAttempt <= maxRepairs &&
-          Array.isArray(saved.edits)) {
-        try {
-          const restored = validateEditManifest({ summary: saved.summary || "Resumed coding checkpoint", edits: saved.edits }, files);
-          finalEdits = restored.edits;
-          summary = restored.summary;
-          startAttempt = saved.repairAttempt;
-          const savedReceipts = saved.testReceipts || saved.verification?.receipts || [];
-          if (Array.isArray(savedReceipts)) receipts.push(...savedReceipts.slice(-3));
-          const lastReceipt = receipts.at(-1);
-          if (lastReceipt && lastReceipt.ok !== true) failure = lastReceipt;
-          await adapters.branch.applyEdits({ edits: finalEdits, replace: true });
-          diff = await adapters.branch.diff();
-          if (typeof diff !== "string" || byteLength(diff) > MAX_DIFF_BYTES) throw new Error("RESUMED_DIFF_TOO_LARGE");
+      if (saved !== null && saved !== undefined) {
+        if (!hasExactQwenBinding(saved) || saved.taskId !== task.id ||
+            saved.repository !== task.repository || saved.baseSha !== baseSha ||
+            saved.baseBranch !== repository.defaultBranch || saved.branchName !== branchName ||
+            !Number.isInteger(saved.repairAttempt) || saved.repairAttempt < 0 || saved.repairAttempt > maxRepairs ||
+            !Array.isArray(saved.edits) || !["proposal", "failed_test", "final"].includes(saved.phase) ||
+            !Array.isArray(saved.testReceipts)) throw new Error("CHECKPOINT_BINDING_MISMATCH");
+        const savedReceipts = saved.testReceipts;
+        const tested = saved.phase === "failed_test";
+        const final = saved.phase === "final";
+        const expectedCount = saved.repairAttempt + (tested ? 1 : 0);
+        if (savedReceipts.length !== expectedCount && !(final && savedReceipts.length === expectedCount + 1))
+          throw new Error("CHECKPOINT_RECEIPT_SEQUENCE_INVALID");
+        if (savedReceipts.some((receipt, index) => !receipt || receipt.attempt !== index))
+          throw new Error("CHECKPOINT_RECEIPT_SEQUENCE_INVALID");
+        const restored = validateEditManifest({ summary: saved.summary || "Resumed coding checkpoint", edits: saved.edits }, files);
+        finalEdits = restored.edits;
+        summary = restored.summary;
+        finalAttempt = saved.repairAttempt;
+        startAttempt = saved.repairAttempt;
+        // A final receipt is never sufficient for approval on a replacement worker: re-test.
+        receipts.push(...(final ? savedReceipts.slice(0, saved.repairAttempt) : savedReceipts));
+        const lastReceipt = receipts.at(-1);
+        if (lastReceipt && lastReceipt.ok !== true) failure = lastReceipt;
+        if (tested) {
+          if (lastReceipt?.ok === true || lastReceipt?.supported !== true) throw new Error("CHECKPOINT_RECEIPT_SEQUENCE_INVALID");
+          startAttempt += 1;
+          testStatus = "failed";
+        } else {
           resumeWithoutGeneration = true;
-        } catch {
-          finalEdits = [];
-          summary = "No valid checkpoint restored; a new proposal will be generated.";
-          receipts.length = 0;
-          startAttempt = 0;
-          failure = null;
         }
+        await adapters.branch.applyEdits({ edits: finalEdits, replace: true });
+        diff = await adapters.branch.diff();
+        if (typeof diff !== "string" || byteLength(diff) > MAX_DIFF_BYTES) throw new Error("RESUMED_DIFF_TOO_LARGE");
       }
     }
 
@@ -259,6 +285,7 @@ export async function executeCodingTask({
       } else {
         const output = await adapters.model.generate({
           modelId: task.modelId,
+          modelRevision: task.modelRevision,
           systemPrompt: SYSTEM_PROMPT,
           taskPrompt: task.prompt,
           repository: task.repository,
@@ -280,6 +307,10 @@ export async function executeCodingTask({
         if (typeof diff !== "string" || byteLength(diff) > MAX_DIFF_BYTES) throw new Error("DIFF_TOO_LARGE");
       }
       const checkpointValue = {
+        taskId: task.id,
+        modelId: task.modelId,
+        modelRevision: task.modelRevision,
+        phase: "proposal",
         repository: task.repository,
         baseBranch: repository.defaultBranch,
         baseSha,
@@ -288,7 +319,7 @@ export async function executeCodingTask({
         edits: finalEdits,
         diff,
         repairAttempt: attempt,
-        testReceipts: receipts
+        testReceipts: [...receipts]
       };
       await checkpoint(adapters, task, leaseToken, checkpointValue);
       await stage(adapters, task, leaseToken, "validation", 40 + attempt * 18, attempt ? "Validating the bounded repair." : "Running the permitted test plan.");
@@ -308,11 +339,11 @@ export async function executeCodingTask({
       });
       const normalizedResult = {
         supported: finalTestResult?.supported !== false,
-        ok: finalTestResult?.ok === true,
+        ok: finalTestResult?.ok === true && finalTestResult?.exitCode === 0 && Array.isArray(finalTestResult?.commands) && permittedCommands.every(command => finalTestResult.commands.includes(command)),
         exitCode: Number.isInteger(finalTestResult?.exitCode) ? finalTestResult.exitCode : null,
         summary: safeText(finalTestResult?.summary || "", 4000),
         log: safeText(finalTestResult?.log || "", MAX_LOG_BYTES),
-        commands: Array.isArray(finalTestResult?.commands) ? finalTestResult.commands.filter(command => permittedCommands.includes(command)) : permittedCommands
+        commands: Array.isArray(finalTestResult?.commands) ? finalTestResult.commands.filter(command => permittedCommands.includes(command)) : []
       };
       receipts.push({ attempt, ...normalizedResult });
       if (normalizedResult.supported && normalizedResult.ok) {
@@ -326,6 +357,7 @@ export async function executeCodingTask({
       }
       testStatus = "failed";
       failure = normalizedResult;
+      await checkpoint(adapters, task, leaseToken, { ...checkpointValue, phase: "failed_test", testReceipts: [...receipts] });
       if (attempt < maxRepairs) {
         await stage(adapters, task, leaseToken, "bounded_repair", 50 + attempt * 18, "Test failure received; requesting a bounded Qwen repair.");
       }
@@ -341,6 +373,10 @@ export async function executeCodingTask({
       receipts
     };
     const finalCheckpoint = {
+      taskId: task.id,
+      modelId: task.modelId,
+      modelRevision: task.modelRevision,
+      phase: "final",
       repository: task.repository,
       baseBranch: repository.defaultBranch,
       baseSha,
@@ -355,6 +391,7 @@ export async function executeCodingTask({
     };
     await checkpoint(adapters, task, leaseToken, finalCheckpoint);
 
+    if (testStatus === "passed" && !hasPassingTestReceipt(finalCheckpoint)) throw new Error("PASSING_RECEIPT_INVALID");
     if (testStatus !== "passed") {
       if (typeof adapters.branch.rollback === "function") await adapters.branch.rollback({ baseSha, keepCheckpoint: true });
       const result = { status: "failed", summary, branchName, baseSha, diff, verification };

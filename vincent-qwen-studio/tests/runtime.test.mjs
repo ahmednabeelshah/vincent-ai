@@ -1,3 +1,4 @@
+import { EXACT_QWEN_MODEL_ID, EXACT_QWEN_REVISION } from "../src/qwen-policy.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { authenticateSupabaseRequest } from "../src/security/supabase-auth.mjs";
@@ -36,17 +37,17 @@ test("Supabase authentication validates bearer tokens remotely and rejects missi
 test("durable quota reservations enforce 50 daily and 20 per minute", async () => {
   const { object } = state();
   for (let i=0;i<20;i++) {
-    const response = await post(object,"/quota/reserve",{ requestId:"r"+i, ownerId:"owner", modelId:"qwen/qwen3-coder:free" });
+    const response = await post(object,"/quota/reserve",{ requestId:"r"+i, ownerId:"owner", modelId:EXACT_QWEN_MODEL_ID });
     assert.equal(response.status,200);
   }
-  const limited = await post(object,"/quota/reserve",{ requestId:"r20", ownerId:"owner", modelId:"qwen/qwen3-coder:free" });
+  const limited = await post(object,"/quota/reserve",{ requestId:"r20", ownerId:"owner", modelId:EXACT_QWEN_MODEL_ID });
   assert.equal(limited.status,429);
   assert.equal((await limited.json()).error,"RATE_LIMITED");
 });
 
 test("quota settlement requires numeric zero and is single-use", async () => {
   const { object } = state();
-  await post(object,"/quota/reserve",{ requestId:"settle-1", ownerId:"owner", modelId:"qwen/qwen3-coder:free" });
+  await post(object,"/quota/reserve",{ requestId:"settle-1", ownerId:"owner", modelId:EXACT_QWEN_MODEL_ID });
   const paid = await post(object,"/quota/settle",{ requestId:"settle-1", costUsd:0.0001 });
   assert.equal(paid.status,400);
   const ok = await post(object,"/quota/settle",{ requestId:"settle-1", costUsd:0, promptTokens:12, completionTokens:8 });
@@ -57,7 +58,7 @@ test("quota settlement requires numeric zero and is single-use", async () => {
 
 test("durable tasks are owner-isolated and cancellable only before execution", async () => {
   const { object } = state();
-  const created = await post(object,"/tasks/create",{ ownerId:"a", prompt:"Inspect repository", modelId:"qwen/qwen3-coder:free", repository:"owner/repo" });
+  const created = await post(object,"/tasks/create",{ ownerId:"a", prompt:"Inspect repository", modelId:EXACT_QWEN_MODEL_ID, repository:"owner/repo" });
   const task = (await created.json()).task;
   const hidden = await post(object,"/tasks/list",{ ownerId:"b" });
   assert.equal((await hidden.json()).tasks.length,0);
@@ -81,7 +82,7 @@ test("GitHub approvals are signed, short-lived, and tamper evident", async () =>
 
 test("durable task leases support heartbeat, completion and safe requeue", async () => {
   const { object } = state();
-  const created = await post(object,"/tasks/create",{ownerId:"worker-owner",prompt:"Build test coverage",modelId:"qwen/qwen3-coder:free",repository:"owner/repo"});
+  const created = await post(object,"/tasks/create",{ownerId:"worker-owner",prompt:"Build test coverage",modelId:EXACT_QWEN_MODEL_ID,repository:"owner/repo"});
   const task = (await created.json()).task;
   const leaseResponse = await post(object,"/tasks/lease",{leaseMs:60000});
   const lease = (await leaseResponse.json()).leased;
@@ -91,15 +92,18 @@ test("durable task leases support heartbeat, completion and safe requeue", async
   assert.equal(badHeartbeat.status,409);
   const heartbeat = await post(object,"/tasks/heartbeat",{taskId:task.id,leaseToken:lease.leaseToken,leaseMs:60000});
   assert.equal(heartbeat.status,200);
-  const completed = await post(object,"/tasks/complete",{taskId:task.id,ownerId:"worker-owner",leaseToken:lease.leaseToken,status:"succeeded",resultSummary:"Tests passed"});
-  assert.equal((await completed.json()).task.status,"succeeded");
+  const unauthorized = await post(object,"/tasks/complete",{taskId:task.id,ownerId:"worker-owner",leaseToken:lease.leaseToken,status:"succeeded",resultSummary:"Tests passed"});
+  assert.equal((await unauthorized.json()).error,"TASK_STATUS_INVALID");
+  assert.equal(task.modelRevision, EXACT_QWEN_REVISION);
+  const completed = await post(object,"/tasks/complete",{taskId:task.id,ownerId:"worker-owner",leaseToken:lease.leaseToken,status:"failed",resultSummary:"No approval"});
+  assert.equal((await completed.json()).task.status,"failed");
   const empty = await post(object,"/tasks/lease",{});
   assert.equal((await empty.json()).leased,null);
 });
 
 test("paused tasks can be resumed and cancelled tasks cannot be leased", async () => {
   const { object } = state();
-  const created = await post(object,"/tasks/create",{ownerId:"owner",prompt:"Investigate",modelId:"qwen/qwen3-coder:free",repository:"owner/repo"});
+  const created = await post(object,"/tasks/create",{ownerId:"owner",prompt:"Investigate",modelId:EXACT_QWEN_MODEL_ID,repository:"owner/repo"});
   const task = (await created.json()).task;
   const paused = await post(object,"/tasks/pause",{ownerId:"owner",taskId:task.id});
   assert.equal((await paused.json()).task.status,"paused");

@@ -37,3 +37,7 @@
 - The test copy excludes Git metadata, workflow/deployment configuration, environment and credential files, sensitive key paths and symlinks. The test process runs as nobody with a minimal environment and the test copy is removed afterwards.
 - The test plan must contain at least one recognized test command. Build, lint, install or type-check alone cannot produce a passing test receipt or unlock GitHub approval.
 
+
+## Exact-model and recovery hardening — 2026-12-20
+
+Coding-task state and checkpoints now bind the original Qwen480 model and immutable revision. Legacy model IDs and mismatched checkpoints fail closed, and a persisted failed test resumes the next bounded repair. Approval requires a fresh recognized test command with numeric zero process exit and a sequenced receipt; direct worker success cannot bypass owner publication. These are public mock-component safeguards, not actual Qwen intelligence/evaluation or free-inference proof. The target remains disabled; no live provider or autonomous cadence is authorized by this change.
