@@ -10,7 +10,10 @@ on:
       - "experiments/qwen480/q480/range_cache.py"
       - "experiments/qwen480/q480/resolution_cache.py"
       - "experiments/qwen480/q480/range_plan.py"
+      - "experiments/qwen480/run_stage.py"
+      - "experiments/qwen480/ci_run.py"
       - "experiments/qwen480/tests/test_prefetch_window.py"
+      - "experiments/qwen480/tests/test_wire_budget.py"
       - ".github/workflows/qwen480-prefetch-contracts.yml"
 
 permissions:
@@ -36,4 +39,6 @@ jobs:
           PYTHONPATH: experiments/qwen480
           HF_HUB_OFFLINE: "1"
           TRANSFORMERS_OFFLINE: "1"
-        run: python -m unittest discover -s experiments/qwen480/tests -p "test_prefetch_window.py" -v
+        run: |
+          python -m unittest discover -s experiments/qwen480/tests -p "test_prefetch_window.py" -v
+          python -m unittest discover -s experiments/qwen480/tests -p "test_wire_budget.py" -v
