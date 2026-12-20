@@ -346,10 +346,24 @@ class TensorStore:
                 self.cache_used -= v.numel() * v.element_size()
 
     def _prefetch_done(self, future):
-        # Release a window slot on completion, even when a look-ahead result is
-        # never consumed. Keep name->future entries so later demand can reuse it.
+        # Completed speculative work is admitted to the bounded tensor cache;
+        # pending references are then cleared so abandoned lookahead cannot
+        # accumulate indefinitely. Demand readers can still reuse cache entries.
         with self.lock:
-            self.prefetch_jobs.pop(future, None)
+            names = self.prefetch_jobs.pop(future, ())
+            try:
+                result = future.result()
+            except Exception:
+                for name in names:
+                    if self.pending.get(name) is future:
+                        self.pending.pop(name, None)
+                return
+            for name in names:
+                if self.pending.get(name) is future:
+                    self.pending.pop(name, None)
+                tensor = result.get(name)
+                if tensor is not None:
+                    self._insert(name, tensor)
 
     def prefetch(self, names):
         """Schedule bounded, advisory background loads; demand reads never depend on it."""
@@ -366,9 +380,11 @@ class TensorStore:
                     continue
                 fut = self.pool.submit(self._load, ns)
                 self.prefetch_jobs[fut] = tuple(ns)
-                fut.add_done_callback(self._prefetch_done)
                 for n in ns:
                     self.pending[n] = fut
+                # Register only after pending is populated: an already-finished
+                # future invokes its callback immediately in this thread.
+                fut.add_done_callback(self._prefetch_done)
                 available -= 1
 
     def cancel_stale_prefetch(self, keep_names):
