@@ -21,11 +21,17 @@ EVIDENCE_SCHEMA="vincent-dataset-admission-evidence-v1"
 BASE_CLAIMS={
     "access_verified",
     "license_reviewed",
+    "usage_rights_reviewed",
     "commercial_training_permitted",
     "upstream_provenance_verified",
+    "content_integrity_verified",
     "schema_verified",
+    "deduplication_audited",
     "contamination_audited",
     "privacy_audited",
+    "security_audited",
+    "training_suitability_reviewed",
+    "evaluation_suitability_reviewed",
     "row_verifier_ready",
 }
 SOURCE_FIELDS={"url","revision","sha256","reviewer_id","reviewed_at"}
