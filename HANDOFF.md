@@ -422,3 +422,13 @@ The current safe next direction is route-aware exact-range planning, bounded pri
 - CI: run 50649479051, commit 673401ab7456f734df740b77021f860e2535d19d, conclusion SUCCESS. CPU-only PyTorch 2.10.0+cpu; five tests passed in 0.002 seconds. The first two failed attempts are resolved: first was unavailable torch 2.6 wheel; second had string fixtures in a cache callback test; the third passed.
 - Synthetic result confirms bounded scheduler behavior and cache reuse, not end-to-end transport throughput or full-model acceleration. No real weights downloaded, no model run or precision change.
 - Owner authorization for the four-token BF16 diagnostic was explicitly provided in chat on 2026-12-20. Exact prompt (201 bytes) and SHA-256 are recorded in OWNER_APPROVAL_BENCHMARK_PLAN_20261220.md. Provider-side independent signature and Databricks PREPARE/lease remain mandatory. Do not submit until those gates pass.
+
+
+## Qwen480 four-token benchmark execution — 2026-12-20
+
+- Full free CPU CI preflight passed on code head f72ef406ff56e7df8f57a4606857920cff5de103: workflow run 50651228113, 126 tests + 29 subtests. Separate prefetch/byte-budget contracts and route-stable parity checks also passed.
+- Added hard concurrent response-body budget accounting in RangeClient: byte reservations are enforced before network reads; partial bodies are counted; range overrun probes are reserved; range attempts can be set to one (no retry); explicit budget abort is recorded in the run receipt.
+- Fixed Content-Range parsing and TensorStore default window compatibility for one-worker callers; run_stage caps TensorStore prefetch jobs at min(2, workers).
+- Owner-authorized request 004 was submitted once: experiments/qwen480/requests/004.json. GitHub Actions run 50651448167 uses only free ubuntu-24.04 CPU. Real job is still running at this handoff update; no final receipt or measured result is available yet.
+- Boundaries: 4 tokens maximum; 25-minute stage deadline and step timeout; 30-minute real-job cap; 319 GiB response-body hard cap with 1 GiB protocol overhead reserve; 4 CPU threads; 4 GiB TensorStore RAM LRU; 2 GiB temporary disk cache with repeat admission; prefetch window 2; max range attempts 1; no checkpoint/resume/artifact.
+- Do not duplicate/retry run 004. Report COMPLETE only if four tokens and all per-layer comparisons complete; otherwise report the exact incomplete layer/token and abort reason. No coding-quality conclusion is permitted from this four-token diagnostic.
