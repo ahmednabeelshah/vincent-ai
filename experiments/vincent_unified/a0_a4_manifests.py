@@ -11,6 +11,7 @@ import os
 import re
 import stat
 import time
+import uuid
 from pathlib import Path
 
 SCHEMA = "vincent-a0-a4-manifest-v2"
@@ -346,65 +347,99 @@ def verify_experiment_manifest(manifest, *, verify_admission=None, now=None):
 
 
 def publish_immutable_manifest(directory, manifest, *, verify_admission=None):
-    """Publish once into an owner-only directory; differing bytes never overwrite."""
+    """Atomically publish once into an owner-only directory; differing bytes never overwrite."""
     verify_experiment_manifest(manifest, verify_admission=verify_admission)
     root = Path(directory)
-    if (
-        not root.is_absolute()
-        or root != root.resolve()
-        or root.is_symlink()
-        or not root.is_dir()
-    ):
+    if not root.is_absolute() or root != root.resolve() or root.is_symlink():
         raise ValueError("A0_A4_MANIFEST_ROOT_INVALID")
-    info = root.stat()
-    if (
-        info.st_uid != os.geteuid()
-        or stat.S_IMODE(info.st_mode) & 0o077
-    ):
-        raise ValueError("A0_A4_MANIFEST_ROOT_NOT_PRIVATE")
-    data = canonical_json(manifest) + b"\n"
-    name = manifest["stage"] + "-" + manifest["manifest_sha256"] + ".json"
-    target = root / name
     try:
+        dfd = os.open(
+            root,
+            os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | os.O_NOFOLLOW,
+        )
+    except OSError as exc:
+        raise ValueError("A0_A4_MANIFEST_ROOT_INVALID") from exc
+
+    temp_name = None
+    try:
+        root_info = os.fstat(dfd)
+        if (
+            not stat.S_ISDIR(root_info.st_mode)
+            or root_info.st_uid != os.geteuid()
+            or stat.S_IMODE(root_info.st_mode) & 0o077
+        ):
+            raise ValueError("A0_A4_MANIFEST_ROOT_NOT_PRIVATE")
+
+        data = canonical_json(manifest) + b"\n"
+        name = manifest["stage"] + "-" + manifest["manifest_sha256"] + ".json"
+
+        def existing_matches():
+            existing = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=dfd)
+            try:
+                info = os.fstat(existing)
+                if (
+                    not stat.S_ISREG(info.st_mode)
+                    or info.st_uid != os.geteuid()
+                    or stat.S_IMODE(info.st_mode) & 0o077
+                    or info.st_nlink != 1
+                ):
+                    raise ValueError("A0_A4_EXISTING_MANIFEST_NOT_PRIVATE")
+                chunks = []
+                remaining = len(data) + 1
+                while remaining:
+                    block = os.read(existing, min(65536, remaining))
+                    if not block:
+                        break
+                    chunks.append(block)
+                    remaining -= len(block)
+                return b"".join(chunks) == data
+            finally:
+                os.close(existing)
+
+        temp_name = f".{name}.{uuid.uuid4().hex}.tmp"
         fd = os.open(
-            target,
+            temp_name,
             os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
             0o600,
+            dir_fd=dfd,
         )
-    except FileExistsError:
-        existing = os.open(target, os.O_RDONLY | os.O_NOFOLLOW)
         try:
-            info = os.fstat(existing)
-            if (
-                not stat.S_ISREG(info.st_mode)
-                or info.st_uid != os.geteuid()
-                or stat.S_IMODE(info.st_mode) & 0o077
-                or info.st_nlink != 1
-            ):
-                raise ValueError("A0_A4_EXISTING_MANIFEST_NOT_PRIVATE")
-            old = os.read(existing, len(data) + 1)
-        finally:
-            os.close(existing)
-        if old != data:
-            raise ValueError("A0_A4_IMMUTABLE_MANIFEST_CONFLICT")
-        return target
-    try:
-        with os.fdopen(fd, "wb") as stream:
-            stream.write(data)
-            stream.flush()
-            os.fsync(stream.fileno())
-        dfd = os.open(root, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
-        try:
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+
+            try:
+                # Hard-link publication is atomic and never replaces an existing
+                # target. The temporary name is removed before returning.
+                os.link(
+                    temp_name,
+                    name,
+                    src_dir_fd=dfd,
+                    dst_dir_fd=dfd,
+                    follow_symlinks=False,
+                )
+            except FileExistsError:
+                if not existing_matches():
+                    raise ValueError("A0_A4_IMMUTABLE_MANIFEST_CONFLICT")
+            finally:
+                try:
+                    os.unlink(temp_name, dir_fd=dfd)
+                    temp_name = None
+                except FileNotFoundError:
+                    temp_name = None
+
             os.fsync(dfd)
-        finally:
-            os.close(dfd)
-    except Exception:
-        try:
-            target.unlink()
-        except FileNotFoundError:
-            pass
-        raise
-    return target
+            return root / name
+        except Exception:
+            raise
+    finally:
+        if temp_name is not None:
+            try:
+                os.unlink(temp_name, dir_fd=dfd)
+            except FileNotFoundError:
+                pass
+        os.close(dfd)
 
 
 def manifest_templates():
