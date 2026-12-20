@@ -5,6 +5,8 @@ on:
     paths:
       - 'notebooks/research/cpu_native_adapter_cycle.py'
       - 'notebooks/research/cpu_native_adapter_ephemeral.py'
+      - 'tests/test_uc_candidate_storage.py'
+      - 'experiments/vincent_unified/uc_candidate_storage.py'
       - 'tests/test_native_adapter_ephemeral.py'
       - 'tests/test_remote_candidate_journal.py'
       - 'experiments/vincent_unified/remote_candidate_journal.py'
@@ -36,3 +38,4 @@ jobs:
           python -m unittest discover -s tests -p test_native_custody_diagnostic.py -v
           python -m unittest discover -s tests -p test_native_adapter_ephemeral.py -v
           python -m unittest discover -s tests -p test_remote_candidate_journal.py -v
+          python -m unittest discover -s tests -p test_uc_candidate_storage.py -v
