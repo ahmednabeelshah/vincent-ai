@@ -97,7 +97,7 @@ export default {
       const id = env.STUDIO_STATE.idFromName("studio-task-queue");
       const stub = env.STUDIO_STATE.get(id);
       const response = await stub.fetch("https://state/tasks/create", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ownerId: auth.user.id, prompt: input.prompt, modelId: model.id, repository: input.repository }) });
-      return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": origin } });
+      return new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store", ...(origin ? { "access-control-allow-origin": origin } : {}) } });
     }
     if (url.pathname === "/api/tasks" && request.method === "GET") {
       const auth = await authenticateSupabaseRequest(request, env);
