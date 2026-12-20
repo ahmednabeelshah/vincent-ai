@@ -5,6 +5,7 @@ from vincent.benchmarks.native_coding import (
     ADMISSION_FIELDS,
     CORE_LANGUAGES,
     RECEIPT_SCHEMA,
+    authorize_campaign_manifest,
     build_campaign_manifest,
     score_campaign_receipts,
     verify_campaign_manifest,
@@ -15,7 +16,7 @@ def h(value):
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
-def fixture_campaign():
+def fixture_campaign(admission_approved=False):
     tasks = []
     acceptance_types = {
         "python": "code_repair",
@@ -37,9 +38,9 @@ def fixture_campaign():
                 "split": split,
                 "source_sha256": h(language + split),
             })
-    admission = {key: False for key in ADMISSION_FIELDS}
+    admission = {key: bool(admission_approved) for key in ADMISSION_FIELDS}
     budget = {
-        "attempts_per_task": 2,
+        "attempts_per_task": 3,
         "max_prompt_tokens": 1000,
         "max_completion_tokens": 1000,
         "max_cpu_ms": 10000,
@@ -68,14 +69,14 @@ def fixture_receipts(manifest):
         if task["split"] == "train":
             continue
         for arm in ("baseline", "candidate"):
-            for attempt in range(2):
+            for attempt in range(3):
                 passed = True
                 if task["split"] == "acceptance":
                     passed = (
                         (arm == "baseline" and task["language"] == "python")
                         or (arm == "candidate" and task["language"] != "python")
                     )
-                    if task["language"] == "python" and attempt == 1 and arm == "candidate":
+                    if task["language"] == "python" and attempt >= 1 and arm == "candidate":
                         passed = True
                 elif task["split"] == "retention" and arm == "candidate" and task["language"] == "sql":
                     passed = False
@@ -131,6 +132,65 @@ class NativeCodingPipeline(unittest.TestCase):
         broken["status"] = "PREPARED"
         with self.assertRaisesRegex(ValueError, "CAMPAIGN_MANIFEST_HASH_MISMATCH"):
             verify_campaign_manifest(broken)
+
+    def test_true_boolean_admission_flags_cannot_self_authorize(self):
+        manifest = fixture_campaign(admission_approved=True)
+        self.assertEqual(manifest["status"], "PREPARED_HOLD")
+        self.assertFalse(manifest["admission_verified"])
+        self.assertFalse(manifest["execution_allowed"])
+        with self.assertRaisesRegex(ValueError, "CAMPAIGN_ADMISSION_SIGNATURE_INVALID"):
+            authorize_campaign_manifest(
+                manifest, "invalid-owner-signature",
+                verify_admission=lambda payload, signature: False,
+            )
+
+    def test_exact_manifest_owner_signature_is_required_and_rechecked(self):
+        manifest = fixture_campaign(admission_approved=True)
+        verifier = lambda payload, signature: (
+            isinstance(payload, bytes) and b"prepared_manifest_sha256" in payload
+            and signature == "unit-owner-signature"
+        )
+        authorized = authorize_campaign_manifest(
+            manifest, "unit-owner-signature", verify_admission=verifier
+        )
+        self.assertTrue(authorized["execution_allowed"])
+        self.assertTrue(authorized["admission_verified"])
+        receipts = fixture_receipts(authorized)
+        with self.assertRaisesRegex(ValueError, "CAMPAIGN_ADMISSION_SIGNATURE_INVALID"):
+            score_campaign_receipts(
+                authorized, receipts,
+                verify_receipt=lambda row: row["signature"] == "synthetic-unit-test-only",
+                verify_runner=lambda _: True,
+                verify_admission=lambda payload, signature: False,
+                now=150,
+            )
+
+    def test_signed_safe_campaign_is_review_only_without_promotion(self):
+        manifest = fixture_campaign(admission_approved=True)
+        verifier = lambda payload, signature: (
+            isinstance(payload, bytes) and signature == "unit-owner-signature"
+        )
+        authorized = authorize_campaign_manifest(
+            manifest, "unit-owner-signature", verify_admission=verifier
+        )
+        receipts = fixture_receipts(authorized)
+        for row in receipts:
+            if row["split"] == "retention" and row["arm"] == "candidate":
+                row["functional_pass"] = True
+            if (row["split"] == "acceptance" and row["language"] == "typescript"
+                    and row["arm"] == "candidate"):
+                row["security_critical_findings"] = 0
+        score = score_campaign_receipts(
+            authorized, receipts,
+            verify_receipt=lambda row: row["signature"] == "synthetic-unit-test-only",
+            verify_runner=lambda _: True,
+            verify_admission=verifier,
+            now=150,
+        )
+        self.assertEqual(score["status"], "REVIEW_ONLY")
+        self.assertTrue(score["execution_was_authorized"])
+        self.assertFalse(score["promotion_allowed"])
+        self.assertFalse(score["scientific_improvement_claim_allowed"])
 
     def test_paired_receipts_score_metrics_but_never_promote(self):
         manifest = fixture_campaign()
