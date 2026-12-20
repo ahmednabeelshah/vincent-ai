@@ -2,9 +2,20 @@
 from __future__ import annotations
 
 import os
+import re
 import sqlite3
 from pathlib import Path
 from typing import Iterable
+
+_SECRET_VALUE = re.compile(
+    r"(?i)\\b(api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization)\\b\\s*[:=]\\s*([^\\s,;]+)"
+)
+_BEARER_TOKEN = re.compile(r"(?i)\\b(gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{20,}|AKIA[0-9A-Z]{16})\\b")
+
+
+def _redact(value: str) -> str:
+    value = _SECRET_VALUE.sub(r"\\1=[REDACTED]", str(value))
+    return _BEARER_TOKEN.sub("[REDACTED]", value)
 
 
 def default_memory_path() -> Path:
@@ -55,8 +66,9 @@ class ProjectMemory:
                changed_files: Iterable[str], tests_passed: bool, verification: str) -> None:
         # Deliberately persist only a short task label and outcome metadata, not raw prompts,
         # model transcripts, environment variables, credentials, or source contents.
-        summary = " ".join(str(task_summary).split())[:240]
-        files = ", ".join(sorted(set(map(str, changed_files))))[:2000]
+        summary = _redact(" ".join(str(task_summary).split()))[:240]
+        files = ", ".join(sorted(set(_redact(str(x)) for x in changed_files)))[:2000]
+        verification = _redact(str(verification))[:500]
         with self._connect() as db:
             db.execute(
                 "INSERT INTO runs(task_summary,branch,commit_sha,changed_files,tests_passed,verification) "
