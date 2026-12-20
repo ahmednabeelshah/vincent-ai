@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - research/qwen480-full-cache-20261220
+      - research/qwen480-streaming-followup-20261221
     paths:
       - "experiments/qwen480/q480/rangeio.py"
       - "experiments/qwen480/q480/range_cache.py"
