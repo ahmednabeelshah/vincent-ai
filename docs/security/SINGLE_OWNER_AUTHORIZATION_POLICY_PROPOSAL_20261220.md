@@ -1,6 +1,6 @@
 # Vincent AI single-owner authorization and custody policy — proposal for review
 
-**Status: DRAFT — NOT ACTIVE.** Owner approval to draft was received on 2026-12-20. This document does not change the current multi-party policy, grant permissions, create keys, deploy services, seed custody state, or authorize training.
+**Status: APPROVED DESIGN — NOT ACTIVE.** The owner approved this policy as the governing design on 2026-12-20. This approval authorizes isolated implementation and validation only; it does not activate live identities, permissions, keys, signers, custody roots, production services, or training.
 
 ## 1. Objective and security boundary
 
@@ -118,4 +118,4 @@ G. Only then may the separately approved bounded training action be prepared; su
 
 ## 11. Current disposition
 
-DRAFT ONLY. Existing multi-party authorization policy remains active and unchanged. No identity, ACL, key, root, Worker, storage object, checkpoint, dataset admission or training state has been changed. Final owner approval is required before any activation work.
+APPROVED GOVERNING DESIGN; NOT ACTIVE. The existing multi-party authorization policy remains the live control until a separately approved cutover. Isolated reference implementation and tests may proceed. No identity, ACL, key, root, Worker, storage object, checkpoint, dataset admission or training state has been changed. Final activation approval is required before any live control-plane change.
