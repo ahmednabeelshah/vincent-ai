@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from vincent.autonomous_coding.engine import CodingError, _safe_paths
+from vincent.autonomous_coding.engine import CodingError, _safe_paths, _validate_editable_files, _safe_env
 from vincent.autonomous_coding.memory import ProjectMemory
 
 
@@ -59,3 +59,23 @@ def test_path_traversal_and_symlink_changes_are_rejected(tmp_path):
     target.symlink_to(tmp_path)
     with pytest.raises(CodingError, match="Symlink"):
         _safe_paths(tmp_path, ["link"], False)
+
+
+def test_editable_file_targets_are_confined_and_protected(tmp_path):
+    assert _validate_editable_files(tmp_path, ["src/module.py"]) == ["src/module.py"]
+    with pytest.raises(CodingError, match="Unsafe"):
+        _validate_editable_files(tmp_path, ["../outside.py"])
+    with pytest.raises(CodingError, match="Protected"):
+        _validate_editable_files(tmp_path, ["experiments/qwen480/stage.py"])
+    with pytest.raises(CodingError, match="Protected"):
+        _validate_editable_files(tmp_path, ["vincent/memory/store.py"])
+
+
+def test_model_process_environment_excludes_github_credentials(tmp_path, monkeypatch):
+    monkeypatch.setenv("GH_TOKEN", "must-not-leak")
+    monkeypatch.setenv("GITHUB_TOKEN", "must-not-leak-either")
+    env = _safe_env(tmp_path, "http://127.0.0.1:11434")
+    assert "GH_TOKEN" not in env
+    assert "GITHUB_TOKEN" not in env
+    assert env["OLLAMA_API_BASE"] == "http://127.0.0.1:11434"
+    assert env["AIDER_ANALYTICS_DISABLE"] == "1"
