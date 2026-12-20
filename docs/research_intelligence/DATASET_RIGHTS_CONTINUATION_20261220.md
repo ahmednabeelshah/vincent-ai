@@ -34,3 +34,17 @@ The card reports MIT, 5,138,102 rows, 43,783,462,002 uncompressed bytes and 18,0
 - PrimeIntellect project announcement: https://primeintellect.one/blog/intellect-math
 
 This review is not legal advice and does not substitute for source-specific rights clearance. No candidate is admitted.
+
+
+## Teacher/judge model terms clarified
+
+- QwQ-32B's official model card and LICENSE identify Apache-2.0. This narrows the teacher-model license question for PrimeIntellect's stated QwQ-32B generation pipeline, but does not clear NuminaMath source-problem rights, annotation rights, or any additional dataset-specific terms.
+- Llama-3.3-70B-Instruct is governed by Meta's Llama 3.3 Community License Agreement, not Apache-2.0 or MIT. The OpenR1 card's use of Llama as judge for 12% of samples therefore requires explicit review of that license and applicable use/redistribution conditions for derived correctness labels.
+- The OpenR1 card confirms DeepSeek-R1-generated traces, while DeepSeek's official R1 materials declare MIT; that does not resolve upstream problem rights or Llama-judge output terms.
+- The cards currently viewed are mutable repository landing pages/README views. No immutable dataset revision and complete shard-hash manifest has been recorded in the Vincent registry. This remains a hard admission blocker.
+
+Additional official references:
+- QwQ-32B model card: https://huggingface.co/Qwen/QwQ-32B
+- QwQ-32B LICENSE: https://huggingface.co/Qwen/QwQ-32B/blob/main/LICENSE
+- Meta Llama 3.3 model card: https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct
+- Meta Llama 3.3 Community License: https://github.com/meta-llama/llama-models/blob/main/models/llama3_3/LICENSE
