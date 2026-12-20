@@ -108,15 +108,65 @@ Before any training, run a two-independent-session race test from the same expec
 
 Minimum table grants: writer `SELECT` plus fine-grained `UPDATE` on this exact table (where enabled); evaluator `SELECT` only. Admin alone retains `CREATE`, `INSERT`, `DELETE`, ownership and `MANAGE`. After creation, verify with `SHOW GRANTS ON TABLE workspace.default.vincent_custody_root`; confirm the writer has only `SELECT` and fine-grained `UPDATE`, evaluator has only `SELECT`, and no other principal has write or manage rights. If fine-grained `UPDATE` is unavailable in the workspace, the writer must not receive broad `MODIFY`; no worker table seeding or DDL.
 
-## D. Provision independent Ed25519 authority
+## D. Provision compliant Cloudflare custody and independent Ed25519 authority
 
-The public Vincent repository is not a safe signing authority for its own admission receipts. Do not store a private key in this repository, Actions artifacts, ordinary repository secrets, notebook source or Databricks volume. GitHub OIDC/workflow attestations identify a workflow; they do not prove a provider's capacity, custody, or CAS lease.
+### Read-only findings (2026-12-20)
 
-Cloudflare is currently unavailable because the connected account authorization is missing. No Cloudflare resource has been inspected or changed. Do not assume R2, Workers, Durable Objects or a signer exists.
+- Existing production Workers: vincent-general-mcp and vincent-gpu-mcp. The General Worker binds the existing VincentGpuJournal Durable Object; source uses storage transactions and the lifecycle journal. This object is already coupled to production CPU/lifecycle coordination. Do not change it or repurpose it.
+- Existing KV namespace: vincent-advisory-staging-reports. Do not use KV as the CAS root: it is a staging-report store and does not provide the required transactional compare-and-swap semantics.
+- Existing D1 database: vincent-task-controller, currently zero tables. Do not create custody tables in it.
+- R2 is disabled; account API returned 403 / 10042 (enable R2 in Dashboard). No bucket exists.
+- Supabase exposes the unrelated Rupaiyya project, with app Edge Functions and user/auth data. Vault secrets are empty. Do not use or modify this project for Vincent.
+- No Ed25519 root, owner/evaluator public keys, provider signer key or signing route was found in the deployed Worker source.
 
-Secure free-tier fallback design: a separate, private, owner-controlled GitHub authority repository, isolated from Vincent source and writable only by designated authority administrators. Pin its Ed25519 public root fingerprint in the reviewed verifier. Use separate protected GitHub Environments for owner and evaluator signing; restrict deployments to the authority repository's protected default branch; require independent human approvers; keep owner and evaluator private keys in their respective environment-scoped secrets; keep provider lease signing under the storage administrator's distinct identity/key. The authority workflow must sign canonical, schema-validated payload bytes and emit only public signatures/certificates and sanitized receipts. Require branch protection, CODEOWNERS on workflow/key policy, no pull-request secret exposure, no self-approval, short-lived leases, monotonic fencing, revocation and append-only replay ledger. Validate signatures in Vincent against pre-pinned public keys and role separation. GitHub Actions free minutes are subject to account quotas; this is not a provider lease or a substitute for cloud-side CAS.
+### Free-tier fit — hard limits
 
-This alternative is a design, not yet provisioned: no private authority repository, environments, independent approvers, keys, provider signer or trust root is currently connected. Do not create test keys or mark the signer live. Cloudflare may be reconsidered only after its account admin restores the intended connector scope and separately verifies a free plan/resource configuration.
+- Cloudflare R2 Standard currently includes 10 GB-month, 1 million Class A operations and 10 million Class B operations free per month; egress is free. Infrequent Access is not included. Above-free Standard storage is billable. The 960.3 GB Qwen BF16 model is far beyond this allowance. R2 is therefore not an option for Qwen model custody; it may only hold a native checkpoint generation if the entire retained/rollback envelope stays within the 10 GB-month free allowance with headroom. Confirm the current dashboard billing view before enabling.
+- SQLite-backed Durable Objects are available on Workers Free. Published limits include 5 GB total SQLite DO storage per Free account, 10 GB per object and 8 MB per value/row. This is sufficient for small lease/fence/manifest metadata, not large checkpoint blobs. Free-plan limits cause requests to fail when exceeded; they must not silently fall back to paid usage.
+- Workers KV Free includes 1 GB storage but is not a transactional CAS service. Do not use it for root fencing.
+
+Official limits/pricing:
+- [R2 pricing and free tier](https://developers.cloudflare.com/r2/pricing/)
+- [Durable Objects limits](https://developers.cloudflare.com/durable-objects/platform/limits/)
+- [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/)
+- [Workers plan limits](https://developers.cloudflare.com/workers/platform/limits/)
+
+### Target architecture
+
+1. **Checkpoint bytes:** retain Databricks private UC volume as the primary checkpoint store if the provider proves quota, allocation and ACLs in section B. R2 Standard may be a secondary encrypted immutable-object store only when the complete retained set is demonstrably below 10 GB-month; never use it for Qwen weights. No public bucket, public custom domain or unauthenticated object access.
+2. **One authoritative CAS fence:** create a *new* SQLite-backed Durable Object class in a dedicated Worker, with its own namespace and binding. Use it only for root revision/hash, monotonic fence, lease id/expiry, writer identity, allocation ceiling and append-only transition receipt. Its storage transaction is the single authoritative CAS. Do not dual-write competing Delta and DO roots; if this DO is chosen, it replaces the Delta root table as the authority. Existing production DOs remain untouched.
+3. **Independent signer:** a separate signer Worker verifies distinct owner and evaluator Ed25519 signatures over canonical, schema-validated bytes, then signs the provider lease/receipt using a provider-only Ed25519 private key. The signer must run under a separate security-admin identity, with a separate Cloudflare Access service-auth policy and no source-repository write access. Owner, evaluator and provider keys must be controlled by distinct principals; the signer is not independent if one person controls every key and deployment.
+4. **Trust pinning:** publish only public keys, key IDs, role, validity and revocation state in the reviewed verifier. Pin the root public-key fingerprint in the verifier release. Keep private keys out of Vincent, Actions logs/artifacts, Databricks notebooks/volumes and chat. Do not create test keys or self-sign.
+5. **Blob integrity:** checkpoint payloads remain client-side encrypted before object upload; immutable object key includes run id, revision and content hash. The DO commits only after object metadata/readback confirms exact ciphertext size/hash. Preserve previous root until evaluator-signed restore/readback passes.
+
+### Minimum manual Cloudflare administrator actions
+
+These are the only Cloudflare actions that cannot be completed with the current read-only connector. Do not start them until the account admin confirms a zero-cost configuration.
+
+1. In Cloudflare Dashboard, confirm the account is on Workers Free and that no Workers Paid subscription or billable add-on is active. Set/verify spending controls where available. If free plan is not confirmed, stop.
+2. Check the measured native checkpoint + rollback envelope. If it exceeds 10 GB-month, do not enable R2 for checkpoint bytes. If it fits, enable R2 in Dashboard, choose Standard storage only, and create a private bucket named `vincent-checkpoint-custody`; keep public access/custom domains disabled. Confirm expected storage and operation totals remain within the free allowance. Do not create a Qwen bucket.
+3. Deploy a new, isolated Worker/DO pair only after the reviewed implementation is committed. Wrangler SQLite binding shape:
+   ```toml
+   [[durable_objects.bindings]]
+   name = "CUSTODY_FENCE"
+   class_name = "VincentCustodyFence"
+
+   [[migrations]]
+   tag = "v1"
+   new_sqlite_classes = ["VincentCustodyFence"]
+   ```
+   Use a new class and binding; do not migrate or alter VincentGpuJournal or VINCENT_LEGACY_REGISTRY.
+4. Have three independent principals generate Ed25519 keypairs outside this repository: owner, evaluator and provider lease signer. Exchange only public keys for verifier pinning. The security admin injects the provider PKCS#8 private key into the dedicated Worker using the Cloudflare Dashboard secret manager or interactive `wrangler secret put VINCENT_PROVIDER_ED25519_PKCS8_B64`; never place the value in a command argument, shell history, source file or GitHub. Owner/evaluator private keys stay with their respective principals.
+5. Configure a Cloudflare Access Service Auth policy for the signer endpoint; only the approved owner/evaluator signing workflows and the custody coordinator may invoke it. Use separate credentials for each role, short expiry and rotation. Do not expose signer routes publicly.
+6. After deployment, run the two-session CAS race, stale fence replay, lease expiry, duplicate idempotency, object hash mismatch, evaluator readback and signer key-rotation/revocation tests. Export sanitized receipts and verify the free-plan usage dashboard. Any missing/ambiguous test is HOLD.
+
+### Supabase disposition
+
+No administrator action is requested for Supabase. The only connected project is Rupaiyya and it contains unrelated application data. Leave it unchanged. If a dedicated Supabase project is later provisioned for Vincent, reassess it from a clean project boundary; do not use the current project or its Vault as a shortcut.
+
+### Ed25519 fallback if Cloudflare role separation cannot be established
+
+Use a separate private GitHub authority repository, not Vincent. Require protected default branch, CODEOWNERS for signer workflow and trust policy, two independent environment approvers, owner/evaluator environment-scoped secrets, no PR secret exposure, no self-approval, short-lived provider leases and append-only replay ledger. GitHub workflow attestations alone are not provider capacity/custody proof. If distinct human approvers and provider key custody cannot be established, keep the signer unavailable.
 
 ## E. Dataset admission — per-item owner packet
 
