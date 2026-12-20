@@ -73,8 +73,10 @@ export default {
       if (!auth.ok) return json({error:auth.error},auth.status,origin);
       if (!env.STUDIO_STATE || !env.DRIVE_TOKEN_ENCRYPTION_KEY || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.DRIVE_FOLDER_ID) return json({error:"DRIVE_UPLOAD_NOT_CONFIGURED"},503,origin);
       const declaredSize = Number(request.headers.get("content-length") || 0);
+      if (!Number.isInteger(declaredSize) || declaredSize < 1) return json({error:"CONTENT_LENGTH_REQUIRED"},411,origin);
       if (declaredSize > 5*1024*1024) return json({error:"DRIVE_FILE_TOO_LARGE"},413,origin);
       const bytes = await request.arrayBuffer();
+      if (bytes.byteLength !== declaredSize) return json({error:"CONTENT_LENGTH_MISMATCH"},400,origin);
       if (bytes.byteLength < 1 || bytes.byteLength > 5*1024*1024) return json({error:"DRIVE_FILE_SIZE_INVALID"},413,origin);
       const stub = env.STUDIO_STATE.get(env.STUDIO_STATE.idFromName("studio-task-queue"));
       const stored = await stub.fetch("https://state/drive/token/get",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({ownerId:auth.user.id})});
