@@ -21,7 +21,7 @@ from q480 import EXPECTED_SHARDS, EXPECTED_TENSORS, EXPECTED_TOTAL_SIZE, MODEL_R
 from q480.engine import Cfg, Checkpoint, StreamingModel, expert_forward, peak_rss_mb, rmsnorm, route  # noqa: E402
 from q480.rangeio import Accounting, RangeClient, TensorStore, parse_header  # noqa: E402
 
-from q480.range_cache import RangeCache  # noqa: E402
+from q480.range_cache import RangeCache, admit_shared_ram_mib  # noqa: E402
 
 SMALL_FILES = ["config.json", "generation_config.json", "tokenizer_config.json", "tokenizer.json", "vocab.json",
                "merges.txt", "chat_template.jinja", "model.safetensors.index.json"]
@@ -108,11 +108,12 @@ def setup(args):
     disk_gb = getattr(args, "disk_cache_gb", 0)
     if not math.isfinite(disk_gb) or disk_gb < 0:
         raise ValueError("invalid disk cache size")
-    if disk_gb:
+    ram_budget = admit_shared_ram_mib(getattr(args, "shared_ram_cache_mib", 0))
+    if disk_gb or ram_budget:
         if (args.repo, args.revision) != (MODEL_REPO, PINNED_REVISION):
-            raise ValueError("disk cache restricted to pinned public model")
+            raise ValueError("shared cache restricted to pinned public model")
         client = RangeCache(client, args.work, int(disk_gb * (1 << 30)),
-                            admission=getattr(args, "disk_cache_admission", "shared-only"))
+                            admission=getattr(args, "disk_cache_admission", "shared-only"), ram_budget=ram_budget)
         args._disk_cache = client
     store = TensorStore(client, idx["weight_map"], cache_bytes=int(args.cache_gb * (1 << 30)), workers=args.workers,
                         header_dir=os.path.join(args.work, "headers"), verify_double=args.verify_double)
@@ -400,6 +401,8 @@ def main():
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--cache-gb", type=float, default=3.0)
     p.add_argument("--disk-cache-gb", type=float, default=0, help="optional exact-byte cache; capped by free disk")
+    p.add_argument("--shared-ram-cache-mib", type=int, default=0,
+                   help="opt-in shared-only RAM tier; 0-512 MiB reviewed CPU profile")
     p.add_argument("--disk-cache-admission", choices=["shared-only", "repeat", "all"], default="shared-only",
                    help="avoid one-use expert writes by default when disk cache is enabled")
     p.add_argument("--window", type=int, default=4)
