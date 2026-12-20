@@ -380,7 +380,15 @@ class ExecutionLease:
             return {"lease_id": self.name, "token": token, "fencing_token": generation, "issued_at": now, "expires_at": row["expires_at"]}
 
     def _assert_local_token(self, token):
-        if self.fd is None or not secrets.compare_digest(token or "", self.token or ""):
+        # compare_digest raises TypeError for mixed input types; reject malformed
+        # caller values consistently before touching shared lease state.
+        if (
+            self.fd is None
+            or type(token) is not str
+            or len(token) != 48
+            or any(ch not in _HEX for ch in token)
+            or not secrets.compare_digest(token, self.token or "")
+        ):
             raise ValueError("LEASE_TOKEN_MISMATCH")
 
     def assert_current(self, token, fencing_token=None):
