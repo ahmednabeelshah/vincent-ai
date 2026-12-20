@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "scope": "offline JSON queue and controller system contracts",
+  "source_sha": "2472db6db60dbc8fb20908aeb03ca2d2b59186c8",
+  "github_run_id": 50658657664,
+  "github_job_id": 156316280653,
+  "conclusion": "success",
+  "tests_passed": 11,
+  "test_seconds": 0.08,
+  "validated": [
+    "concurrent eight claims one winner",
+    "expiry refusal",
+    "same worker identity reclaim rejects stale attempt",
+    "identity and monotonic fence checks",
+    "clock regression persisted across reopen",
+    "completed replay rejected",
+    "prior agentic/integration contracts"
+  ],
+  "independent_trust_established": false,
+  "live_controller_activated": false,
+  "real_model_transfer": false
+}
