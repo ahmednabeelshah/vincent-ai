@@ -198,10 +198,10 @@ class CodingEngine:
             env_file = home / "aider.env"
             model_settings_file = home / "model-settings.yml"
             model_metadata_file = home / "model-metadata.json"
-            config_file.write_text("{}\\n", encoding="utf-8")
+            config_file.write_text("{}\n", encoding="utf-8")
             env_file.write_text("", encoding="utf-8")
-            model_settings_file.write_text("[]\\n", encoding="utf-8")
-            model_metadata_file.write_text("{}\\n", encoding="utf-8")
+            model_settings_file.write_text("[]\n", encoding="utf-8")
+            model_metadata_file.write_text("{}\n", encoding="utf-8")
             ignore_file.write_text(
                 "**/.git/**\nexperiments/qwen480/**\nexperiments/v9b_engine/**\nexperiments/v9b_next/**\n"
                 "experiments/v9b_round5/**\ncheckpoints/**\nmodels/**\nweights/**\n"
