@@ -331,6 +331,12 @@ class NativeResearch:
         check(type(tickets) is int and 1<=tickets<=self.plan["max_ticks"],"invocation ticket budget")
         previous=self._read_memory()["records"].get(self.memory_key)
         if previous is not None:
+            # A completed campaign may be re-evaluated for a fresh signed
+            # growth proposal without touching weights or optimizer state.
+            journal=self._read()
+            if previous.get("status")=="COMPLETE" and journal.get("status")=="COMPLETE":
+                return dict(journal,growth=self.propose_growth(
+                    growth_evidence,verify_evidence=verify_growth_evidence))
             return dict(status="RESEARCH_MEMORY_HIT",previous=previous,
                         execution_allowed=False,promotion_allowed=False)
         j=None
