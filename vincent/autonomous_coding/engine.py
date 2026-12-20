@@ -201,7 +201,11 @@ class CodingEngine:
                 "vincent/training/**\nvincent/serve/**\nvincent/routing/**\nvincent/datafactory/**\n"
                 "docs/qwen480/**\ndocs/security/**\nAGENTS.md\nHANDOFF.md\n"
                 ".github/workflows/**\nnative/**\ndata/**\ndatasets/**\n"
-                "*.ipynb\n*.safetensors\n*.gguf\n*.pt\n",
+                "*.ipynb\n*.safetensors\n*.gguf\n*.pt\n"
+                ".env*\n**/.env*\nsecrets/**\ncredentials/**\n.ssh/**\n.aws/**\n"
+                "**/*.pem\n**/*.key\n**/*.p12\n**/*.pfx\n**/*.token\n"
+                "**/*credentials*\n**/*secret*\n**/*apikey*\n**/*api_key*\n"
+                "**/id_rsa*\n**/id_ed25519*\n",
                 encoding="utf-8",
             )
             exclude_rel = _git(worktree, "rev-parse", "--git-path", "info/exclude")
