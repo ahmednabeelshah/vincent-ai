@@ -5,6 +5,7 @@ import unittest
 from experiments.vincent_unified.native_coding_eval import (
     ADMISSION_FIELDS,
     CORE_LANGUAGES,
+    authorize_coding_campaign,
     build_coding_campaign,
     canonical,
     digest,
@@ -105,25 +106,22 @@ def verify_receipt(payload, signature):
     return bool(payload) and signature == "fixture-signature"
 
 
+def verify_admission(payload, signature):
+    return bool(payload) and signature == "fixture-owner-signature"
+
+
 class NativeCodingEvaluation(unittest.TestCase):
     def authorize(self, manifest):
-        body = {
-            key: value for key, value in manifest.items()
-            if key not in {"manifest_sha256", "status", "execution_allowed",
-                           "receipt_review_allowed", "promotion_allowed"}
-        }
-        return {
-            **manifest,
-            "status": "ADMISSION_EVIDENCE_COMPLETE",
-            "receipt_review_allowed": True,
-            "admission_signature": "fixture-owner-signature",
-        }
+        return authorize_coding_campaign(
+            manifest, "fixture-owner-signature", verify_admission=verify_admission
+        )
 
     def test_manifest_is_pinned_and_never_executable(self):
         manifest = fixture()
-        self.assertEqual(manifest["status"], "ADMISSION_EVIDENCE_COMPLETE")
+        self.assertEqual(manifest["status"], "PREPARED")
         self.assertFalse(manifest["execution_allowed"])
         self.assertFalse(manifest["promotion_allowed"])
+        self.assertFalse(manifest["receipt_review_allowed"])
         self.assertEqual(set(manifest["core_languages"]), set(CORE_LANGUAGES))
         self.assertEqual(len(manifest["tasks"]), 16)
         self.assertNotIn("prompt", str(manifest))
@@ -153,14 +151,16 @@ class NativeCodingEvaluation(unittest.TestCase):
         self.assertEqual(manifest["status"], "HOLD")
         baseline, candidate = signed_receipts(manifest)
         self.assertEqual(score_coding_campaign(
-            manifest, baseline, candidate, verify_receipt=verify_receipt
+            manifest, baseline, candidate, verify_receipt=verify_receipt,
+            verify_admission=verify_admission
         )["status"], "HOLD")
 
     def test_missing_or_invalid_admission_signature_holds_scorecard(self):
         manifest = self.authorize(fixture())
         baseline, candidate = signed_receipts(manifest)
         self.assertEqual(score_coding_campaign(
-            manifest, baseline, candidate, verify_receipt=verify_receipt
+            manifest, baseline, candidate, verify_receipt=verify_receipt,
+            verify_admission=verify_admission
         )["status"], "HOLD")
 
     def test_signed_receipts_create_nonpromotable_language_scorecard(self):
