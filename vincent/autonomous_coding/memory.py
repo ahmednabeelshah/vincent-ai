@@ -8,13 +8,13 @@ from pathlib import Path
 from typing import Iterable
 
 _SECRET_VALUE = re.compile(
-    r"(?i)\\b(api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization)\\b\\s*[:=]\\s*([^\\s,;]+)"
+    r"(?i)\b(api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization)\b\s*[:=]\s*([^\s,;]+)"
 )
-_BEARER_TOKEN = re.compile(r"(?i)\\b(gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{20,}|AKIA[0-9A-Z]{16})\\b")
+_BEARER_TOKEN = re.compile(r"(?i)\b(gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{20,}|AKIA[0-9A-Z]{16})\b")
 
 
 def _redact(value: str) -> str:
-    value = _SECRET_VALUE.sub(r"\\1=[REDACTED]", str(value))
+    value = _SECRET_VALUE.sub(r"\1=[REDACTED]", str(value))
     return _BEARER_TOKEN.sub("[REDACTED]", value)
 
 
