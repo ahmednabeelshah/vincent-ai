@@ -29,7 +29,24 @@ def validate(req):
         assert len(vals) == n and all(chr(10) not in v and not v.startswith("--") for v in vals), f"bad value for {f}"
         out += [f] + vals
         i += 1 + n
-    assert 1 <= int(req.get("timeout_minutes", 60)) <= 345
+    timeout_minutes = int(req.get("timeout_minutes", 60))
+    assert 1 <= timeout_minutes <= 345
+    if req["stage"] == "full":
+        # Full-model execution must always be resumable and the outer subprocess
+        # deadline must leave time for the inner layer-boundary deadline to return
+        # a receipt and upload its checkpoint.
+        assert "--checkpoint" in args, "full stage requires identity-bound per-layer checkpointing"
+        inner_deadline = None
+        for j, flag in enumerate(args[:-1]):
+            if flag == "--deadline-minutes":
+                inner_deadline = float(args[j + 1])
+                break
+        if inner_deadline is not None and inner_deadline > 0:
+            minimum_outer = int(inner_deadline) + (1 if inner_deadline % 1 else 0) + 3
+            assert timeout_minutes >= minimum_outer, (
+                f"outer timeout {timeout_minutes}m must exceed inner deadline "
+                f"{inner_deadline:g}m by at least 3m"
+            )
     return out
 
 
