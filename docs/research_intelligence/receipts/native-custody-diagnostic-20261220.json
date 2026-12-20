@@ -1,0 +1,103 @@
+{
+  "run_id": 503576279248136,
+  "state": {
+    "life_cycle_state": "TERMINATED",
+    "result_state": "SUCCESS"
+  },
+  "tasks": [
+    {
+      "run_id": 250511057878609,
+      "state": {
+        "life_cycle_state": "TERMINATED",
+        "result_state": "SUCCESS"
+      },
+      "task_key": "vincent"
+    }
+  ],
+  "tasks_truncated": false,
+  "start_time": 1797768293770,
+  "end_time": 1797768327727,
+  "run_duration": 33957,
+  "reports": [
+    {
+      "run_id": 250511057878609,
+      "task_key": "vincent",
+      "status": "RETRIEVED",
+      "report": {
+        "diagnostic_metrics": {},
+        "verdict": null,
+        "report_status": "NATIVE_CUSTODY_DIAGNOSTIC_HOLD_STORAGE_MODE",
+        "stopped_reason": null,
+        "elapsed_minutes": null,
+        "config_hash": null,
+        "profile": null,
+        "platform": null,
+        "quality_claim_allowed": false,
+        "promotion_allowed": false,
+        "completed_candidates": [],
+        "selection": {
+          "lr": null,
+          "step": null,
+          "validation_loss": null,
+          "validation_loss_step0": null,
+          "manifest_sha256": null,
+          "training_helped_on_validation": null
+        },
+        "quality_gate": {
+          "status": "NATIVE_CUSTODY_DIAGNOSTIC_HOLD_STORAGE_MODE",
+          "promotable": null,
+          "failed": [],
+          "metrics": {
+            "actual_model": false,
+            "atomic_replace": false,
+            "campaign_count": 1,
+            "campaign_statuses": {},
+            "committed_optimizer_steps": 0,
+            "directory_fsync": false,
+            "elapsed_s": 17.414175897000007,
+            "errno": null,
+            "file_fsync": false,
+            "flock": false,
+            "hardlink": false,
+            "journal_count": 0,
+            "optimizer_steps": 0,
+            "parent_inventory_entries": 16,
+            "parent_unchanged": true,
+            "private_mode": false,
+            "promotion_allowed": false,
+            "quality_claim_allowed": false,
+            "snapshot_bytes": 0,
+            "snapshot_count": 0,
+            "source_pins_verified": 73,
+            "training_started": false
+          },
+          "recorded_candidate_replies": null,
+          "recorded_base_replies": null
+        },
+        "data": {
+          "train_rows": null,
+          "test_rows": null,
+          "supervised_tokens": null,
+          "trainable_params": null
+        },
+        "sequence_length": null,
+        "generation_limit": null,
+        "source_integrity": null,
+        "dependency_lock_ok": null
+      }
+    }
+  ],
+  "automatic_monitor": null,
+  "settings": {
+    "job_id": 805366785033181,
+    "commit": "5e925fa4d09b913f9e1372dab2f5b00afea256cc",
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "a10": false,
+    "cpu_only": true,
+    "task_execution_ms": 23000,
+    "quota_signal": false,
+    "provider_quota_denied": false
+  },
+  "registration": "research-journal"
+}
