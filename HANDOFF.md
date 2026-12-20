@@ -545,3 +545,38 @@ Qwen480 offline communication/cache/agent contracts remain on \`research/qwen480
 ### 11. Resume point
 
 Resume from the current branch head after verifying it. The last fully terminal source verifications are V3.1 run \`50580776871\` on \`9c05563...\`, adaptive-growth run \`50580736707\` on \`0e1ac9...\`, and reviewed-research run \`50580776916\` on \`9c05563...\`. Documentation updates followed these source commits; rerun checks if source code changes after the verified commits. Do not repeat the old base-model diagnostic, prior synthetic Databricks job, or completed synthetic benchmarks.
+
+
+## 2026-12-20 implementation continuation — CI fixes, custody, coding and combined growth
+
+### Verified source changes
+- 8babcc7a06a9c6b99192f6298d93e6e55b40380c corrected the original stale global-width regression assertion to require GLOBAL_WIDTH_OVERLAY_ADAPTER_REQUIRED and verified the rejected migration leaves dimensions, parameter inventory and state tensors unchanged.
+- 95cd9827e100c8f2e8189112b63a024d5df28681 changed V3.1 CI to install torch 2.6.0+cpu explicitly and assert CUDA is unavailable. Run 50579713114 SUCCESS verified this exact CPU-only path.
+- c24e708df3f524a59d3d38e864ba27d074c576c2 and dceaf473726f2840124ff554dccbfa06c662bc89 harden lease token type/hex validation and test malformed values.
+- 1a47168f46fb1f4d9f8244e4635bb99a781ecf24, 26f3787e71a483f183fd1a2b2e69a05a20b64a48, and 4394475a16fb8e2eef4dce26156622d4373fef44 harden autonomous controller journal/lock ownership, permissions, no-follow access and nonblocking lock semantics. Symlink and permissive-mode regressions pass.
+- d0e091ff952ca9da9bd7b68418b5851c7b737fc, 2e7c06a74e382ac1982471d33ae90a119bc86c11, 324c3808e2af2546856de9b1a6e1679292b9f969, 558738e329a2f343a6fc8fd439bcc81a182fad07, 414535bee449dc1b3f391d6031e38c488422f821 and 0265a7cafb8e902e4e3c7291bfc5874974d11de5 add the native coding campaign, independently signed admission and receipt gates, task-type scorecards, measured repair/pass@k/resource metrics and strict matched CPU/token checks. Synthetic-only contracts do not run generated code or a model.
+- ff5976d491b0babd8f59c14a9dae25a05c064c9e, fb38d1aa61b05936ef1c8c83a47de26219224402 and 9c05563ff90f7d11f780c3e199889ebe919e11f4 strengthen CAS permission/hard-link validation and its adversarial tests.
+- 86d1c3a7ab261da2cb7c0d958792c630bbb38ddc adds combined Residual + LatentMemory growth parity; 0e1ac9b9252257731b0ad512a96b6ff5bb3b747d removes a scalar tensor conversion warning in finite-range checks.
+- f45c235083cc8492a0b2cfd6a5fae2164f448f1e documents the native coding protocol. The branch's native_coding_eval.py is the signed campaign/receipt contract; vincent/benchmarks/native_coding.py is the separate benchmark receipt/evaluation layer. Both are protocol infrastructure, not executed model evidence.
+
+### Terminal GitHub Actions
+| Run | Source | Result |
+|---|---|---|
+| 50579713114 — V3.1 CPU contracts | 95cd9827e100c8f2e8189112b63a024d5df28681 | SUCCESS; CPU-only wheel and corrected global-width test |
+| 50580578007 — V3.1 coding/custody contracts | f2fe944af856926326dfc938f82df846cdff4e1b | SUCCESS; 23 coding pipeline tests, 2 overlay, 3 global-width, 2 trust tests |
+| 50580663878 — adaptive growth/coding contracts | 0265a7cafb8e902e4e3c7291bfc5874974d11de5 | SUCCESS; 13 native-coding scorecard tests and growth/architecture/supervisor suites |
+| 50580736707 — adaptive growth contracts | 0e1ac9b9252257731b0ad512a96b6ff5bb3b747d | SUCCESS; growth controller, coding scorecard, architecture policy, supervisor, global-width and trust suites |
+| 50580776871 — V3.1 CPU contracts | 9c05563ff90f7d11f780c3e199889ebe919e11f4 | SUCCESS; CPU-only PyTorch 2.6.0+cpu, 24 custody/admission, 3 combined overlay/memory, 3 global width, 2 trust tests |
+| 50580776916 — reviewed research | 9c05563ff90f7d11f780c3e199889ebe919e11f4 | SUCCESS |
+
+Earlier failing runs remain part of the audit trail: original run 50579350786 exposed the stale overlay error assertion; run 50580721838 exposed the first hard-link test's wrong expected layer. Both were corrected, and the exact-source reruns above passed.
+
+### Qwen480 branch
+The isolated Qwen branch now has explicit task/result envelope and checkpoint-continuity tests. Run 50580307839 completed SUCCESS at 5238952e0af29dd5d37c6017471d7bccc869cb7f: 12 cache tests, 11 envelope tests, and 101 parity pytest tests plus 29 subtests. AGENTS.md and HANDOFF.md on that branch record the boundary. No Qwen480 weights were accessed or changed.
+
+### What remains external
+- Do not mark the coding campaign executable or run model evaluation until the external owner signature/key registry, protected checkpoint store, admitted dataset rights/provenance/privacy/contamination evidence, independent evaluator and a network-isolated code sandbox are provisioned and attested.
+- All 29 native dataset records remain quarantined. No actual 617M checkpoint or private data was read, changed or trained. No scientific improvement claim exists.
+- The local POSIX CAS and lease contracts are tested but are not a shared authoritative distributed checkpoint service; external protected storage/ACL/retention/recovery operations are still required.
+- Databricks global workspace ACL/visibility, inventory scope and free-CPU owner attestations remain external. Repository engineering and public CPU CI completed independently; no Databricks job was submitted.
+- Preserve immutable parent lineage, 617,426,443 semantic coefficient inventory, 73,586,059 parameter coefficients, 543,840,384 persistent coefficients, 27 banks, 56 expansion blocks, and Qwen480 isolation. No V4, GPU/paid compute, main merge or production activation.
