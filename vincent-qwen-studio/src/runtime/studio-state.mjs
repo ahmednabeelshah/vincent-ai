@@ -62,6 +62,33 @@ export class StudioState {
       return json({ task }, 201);
     }
 
+    if (url.pathname === "/drive/oauth/begin") {
+      if (!input.ownerId || !input.state || !Number.isInteger(input.expiresAt) || input.expiresAt <= Date.now()) return json({error:"INVALID_OAUTH_STATE"},400);
+      await this.storage.put(`drive-oauth:${input.state}`,{ownerId:input.ownerId,expiresAt:input.expiresAt},{expirationTtl:600});
+      return json({ok:true});
+    }
+    if (url.pathname === "/drive/oauth/consume") {
+      const key = `drive-oauth:${input.state}`;
+      const record = await this.storage.get(key);
+      if (!record || record.expiresAt <= Date.now()) return json({error:"OAUTH_STATE_INVALID"},400);
+      await this.storage.delete(key);
+      return json({ownerId:record.ownerId});
+    }
+    if (url.pathname === "/drive/token/set") {
+      if (!input.ownerId || typeof input.ciphertext !== "string") return json({error:"INVALID_DRIVE_TOKEN"},400);
+      await this.storage.put(`drive-token:${input.ownerId}`,input.ciphertext);
+      return json({ok:true});
+    }
+    if (url.pathname === "/drive/token/get") {
+      const ciphertext = await this.storage.get(`drive-token:${input.ownerId}`);
+      if (!ciphertext) return json({error:"DRIVE_NOT_CONNECTED"},404);
+      return json({ciphertext});
+    }
+    if (url.pathname === "/drive/token/delete") {
+      await this.storage.delete(`drive-token:${input.ownerId}`);
+      return json({ok:true});
+    }
+
     if (url.pathname === "/tasks/get") {
       const task = await this.storage.get(`task:${input.taskId}`);
       if (!task || task.ownerId !== input.ownerId) return json({ error: "TASK_NOT_FOUND" }, 404);
