@@ -1033,3 +1033,12 @@ No native training was resumed. Mandatory conditions remain unsatisfied: verifie
 - R2 + dedicated Durable Object is the best existing-provider architecture candidate: R2 for encrypted, versioned checkpoint blobs; dedicated DO SQLite transactions for monotonic fence/CAS, leases and custody metadata; a separate signer service with independently provisioned Ed25519 keys. Still needs admin enablement, zero-cost plan verification, access separation, exact object retention/versioning and capacity evidence.
 - Dataset report now has 29/29 public card/README checks. 0/29 admitted. The last three checks found a mixed-per-source Manusagents v2 collection with NC/unspecified components, and no declared dataset license for attentionAllYouNeed Vibe-Coding or TeichAI OpenR1-Math derivative. No payloads downloaded.
 - No native adaptation, checkpoint write or dataset loader admission.
+
+
+## Latest custody and provenance status — 2026-12-20
+
+- Cloudflare free-tier facts: R2 Standard 10 GB-month free, DO SQLite 5 GB total account storage on Workers Free and 8 MB max row/value. R2 is not enabled and cannot store the 960.3 GB Qwen model; at most it can be a native checkpoint blob store if the entire generation/rollback envelope fits the free allowance. DO is a transactional metadata/fence service, not a checkpoint store.
+- Existing production VincentGpuJournal is already coupled to lifecycle/CPU coordination; it was inspected read-only and left unchanged. KV is not CAS. D1 has no tables. No Ed25519 trust root or signer exists.
+- Supabase Rupaiyya is unrelated and untouched. No Vincent data or key stored there.
+- Dataset public-card/README checks complete: 29/29 located and reviewed; 0/29 admitted. Manusagents v2 is mixed-per-source with NC/unspecified components; attentionAllYouNeed Vibe-Coding and TeichAI OpenR1-Math derivative have no usable dataset license grant. No payloads downloaded.
+- Exact consolidated manual steps are in docs/research_intelligence/ADMIN_ACTIONS_20261220.md. Native adaptation remains blocked on private capacity, one proven CAS authority, independent owner/evaluator/provider signatures, dataset admission and independent evaluation.
