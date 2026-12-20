@@ -1,0 +1,22 @@
+name: Qwen480 benchmark guard contract
+on:
+  push:
+    branches: [research/qwen480-benchmark-guard-20261220]
+    paths:
+      - 'experiments/qwen480/ci_run.py'
+      - 'experiments/qwen480/tests/test_ci_run_contract.py'
+      - '.github/workflows/qwen480-benchmark-guard.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pytest
+        run: python -m pip install --disable-pip-version-check pytest
+      - name: Validate benchmark admission contract (offline only)
+        run: python -m pytest -q experiments/qwen480/tests/test_ci_run_contract.py
