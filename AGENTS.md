@@ -184,3 +184,9 @@ The owner explicitly authorized the bounded four-token BF16 diagnostic in chat o
 - The 16-step pilot run `95359794122938` terminated SUCCESS, actual model, CPU, baseline and candidate both 1/12 dev and 0/8 retention, zero remote bytes written, parent unchanged, no quality claim/promotion.
 - Native parent readback previously passed for 872,249,716-byte private release; this is not capacity evidence for candidate/optimizer/RNG/rollback generations. Candidate writes remain blocked.
 - A0–A4 approved plan registry is empty; 0/29 datasets admitted; independent evaluator and fenced private CAS/writer evidence absent. No new training job without these gates and a fresh exact owner authorization.
+
+
+## Qwen480 full regression status — 2026-12-20
+- Guard contract run 50662434501 passed 5/5 tests on commit 665a5d5be5756d7f6a10625944960d87d0a25a01.
+- Full synthetic suite run 50662632563 failed during collection because the test working directory omitted repository root from `PYTHONPATH`; this was an import-path issue (`ModuleNotFoundError: experiments`), not a numerical parity failure.
+- Workflow now sets `PYTHONPATH: ${{ github.workspace }}`. Corrected full regression run 50662759055: contract job SUCCESS; parity job still IN_PROGRESS at dependency installation. Do not rerun or claim full-suite success until terminal result/logs are verified. No model weights or benchmark request executed.
