@@ -1,0 +1,26 @@
+name: Native custody evidence contracts
+on:
+  push:
+    branches: [research/native-custody-evidence-gate-20261220]
+    paths:
+      - 'experiments/isolated_custody/capacity_evidence.py'
+      - 'experiments/isolated_custody/protected_writer.py'
+      - 'tests/test_native_custody_evidence.py'
+      - '.github/workflows/native-custody-evidence.yml'
+permissions:
+  contents: read
+concurrency:
+  group: native-custody-evidence
+  cancel-in-progress: false
+jobs:
+  fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --disable-pip-version-check --only-binary=:all: cryptography==46.0.6
+          python -m unittest discover -s tests -p test_native_custody_evidence.py -v
