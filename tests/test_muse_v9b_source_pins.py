@@ -41,7 +41,7 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
     def test_reviewed_notebook_sha256_is_exact(self):
         raw = NOTEBOOK.read_bytes()
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
-                         "e5ac14869a709ee0fde6cf9885f374111900946878bb1a56d9f377d2932804e1")
+                         "5f25c173ab12aedd766ee3fff9ca1bc814f5f3abf207134ed665098c960e0de7")
 
     def test_expanded_fusion_imports_with_pinned_cpu_torch(self):
         code = (
@@ -81,6 +81,165 @@ assert a.share_backbone_layers is False
             capture_output=True, text=True, timeout=90,
         )
         self.assertEqual(result.returncode, 0, result.stderr[-6000:])
+
+    def test_all_vendored_adapter_runtime_paths_on_cpu(self):
+        code = """
+import torch
+from torch import nn
+from importlib.metadata import version
+from vincent.cross_system.adapters import (
+    ClaudeAdapter, CodexAdapter, GeminiAdapter, adapter_status,
+)
+from vincent.cross_system.config import IntegrationConfig, Mechanism
+from vincent.cross_system.integration import CrossSystemIntegrator
+from vincent.cross_system.validation import ValidationFramework
+from vincent.cross_system.vendor.learning_core import tasks
+
+assert torch.__version__ == "2.11.0+cpu"
+for name, expected in {
+    "numpy": "2.2.6", "numba": "0.61.2",
+    "llvmlite": "0.44.0", "safetensors": "0.7.0",
+}.items():
+    assert version(name) == expected, (name, version(name))
+
+status = adapter_status()
+assert all(row["present"] for row in status.values()), status
+
+# Claude: source-pinned task, independent verification and experience schema.
+claude = ClaudeAdapter.bind()
+task = tasks.task_from_operands("add", 1, (2, 3), 0)
+answer = tasks.render_response(task, "direct")
+verdict, verifier_ids = claude.verify_answer(
+    task, answer, "direct", proposer="cpu-adapter-smoke"
+)
+assert verdict == "verified", (verdict, verifier_ids)
+experience = claude.to_claude_experience(
+    kind="answer", task=claude.verification.task_spec(task),
+    candidate=answer, origin="greedy", verdict=verdict,
+    verifiers=verifier_ids, strict=True, model_lineage="cpu-smoke",
+)
+experience.validate()
+
+# Codex: verify exact disabled delegation and active 27-bank routing.
+class TinyMoELayer(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.attn = nn.Identity()
+        self.attn_norm = nn.Identity()
+        self.moe_norm = nn.Identity()
+        self.peer_ids = tuple("peer-%02d" % i for i in range(27))
+        self.peers = nn.ModuleList([nn.Linear(16, 16, bias=False) for _ in range(27)])
+        self.router = nn.Linear(16, 27, bias=False)
+        self.top_k = 4
+    def forward(self, x, *, omit_peer=None):
+        logits = self.router(self.moe_norm(x))
+        gates = torch.softmax(logits, dim=-1)
+        mixed = torch.zeros_like(x)
+        for i, (name, peer) in enumerate(zip(self.peer_ids, self.peers)):
+            if name != omit_peer:
+                mixed = mixed + gates[..., i:i+1] * peer(x)
+        return x + mixed, x.new_zeros(()), {}
+
+torch.manual_seed(314159)
+hidden = torch.randn(2, 3, 16)
+layer = TinyMoELayer()
+off_cfg = IntegrationConfig(hidden_dim=16, num_banks=27, native_mode=True)
+off = CodexAdapter.bind(off_cfg)
+ref = layer(hidden)
+got = off.forward_native_layer(layer, hidden)
+assert torch.equal(ref[0], got[0]) and torch.equal(ref[1], got[1])
+on_cfg = IntegrationConfig(hidden_dim=16, num_banks=27, native_mode=True)
+on_cfg.routing_top_k = 4
+on_cfg.enable(Mechanism.ADAPTIVE_ROUTING)
+on = CodexAdapter.bind(on_cfg)
+routed = on.forward_native_layer(layer, hidden)
+assert routed[0].shape == hidden.shape and torch.isfinite(routed[0]).all()
+assert len(routed[2]) == 27
+
+# Gemini: exercise the actual vendored RecursiveVincentAdapter forward, not just config.
+class TinyBackboneLayer(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.proj = nn.Linear(16, 16, bias=False)
+    def forward(self, x):
+        return torch.tanh(self.proj(x))
+
+class TinyNativeModel(nn.Module):
+    d_model = 16
+    vocab_size = 31
+    max_seq_len = 64
+    def __init__(self):
+        super().__init__()
+        self.embed = nn.Embedding(self.vocab_size, self.d_model)
+        self.layers = nn.ModuleList([TinyBackboneLayer()])
+        self.final_norm = nn.LayerNorm(self.d_model)
+        self.lm_head = nn.Linear(self.d_model, self.vocab_size, bias=False)
+    def forward(self, input_ids, **kwargs):
+        h = self.embed(input_ids)
+        for layer in self.layers:
+            h = layer(h)
+        h = self.final_norm(h)
+        return {"hidden": h, "logits": self.lm_head(h), "aux_loss": h.new_zeros(())}
+
+base = TinyNativeModel().eval()
+before = {k: v.detach().clone() for k, v in base.state_dict().items()}
+probe = torch.tensor([[1, 2, 3, 4]], dtype=torch.long)
+
+disabled = GeminiAdapter.bind(
+    IntegrationConfig(hidden_dim=16, num_banks=27, native_mode=True)
+).wrap_native_model(base).eval()
+with torch.inference_mode():
+    base_logits = base(probe)["logits"]
+    disabled_logits = disabled(probe)["logits"]
+assert torch.equal(base_logits, disabled_logits)
+
+uniform_cfg = IntegrationConfig(hidden_dim=16, num_banks=27, native_mode=True)
+uniform_cfg.experimental_acknowledged = True
+uniform_cfg.recursive_max_steps = 2
+uniform_cfg.enable(Mechanism.RECURSIVE_REASONING)
+uniform_adapter = GeminiAdapter.bind(uniform_cfg)
+uniform_native_cfg = uniform_adapter.recursive_config()
+assert uniform_native_cfg.mode == "uniform_loop"
+assert uniform_native_cfg.share_backbone_layers is True
+uniform = uniform_adapter.wrap_native_model(base).eval()
+assert uniform.backbone_step_gate is not None
+assert uniform.backbone_anchor_mix is not None
+with torch.inference_mode():
+    uniform_logits = uniform(probe)["logits"]
+assert uniform_logits.shape == (1, 4, base.vocab_size)
+assert torch.isfinite(uniform_logits).all()
+
+adaptive_cfg = IntegrationConfig(hidden_dim=16, num_banks=27, native_mode=True)
+adaptive_cfg.experimental_acknowledged = True
+adaptive_cfg.recursive_max_steps = 2
+adaptive_cfg.enable(Mechanism.RECURSIVE_REASONING, Mechanism.ADAPTIVE_COMPUTATION)
+adaptive_adapter = GeminiAdapter.bind(adaptive_cfg)
+adaptive_native_cfg = adaptive_adapter.recursive_config()
+assert adaptive_native_cfg.mode == "adaptive_halting"
+assert adaptive_native_cfg.share_backbone_layers is False
+adaptive = adaptive_adapter.wrap_native_model(base).eval()
+assert adaptive.backbone_step_gate is None
+assert adaptive.backbone_anchor_mix is None
+with torch.inference_mode():
+    adaptive_logits = adaptive(probe)["logits"]
+assert adaptive_logits.shape == (1, 4, base.vocab_size)
+assert torch.isfinite(adaptive_logits).all()
+
+# Muse/config validation: disabled integration remains an exact identity.
+muse_input = [[0.0] * 16]
+muse = CrossSystemIntegrator(IntegrationConfig())
+assert muse.forward(muse_input).output == muse_input
+ValidationFramework(IntegrationConfig())
+
+# Wrapper construction and all forward paths leave the shared base weights untouched.
+after = base.state_dict()
+assert all(torch.equal(before[k], after[k]) for k in before)
+"""
+        result = subprocess.run(
+            [sys.executable, "-c", code], cwd=ROOT,
+            capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr[-10000:])
 
     def test_diagnostic_uses_expanded_loader_and_no_training(self):
         source = NOTEBOOK.read_text(encoding="utf-8")
@@ -131,6 +290,10 @@ assert a.share_backbone_layers is False
         self.assertIn('"checkpoint_immutability_validation": 50', source)
         self.assertIn('measured["dataset_registrations"] = dataset_status["registered"]', source)
         self.assertIn('"traceback": traceback.format_exc()[-10000:]', source)
+        self.assertIn('"assemble_gemini_result": 65', source)
+        self.assertIn('"assemble_claude_result": 63', source)
+        self.assertIn('"assemble_codex_result": 64', source)
+        self.assertIn('"assemble_resource_metrics": 69', source)
 
 
 if __name__ == "__main__":
