@@ -736,3 +736,58 @@ No A0–A4 experiment, independent coding benchmark, independent retention study
 5. **A0–A4 signatures:** no approved immutable plans or independent acceptance inventory; all five templates remain HOLD.
 
 Next actions, only after external provisioning: recover and verify exact checkpoint bytes; admit a selected immutable data split through two independent reviewers; provision trust, protected custody and isolated evaluator; reconcile CPU HOLD and obtain a fresh READY; create and sign the exact A0–A4 manifests. Then run bounded CPU-only paired trials with at least three seeds, matched compute/token budgets, separate retention inventory and independent A4 replication. Keep parent immutable and promotion separately disabled.
+
+
+## Actual-model validation update — 2026-12-20
+
+### Successful actual-parent read-only baseline
+
+A real Databricks free-CPU job now completed the actual private checkpoint baseline, correcting the earlier preflight-only failures.
+
+| Item | Verified value |
+|---|---|
+| Source notebook commit | \`07c0e376ee9736a517517a829bdb77a066f434f5\` |
+| Reviewed owner-push CI | \`50586124329\` PASS |
+| V3.1 CPU contract CI | \`50586128614\` PASS on \`162b61e687460d96e9137475b7e8c02413beddd2\` |
+| Reviewed-research CI | \`50586128608\` PASS on \`162b61e687460d96e9137475b7e8c02413beddd2\` |
+| Databricks workload | \`research-cpu-v1\`, CPU-only, paid=false, A10=false |
+| Job / run / task | \`917049224486001\` / \`915824078986314\` / \`16357620935365\` |
+| Terminal result | SUCCESS |
+| Notebook status | \`UNIFIED_ACTUAL_BASELINE_COMPLETE\` |
+| Actual checkpoint read | true |
+| Private inventory | 16 pinned entries verified |
+| Checkpoint restore integrity | manifest, shard, config, index and tokenizer checksum verification completed |
+| Parent unchanged | true |
+| Parameter / persistent / semantic coefficients | 73,586,059 / 543,840,384 / **617,426,443** |
+| Banks / expansion blocks | 27 / 56 |
+| Optimizer steps / remote bytes | 0 / 0 |
+| Peak RSS | 2,308,669,440 bytes |
+| Wall time | 624.40 seconds notebook elapsed; 646,000 ms reported task execution |
+
+The bridge's private inventory validator checks the pinned provenance manifest, checkpoint marker, file list, per-file SHA-256 digests, total byte count and private readback status. The expanded-checkpoint loader independently checks shard/config/index/tokenizer hashes and strict tensor loading. The child then rechecks the same inventory and reports parent_unchanged=true. This establishes actual read-only checkpoint access and model-load/inventory integrity for this run. The sanitized report intentionally does not expose the private checkpoint digest or tokenizer digest.
+
+The actual baseline evaluation used an internal generated task panel: 84 tasks, six for each of 14 arithmetic/trading-style families. Exact match was 5/84 (0.0595238095); response CE 1.3636882936; one batch-8, sequence-37 forward measurement was 4.69618 seconds. Peak RSS was approximately 2.31 GB. This is a diagnostic baseline, not a code-generation benchmark or independent external evaluation. It does not justify an intelligence improvement claim.
+
+Machine-readable redacted receipt: \`docs/research_intelligence/ACTUAL_NATIVE_BASELINE_RECEIPT_20261220.json\`.
+
+### Corrected preflight
+
+The first two Databricks attempts failed before private checkpoint inventory:
+- \`485246043576256\`: child CalledProcessError before actual-model load.
+- \`1089642441552334\`: diagnostic identified \`PREFLIGHT/ModuleNotFoundError\`, due the broad legacy Round3 preflight importing the absent \`vincent.fusion_research.quant_adapters\`.
+
+The baseline path now uses a dedicated \`preflight_unified_actual\`, avoiding that retired unused dependency, and checks the pinned CPU-only versions and deterministic thread setup. The child now checks parameter, persistent and semantic coefficient inventories exactly. These changes were covered by the V3.1 CPU suite in run \`50586128614\`.
+
+### Workstreams still blocked
+
+- **Formal A0–A4:** no administrator-approved immutable plans (\`approved_plans=[]\`). This read-only baseline diagnostic was not an A0–A4 manifest execution.
+- **Dataset admission:** 29 registered; 0 admitted; every record remains pending/quarantined with unreviewed rights, provenance, content integrity, deduplication, contamination, privacy, security, and training/evaluation suitability evidence.
+- **Scoped candidate:** the read-only CPU admission tool returned \`HOLD_READINESS\`, evidence \`SCOPED_EVIDENCE_VERIFIED\`, active=0. No training/candidate job was submitted.
+- **Production trust:** external owner/evaluator Ed25519 roots and production keys, signed per-dataset approvals and exact-content experiment authorizations remain unprovisioned.
+- **Persistent custody:** the private workspace checkpoint inventory was verified read-only, but independent external CAS/root-registry custody, independent custody operator and disaster-recovery/restore attestation remain outstanding for training/candidate artifacts.
+- **Independent evaluator:** no isolated language sandbox, external independent scoring signer or coding/retention evaluation receipts are provisioned.
+- **Token permission nuance:** generic Databricks capability diagnostics still show \`checkpoint_permission_in_token=false\`; the CPU-specific route explicitly states that this generic claim is not a CPU admission requirement. The reviewed CPU baseline job nevertheless successfully read and verified the private checkpoint volume. This does not authorize candidate writes or training.
+
+### Final verdict
+
+Actual checkpoint access and read-only integrity baseline: **PASS**. Synthetic engineering CI: **PASS** for tested contracts. Actual coding/reasoning intelligence gain: **NOT ESTABLISHED**. Formal A0–A4 training and independent evaluation: **BLOCKED**. Candidate promotion: **NOT AUTHORIZED**. V3.1 is **not fully complete**.
