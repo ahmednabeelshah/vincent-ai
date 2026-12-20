@@ -54,6 +54,7 @@ STAGE_CODES = {
     "verify_lazy_cross_system_package_init": 18,
     "import_torch_nn": 19,
     "normalize_local_package_resolution": 20,
+    "load_expanded_fusion_by_verified_path": 21,
 }
 ERROR_CODES = {
     "FileNotFoundError": 1, "RuntimeError": 2, "ValueError": 3,
@@ -139,6 +140,49 @@ def ensure_pinned_cpu_runtime(root: Path) -> None:
     observed = {name: metadata.version(name) for name in expected}
     if observed != expected:
         raise RuntimeError("pinned CPU dependency version mismatch: " + repr(observed))
+
+
+def load_local_package_module(name: str, source: Path, package_dir: Path):
+    """Load an exact repository package file without runtime package-name collisions."""
+    spec = importlib.util.spec_from_file_location(
+        name, str(source), submodule_search_locations=[str(package_dir)]
+    )
+    if spec is None or spec.loader is None:
+        raise ImportError("cannot create local package spec: " + name)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        sys.modules.pop(name, None)
+        raise
+    return module
+
+
+def load_expanded_fusion_by_verified_path(root: Path):
+    root = Path(root).resolve()
+    load_local_package_module(
+        "vincent", root / "vincent/__init__.py", root / "vincent"
+    )
+    load_local_package_module(
+        "vincent.neural_fusion",
+        root / "vincent/neural_fusion/__init__.py",
+        root / "vincent/neural_fusion",
+    )
+    spec = importlib.util.spec_from_file_location(
+        "vincent.neural_fusion.expanded_fusion",
+        str(root / "vincent/neural_fusion/expanded_fusion.py"),
+    )
+    if spec is None or spec.loader is None:
+        raise ImportError("cannot create expanded V9B loader spec")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        sys.modules.pop(spec.name, None)
+        raise
+    return module.PeerBlockBank, module.restore_expanded_checkpoint
 
 
 def clear_preloaded_torch_modules() -> list[str]:
@@ -232,17 +276,12 @@ def main() -> dict:
 
     CURRENT_STAGE = "normalize_local_package_resolution"
     RUNTIME_DIAGNOSTICS["foreign_vincent_modules_removed"] = clear_foreign_vincent_modules(root)
-    CURRENT_STAGE = "import_expanded_fusion"
-    try:
-        from vincent.neural_fusion.expanded_fusion import PeerBlockBank, restore_expanded_checkpoint
-    except BaseException as exc:
-        RUNTIME_DIAGNOSTICS["expanded_fusion_import"] = {
-            "error_type": type(exc).__name__, "error": str(exc)[:2000],
-            "traceback": traceback.format_exc()[-6000:],
-        }
-        raise
+    CURRENT_STAGE = "load_expanded_fusion_by_verified_path"
+    PeerBlockBank, restore_expanded_checkpoint = load_expanded_fusion_by_verified_path(root)
     RUNTIME_DIAGNOSTICS["expanded_fusion_import"] = {
-        "status": "OK", "module_file": str(sys.modules["vincent.neural_fusion.expanded_fusion"].__file__),
+        "status": "OK",
+        "module_file": str(sys.modules["vincent.neural_fusion.expanded_fusion"].__file__),
+        "loader": "verified-local-spec",
     }
     CURRENT_STAGE = "import_paired_checkpoint_eval"
     from vincent.neural_fusion.paired_checkpoint_eval import verified_checkpoint

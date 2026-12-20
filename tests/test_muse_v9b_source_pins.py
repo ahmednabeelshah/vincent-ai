@@ -82,6 +82,8 @@ class ExpandedV9BSourcePinTests(unittest.TestCase):
         self.assertIn("import_torch_nn", source)
         self.assertIn("clear_foreign_vincent_modules", source)
         self.assertIn("clear_preloaded_torch_modules", source)
+        self.assertIn("load_expanded_fusion_by_verified_path", source)
+        self.assertIn("spec_from_file_location", source)
         self.assertIn("normalize_local_package_resolution", source)
         self.assertIn('"traceback_tail": traceback.format_exc()[-6000:]', source)
         self.assertIn('"torch_version": str(torch.__version__)', source)
