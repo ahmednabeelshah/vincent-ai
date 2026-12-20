@@ -126,6 +126,7 @@ def save_adapter_overlay(adapter: RecursiveVincentAdapter, path: str) -> str:
     """Save ONLY adapter overlay parameters + config (keeps original parent checkpoint untouched)."""
     overlay = {
         "schema": SCHEMA_VERSION,
+        "adapter_overlay_format_version": 2,
         "config": adapter.config.to_dict(),
         "adapter_state": {
             k: v.detach().cpu().clone()
@@ -142,9 +143,30 @@ def load_adapter_overlay(base_model: nn.Module, path: str) -> RecursiveVincentAd
     """Attach a saved adapter overlay onto an untouched immutable parent checkpoint."""
     payload = torch.load(path, map_location="cpu", weights_only=False)
     require(payload.get("schema") == SCHEMA_VERSION, "Adapter overlay schema mismatch")
+    format_version = payload.get("adapter_overlay_format_version", 1)
+    require(
+        type(format_version) is int and format_version in (1, 2),
+        "Unsupported adapter overlay format version",
+    )
     cfg = RecursiveAdaptiveConfig.from_dict(payload["config"])
     adapter = RecursiveVincentAdapter(base_model, cfg)
     missing, unexpected = adapter.load_state_dict(payload["adapter_state"], strict=False)
     bad_missing = [k for k in missing if not k.startswith("base_model.")]
-    require(not bad_missing and not unexpected, f"Overlay state mismatch: missing={bad_missing}, unexpected={unexpected}")
+
+    # Legacy v1 uniform_loop overlays were written while the constructor
+    # registered these gates as None, so neither tensor exists in the file.
+    # Accept only that exact historical gap; v2 artifacts must carry both.
+    legacy_uniform_loop_gates = {"backbone_step_gate", "backbone_anchor_mix"}
+    if (
+        format_version == 1
+        and cfg.mode == "uniform_loop"
+        and not cfg.share_backbone_layers
+        and set(bad_missing) == legacy_uniform_loop_gates
+        and not unexpected
+    ):
+        bad_missing = []
+    require(
+        not bad_missing and not unexpected,
+        f"Overlay state mismatch: missing={bad_missing}, unexpected={unexpected}",
+    )
     return adapter

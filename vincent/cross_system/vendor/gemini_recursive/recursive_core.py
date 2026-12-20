@@ -165,9 +165,21 @@ class RecursiveVincentAdapter(nn.Module):
         self.prefix_cache = PrefixStateCache(max_entries=256)
         self._weights_version: int = 0
 
-        if config.share_backbone_layers:
-            self.backbone_step_gate = nn.Parameter(torch.zeros(config.max_steps))
-            self.backbone_anchor_mix = nn.Parameter(torch.full((config.max_steps,), 0.25))
+        # uniform_loop always takes _run_shared_backbone_step in forward(),
+        # regardless of share_backbone_layers. Keep the gate invariant aligned
+        # with that dispatch so direct configs cannot register missing gates.
+        if config.mode == "uniform_loop" or config.share_backbone_layers:
+            reference = next(base_model.parameters(), None)
+            parameter_options = (
+                {} if reference is None else
+                {"device": reference.device, "dtype": reference.dtype}
+            )
+            self.backbone_step_gate = nn.Parameter(
+                torch.zeros(config.max_steps, **parameter_options)
+            )
+            self.backbone_anchor_mix = nn.Parameter(
+                torch.full((config.max_steps,), 0.25, **parameter_options)
+            )
         else:
             self.register_parameter("backbone_step_gate", None)
             self.register_parameter("backbone_anchor_mix", None)
