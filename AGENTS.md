@@ -48,4 +48,12 @@ Scope: feature/vincent-qwen-studio-20261220 only. Keep this implementation isola
 - The worker workflow is intentionally isolated. GitHub dispatch requires it to be registered on the repository default branch; do not change main to enable dispatch without separate explicit owner authorization.
 - Do not deploy Cloudflare/Vercel, modify Rupaiyya, activate Drive OAuth, create subscriptions or expose credentials. Verify no deployment side effects before pushing.
 - Report mock and live capabilities separately. Never claim actual model execution, a real test receipt, account-level zero-cost status or production readiness unless the matching live evidence exists.
+## Qwen Studio final verification boundary — 2026-12-20
 
+- Current isolated feature HEAD at this verification: `ff9c4bac676de917bf2fb2d8baf3ae1f9379b05e`; exact-head GitHub Actions run `50589145834` / job `156098972173` completed successfully.
+- CI verified Node 22 installation, `npm ci`, 37/37 tests (0 failures), complete and production dependency audits (0 vulnerabilities reported; high=0, critical=0), Next.js production build and Wrangler deploy dry-run. The lockfile was already committed and current in the job; no new lockfile commit was needed.
+- The end-to-end coding lifecycle remains mock-tested. No live provider inference, external target-repository checkout/test, real approval transaction, GitHub publication, Supabase activation, Cloudflare deployment/DO binding or Drive OAuth flow was executed.
+- The accessible Supabase account lists only the existing `Rupaiyya` project. Never reuse, migrate or alter it for Vincent. The Cloudflare lookup found no accessible Worker named `vincent-qwen-studio-api`; deployment remains off.
+- The worker workflow is feature-branch-only and cannot be dispatched as a live workflow until the required workflow registration on default branch `main` is explicitly owner-approved. Do not modify main to enable it without that approval.
+- Keep inference disabled until the exact Qwen provider/model, credentials, current price and enforceable account-level zero-cost limits are independently established. The internal quota counter is not billing proof.
+- No production/main/Rupaiyya change, merge, deployment, provider call or paid/GPU compute was performed.
