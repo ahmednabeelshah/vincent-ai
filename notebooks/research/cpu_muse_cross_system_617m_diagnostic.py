@@ -360,6 +360,7 @@ def main() -> dict:
         "training_approved": sum(bool(row.get("training_approved")) for row in registered),
         "quarantined_or_unapproved": sum(not bool(row.get("training_approved")) for row in registered),
     }
+    measured["dataset_registrations"] = dataset_status["registered"]
     if dataset_status["registered"] != EXPECTED["dataset_registrations"]:
         raise RuntimeError("dataset registry count mismatch")
 
