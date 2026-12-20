@@ -179,8 +179,12 @@ class CodingEngine:
             read_files = ["docs/autonomous_coding/AGENT_CONTEXT.md"] if (worktree / "docs/autonomous_coding/AGENT_CONTEXT.md").is_file() else []
             ignore_file = home / "aiderignore"
             ignore_file.write_text(
-                "**/.git/**\nexperiments/qwen480/**\ncheckpoints/**\nmodels/**\nweights/**\n"
-                "vincent/training/**\nvincent/serve/**\nnative/**\ndata/**\ndatasets/**\n"
+                "**/.git/**\nexperiments/qwen480/**\nexperiments/v9b_engine/**\nexperiments/v9b_next/**\n"
+                "experiments/v9b_round5/**\ncheckpoints/**\nmodels/**\nweights/**\n"
+                "vincent/agents/**\nvincent/engine/**\nvincent/memory/**\nvincent/security/**\n"
+                "vincent/training/**\nvincent/serve/**\nvincent/routing/**\nvincent/datafactory/**\n"
+                "docs/qwen480/**\ndocs/security/**\nAGENTS.md\nHANDOFF.md\n"
+                ".github/workflows/**\nnative/**\ndata/**\ndatasets/**\n"
                 "*.ipynb\n*.safetensors\n*.gguf\n*.pt\n",
                 encoding="utf-8",
             )
