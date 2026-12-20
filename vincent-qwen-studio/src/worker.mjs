@@ -117,12 +117,12 @@ export default {
     if (new TextEncoder().encode(raw).byteLength > 65536) return json({ error: "REQUEST_TOO_LARGE" }, 413, origin);
     try { input = JSON.parse(raw); } catch { return json({ error: "INVALID_JSON" }, 400, origin); }
     if (!Array.isArray(input.messages) || input.messages.length < 1 || input.messages.length > 40) return json({ error: "INVALID_MESSAGES" }, 400, origin);
-    const auth = await authenticateSupabaseRequest(request, env);
-    if (!auth.ok) return json({ error: auth.error }, auth.status, origin);
-    if (!env.STUDIO_STATE) return json({ error: "QUOTA_LEDGER_NOT_CONFIGURED" }, 503, origin);
     let model;
     try { model = selectQwenModel(input.model ?? "qwen/qwen3-coder:free"); }
     catch { return json({ error: "MODEL_NOT_ALLOWLISTED_OR_DISABLED" }, 400, origin); }
+    const auth = await authenticateSupabaseRequest(request, env);
+    if (!auth.ok) return json({ error: auth.error }, auth.status, origin);
+    if (!env.STUDIO_STATE) return json({ error: "QUOTA_LEDGER_NOT_CONFIGURED" }, 503, origin);
     const requestId = crypto.randomUUID();
     const stateId = env.STUDIO_STATE.idFromName("studio-task-queue");
     const state = env.STUDIO_STATE.get(stateId);
