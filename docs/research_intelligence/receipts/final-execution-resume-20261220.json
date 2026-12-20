@@ -87,9 +87,16 @@
     "new_binary_restore": false,
     "live_cloudflare_deploy": false,
     "fixture_cleanup": "HOLD_SOURCE",
-    "billing_read": "MISSING",
+    "billing_read": "MISSING_API_SCOPE_MANUAL_FREE_PLAN_EVIDENCE_PROVIDED",
     "independent_signers": "NOT_PROVISIONED",
-    "capacity": "UNVERIFIED"
+    "capacity": "UNVERIFIED",
+    "workers_plan": {
+      "plan": "Free",
+      "monthly_base_usd": 0,
+      "evidence": "owner-supplied dashboard screenshot marks Current plan",
+      "api_subscription_verified": false,
+      "limits_not_remaining_capacity": true
+    }
   },
   "datasets": {
     "total": 29,
