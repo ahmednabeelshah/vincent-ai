@@ -160,6 +160,8 @@ class CodingEngine:
         self.memory = memory or ProjectMemory()
 
     def run(self, repo: str | Path, task: str) -> CodingResult:
+        if self.config.provider != "ollama":
+            raise CodingError("Aider route currently supports the Ollama provider only.")
         if not task.strip():
             raise ValueError("task must not be empty")
         if not self.config.test_command:
