@@ -106,6 +106,21 @@ class Custody(unittest.TestCase):
             self.assertIsNotNone(lease.renew(token))
             lease.release(token)
 
+    def test_malformed_token_types_fail_closed(self):
+        with tempfile.TemporaryDirectory() as d:
+            lease = ExecutionLease(Path(d) / "leases", "native")
+            token = lease.acquire("owner")["token"]
+            for malformed in (None, 7, b"x" * 48, True, "not-hex-token"):
+                with self.subTest(token=malformed):
+                    with self.assertRaisesRegex(ValueError, "LEASE_TOKEN_MISMATCH"):
+                        lease.assert_current(malformed)
+                    with self.assertRaisesRegex(ValueError, "LEASE_TOKEN_MISMATCH"):
+                        lease.renew(malformed)
+                    with self.assertRaisesRegex(ValueError, "LEASE_TOKEN_MISMATCH"):
+                        lease.release(malformed)
+            self.assertIsNotNone(lease.assert_current(token))
+            lease.release(token)
+
     def test_expiry_allows_recovery_and_fences_stale_owner(self):
         now = [1_800_000_000]
         clock = lambda: now[0]
