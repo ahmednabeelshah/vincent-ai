@@ -1,0 +1,63 @@
+{
+  "schema": "vincent-v31-owner-exploratory-submission-v1",
+  "date": "2026-12-20",
+  "branch": "research/native-adaptive-growth-20261220",
+  "source_commit": "87ba3a56c84c86184f40cad4ab00ef3788da1751",
+  "notebook": "notebooks/research/cpu_v31_owner_exploratory.py",
+  "notebook_sha256": "6f76cf0d3a8082f611cff231646994997e108c3756a267bced3cc3d8f1d9d3c3",
+  "review_digest": "699446b3f3813d33f5c1031b867a7106b96a5da655c621ff94ea6aba42107353",
+  "owner_authorized_single_pilot": true,
+  "ci": {
+    "reviewed": {
+      "run_id": 50614977323,
+      "conclusion": "success"
+    },
+    "contracts": {
+      "run_id": 50614977307,
+      "job_id": 156179606436,
+      "conclusion": "success",
+      "torch": "2.6.0+cpu",
+      "tests": 84,
+      "new_tests": 4
+    }
+  },
+  "plan": {
+    "steps": 16,
+    "train_rows": 32,
+    "development_rows": 12,
+    "retention_rows": 8,
+    "external_dataset_rows": 0,
+    "in_memory_only": true,
+    "promotion_allowed": false
+  },
+  "prepare": {
+    "status": "READY",
+    "commit": "87ba3a56c84c86184f40cad4ab00ef3788da1751",
+    "digest": "699446b3f3813d33f5c1031b867a7106b96a5da655c621ff94ea6aba42107353",
+    "accelerator": "CPU",
+    "paid_compute": false,
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "existing_job_id": null,
+    "compute_submitted": false
+  },
+  "submission": {
+    "status": "SUBMITTED",
+    "commit": "87ba3a56c84c86184f40cad4ab00ef3788da1751",
+    "digest": "699446b3f3813d33f5c1031b867a7106b96a5da655c621ff94ea6aba42107353",
+    "accelerator": "CPU",
+    "paid_compute": false,
+    "job_timeout_seconds": 0,
+    "task_timeout_seconds": 0,
+    "job_id": 633579739125466,
+    "run_id": 95359794122938,
+    "task_run_id": 1020650824428288,
+    "registered": true,
+    "settings_verified": true,
+    "state": "RUNNING"
+  },
+  "actual_result": null,
+  "terminal_verified": false,
+  "independent_claim_allowed": false,
+  "duplicate_submission_allowed": false
+}

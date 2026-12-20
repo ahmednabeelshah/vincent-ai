@@ -881,3 +881,10 @@ Read the current `AGENTS.md` and `HANDOFF.md`; verify the current branch head; r
 ## Owner-directed exploratory V3.1 policy — 2026-12-20
 
 Owner explicitly simplified the project-specific six-person process for personal experimental research and authorized one bounded CPU-only pilot (original tasks, 16 in-memory LM-head steps, no checkpoint writes or promotion) conditional on exact CI and provider PREPARE READY. This is distinct from formal A0-A4 independent acceptance, which remains unchanged. See `docs/research_intelligence/V31_OWNER_EXPLORATORY.md`. External datasets stay quarantined, historical experiments remain intact, and no provider/ACL or release controls are relaxed. No actual native result yet.
+
+
+## Owner-directed pilot submission — 2026-12-20
+
+- Exact implementation source `87ba3a56c84c86184f40cad4ab00ef3788da1751`, notebook `notebooks/research/cpu_v31_owner_exploratory.py`, reviewed source digest `699446b3f3813d33f5c1031b867a7106b96a5da655c621ff94ea6aba42107353`. Owner confirmed one CPU-only pilot, original curriculum, 16 in-memory LM-head steps, no checkpoint writes/promotion. Reviewed research `50614977323` SUCCESS and V3.1 CPU contracts `50614977307` SUCCESS (job `156179606436`, 84 tests including 4 new, CPU-only PyTorch 2.6.0+cpu). Source/pilot stand-in and RNG/parent state restoration passed.
+- Provider read-only PREPARE returned READY (CPU, paid_compute=false, zero timeouts, existing_job_id=null, compute_submitted=false). The exact authorized single submission returned SUBMITTED, registered=true, settings_verified=true, CPU, paid_compute=false, job `633579739125466`, run `95359794122938`, task `1020650824428288`, observed RUNNING. Reconcile this run via read-only registered-run status; do not resubmit or retry. No optimizer-step count, native improvement, retention result or completion claimed before terminal receipt. Formal A0-A4, dataset quarantines and promotion remain untouched.
+- Machine-readable receipt: `docs/research_intelligence/receipts/v31-owner-exploratory-submission-20261220.json`.
