@@ -16,7 +16,7 @@ The current Cloudflare connector cannot read subscription/billing plan because t
 
 ## Google Drive
 
-OAuth and resumable upload are not implemented. No Drive connector/OAuth client is configured. The intended scope is https://www.googleapis.com/auth/drive.file and a user-selected Studio folder. Client ID, client secret, redirect URI and token-encryption key are external prerequisites.
+The Worker now has OAuth connect/callback routes, one-time random OAuth state held in Durable Object storage, AES-256-GCM encrypted per-user refresh/access tokens, token refresh, and a resumable upload endpoint. It requests only https://www.googleapis.com/auth/drive.file and requires an explicitly configured DRIVE_FOLDER_ID. Uploads are capped at 5 MiB and require Content-Length to be present and exact. No Google credentials, redirect URI, encryption key, or Drive folder have been configured; the integration is not active or tested against a live Google account. Required secrets/config: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI, DRIVE_TOKEN_ENCRYPTION_KEY (base64-encoded 32-byte key), DRIVE_FOLDER_ID, STUDIO_APP_ORIGIN.
 
 ## GitHub repository operations
 
