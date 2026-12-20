@@ -1,6 +1,7 @@
-name: Qwen480 bounded prefetch contracts
+name: Qwen480 bounded prefetch contracts # workflow_dispatch + path-filtered CPU-only synthetic tests
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - research/qwen480-full-cache-20261220
