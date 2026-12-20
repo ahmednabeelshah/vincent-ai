@@ -19,6 +19,7 @@ MAX_TASK_SECONDS = 60
 TASKS = [
     {
         "name": "bugfix",
+        "editable_files": ["solution.py"],
         "files": {
             "solution.py": "def normalize_username(value):\n    return value.lower()\n",
             "tests/test_solution.py": "from solution import normalize_username\n\ndef test_normalizes_whitespace_and_case():\n    assert normalize_username('  Alice  ') == 'alice'\n",
@@ -27,6 +28,7 @@ TASKS = [
     },
     {
         "name": "feature",
+        "editable_files": ["solution.py"],
         "files": {
             "solution.py": "def slugify(value):\n    raise NotImplementedError\n",
             "tests/test_solution.py": "from solution import slugify\n\ndef test_slugify():\n    assert slugify('Hello, World!') == 'hello-world'\n    assert slugify('  A  B  ') == 'a-b'\n",
@@ -35,6 +37,7 @@ TASKS = [
     },
     {
         "name": "multifile",
+        "editable_files": ["samplepkg/calculator.py", "samplepkg/__init__.py"],
         "files": {
             "samplepkg/calculator.py": "def add(a, b):\n    return a + b\n",
             "samplepkg/__init__.py": "from .calculator import add\n\n__all__ = ['add']\n",
@@ -127,6 +130,7 @@ def main():
                         model="ollama_chat/" + model,
                         ollama_base_url=BASE,
                         test_command=(os.environ.get("VINCENT_TEST_PYTHON", sys.executable), "-m", "pytest", "-q"),
+                        editable_files=tuple(task["editable_files"]),
                         max_repair_cycles=1,
                         total_timeout_seconds=MAX_TASK_SECONDS,
                         per_model_timeout_seconds=MAX_TASK_SECONDS,
