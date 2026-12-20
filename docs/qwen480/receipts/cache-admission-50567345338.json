@@ -1,0 +1,24 @@
+{
+  "github_run_id": 50567345338,
+  "head_sha": "c2d19ad0f6c5a1e64fd7cb4ea5ae40f8506ae1cc",
+  "conclusion": "success",
+  "contract_tests": 10,
+  "pytest_tests": 34,
+  "subtests": 7,
+  "test_seconds": 22.33,
+  "fixture": "scaled disjoint expert trace reflecting real layer 31 routing",
+  "legacy_writes": 1833,
+  "selective_writes": 329,
+  "reduction_percent": 82.0512820513,
+  "legacy_evictions": 3,
+  "selective_evictions": 0,
+  "network_bytes_same": 1833,
+  "actual_model_performance": false,
+  "synthetic_tiny_model": {
+    "uncached_network_bytes": 891976,
+    "all_network_bytes": 310280,
+    "repeat_network_bytes": 424968,
+    "shared_only_network_bytes": 498696,
+    "exact_logits_and_kv": true
+  }
+}
