@@ -285,3 +285,13 @@ Correction to the earlier V3 recovery note: growth CI `50577222311` completed SU
 The exact immutable CPU source review for `notebooks/research/cpu_adaptive_growth_v3_contracts.py` returned source SHA-256 `d296b2bf65646a53f1326093a3a64e8841e690eb2f9cdfe042df1459cbb41abb`, review digest `e8d43e13c879c50feb69f32529dc1bcd4ed6baf23554ef667d6ede6a550202e7`. Read-only admission `vincent_general_cpu_prepare` returned READY for `research-cpu-v1` (CPU, paid_compute=false, zero timeout override, no prior job). The approved synthetic-only contract task was submitted within the user-authorized free CPU boundary: job `821769521373609`, run `990475129695682`, task `175544950382583`. Databricks status is TERMINATED/SUCCESS; report status `V3_CPU_CONTRACT_PASS`; task execution 38,000 ms; `cpu_only=true`, `a10=false`, `paid_compute=false`, no quota denial. The run was reconciled to terminal (executable=false). The notebook explicitly opens no private checkpoint/data and makes no candidate, quality or promotion claim.
 
 This is scoped free-CPU admission and synthetic contract execution only. It does not clear the separate generic workspace standing-policy HOLD, establish checkpoint file access, approve any of the 29 datasets, or authorize actual native training or promotion. Keep actual 617M model execution disabled until independent owner/data/custody/trust gates are satisfied.
+
+
+## V3.1 engineering additions — 2026-12-20
+
+- Global-width expansion now composes with V2 residual/growth overlays only through an explicit extend_hidden_segment adapter. Missing adapters or mismatched root pre-hooks fail closed before mutation.
+- Unified Residual adapters preserve the old function: new hidden input columns and new output rows are zero-initialized. LatentMemory provides a corresponding input/output segment adapter.
+- experiments/vincent_unified/v31_custody.py supplies atomic fsync-backed POSIX CAS objects and process-exclusive flock leases. It is a local protected-filesystem contract, not proof of a provisioned shared authoritative custody service.
+- experiments/vincent_unified/v31_admission.py emits dataset provenance records in QUARANTINED state, pinned A0-A4 manifests, and fail-closed GitHub public CPU resource admission. It cannot approve datasets or create owner authorization.
+- Cryptographic receipt verification can now bind an externally signed payload to CAS bytes and a terminal owner-authorized campaign ledger row. External root keys and the authoritative ledger remain externally provisioned.
+- Public GitHub Actions are restricted to synthetic/non-sensitive regression tests. Actual private checkpoint/data execution remains Databricks Free Edition CPU only; no GPU, paid compute, production mutation or Qwen480 changes.
