@@ -1,0 +1,37 @@
+name: Qwen480 route-stable transport parity contracts
+on:
+  push:
+    branches: [research/qwen480-full-cache-20261220]
+    paths:
+      - 'experiments/qwen480/q480/range_plan.py'
+      - 'experiments/qwen480/q480/rangeio.py'
+      - 'experiments/qwen480/q480/tiered_cache.py'
+      - 'experiments/qwen480/tests/test_range_cache_integration.py'
+      - '.github/workflows/qwen480-route-stable-parity.yml'
+permissions:
+  contents: read
+concurrency:
+  group: qwen480-route-stable-parity-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check deployment isolation
+        run: python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+      - name: Install CPU fixture dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          .venv/bin/pip install -q 'transformers==4.57.1' safetensors tokenizers numpy pytest
+      - name: Exact synthetic forward parity with real TensorStore transport
+        working-directory: experiments/qwen480
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+          OMP_NUM_THREADS: '4'
+        run: ../../.venv/bin/python -m pytest -q tests/test_range_cache_integration.py -k tiered_route_stable
