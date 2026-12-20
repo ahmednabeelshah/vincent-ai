@@ -165,3 +165,10 @@ The last actual native run above is **not** a successful native diagnostic. The 
 - Adapter overlay v2 writes an explicit format version and both gates. The reader migrates only v1 `uniform_loop` payloads with `share_backbone_layers=False` whose exact missing non-parent keys are those two gates. This restores their deterministic initial values; every other omission, unexpected key, or incomplete v2 overlay fails closed. The immutable parent checkpoint is never rewritten.
 - Keep source pins, notebook config digest, and regression checks synchronized whenever vendored code changes. The public CPU suite must cover actual Gemini uniform/adaptive forwards, legacy overlay restore, current overlay roundtrip, v2 corruption rejection, and parent-weight immutability.
 - Free Databricks CPU remains conditional on the CPU controller returning `READY`; `HOLD_READINESS` is an external attestation gate and must never be bypassed. No GPU/paid compute; no training, checkpoint mutation, promotion, or autonomy activation without the separate rights/provenance and private custody admissions.
+
+
+## Native diagnostic RNG custody and explicit HOLD reporting — 2026-12-20
+
+- Temporary adapter construction allocates PyTorch modules and may consume global RNG state even though the native model/checkpoint is read-only. Save Python and CPU Torch RNG before adapter probes; capture the diagnostic's consumption; restore both states before the final continuity assertion. Do not count ephemeral adapter initialization as persistent parent-state mutation.
+- The durable diagnostic receipt must include `diagnostic_rng_replay` and a structured `quality_gate` with failed reasons and bounded parity/topology/checkpoint/RNG metrics. A generic `HOLD` without those fields is not sufficient for troubleshooting.
+- CPU-only policy remains unchanged. This RNG restoration only rolls back diagnostic-process global generators; it does not load, mutate or rewrite checkpoint/optimizer/RNG files.

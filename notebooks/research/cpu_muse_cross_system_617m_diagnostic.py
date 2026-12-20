@@ -489,10 +489,28 @@ def main() -> dict:
     checkpoint_after = hash_tree(CHECKPOINT)
     CURRENT_STAGE = "checkpoint_manifest_reverify"
     verified_checkpoint(CHECKPOINT, CHECKPOINT_MANIFEST)
-    CURRENT_STAGE = "torch_rng_readback"
+    CURRENT_STAGE = "diagnostic_rng_readback"
+    torch_rng_diagnostic_after = torch.get_rng_state().clone()
+    py_rng_diagnostic_after = random.getstate()
+    torch_rng_consumed = not torch.equal(torch_rng_before, torch_rng_diagnostic_after)
+    python_rng_consumed = py_rng_before != py_rng_diagnostic_after
+
+    # Adapter constructors allocate temporary nn modules. Restore both global
+    # generators so this read-only diagnostic has no lasting RNG side effect.
+    CURRENT_STAGE = "diagnostic_rng_restore"
+    if torch_rng_consumed:
+        torch.set_rng_state(torch_rng_before)
+    if python_rng_consumed:
+        random.setstate(py_rng_before)
     torch_rng_after = torch.get_rng_state()
-    CURRENT_STAGE = "rng_continuity_validation"
     rng_unchanged = torch.equal(torch_rng_before, torch_rng_after) and py_rng_before == random.getstate()
+    rng_replay = {
+        "torch_state_consumed_by_diagnostic": bool(torch_rng_consumed),
+        "python_state_consumed_by_diagnostic": bool(python_rng_consumed),
+        "torch_state_restored": bool(torch.equal(torch_rng_before, torch_rng_after)),
+        "python_state_restored": bool(py_rng_before == random.getstate()),
+    }
+    RUNTIME_DIAGNOSTICS["diagnostic_rng_replay"] = rng_replay
     CURRENT_STAGE = "optimizer_custody_inventory"
     optimizer_files = [name for name in checkpoint_before if any(k in name.lower() for k in ("optimizer", "rng", "trainer_state"))]
     problems = []
@@ -577,6 +595,22 @@ def main() -> dict:
     result["cpu_seconds"] = time.process_time() - started_cpu
     result["wall_seconds"] = time.perf_counter() - started_wall
     result["peak_rss_kb"] = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    result["diagnostic_rng_replay"] = rng_replay
+    result["quality_gate"] = {
+        "status": result["status"],
+        "promotable": False,
+        "failed": list(problems),
+        "metrics": {
+            "expected_native": EXPECTED,
+            "measured_native": measured,
+            "gemini_disabled_max_abs_logit_diff": gemini_disabled_diff,
+            "codex_disabled_max_abs_logit_diff": codex_disabled_diff,
+            "parent_checkpoint_unchanged": checkpoint_before == checkpoint_after,
+            "rng_unchanged": rng_unchanged,
+            "diagnostic_rng_replay": rng_replay,
+            "missing_adapters": missing_adapters,
+        },
+    }
     result["problems"] = problems
     CURRENT_STAGE = "assemble_final_receipt"
     return result

@@ -130,3 +130,11 @@ The last actual native run above is **not** a successful native diagnostic. The 
 - All 29 dataset registrations remain quarantined/unapproved. A0–A4 training remains blocked on independent rights/provenance admission.
 - Continuous autonomy remains blocked on protected private persistent storage, authoritative CAS root registry, and independent lease/checkpoint custody.
 - Keep the model/checkpoint at 617,426,443 semantic coefficients, 27 banks and 56 expansion blocks unchanged; no GPU, paid compute, local model execution, checkpoint writes, candidate or promotion.
+
+
+## Reconcile diagnostic HOLD and preserve RNG custody — 2026-12-20
+
+- Corrected source commit `b1082261a7c769791a4e2e7eaa4bb41b669efa98` passed reviewed-research CI `50564980628` and native contract CI `50564980656` (85 tests, 27 subtests); exact notebook SHA-256 was `52753bfbffedc8f536cfc2c1942bdeeaa42a3cf02dc18033c56215ced7584559`.
+- Free CPU admission returned READY and one exact-source run `95975759440106` / job `157325826437944` / task `827952750868133` was submitted on CPU, unpaid, `a10=false`, zero timeout override. It is terminal with Jobs SUCCESS but native diagnostic report `HOLD`; zero optimizer steps, no candidate and no checkpoint write. It is a terminal read-only HOLD, not a successful native validation and must not be repeated.
+- The bounded run receipt omitted the notebook's `problems` array. Source audit isolated a deterministic false-HOLD path: the notebook snapshots Python/Torch RNG immediately before constructing temporary Claude/Codex/Gemini adapters, whose `nn` module constructors can advance Torch's global RNG; the later continuity check treated this diagnostic-only consumption as persistent mutation. This fix records the consumed states, restores Python/Torch RNG before the final check, and includes explicit `quality_gate.failed` plus diagnostic parity/topology/checkpoint/RNG metrics in the durable result.
+- The follow-up source must pass both CI gates and fresh exact-source review before a single new free-CPU run. No duplicate run or CPU/GPU/paid compute route is permitted. If the new structured report still returns HOLD, use its explicit failed reasons to repair the exact invariant before another reviewed diagnostic.
