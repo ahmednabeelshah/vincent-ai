@@ -220,7 +220,7 @@ def parse_header(client, fname):
 class TensorStore:
     """Byte-range tensor retrieval with LRU RAM cache, coalesced ranges and a prefetch pool."""
 
-    def __init__(self, client, weight_map, cache_bytes=3 << 30, workers=4, header_dir=None, verify_double=False):
+    def __init__(self, client, weight_map, cache_bytes=3 << 30, workers=4, header_dir=None, verify_double=False, prefetch_window=2):
         self.client = client
         self.weight_map = weight_map
         if cache_bytes < 0:
@@ -229,7 +229,13 @@ class TensorStore:
         self.cache = OrderedDict()
         self.cache_used = 0
         self.lock = threading.RLock()
+        if type(prefetch_window) is not int or not 0 <= prefetch_window <= workers:
+            raise ValueError("prefetch window must be between zero and worker count")
+        self.prefetch_window = prefetch_window
         self.pool = ThreadPoolExecutor(max_workers=workers)
+        self.prefetch_jobs = {}  # Future -> immutable tuple of names
+        self.prefetch_cancelled = 0
+        self.prefetch_skipped = 0
         self.header_dir = header_dir
         self.headers = {}
         self.verify_double = verify_double
@@ -340,26 +346,50 @@ class TensorStore:
                 self.cache_used -= v.numel() * v.element_size()
 
     def prefetch(self, names):
-        """Schedule background loads, grouping by shard so ranges coalesce."""
+        """Schedule bounded, advisory background loads; demand reads never depend on it."""
         with self.lock:
             names = [n for n in dict.fromkeys(names) if n not in self.cache and n not in self.pending]
             by_shard = {}
             for n in names:
                 by_shard.setdefault(self.weight_map[n], []).append(n)
+            available = max(0, self.prefetch_window - len(self.prefetch_jobs))
             for shard, ns in by_shard.items():
+                if available <= 0:
+                    self.prefetch_skipped += len(ns)
+                    continue
                 fut = self.pool.submit(self._load, ns)
+                self.prefetch_jobs[fut] = tuple(ns)
                 for n in ns:
                     self.pending[n] = fut
+                available -= 1
+
+    def cancel_stale_prefetch(self, keep_names):
+        """Cancel queued look-ahead jobs that cannot serve the next demand set."""
+        keep = set(keep_names)
+        cancelled = 0
+        with self.lock:
+            for fut, names in list(self.prefetch_jobs.items()):
+                if keep.intersection(names):
+                    continue
+                if fut.cancel():
+                    cancelled += 1
+                    self.prefetch_jobs.pop(fut, None)
+                    for name in names:
+                        if self.pending.get(name) is fut:
+                            self.pending.pop(name, None)
+            self.prefetch_cancelled += cancelled
+        return cancelled
 
     def get(self, name):
         return self.get_many([name])[0]
 
     def get_many(self, names):
-        # Hold the returned references through the complete batch. An LRU eviction
-        # (including zero-byte caches) must never cause a second read of that batch.
+        # Demand is mandatory; speculative prefetch is bounded and may be skipped.
+        # A demand batch therefore falls back to a direct load when the window is full.
         names = list(names)
         out = {}
         groups = {}
+        direct = []
         with self.lock:
             self.prefetch(names)
             for n in dict.fromkeys(names):
@@ -367,9 +397,14 @@ class TensorStore:
                     self.cache.move_to_end(n)
                     self.hits += 1
                     out[n] = self.cache[n]
-                else:
+                elif n in self.pending:
                     self.misses += 1
                     groups.setdefault(self.pending[n], []).append(n)
+                else:
+                    self.misses += 1
+                    direct.append(n)
+        if direct:
+            out.update(self._load(direct))
         for fut, requested in groups.items():
             try:
                 res = fut.result()
@@ -377,6 +412,7 @@ class TensorStore:
                 with self.lock:
                     for n in [k for k, v in self.pending.items() if v is fut]:
                         self.pending.pop(n, None)
+                    self.prefetch_jobs.pop(fut, None)
                 raise
             with self.lock:
                 for n in requested:
@@ -384,6 +420,7 @@ class TensorStore:
                     if self.pending.get(n) is fut:
                         self.pending.pop(n)
                     self._insert(n, res[n])
+                self.prefetch_jobs.pop(fut, None)
         return [out[n] for n in names]
 
     def drop(self, names):
