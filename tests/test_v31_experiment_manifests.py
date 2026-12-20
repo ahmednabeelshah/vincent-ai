@@ -180,6 +180,13 @@ class A0A4ManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "A0_A4_MANIFEST_EXPIRED_OR_NOT_YET_VALID"):
             verify_experiment_manifest(manifest, now=manifest["expires_at"])
 
+    def test_verification_rejects_boolean_or_float_timestamp(self):
+        manifest = build("A0")
+        for invalid in (True, False, 1.5, "1797730000"):
+            with self.subTest(now=invalid):
+                with self.assertRaisesRegex(ValueError, "A0_A4_MANIFEST_EXPIRED_OR_NOT_YET_VALID"):
+                    verify_experiment_manifest(manifest, now=invalid)
+
     def test_authorized_manifest_publication_requires_same_verifier(self):
         verifier = lambda *_: True
         manifest = build("A2", flags=admission(True), verifier=verifier)
@@ -263,6 +270,17 @@ class A0A4ManifestTests(unittest.TestCase):
         })).hexdigest()
         with self.assertRaisesRegex(ValueError, "A0_A4_ADMISSION_INCOMPLETE"):
             verify_experiment_manifest(manifest, verify_admission=lambda *_: True)
+
+    def test_publication_uses_atomic_final_name_and_removes_temp_alias(self):
+        manifest = build("A0")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            root.chmod(0o700)
+            path = publish_immutable_manifest(root, manifest)
+            self.assertTrue(path.is_file())
+            self.assertEqual(sorted(entry.name for entry in root.iterdir()), [path.name])
+            self.assertEqual(path.stat().st_nlink, 1)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
 
     def test_publication_rejects_shared_directory(self):
         manifest = build("A0")
