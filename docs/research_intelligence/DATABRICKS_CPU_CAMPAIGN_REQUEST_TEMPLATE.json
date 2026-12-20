@@ -1,6 +1,6 @@
 {
   "schema": "vincent-databricks-native-cpu-request-template-v1",
-  "status": "BLOCKED_EXTERNAL_PREREQUISITES",
+  "status": "BASELINE_READ_ONLY_VERIFIED_TRAINING_BLOCKED",
   "execution_allowed": false,
   "training_allowed": false,
   "evaluation_allowed": false,
@@ -56,7 +56,26 @@
     "expected_expansion_blocks": 56,
     "actual_checkpoint_sha256": null,
     "actual_checkpoint_lineage_receipt": null,
-    "actual_tokenizer_sha256": null
+    "actual_tokenizer_sha256": null,
+    "read_only_integrity_verification": {
+      "status": "PASS",
+      "actual_model_loaded": true,
+      "private_inventory_entries_verified": 16,
+      "provenance_manifest_and_marker_verified": true,
+      "per_file_sha256_and_byte_count_verified": true,
+      "expanded_checkpoint_shard_config_index_tokenizer_hash_validation": true,
+      "parent_inventory_before_after_equal": true,
+      "parent_unchanged": true,
+      "parameter_coefficients": 73586059,
+      "persistent_coefficients": 543840384,
+      "semantic_coefficients": 617426443,
+      "neural_banks": 27,
+      "expansion_blocks": 56,
+      "private_checkpoint_sha256_disclosed": false,
+      "tokenizer_sha256_disclosed": false,
+      "optimizer_steps": 0,
+      "remote_bytes_written": 0
+    }
   },
   "datasets": {
     "registered_count": 29,
@@ -103,10 +122,48 @@
       "path": "notebooks/research/cpu_unified_actual_scoped.py",
       "ci_run_id": 50586128608,
       "review_digest": "235546195265f9e77517bb63b65ac74202ccfd9e808a2110e04201cb0f3bc442",
-      "submission_authorized": false
+      "submission_authorized": false,
+      "baseline": {
+        "status": "READY",
+        "commit": "07c0e376ee9736a517517a829bdb77a066f434f5",
+        "path": "notebooks/research/cpu_unified_actual_baseline.py",
+        "ci_run_id": 50586124329,
+        "review_digest": "d9b63955f02f9a8351354a79cf63a4e82978de2f04f9cd623b4bff2f9902a84d"
+      },
+      "scoped": {
+        "status": "HOLD_READINESS",
+        "evidence": "SCOPED_EVIDENCE_VERIFIED",
+        "active": 0,
+        "commit": "162b61e687460d96e9137475b7e8c02413beddd2",
+        "path": "notebooks/research/cpu_unified_actual_scoped.py",
+        "ci_run_id": 50586128608,
+        "review_digest": "235546195265f9e77517bb63b65ac74202ccfd9e808a2110e04201cb0f3bc442",
+        "submission_authorized": false
+      }
     },
     "visible_active_count": 1,
-    "global_visibility_attested": false
+    "global_visibility_attested": false,
+    "baseline_read_only_execution": {
+      "workload_id": "research-cpu-v1",
+      "status": "TERMINATED_SUCCESS",
+      "commit": "07c0e376ee9736a517517a829bdb77a066f434f5",
+      "ci_run_id": 50586124329,
+      "review_digest": "d9b63955f02f9a8351354a79cf63a4e82978de2f04f9cd623b4bff2f9902a84d",
+      "job_id": 917049224486001,
+      "run_id": 915824078986314,
+      "task_run_id": 16357620935365,
+      "cpu_only": true,
+      "a10": false,
+      "paid_compute": false,
+      "task_execution_ms": 646000,
+      "notebook_elapsed_seconds": 624.40069917,
+      "peak_rss_bytes": 2308669440,
+      "provider_quota_denied": false,
+      "optimizer_steps": 0,
+      "remote_bytes_written": 0
+    },
+    "baseline_job_id": 917049224486001,
+    "baseline_run_id": 915824078986314
   },
   "resource_profile": {
     "execution_class": "CPU_ONLY",
@@ -146,19 +203,29 @@
   "receipts": {
     "databricks_submission_receipt": null,
     "checkpoint_custody_receipt": null,
-    "baseline_evaluation_receipt": null,
+    "baseline_evaluation_receipt": {
+      "path": "docs/research_intelligence/ACTUAL_NATIVE_BASELINE_RECEIPT_20261220.json",
+      "source_commit": "07c0e376ee9736a517517a829bdb77a066f434f5",
+      "run_id": 915824078986314,
+      "task_run_id": 16357620935365,
+      "notebook_status": "UNIFIED_ACTUAL_BASELINE_COMPLETE",
+      "formal_a0_a4_manifest_used": false,
+      "coding_benchmark_completed": false,
+      "independent_evaluator_receipt": false,
+      "quality_claim_allowed": false,
+      "promotion_allowed": false
+    },
     "candidate_evaluation_receipt": null,
     "independent_replication_receipt": null
   },
   "stop_conditions": [
-    "Any dataset admission claim or signature is missing, expired or unverifiable.",
-    "The actual checkpoint digest, lineage or architecture inventory differs from the owner-pinned parent.",
-    "The owner/evaluator trust roots or key revocation snapshot are unavailable.",
-    "Protected storage, authoritative root registry or independent custody verification is unavailable.",
-    "Workspace ACL, global visibility, runner ACL or free-CPU entitlement is not attested.",
-    "CPU, memory, wall-time or storage admission exceeds the explicitly authorized free profile.",
-    "The sandbox is not disposable and network-isolated.",
-    "Any receipt, seed pair, source pin, task pin or resource budget is inconsistent."
+    "All 29 datasets remain quarantined until independent per-revision rights, provenance, integrity, deduplication, contamination, privacy/security, suitability and two-reviewer signatures pass.",
+    "No administrator-approved immutable A0-A4 experiment plans are registered.",
+    "Scoped candidate CPU admission returns HOLD_READINESS despite zero active jobs; obtain fresh owner/controller readiness and explicit execution authorization.",
+    "Production owner/evaluator trust roots and signed exact-content campaign authorization are not provisioned.",
+    "Independent protected CAS/root registry, custody operator, fencing/restore drill and checkpoint-write permissions are not provisioned.",
+    "Independent disposable network-isolated coding-language evaluator and receipt signer are not provisioned.",
+    "No candidate training or promotion may occur without all of the above."
   ],
   "github_cpu_ci": {
     "latest_verified_run_id": 50586128608,
@@ -170,5 +237,23 @@
     "both_runs_head_sha": "162b61e687460d96e9137475b7e8c02413beddd2",
     "reviewed_research_result": "SUCCESS",
     "v31_cpu_contract_result": "SUCCESS"
-  }
+  },
+  "submission_authorized": false,
+  "actual_model_baseline": {
+    "status": "READ_ONLY_COMPLETE",
+    "task_panel": "84 internal generated arithmetic/trading-style tasks; 14 families; 6 per family",
+    "exact_match": 0.05952380952380952,
+    "exact_match_correct": 5,
+    "response_cross_entropy": 1.3636882936253267,
+    "evaluation_seconds": 586.40093533,
+    "forward_latency_seconds": {
+      "batch": 8,
+      "sequence_length": 37,
+      "seconds": 4.6961764769999945
+    },
+    "quality_claim_allowed": false,
+    "interpretation": "Diagnostic baseline only. Not an independent coding/reasoning benchmark and not evidence of improvement."
+  },
+  "training_authorized": false,
+  "candidate_checkpoint_write_authorized": false
 }
