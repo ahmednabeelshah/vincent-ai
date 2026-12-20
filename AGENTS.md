@@ -407,3 +407,26 @@ This current-state section supersedes older preparation notes on this branch whe
 - No actual-model experiment was started in this continuation. No checkpoint write, promotion, main merge, production change, GPU or paid compute. Continuous autonomous scheduling stays disabled.
 
 Do not execute A0–A4 until exact checkpoint bytes/lineage are independently verified, a selected immutable dataset split is admitted by two independent signed reviewers, external owner/evaluator trust roots and protected custody/lease/recovery are provisioned, an isolated independent evaluator is ready, CPU prepare is freshly READY, and separate owner execution authorization is present. All source/data/checkpoint/task/tokenizer/runner/evaluator/seed/resource pins must be bound into the signed immutable stage manifests.
+
+
+## Actual-model read-only baseline — 2026-12-20 (terminal Databricks receipt)
+
+Latest actual-parent validation supersedes earlier statements that actual checkpoint access had not been achieved:
+
+- Source notebook commit: \`07c0e376ee9736a517517a829bdb77a066f434f5\`
+- Reviewed push CI: \`50586124329\` PASS; review digest \`d9b63955f02f9a8351354a79cf63a4e82978de2f04f9cd623b4bff2f9902a84d\`
+- V3.1 regression CI: \`50586128614\` PASS on \`162b61e687460d96e9137475b7e8c02413beddd2\`; reviewed-research CI \`50586128608\` PASS same commit.
+- Databricks free CPU: job \`917049224486001\`, run \`915824078986314\`, task run \`16357620935365\`, terminal SUCCESS; CPU only, A10 false, paid compute false, quota denied false.
+- The child reached the actual private volume, verified its 16-entry pinned checkpoint inventory/manifest/marker, loaded the expanded checkpoint with shard/config/index/tokenizer checksum checks, and found the parent inventory unchanged after read-only inference.
+- Runtime inventory verified: 73,586,059 parameter coefficients + 543,840,384 persistent coefficients = **617,426,443 semantic coefficients**, with 27 neural banks and 56 expansion blocks.
+- Zero optimizer steps, zero remote bytes written, parent_unchanged=true, promotion_allowed=false. This is an actual checkpoint-access/integrity and read-only baseline success.
+- Actual report: 84 generated internal tasks (6 for each of 14 arithmetic/trading-style families), exact match 5/84 = 0.0595238095, response CE 1.3636882936, batch-8/sequence-37 forward latency 4.69618 s, peak RSS 2,308,669,440 bytes. This panel is not a coding benchmark, not an independently admitted dataset, and not an A0–A4 signed experiment. No coding/intelligence improvement claim is permitted.
+- Reproducible redacted receipt: \`docs/research_intelligence/ACTUAL_NATIVE_BASELINE_RECEIPT_20261220.json\`. It deliberately does not expose private checkpoint or tokenizer hashes.
+
+The prior two baseline attempts remain historical:
+- run \`485246043576256\`: failed before model access due to broad preflight child ModuleNotFoundError.
+- run \`1089642441552334\`: failed at PREFLIGHT; diagnostic surfaced the missing legacy \`vincent.fusion_research.quant_adapters\` import. The actual baseline now uses \`preflight_unified_actual\`, which avoids this unused retired package. Do not repeat the failed investigation.
+
+Scoped candidate admission: \`cpu_prepare\` on reviewed scoped source commit \`162b61e...\` returned \`HOLD_READINESS\`, evidence \`SCOPED_EVIDENCE_VERIFIED\`, active=0. No candidate/training job was submitted. \`approved_plans\` remains empty and all 29 dataset records remain pending/quarantined. The general Databricks token diagnostic still says \`checkpoint_permission_in_token=false\`; the CPU-specific admission route explicitly says this generic claim is not required, and this particular read-only CPU run did successfully read/verify the checkpoint volume. This result does not authorize checkpoint writes or training.
+
+Do not call this V3.1 fully complete. A0–A4, independent coding/reasoning/debugging/retention evaluation, and any promotion remain blocked until dataset admission, signed exact-content owner/evaluator plans, production trust roots, protected custody/independent verifier, isolated evaluator and a fresh READY training-source gate are available.
