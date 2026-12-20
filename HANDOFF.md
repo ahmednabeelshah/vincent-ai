@@ -1,3 +1,18 @@
+## Qwen480 verified synthetic parity and safety follow-up (2026-12-20)
+
+Exact source cd085682e887c562f9c380ab7acd6ff5d1712448 passed both jobs in
+run 50564944425: 8 cache unit contracts and 21 total pytest tests (overlapping).
+Synthetic fixture network bytes 891976 -> 310280 (65.21% reduction), exact logits
+and KV parity, independent source corruption detected. Durable receipt:
+docs/qwen480/receipts/cache-contract-50564944425.json. Further transport,
+RAM-cache-batch and checkpoint-consistency changes have their own CI; verify
+that run before treating them as passed. Legacy checkpoints without bound
+identity are preserved but not automatically resumed by the new stage.
+No actual 480B speed measurement, model substitution, paid compute, deployment,
+or controller activation. At 69.08 GB/decode token and ~363 MB/s observed, full
+480B remains infeasible for realistic recurring 15/30-minute coding tasks.
+Do not turn public runners into an unrestricted cluster.
+
 ## Qwen480 lossless-cache follow-up (2026-12-20, research/qwen480-lossless-cache-20261220)
 
 Isolated derivative of the 480B streaming branch. Initial exact-byte cache unit
