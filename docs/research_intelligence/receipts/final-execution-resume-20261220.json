@@ -66,6 +66,15 @@
       "prior_failed": [
         50658302682
       ]
+    },
+    {
+      "workstream": "native_custody_evidence_gate",
+      "branch": "research/native-custody-evidence-gate-20261220",
+      "head": "e5820f1b5e73270322bff6dd5d68e48285b97f82",
+      "runs": [
+        50660883473,
+        50660883504
+      ]
     }
   ],
   "qwen": {
@@ -96,6 +105,17 @@
       "evidence": "owner-supplied dashboard screenshot marks Current plan",
       "api_subscription_verified": false,
       "limits_not_remaining_capacity": true
+    },
+    "volume_metadata": {
+      "managed": true,
+      "storage_location_visible": false,
+      "runner_minimum_grants_confirmed": true,
+      "runner_direct_write": true,
+      "registry_runner_select_only": true,
+      "workspace_visible_human_users": 1,
+      "workspace_visible_service_principals": 6,
+      "independent_writer": false,
+      "capacity_reservation": false
     }
   },
   "datasets": {
