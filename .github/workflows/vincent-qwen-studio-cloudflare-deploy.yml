@@ -1,0 +1,25 @@
+name: Vincent Qwen Studio Cloudflare Deploy (manual, isolated)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    if: ${{ vars.CF_ZERO_COST_CONFIRMED == 'true' && secrets.CF_API_TOKEN != '' && secrets.CF_ACCOUNT_ID != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: vincent-qwen-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: vincent-qwen-studio/package-lock.json
+      - run: npm install --ignore-scripts
+      - run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
