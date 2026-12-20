@@ -626,3 +626,25 @@ All 29 dataset records remain quarantined; external owner/data/legal/privacy app
 6. Actual model execution only after the above gates and explicit owner authorization. No native model inference/training or scientific improvement was measured in this continuation.
 
 Preserve 617,426,443 semantic coefficients, 73,586,059 parameter coefficients, 543,840,384 persistent coefficients, 27 banks and 56 expansion blocks. No main merge, V4, GPU/paid execution or production activation.
+
+
+## Latest preparation delta — 2026-12-20
+
+### Dataset admission
+The registry remains 29 candidate datasets and 0 admitted datasets. Required evidence claims were expanded to include usage rights, content integrity, deduplication, security, training suitability and evaluation suitability separately. Omission returns HOLD. The new \`DATASET_ADMISSION_WORKPACK_29.json\` has one row per current registry entry with all claim values NOT_REVIEWED, evidence pointers null, and execution/training/evaluation false. It does not establish any dataset right or admission. The V3.1 CPU path was extended to run for dataset code and tests; one contract run on the updated claim schema was recorded as passing. Notebook pin refreshes occurred afterward and need fresh source-bound regression verification.
+
+### Actual-model package
+\`ACTUAL_NATIVE_CPU_CAMPAIGN.md\` and \`DATABRICKS_CPU_CAMPAIGN_REQUEST_TEMPLATE.json\` describe the guarded A0–A4 campaign, admission sequence, recovery, signed receipts and measured resource-estimation procedure. The request template pins the prepared source commit and actual-parent notebook blobs, but leaves all workspace, cluster, run, receipt, private checkpoint, dataset-manifest, trust-root and measured resource values null. It is intentionally blocked and is not a Jobs API payload. No Databricks job was submitted.
+
+### A0–A4 experiment manifests
+The new manifest builder requires exact source/checkpoint/dataset/task/tokenizer/runner/evaluator/seed/limit pins; an authorization-message digest binds those fields and the evidence bundle to the owner/evaluator verifier; approved manifests must be reverified at publication and are time-limited. A0–A4 templates are explicit TEMPLATE_HOLD and prohibit GPU, paid compute and promotion. Treat this as engineering preparation until the latest exact-source V3.1 job is terminal PASS.
+
+### Latest verified test evidence retained
+- V3.1 custody/architecture suite: run \`50580776871\` PASS, 32 tests on \`9c05563ff90f7d11f780c3e199889ebe919e11f4\`.
+- Adaptive-growth integration: run \`50580736707\` PASS, 43 tests on \`0e1ac9b9252257731b0ad512a96b6ff5bb3b747d\`.
+- Trust/custody and native coding growth integration: run \`50581297302\` PASS, 47 tests after private receipt-binding and replay-ledger hardening.
+- Coding benchmark contract: run \`50580181444\` PASS after pinning PyYAML for the existing registry.
+- Qwen480 offline contract/parity: run \`50580307839\` PASS on \`5238952e0af29dd5d37c6017471d7bccc869cb7f\`; original Qwen480 weights remain untouched.
+- A later V3.1 CPU run included the expanded dataset claim schema and was recorded PASS on \`a26a362b2c7b2d7a4f652b5dd37559e98e013e4d\`. Verify the newest head after the subsequent notebook pin/doc changes rather than reusing that result for changed files.
+
+No actual native-model training/inference, dataset admission, checkpoint transfer, Databricks execution or performance improvement has been established.
