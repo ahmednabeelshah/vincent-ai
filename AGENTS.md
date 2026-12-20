@@ -72,3 +72,17 @@ multi-runner cluster, private checkpoint access, GPU, paid compute, or deploymen
 No controller activation based on layer-level evidence. Keep full-weight
 inference blocked until a realistic end-to-end coding cycle is shown feasible
 under authorized zero-cost resources. This approval is only for this probe.
+
+## Single bounded shared-RAM probe (2026-12-20)
+
+Following the owner's request to continue fixing actual Qwen acceleration after
+the selective-admission CI passed, conduct one distinct experiment
+docs/qwen480/probes/002-real-layer-shared-ram.json. This is not a rerun of
+001: it uses a 512 MiB bounded immutable shared-RAM tier, no disk cache writes,
+and the same paired synthetic hidden inputs and actual pinned layer 31 weights.
+The dedicated push workflow first passes offline parity, cache and budget
+contracts. Limit one public standard CPU job, 4 GiB source-read charge, no
+transport retries, same isolation and timeouts. No repeat or full 480B run,
+no scheduler activation; no production/main/native changes, GPU or paid compute.
+RAM capacity is an allocation budget (not total process memory); check measured
+peak RSS and actual headroom. Only claim measured layer-level changes.
