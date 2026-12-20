@@ -22,9 +22,13 @@ class ActualScopedNotebookPins(unittest.TestCase):
         for notebook in NOTEBOOKS:
             with self.subTest(notebook=notebook.name):
                 source = notebook.read_text(encoding="utf-8")
-                match = re.search(r"(?m)^PINS=(\\{[^\\n]+\\})$", source)
-                self.assertIsNotNone(match, "PINS map is missing or not a single literal")
-                pins = ast.literal_eval(match.group(1))
+                pin_line = next(
+                    (line for line in source.splitlines()
+                     if re.match(r"^\\s*PINS\\s*=", line)),
+                    None,
+                )
+                self.assertIsNotNone(pin_line, "PINS assignment is missing")
+                pins = ast.literal_eval(pin_line.split("=", 1)[1].strip())
                 self.assertIsInstance(pins, dict)
                 self.assertEqual(len(pins), 57)
                 for relative, expected in pins.items():
