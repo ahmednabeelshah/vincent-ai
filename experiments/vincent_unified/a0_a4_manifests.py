@@ -101,6 +101,22 @@ def canonical_json(value):
     ).encode("utf-8")
 
 
+def _authorization_body(body):
+    """Fields whose exact values must be signed by the external owner/evaluator."""
+    return {
+        key: body[key]
+        for key in (
+            "schema", "stage", "design", "mechanism", "source_commit",
+            "parent_checkpoint_sha256", "candidate_checkpoint_sha256",
+            "dataset_manifest_sha256", "task_inventory_sha256",
+            "tokenizer_sha256", "runner_image_sha256",
+            "admission_evidence_sha256", "evaluator_id",
+            "baseline_evaluator_id", "seeds", "limits", "admission",
+            "created_at", "expires_at",
+        )
+    }
+
+
 def _digest(value, pattern=SHA256):
     return isinstance(value, str) and pattern.fullmatch(value) is not None
 
@@ -128,6 +144,7 @@ def build_experiment_manifest(
     task_inventory_sha256,
     tokenizer_sha256,
     runner_image_sha256,
+    admission_evidence_sha256,
     evaluator_id,
     seeds,
     limits,
@@ -151,6 +168,7 @@ def build_experiment_manifest(
         task_inventory_sha256,
         tokenizer_sha256,
         runner_image_sha256,
+        admission_evidence_sha256,
     ):
         if not _digest(value):
             raise ValueError("INVALID_A0_A4_PINNED_DIGEST")
@@ -183,18 +201,11 @@ def build_experiment_manifest(
     if not isinstance(admission, dict) or set(admission) != ADMISSION_FIELDS or any(type(v) is not bool for v in admission.values()):
         raise ValueError("A0_A4_ADMISSION_FIELDS_INVALID")
     budget = _limits(limits)
-    try:
-        externally_verified = (
-            callable(verify_admission)
-            and verify_admission(dict(admission), stage) is True
-        )
-    except Exception:
-        externally_verified = False
-    ready = all(admission.values()) and externally_verified
     payload = {
         "schema": SCHEMA,
         "stage": stage,
         "design": dict(design),
+        "mechanism": mechanism,
         "source_commit": source_commit,
         "parent_checkpoint_sha256": parent_checkpoint_sha256,
         "candidate_checkpoint_sha256": candidate_checkpoint_sha256,
@@ -202,14 +213,33 @@ def build_experiment_manifest(
         "task_inventory_sha256": task_inventory_sha256,
         "tokenizer_sha256": tokenizer_sha256,
         "runner_image_sha256": runner_image_sha256,
+        "admission_evidence_sha256": admission_evidence_sha256,
         "evaluator_id": evaluator_id,
         "baseline_evaluator_id": baseline_evaluator_id,
         "seeds": list(seeds),
         "limits": budget,
         "admission": dict(admission),
-        "admission_verified": bool(ready),
         "created_at": created_at,
         "expires_at": expires_at,
+    }
+    payload["authorization_message_sha256"] = hashlib.sha256(
+        canonical_json(_authorization_body(payload))
+    ).hexdigest()
+    try:
+        externally_verified = (
+            callable(verify_admission)
+            and verify_admission(
+                payload["authorization_message_sha256"],
+                admission_evidence_sha256,
+                dict(admission),
+                stage,
+            ) is True
+        )
+    except Exception:
+        externally_verified = False
+    ready = all(admission.values()) and externally_verified
+    payload.update({
+        "admission_verified": bool(ready),
         "status": "PREPARED" if ready else "PREPARED_HOLD",
         "execution_allowed": bool(ready),
         "training_allowed": bool(ready),
@@ -223,7 +253,7 @@ def build_experiment_manifest(
         "independent_replication_required": design["independent_replication"],
         "acceptance_requires_independent_receipts": True,
         "external_sandbox_required": True,
-    }
+    })
     payload["manifest_sha256"] = hashlib.sha256(canonical_json(payload)).hexdigest()
     return payload
 
@@ -243,6 +273,14 @@ def verify_experiment_manifest(manifest, *, verify_admission=None):
     stage = body.get("stage")
     if stage not in STAGE_DESIGNS or body.get("design") != STAGE_DESIGNS[stage]:
         raise ValueError("A0_A4_STAGE_DESIGN_MISMATCH")
+    if any(not _digest(body.get(key), SHA256) for key in (
+        "parent_checkpoint_sha256", "dataset_manifest_sha256",
+        "task_inventory_sha256", "tokenizer_sha256", "runner_image_sha256",
+        "admission_evidence_sha256", "authorization_message_sha256",
+    )) or not _digest(body.get("source_commit"), SHA1):
+        raise ValueError("A0_A4_PINNED_DIGEST_INVALID")
+    if hashlib.sha256(canonical_json(_authorization_body(body))).hexdigest() != body["authorization_message_sha256"]:
+        raise ValueError("A0_A4_AUTHORIZATION_MESSAGE_MISMATCH")
     if body.get("promotion_allowed") is not False or body.get("gpu_allowed") is not False or body.get("paid_compute_allowed") is not False:
         raise ValueError("A0_A4_POLICY_VIOLATION")
     if body.get("execution_allowed") is not body.get("admission_verified") or body.get("training_allowed") is not body.get("execution_allowed"):
@@ -250,14 +288,19 @@ def verify_experiment_manifest(manifest, *, verify_admission=None):
     if body["execution_allowed"]:
         if not callable(verify_admission):
             raise ValueError("A0_A4_ADMISSION_VERIFIER_REQUIRED")
-        if verify_admission(dict(body["admission"]), stage) is not True:
+        if verify_admission(
+            body["authorization_message_sha256"],
+            body["admission_evidence_sha256"],
+            dict(body["admission"]),
+            stage,
+        ) is not True:
             raise ValueError("A0_A4_ADMISSION_SIGNATURE_INVALID")
     return True
 
 
-def publish_immutable_manifest(directory, manifest):
+def publish_immutable_manifest(directory, manifest, *, verify_admission=None):
     """Publish once into an owner-only directory; differing bytes never overwrite."""
-    verify_experiment_manifest(manifest)
+    verify_experiment_manifest(manifest, verify_admission=verify_admission)
     root = Path(directory)
     if (
         not root.is_absolute()
