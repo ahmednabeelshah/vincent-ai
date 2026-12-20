@@ -29,6 +29,13 @@ from .growth_controller import evaluate_growth
 from .growth_architecture import architecture as checked_architecture, spec, parameter_count, estimate
 
 PARTS = ("train", "dev", "retention")
+MEMORY_SCHEMA = "native-research-memory-v1"
+MEMORY_MAX_BYTES = 16 * 1024**2
+
+
+def _memory_key(plan):
+    return sha({"schema": MEMORY_SCHEMA, "plan": sha(plan)})
+
 
 
 @contextmanager
@@ -182,7 +189,7 @@ def _measure(e, rows, guard, plan):
 
 
 class NativeResearch:
-    def __init__(self, root, plan, rows, factory, guard):
+    def __init__(self, root, plan, rows, factory, guard, *, memory_root=None):
         self.root=Path(root)
         check(self.root.is_absolute() and self.root.is_dir() and
               self.root==self.root.resolve() and self.root.stat().st_uid==os.geteuid()
@@ -192,6 +199,14 @@ class NativeResearch:
         check(p==plan,"plan/data drift")
         self.plan,self.rows,self.factory,self.guard=p,r,factory,guard
         self.pin=sha(p)
+        self.memory_root=Path(memory_root) if memory_root is not None else self.root
+        check(self.memory_root.is_absolute() and self.memory_root.is_dir()
+              and self.memory_root==self.memory_root.resolve()
+              and self.memory_root.stat().st_uid==os.geteuid()
+              and not self.memory_root.stat().st_mode&0o077,
+              "owner-only persistent research-memory root")
+        self.memory_path=self.memory_root/"research-memory.json"
+        self.memory_key=_memory_key(p)
         self.journal=self.root/"journal.json"
 
     def _read(self):
@@ -218,6 +233,57 @@ class NativeResearch:
         check(isinstance(j, dict) and j.get("plan")==self.pin,
               "immutable campaign plan")
         return j
+
+    def _read_memory_unlocked(self):
+        try:
+            fd=os.open(self.memory_path,os.O_RDONLY|os.O_NOFOLLOW)
+        except FileNotFoundError:
+            return dict(schema=MEMORY_SCHEMA,records={})
+        except OSError as exc:
+            raise ValueError("NATIVE_RESEARCH_MEMORY_UNSAFE") from exc
+        try:
+            info=os.fstat(fd)
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid!=os.geteuid()
+                    or stat.S_IMODE(info.st_mode)&0o077 or info.st_size>MEMORY_MAX_BYTES):
+                raise ValueError("NATIVE_RESEARCH_MEMORY_UNSAFE")
+            with os.fdopen(fd,"r",encoding="utf-8") as stream:
+                fd=-1
+                doc=json.load(stream)
+        except (UnicodeDecodeError,json.JSONDecodeError) as exc:
+            raise ValueError("NATIVE_RESEARCH_MEMORY_INVALID") from exc
+        finally:
+            if fd>=0: os.close(fd)
+        check(isinstance(doc,dict) and set(doc)=={"schema","records"}
+              and doc["schema"]==MEMORY_SCHEMA and isinstance(doc["records"],dict)
+              and len(doc["records"])<=10000
+              and all(re.fullmatch(r"[0-9a-f]{64}",k) and isinstance(v,dict)
+                      for k,v in doc["records"].items()),
+              "NATIVE_RESEARCH_MEMORY_INVALID")
+        return doc
+
+    def _read_memory(self):
+        with _controller_lock(self.memory_root,shared=True):
+            return self._read_memory_unlocked()
+
+    def _record_memory(self,j):
+        entry=dict(
+            plan_sha256=self.pin,
+            status=j.get("status"),
+            ticks=j.get("ticks",0),
+            completed=j.get("completed",[]),
+            growth_status=(j.get("growth") or {}).get("status"),
+            promotion_allowed=False,
+            scientific_admission=False,
+        )
+        with _controller_lock(self.memory_root):
+            doc=self._read_memory_unlocked()
+            old=doc["records"].get(self.memory_key)
+            if old is not None:
+                check(old==entry,"NATIVE_RESEARCH_MEMORY_CONFLICT")
+                return old
+            doc["records"][self.memory_key]=entry
+            _atomic(self.memory_path,doc)
+        return entry
 
     def _choose(self,j):
         done={v["arm"] for v in j["completed"]}
@@ -261,15 +327,29 @@ class NativeResearch:
             return decision
 
     def run(self, tickets, *, growth_evidence=None, verify_growth_evidence=None):
-        """Run an explicitly bounded number of tickets; resume later on same root."""
+        """Run bounded tickets, resume durable state, and suppress repeated experiments."""
         check(type(tickets) is int and 1<=tickets<=self.plan["max_ticks"],"invocation ticket budget")
+        previous=self._read_memory()["records"].get(self.memory_key)
+        if previous is not None:
+            return dict(status="RESEARCH_MEMORY_HIT",previous=previous,
+                        execution_allowed=False,promotion_allowed=False)
+        j=None
         for _ in range(tickets):
-            j=self.tick()
+            try:
+                j=self.tick()
+            except BaseException:
+                try:
+                    failed=self._read()
+                    if failed.get("status")=="INTEGRITY_STOP":
+                        self._record_memory(failed)
+                except Exception:
+                    pass
+                raise
             if j["status"] in ("COMPLETE","BUDGET_STOP","INTEGRITY_STOP"):break
         if j["status"]=="COMPLETE":
-            # Return the proposal in the result only; do not change a committed
-            # journal or launch another run. Missing independent evidence HOLDs.
             j=dict(j,growth=self.propose_growth(growth_evidence,verify_evidence=verify_growth_evidence))
+        if j["status"] in ("COMPLETE","BUDGET_STOP","INTEGRITY_STOP"):
+            self._record_memory(j)
         return j
 
     def tick(self):
