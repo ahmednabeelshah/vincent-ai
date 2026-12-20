@@ -192,3 +192,24 @@ def make_persistent_verifier(root_public_key: bytes, registry_loader, replay_led
         except Exception:
             return False
     return verify
+
+
+def make_custody_bound_receipt_verifier(cas_store, campaign_ledger):
+    """Bind signed evidence to immutable CAS bytes and a terminal authorized campaign row."""
+    from pathlib import Path
+    import hashlib, json
+    root, ledger = Path(cas_store), Path(campaign_ledger)
+    def verify(payload: bytes) -> bool:
+        try:
+            doc=json.loads(payload)
+            artifact,lease_id,run_id=doc.get("checkpoint_cas_sha256"),doc.get("execution_lease_id"),doc.get("run_id")
+            if type(artifact) is not str or not re.fullmatch(r"[0-9a-f]{64}",artifact) or not lease_id or not run_id: return False
+            obj=root/"objects"/artifact[:2]/artifact[2:]
+            if obj.is_symlink() or not obj.is_file() or hashlib.sha256(obj.read_bytes()).hexdigest()!=artifact: return False
+            if ledger.is_symlink() or not ledger.is_file(): return False
+            for line in ledger.read_text("utf-8").splitlines():
+                row=json.loads(line)
+                if row.get("run_id")==run_id and row.get("lease_id")==lease_id and row.get("checkpoint_sha256")==artifact and row.get("terminal") is True and row.get("owner_authorized") is True: return True
+            return False
+        except (OSError,ValueError,TypeError,json.JSONDecodeError): return False
+    return verify
