@@ -96,8 +96,8 @@ def fetch_small(client, name, dest):
 
 def setup(args):
     os.makedirs(args.work, exist_ok=True)
-    acct = Accounting()
-    client = RangeClient(args.base, args.repo, args.revision, acct, timeout=300)
+    acct = Accounting(max_bytes=args.max_response_bytes)
+    client = RangeClient(args.base, args.repo, args.revision, acct, timeout=300, max_retries=args.max_range_attempts)
     meta_dir = os.path.join(args.work, "meta")
     os.makedirs(meta_dir, exist_ok=True)
     files = []
@@ -420,9 +420,15 @@ def main():
     p.add_argument("--compare", action="store_true")
     p.add_argument("--checkpoint", action="store_true")
     p.add_argument("--deadline-minutes", type=float, default=0)
+    p.add_argument("--max-response-bytes", type=int, default=0,
+                   help="hard cap on cumulative HTTP response-body bytes; 0 disables the cap")
+    p.add_argument("--max-range-attempts", type=int, default=6,
+                   help="total attempts per range request, including the first attempt")
     p.add_argument("--keep-layer-rows", action="store_true")
     p.add_argument("--attn", default="eager", choices=["eager", "sdpa"])
     a = p.parse_args()
+    if a.max_response_bytes < 0 or a.max_range_attempts < 1:
+        p.error("invalid response byte budget or range attempt count")
     torch.set_grad_enabled(False)
     log("stage", a.stage, "repo", a.repo, "rev", a.revision)
     {"retrieval": stage_retrieval, "router": stage_router, "expert": stage_expert, "layer": stage_layer,
