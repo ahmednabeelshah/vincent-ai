@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "task": "Harden Vincent editable-path validation against symlinked parent directories. Add a small shared path-validation helper in vincent/autonomous_coding/engine.py. It must walk every path component from the resolved worktree root, reject any symlink component, and reject targets whose resolved path is outside the root. Call it from both _validate_editable_files and _safe_paths. Preserve all existing traversal, protected-path, sensitive-path, test-immutability and file-size rules. Modify only vincent/autonomous_coding/engine.py; do not edit tests or protected assets.",
+  "model": "qwen2.5-coder:7b",
+  "editor": "aider",
+  "timeout_seconds": 600,
+  "per_model_timeout_seconds": 480,
+  "editable_files": [
+    "vincent/autonomous_coding/engine.py"
+  ],
+  "base_branch": "research/autonomous-coding-comparative-v1-20261221",
+  "note": "One-time execution request; not an automated schedule."
+}
