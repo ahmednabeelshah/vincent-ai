@@ -48,6 +48,20 @@ def cpu_inventory():
         info["lscpu"] = "unavailable"
     return info
 
+def assess_candidate(weight_bytes, ram_available_bytes, disk_free_bytes):
+    ram_required = int(weight_bytes * (1 + RAM_MARGIN))
+    disk_required = weight_bytes + DISK_RESERVE
+    ram_gate = "PASS" if ram_available_bytes is not None and ram_available_bytes >= ram_required else "HOLD"
+    disk_gate = "PASS" if disk_free_bytes is not None and disk_free_bytes >= disk_required else "HOLD"
+    return {
+        "weight_bytes": weight_bytes,
+        "initial_ram_required_bytes": ram_required,
+        "disk_required_bytes": disk_required,
+        "ram_gate": ram_gate,
+        "disk_gate": disk_gate,
+        "overall": "PASS" if ram_gate == "PASS" and disk_gate == "PASS" else "HOLD",
+    }
+
 def inventory():
     mem = read_meminfo()
     disk = shutil.disk_usage(os.getcwd())
@@ -67,16 +81,7 @@ def inventory():
     }
     available = mem.get("MemAvailable")
     for name, weight_bytes in CANDIDATES.items():
-        ram_required = int(weight_bytes * (1 + RAM_MARGIN))
-        disk_required = weight_bytes + DISK_RESERVE
-        result["candidate_capacity"][name] = {
-            "weight_bytes": weight_bytes,
-            "initial_ram_required_bytes": ram_required,
-            "disk_required_bytes": disk_required,
-            "ram_gate": "PASS" if available is not None and available >= ram_required else "HOLD",
-            "disk_gate": "PASS" if disk.free >= disk_required else "HOLD",
-            "overall": "PASS" if available is not None and available >= ram_required and disk.free >= disk_required else "HOLD",
-        }
+        result["candidate_capacity"][name] = assess_candidate(weight_bytes, available, disk.free)
     return result
 
 if __name__ == "__main__":
