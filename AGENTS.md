@@ -336,3 +336,12 @@ Correction to the pending status above: the corrected exact-source V3.1 run \`50
 Adaptive-growth CI \`50580736707\` completed SUCCESS on \`0e1ac9b9252257731b0ad512a96b6ff5bb3b747d\`, with 43 tests across growth policy, signed native-coding evaluation, architecture policy, supervisor integration, native architecture, global width and trust. Reviewed-research \`50580776916\` passed on \`9c05563\`. The current branch head at this documentation update is \`980229d016d262775506f5a51d3e6bf187a13d9c\`; the head commit only updates this guidance and handoff, not model code.
 
 These are CPU-only synthetic contract passes. They do not prove actual 617M training, intelligence improvement, persistent external custody, data admission or Databricks authorization.
+
+
+## V3.1 terminal custody and combined-growth verification — 2026-12-20
+
+Correction to the prior in-progress note: V3.1 rerun 50580776871 completed SUCCESS on source commit 9c05563ff90f7d11f780c3e199889ebe919e11f4. Job 156073365382 confirms CPU-only PyTorch 2.6.0+cpu; 24 V3.1 custody/admission tests, 3 combined V2 Residual + LatentMemory growth tests, 3 repeated global-width/optimizer/checkpoint tests, and 2 Ed25519 trust-registry tests passed. The hard-link test checks both direct read rejection and inventory rejection. The preceding run 50580721838 failed one assertion because its expected error label did not account for the lower-level reader guard; commit 9c05563 corrected the test and the later exact-source run passed.
+
+Adaptive-growth run 50580736707 completed SUCCESS on source 0e1ac9b9252257731b0ad512a96b6ff5bb3b747d. Logs confirm 13 coding-scorecard unit tests and the growth controller, architecture policy, autonomous supervisor, global-width and trust contracts passed. Run 50580663878 also passed on the expanded coding scorecard code and tests. The finite-range helper now detaches scalar tensor results before Python numeric checks, eliminating the requires_grad scalar-conversion warning without changing the validation predicate.
+
+The final native branch head subsequently advanced to 980229d016d262775506f5a51d3e6bf187a13d9c for this handoff metadata update; the V3.1 tested source is 9c05563..., and the adaptive-tested source is 0e1ac9b.... No new model execution occurred. Keep all actual-model and promotion gates closed.
