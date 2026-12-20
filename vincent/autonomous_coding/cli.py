@@ -1,0 +1,46 @@
+"""Command-line entry point for Vincent's local Aider-backed coding engine."""
+from __future__ import annotations
+
+import argparse
+import json
+import shlex
+from pathlib import Path
+
+from .engine import CodingConfig, CodingEngine
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="Run an isolated Vincent autonomous coding cycle.")
+    ap.add_argument("--repo", default=".", help="Git repository root")
+    ap.add_argument("--task", required=True, help="Coding task")
+    ap.add_argument("--model", required=True, help="Aider model id, e.g. ollama_chat/qwen2.5-coder:3b")
+    ap.add_argument("--ollama-base-url", default="http://127.0.0.1:11434")
+    ap.add_argument("--test-cmd", default="python -m pytest -q")
+    ap.add_argument("--repair-cycles", type=int, default=2)
+    ap.add_argument("--timeout", type=int, default=900)
+    ap.add_argument("--publish", action="store_true", help="Push feature branch and open a draft PR")
+    ap.add_argument("--allow-test-edits", action="store_true",
+                    help="Permit edits to existing tests; off by default")
+    ap.add_argument("--remove-worktree", action="store_true")
+    args = ap.parse_args(argv)
+    if args.repair_cycles < 0 or args.repair_cycles > 4:
+        ap.error("--repair-cycles must be between 0 and 4")
+    if args.timeout < 30 or args.timeout > 1800:
+        ap.error("--timeout must be between 30 and 1800 seconds")
+    config = CodingConfig(
+        model=args.model,
+        ollama_base_url=args.ollama_base_url,
+        test_command=tuple(shlex.split(args.test_cmd)),
+        max_repair_cycles=args.repair_cycles,
+        total_timeout_seconds=args.timeout,
+        publish=args.publish,
+        allow_test_edits=args.allow_test_edits,
+        keep_worktree=not args.remove_worktree,
+    )
+    result = CodingEngine(config).run(Path(args.repo), args.task)
+    print(json.dumps(result.to_dict(), indent=2))
+    return 0 if result.ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
