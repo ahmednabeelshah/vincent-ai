@@ -18,6 +18,7 @@ import torch
 from q480 import MODEL_REPO, PINNED_REVISION
 from q480.range_cache import RangeCache
 from q480.resolution_cache import ResolutionCache
+from q480.range_plan import stable_groups
 
 DTYPES = {"BF16": torch.bfloat16, "F32": torch.float32, "F16": torch.float16}
 DTYPE_BYTES = {"BF16": 2, "F32": 4, "F16": 2, "I64": 8, "I32": 4, "U8": 1, "I8": 1, "BOOL": 1}
@@ -264,27 +265,34 @@ class TensorStore:
         return shard, h["base"] + s, e - s, t
 
     def _fetch_group(self, shard, items):
-        """items: list of (name, abs_start, length, meta) sorted; coalesce gaps < 1 MiB."""
+        """Coalesce sorted spans; tiered caches use route-stable expert keys."""
         out = {}
-        i = 0
-        while i < len(items):
-            j = i
-            while j + 1 < len(items) and items[j + 1][1] - (items[j][1] + items[j][2]) < (1 << 20):
-                j += 1
-            lo = items[i][1]
-            hi = items[j][1] + items[j][2]
+        if getattr(self.client, "expert_stable_ranges", False):
+            groups = stable_groups(items)
+        else:
+            def legacy_groups():
+                i = 0
+                while i < len(items):
+                    j = i
+                    while j + 1 < len(items) and items[j + 1][1] - (items[j][1] + items[j][2]) < (1 << 20):
+                        j += 1
+                    yield items[i:j + 1]
+                    i = j + 1
+            groups = legacy_groups()
+        for group in groups:
+            lo = group[0][1]
+            hi = group[-1][1] + group[-1][2]
             if isinstance(self.client, RangeCache):
-                stable = all(".mlp.experts." not in item[0] for item in items[i:j + 1])
+                stable = all(".mlp.experts." not in item[0] for item in group)
                 buf = self.client.get_range_with_priority(shard, lo, hi - lo, stable=stable)
             else:
                 buf = self.client.get_range(shard, lo, hi - lo)
             mv = memoryview(buf)
-            for name, s, ln, meta in items[i:j + 1]:
+            for name, s, ln, meta in group:
                 if lo == s and hi == s + ln:
                     out[name] = (buf, meta)
                 else:
                     out[name] = (bytearray(mv[s - lo:s - lo + ln]), meta)
-            i = j + 1
         return out
 
     def _to_tensor(self, name, buf, meta):
