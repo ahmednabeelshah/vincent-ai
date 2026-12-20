@@ -1,4 +1,4 @@
-name: Original rights-cleared dataset contracts
+name: Original rights-cleared dataset contracts # deterministic generator and committed-artifact parity
 on:
   push:
     branches: [research/practical-custody-streaming-20261221]
