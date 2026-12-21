@@ -1,0 +1,67 @@
+{
+  "schema": "vincent-databricks-native-cpu-request-template-v1",
+  "status": "PREPARED_NOT_SUBMITTED_AWAITING_STAGE1_RESULT_AND_FRESH_OWNER_AUTHORIZATION",
+  "execution_allowed": false,
+  "training_allowed": false,
+  "evaluation_allowed": false,
+  "promotion_allowed": false,
+  "gpu_allowed": false,
+  "paid_compute_allowed": false,
+  "submission_authorized": false,
+  "repository": "ahmednabeelshah/vincent-ai",
+  "research_branch": "research/native-learning-control-20261221",
+  "base_template": "docs/research_intelligence/DATABRICKS_CPU_CAMPAIGN_REQUEST_TEMPLATE.json",
+  "capability_gap": "native forced choice on the v2 Python-trace tasks is at chance (0.2539, CI95 [0.25, 0.2617]) with letter D on 232 of 256 items",
+  "objective": "measure whether the accepted stage 1 repairs raise v2 task accuracy on the native 617M parent under matched conditions, without changing the parent",
+  "candidate_repairs": "only arms ACCEPTED by the pre-registered rule in the stage 1 CI receipt; none selected yet",
+  "matched_control": "same parent, same data order, same steps, same optimizer, same evaluation; repairs are zero-initialized wrappers (bitwise no-op at step 0, proven on the real class by tests)",
+  "native_parent": {
+    "expected_semantic_coefficients": 617426443,
+    "expected_neural_banks": 27,
+    "expected_expansion_blocks": 56,
+    "must_remain_unchanged": true,
+    "checkpoint_writes_allowed": false
+  },
+  "compute_profile": {
+    "execution_class": "CPU_ONLY",
+    "free_compute_required": true,
+    "gpu": false,
+    "measured_facts": {
+      "forward_batch8_seq37_seconds": 4.696,
+      "baseline_peak_rss_bytes": 2308669440,
+      "v2_diagnostic_peak_rss_gib": 2.15,
+      "v2_diagnostic_wall_seconds": 661,
+      "v2_diagnostic_forward_calls": 351
+    },
+    "unmeasured_requires_calibration_step_first": [
+      "seconds per training step (forward plus backward) with only the zero-initialized wrapper parameters trainable",
+      "peak RSS during backward",
+      "steps needed for a measurable gain"
+    ],
+    "max_wall_time_seconds": null,
+    "max_train_steps": null,
+    "note": "limits stay null until a read-only calibration step measures them; no figure is invented"
+  },
+  "trainable_scope": "wrapper parameters only (head_bias, head_tie, embed_gain, layer_gain, fusion_gate as accepted); the 617M parent weights and frozen banks stay frozen",
+  "evaluation": {
+    "protocol": "experiments/native_diagnostic_v2 (64 tasks, 4 rotations, bootstrap CI)",
+    "seeds": [0, 1, 2],
+    "arms": ["control", "accepted_repairs"],
+    "paired": true,
+    "training_programs_disjoint_from_evaluation": true
+  },
+  "stop_conditions": [
+    "any non-finite loss",
+    "parent inventory before and after not equal",
+    "peak RSS above the calibrated limit",
+    "wall time above the calibrated limit",
+    "no fresh explicit owner authorization naming this exact request"
+  ],
+  "rollback": "delete the candidate wrapper state; the parent was never written",
+  "blocked_by": [
+    "stage 1 CI result and accepted arm list",
+    "fresh explicit owner authorization for Databricks training",
+    "A0 to A4 manifests and dataset admission (all 29 datasets still quarantined); this request uses only generated, verified tasks with no external data",
+    "calibration of time and memory per training step"
+  ]
+}
