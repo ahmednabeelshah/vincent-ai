@@ -1,3 +1,7 @@
+## Authorized submission — 2026-12-21
+
+The owner explicitly approved this exact six-item, read-only diagnostic in chat. Fresh exact source review matched the pinned digest; fresh PREPARE returned READY with CPU and paid_compute=false. The single authorized submit returned SUBMITTED: job 578080836982441, run 482740778556961, task run 1024959122182476, registered=true, settings_verified=true, accelerator=CPU, paid_compute=false, state=RUNNING. Both provider timeout fields are zero; the reviewed notebook retains its bounded 900-second child envelope. **The authorization is consumed. Do not resubmit.** Read the existing registered run for terminal evidence; no training, writes, quality claim, promotion or production mutation was authorized. No actual inference outcome has yet been established.
+
 ## Native-first read-only diagnostic — 2026-12-21
 
 Continue the current unified-intelligence direction: no new synthetic cycles, no standalone coding-model work, no GPU or paid compute, no main merge. The new native diagnostic is strictly read-only and uses the existing expanded V9B loader in the private free CPU workspace. Read [the exact diagnostic protocol](docs/research_intelligence/NATIVE_READONLY_CODING_DIAGNOSTIC_20261221.md). Existing actual runs remain consumed. Only submit the exact new source after successful exact-head reviewed CI, fresh CPU READY, and owner authorization. No custody, dataset, training or promotion policy is changed.
