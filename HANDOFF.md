@@ -675,3 +675,12 @@ The current safe next direction is route-aware exact-range planning, bounded pri
 - Branch protection evidence: main/default branch was not changed. The focused diagnostic workflow did not report a run through GitHub's workflow-run lookup at the latest check; no Action result is claimed for the new tests. The GitHub tool set does not expose a workflow-dispatch operation, and the existing adapter campaign workflow is intentionally not retriggered to avoid duplicating model experiments.
 
 - Latest pre-update branch tip was `0f83fb90c00cab4eeb3ef96ee2701092bb161d51`; this handoff edit records that the original comparison remains active at DeepSeek job 156499433097 and the public native cycle remains active at 50719841400.
+
+
+## Verified diagnostic CI and current status — 2026-12-21
+
+- Focused CPU contract run [50721448215](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50721448215) passed 19/19 tests on source commit `9e86d33b66406eaa6932b54e6ee53054b3db1f46`. The run covers the coding engine safety tests plus adapter schema/failure-repair and sanitized receipt persistence regressions. It used no model weights and made no inference calls.
+- Evidence-guided CI repair sequence: run 50720106686 failed because the new workflow omitted pytest; run 50721263527 failed because the newly added fixture encoded literal backslash-n characters and never produced the expected independent-test category; run 50721448215 passed after pinning pytest and correcting the fixture to real newline escapes.
+- Existing model run [50716270347](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50716270347): smoke passed; 7B and 14B artifacts each show 3/5, same three successes on both routes. DeepSeek job 156499433097 remains in progress, with no artifact at latest check. No final selection is defensible until its receipt is terminal.
+- Real Vincent repository task, isolated reviewable diff from model execution, draft PR, and controller integration are still outstanding. The changed adapter receipt code itself is now CI-verified, but that does not satisfy the real-task gate. Keep unattended writes disabled and do not merge/publish.
+- Branch tip before this handoff edit: `1990806789295a9d32fc71b3002455b620c59728`. This HANDOFF update is the final isolated branch commit for the turn.
