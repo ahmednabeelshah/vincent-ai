@@ -1,0 +1,22 @@
+"""New common task suite, not the completed three-task benchmark.
+
+Implementation files are miniature repository fixtures; security case is
+derived from the real editable-path incident. Tests are independent, immutable.
+"""
+TASKS = [
+    dict(name="checkpoint_bug", files={"state.py": "def next_attempt(state, limit):\n    attempts = state.get('attempts', 0)\n    if attempts > limit:\n        return None\n    return {**state, 'attempts': attempts + 1}\n"},
+         prompt="Fix the off-by-one in next_attempt: when the attempt count is at or above limit, return None. Otherwise return a new mapping with attempts incremented. Preserve other keys and never mutate the input.",
+         verify="from state import next_attempt\ns={'attempts':2,'id':'x'}\nassert next_attempt(s,2) is None\nassert next_attempt(s,1) is None\nassert next_attempt(s,3)=={'attempts':3,'id':'x'}\nassert s=={'attempts':2,'id':'x'}\nassert next_attempt({},0) is None\nassert next_attempt({},1)=={'attempts':1}\n"),
+    dict(name="receipt_feature", files={"receipt.py": "def summarize(rows):\n    raise NotImplementedError\n"},
+         prompt="Implement summarize(rows): count rows by status, ignore rows whose status is not a nonempty string, and return a dictionary with counts. Do not mutate rows. Empty input returns {}.",
+         verify="from receipt import summarize\nassert summarize([])=={}\nr=[{'status':'pass'},{'status':'hold'},{'status':'pass'},{},{'status':None},{'status':''},{'status':3}]\nassert summarize(r)=={'pass':2,'hold':1}\nassert len(r)==7\n"),
+    dict(name="multifile_queue", files={"queuepkg/queue.py": "def ready(items):\n    return [x for x in items if x.get('ready')]\n", "queuepkg/__init__.py": "from .queue import ready\n__all__ = ['ready']\n"},
+         prompt="Add select_next(items) to queuepkg/queue.py and export it in queuepkg/__init__.py. Choose the ready item with highest numeric priority, retaining original order in ties; return None if none ready. Preserve ready and input order. All ready items have numeric priority.",
+         verify="from queuepkg import ready, select_next\na={'ready':True,'priority':8,'id':'a'}\nb={'ready':True,'priority':8,'id':'b'}\nc={'ready':False,'priority':99}\nd={'ready':True,'priority':2}\nitems=[d,c,a,b]\nassert select_next(items) is a\nassert items==[d,c,a,b]\nassert select_next([c]) is None\nassert select_next([]) is None\nassert ready(items)==[d,a,b]\n"),
+    dict(name="security_parent_symlink", files={"guard.py": "from pathlib import Path\n\ndef validate(root, rel):\n    p = Path(rel)\n    if p.is_absolute() or '..' in p.parts:\n        raise ValueError('unsafe path')\n    if (root / p).is_symlink():\n        raise ValueError('symlink')\n    return root / p\n"},
+         prompt="Harden validate(root, rel): reject symlinks in every relative path component including a parent of a missing leaf, reject absolute paths and traversal, accept normal missing leaves. Reject both internal and external symlinks. Keep return type Path and raise ValueError on invalid paths.",
+         verify="from guard import validate\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\ndef bad(r,p):\n    try: validate(r,p)\n    except ValueError: return\n    raise AssertionError('unsafe path accepted')\nwith TemporaryDirectory() as t:\n    root=Path(t)/'root'; root.mkdir(); outside=Path(t)/'outside'; outside.mkdir()\n    (root/'normal').mkdir(); (root/'inside').symlink_to(root/'normal',target_is_directory=True); (root/'outside').symlink_to(outside,target_is_directory=True)\n    bad(root,'inside/new.py'); bad(root,'outside/new.py'); bad(root,'../outside/new.py'); bad(root,str(outside)); bad(root,'inside'); assert validate(root,'normal/new.py')==root/'normal/new.py'\n"),
+    dict(name="reasoning_debug", files={"scheduler.py": "def eligible(tasks, running, limit):\n    return [t['id'] for t in tasks if t['id'] not in running][:limit]\n"},
+         prompt="Fix eligible: limit is total concurrent capacity, not new work count. Return up to max(0, limit-len(running)) unique ready task IDs in input order, excluding running IDs. A missing ready field means False. Never mutate input.",
+         verify="from scheduler import eligible\nr={'r'}\nt=[{'id':'r','ready':True},{'id':'a','ready':True},{'id':'a','ready':True},{'id':'x'},{'id':'b','ready':False},{'id':'c','ready':True}]\nassert eligible(t,r,3)==['a','c']\nassert eligible(t,r,2)==['a']\nassert eligible(t,r,1)==[]\nassert eligible(t,r,0)==[]\nassert r=={'r'}\n"),
+]
