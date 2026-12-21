@@ -1,3 +1,15 @@
+## Native Learning Bottleneck Investigation handoff — 2026-12-21 IST
+
+**Branch:** `research/antigravity-native-learning` (based on `research/neural-adapter-weight-controller-20261221` `0566293`).  
+**Source:** `ef57ee6` | **Results/Receipt:** `297d1ef` | **CPU Run:** [50872839729](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50872839729) (`SUCCESS`, 7/7 contracts, `356.91s` wall, `421.4 MiB` peak RSS, `torch 2.11.0+cpu`) | **Reviewed CI:** [50872839523](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50872839523) (`SUCCESS`).  
+**Scope:** Public synthetic CPU only (`actual_model: false`, zero GPU/paid/Databricks/private access, zero changes to `main`, Claude v3, SGCA branches, checkpoints, or production). Permanent CPU-first owner directive propagated and followed.
+
+- **Key verified win:** `c_wc_contextual_unbounded` (exact `192` params on `PeerBlockBank`, `1.5 * tanh(W * norm(x))`, base prior `0.1`) hits **`41.77%` reasoning (`+16.04 pp` vs `c_native_only_r4`, 5/5 seeds positive, t95 `[+12.20, +19.88]`, b95 `[+12.69, +19.33]`, exact `+23.23 pp`, retention `98.75%`, `0%` saturation, `87.5%` specialization purity, grad cos `-0.038` vs `-0.495`) — `ACCEPTED`**. Latency trade-off: `2.452 ms` (4 active specialist blocks) vs `1.493 ms` folded native-only.
+- **Root causes & rejected hypotheses (retained without post-hoc tuning):** existing `static_orig` (`23.54%`) and `contextual_orig` (`24.69%`) suffer `gains=0` dead start (step-0 block grad `0.000`) and cap saturation (`65%` / `25%`). Gradient surgery (`sgca_asym_pcgrad`, `norm_matched_dual_cone`, `sensitivity_orthogonal_mask`, `task_balanced_dual_cone`) all lose to `b_plain_sum` (`29.17%`) because converged retention gradients are `0.00016x` task norm. Naive head-only (`25.62%`), random peer-bridge (`18.96%`), and two-step scratch (`20.21%`, retention `58.75%`) are `REJECTED`. `c_wc_contextual_sparse_top1` (`37.81%`, 1 active block) is `REJECTED` on retention floor (`88.33%`).
+- **Promising donor-free follow-ups (`INCONCLUSIVE` on 5-seed t-CI):** `d_teacher_logit_kd` (`31.35%`, `+4.38 pp`, 4/5 positive, `b95 [+1.92, +6.83]`, `100%` retention, zero donors at inference) and `a_split_body_head_nullspace_bal` (`29.69%`, `+10.73 pp` exact 2-tok vs `a_body_only_r11`, `100%` retention).
+- **Recommended next preregistered work:** (1) add a learned null/parent bypass route to `contextual_sparse_top1` to preserve retention with 1 active block (CPU-first), (2) test `a_split_body_head_nullspace_bal` + `d_teacher_logit_kd` with `plain_sum` (no dual-cone) across 8–10 seeds, (3) do not touch actual 617M until dataset admission, CPU capacity, custody, reviewed CI, and explicit owner authorization are satisfied.
+- **Full write-up:** `docs/research_intelligence/ANTIGRAVITY_NATIVE_LEARNING_REPORT_20261221.md`.
+
 ## Adaptive Neural Weight Controller repair — 2026-12-21 IST
 
 Current isolated research branch: `research/neural-adapter-weight-controller-20261221`. Do not merge/deploy or interrupt Claude. Existing controller, native parent, 27 banks, 56 blocks and 29 dataset registrations are preserved. Coding-engine and Qwen480 research remain independent.
