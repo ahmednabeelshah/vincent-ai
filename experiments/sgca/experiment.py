@@ -729,7 +729,6 @@ def run_experiment() -> Dict[str, object]:
     retention_ratio = statistics.mean(
         float(full_by_seed[s]["retention_accuracy"]) /
         max(float(by_seed[s]["retention_accuracy"]), 1e-9) for s in SEEDS)
-    )
     qualification = {
         "reasoning_gain_over_native": ci95(delta_base),
         "gain_over_strongest_matched_control": ci95(delta_control),
