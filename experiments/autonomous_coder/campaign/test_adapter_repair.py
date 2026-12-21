@@ -60,3 +60,19 @@ class AdapterRepair(unittest.TestCase):
         self.assertEqual(out["native_http_status"],400)
         self.assertTrue(out["structured_passed"])
         self.assertEqual(out["verified_tool_result"]["status"],"held")
+
+    def test_failed_independent_verification_persists_sanitized_receipt(self):
+        with tempfile.TemporaryDirectory() as t:
+            root=Path(t)
+            task=b.SMOKE_TASK
+            repo=b.make_repo(root,task)
+            verifier=root/"verify.py"; verifier.write_text(task["verify"])
+            invalid={"message":{"content":json.dumps({"files":{"limits.py":"def clamp_nonnegative(value):\\n    return value + 1\\n"}})}}
+            with patch.object(b,"api",return_value=invalid):
+                out=b.whole_file(repo,task,verifier,"model")
+            self.assertFalse(out["passed"])
+            self.assertEqual(out["failure_category"],"independent_test_failure")
+            self.assertTrue(any(x.get("failure_category")=="independent_test_failure" for x in out["diagnostics"]))
+            signatures=[sig for x in out["diagnostics"] for sig in x.get("failure_signatures",[])]
+            self.assertIn({"exception":"AssertionError"},signatures)
+            self.assertNotIn("value + 1",json.dumps(out["diagnostics"]))
