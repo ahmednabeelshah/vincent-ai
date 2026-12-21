@@ -1,6 +1,7 @@
 name: Vincent learning control collect
 # Downloads the artifacts of an already finished experiment run of this repository (no new training), slims them into one committed table,
 # runs the aggregate and the independent evaluation, and posts a receipt. The run id comes from the committed experiments/learning_control/COLLECT.json.
+# Optional keys final, full_manifest and merge_with merge earlier tables (no duplicates allowed) and evaluate the merged table.
 # Free GitHub Actions only. No Databricks, GPU, paid compute, secrets, checkpoint or deployment.
 on:
   push:
@@ -34,6 +35,9 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
               for k in ('run_id', 'name', 'manifest'):
                   print(k + '=' + str(c[k]), file=f)
+              for k in ('final', 'full_manifest'):
+                  print(k + '=' + str(c.get(k, '')), file=f)
+              print('merge_with=' + ' '.join('experiments/learning_control/results/' + n + '.json' for n in c.get('merge_with', [])), file=f)
           PY
       - uses: actions/download-artifact@v4
         with:
@@ -52,6 +56,15 @@ jobs:
           python -m vincent.learning_control.aggregate results > agg.md
           python -m vincent.learning_control.independent_eval "experiments/learning_control/results/$NAME.json" --out "experiments/learning_control/results/$NAME.independent.json" > indep.md
           cat indep.md
+      - name: Merge with earlier tables
+        if: ${{ steps.c.outputs.final != '' }}
+        env:
+          FINAL: ${{ steps.c.outputs.final }}
+          NAME: ${{ steps.c.outputs.name }}
+          FULL: ${{ steps.c.outputs.full_manifest }}
+          MERGE: ${{ steps.c.outputs.merge_with }}
+        run: |
+          python -m vincent.learning_control.combine "experiments/learning_control/results/$FINAL.json" --manifest "$FULL" $MERGE "experiments/learning_control/results/$NAME.json" | tee final.md
       - name: Commit the table
         env:
           NAME: ${{ steps.c.outputs.name }}
@@ -76,6 +89,7 @@ jobs:
             cat slim.txt
             echo
             cat indep.md
+            if [ -f final.md ]; then echo; echo '# MERGED RESULT'; cat final.md; fi
           } > body.md
           head -c 60000 body.md > body_cut.md
           gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body-file body_cut.md

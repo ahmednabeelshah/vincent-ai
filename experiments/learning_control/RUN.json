@@ -1,65 +1,20 @@
 {
  "schema": 1,
  "compute": "github-actions-cpu",
- "stage": "1-format-encoding-and-single-repairs",
- "purpose": "Matched paired control of each repair against the unmodified testbed on the native diagnostic v2 task family (programs disjoint from training).",
+ "stage": "1b-missing-job",
+ "purpose": "Re-run only the one stage 1 job that did not report (digit/letter/embed_gain seed 0). Same code, same seed, same settings; no other job is repeated.",
  "steps": 2000,
  "bs": 32,
  "n_train": 2400,
  "seeds": [
-  0,
-  1,
-  2
+  0
  ],
  "cells": [
   {
    "enc": "digit",
    "resp": "letter",
    "arms": [
-    "control",
-    "head_bias",
-    "head_tie",
-    "embed_gain",
-    "layer_gain",
-    "fusion_gate",
-    "balance",
-    "all_mechanisms",
-    "choice_aux",
-    "answer_weight",
-    "pcgrad",
-    "combined"
-   ]
-  },
-  {
-   "enc": "digit",
-   "resp": "trace",
-   "arms": [
-    "control",
-    "head_bias",
-    "head_tie",
-    "embed_gain",
-    "layer_gain",
-    "fusion_gate",
-    "balance",
-    "all_mechanisms",
-    "choice_aux",
-    "answer_weight",
-    "pcgrad",
-    "combined"
-   ]
-  },
-  {
-   "enc": "bpe",
-   "resp": "letter",
-   "arms": [
-    "control"
-   ]
-  },
-  {
-   "enc": "bpe",
-   "resp": "trace",
-   "arms": [
-    "control"
+    "embed_gain"
    ]
   }
  ],
