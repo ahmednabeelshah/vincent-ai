@@ -223,6 +223,8 @@ class LowRankAbsorber(nn.Module):
 
     def _linear(self, name: str, x: Tensor) -> Tensor:
         layer = getattr(self.base, name)
+        if name not in self.ranks:
+            return F.linear(x, layer.weight, layer.bias)
         return F.linear(x, layer.weight + self.strength * self.delta(name), layer.bias)
 
     def forward_with_hidden(self, x: Tensor) -> Tuple[Tensor, Tensor, Tensor]:
