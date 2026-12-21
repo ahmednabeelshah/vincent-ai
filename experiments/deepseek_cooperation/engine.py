@@ -31,7 +31,10 @@ class LowRankBridge(nn.Module):
             raise ValueError("nonfinite probes")
         xm, ym = x.mean(0), y.mean(0)
         u, s, vh = torch.linalg.svd((x-xm).T @ (y-ym), full_matrices=False)
-        r = min(self.in_map.shape[0], s.numel(), x.shape[0]-1)
+        tol = torch.finfo(s.dtype).eps * max(x.shape[1], y.shape[1]) * s.max()
+        r = min(self.in_map.shape[0], int((s > tol).sum()), x.shape[0]-1)
+        if r == 0:
+            raise ValueError("paired probes have no cross-covariance signal")
         self.in_map.zero_()
         self.out_map.zero_()
         self.in_map[:r].copy_(u[:, :r].T)
@@ -56,12 +59,14 @@ class SuppressionGate(nn.Module):
 
 
 class CooperationEngine(nn.Module):
-    MODES = ("full", "self_only", "no_comm", "random_message", "shuffled_example")
+    MODES = ("full", "self_only", "no_comm", "random_message", "shuffled_example", "random_independent")
 
     def __init__(self, widths, workspace=32, rank=8, gate_hidden=16, seed=0):
         super().__init__()
         self.widths = tuple(widths)
         self.workspace = workspace
+        # Evaluation-only nuisance scale; caller must calibrate on training inputs.
+        self.register_buffer("random_reference_rms", torch.full((len(widths),), float("nan")), persistent=False)
         if not widths or min(*widths, workspace, rank, gate_hidden) <= 0:
             raise ValueError("invalid dimensions")
         gen = torch.Generator().manual_seed(seed)
@@ -96,7 +101,7 @@ class CooperationEngine(nn.Module):
                 raise ValueError("state shape/device/type mismatch")
         if mode == "no_comm":
             return tuple(states)
-        if self.training and mode in ("random_message","shuffled_example"):
+        if self.training and mode in ("random_message","shuffled_example","random_independent"):
             raise ValueError("message interventions are evaluation-only")
         count = mask.sum(-1, keepdim=True)
         eligible = [mask[...,i] & (count[...,0]>=2) for i in range(len(states))]
@@ -119,16 +124,23 @@ class CooperationEngine(nn.Module):
             else:
                 # Sum original peer messages, excluding self without subtractive cancellation.
                 z = sum(messages[j] for j in active if j != i) / (count-1).clamp_min(1)
-            if mode == "random_message":
-                # Deterministic independent noise matched to the recipient's eligible RMS.
+            if mode in ("random_message", "random_independent"):
+                # Legacy RMS-matched control leaks example-specific magnitude. The
+                # independent arm substitutes a fixed training-panel scale instead.
                 selected = z[eligible[i]]
                 gen = torch.Generator(device=z.device).manual_seed(seed + i)
                 noise = torch.randn(z.shape, generator=gen, device=z.device, dtype=z.dtype)[eligible[i]]
-                z_selected = noise * selected.square().mean(-1, keepdim=True).sqrt() / noise.square().mean(-1, keepdim=True).sqrt().clamp_min(1e-12)
+                scale = selected.square().mean(-1, keepdim=True).sqrt()
+                if mode == "random_independent":
+                    scale = self.random_reference_rms[i]
+                    if not torch.isfinite(scale) or scale < 0:
+                        raise ValueError("independent noise requires train-only RMS calibration")
+                z_selected = noise * scale / noise.square().mean(-1, keepdim=True).sqrt().clamp_min(1e-12)
             elif mode == "shuffled_example":
                 # Only interchange distinct examples at identical time AND routing signature.
                 # Fail closed if any eligible token has no valid partner: never use future tokens.
                 swapped = z.clone()
+                gen = torch.Generator(device=z.device).manual_seed(seed + i)
                 for t in range(mask.shape[1]):
                     rows = eligible[i][:,t].nonzero().flatten()
                     if rows.numel() == 0:
@@ -137,7 +149,8 @@ class CooperationEngine(nn.Module):
                         group = rows[(mask[rows,t] == signature).all(-1)]
                         if group.numel() < 2:
                             raise ValueError("shuffle requires matched routing groups with >=2 examples")
-                        swapped[group,t] = z[group.roll(1),t]
+                        order = group[torch.randperm(group.numel(), generator=gen, device=z.device)]
+                        swapped[order,t] = z[order.roll(1),t]
                 z_selected = swapped[eligible[i]]
             else:
                 z_selected = z[eligible[i]]
@@ -170,10 +183,10 @@ class CooperativeMoELayer(nn.Module):
 
     def forward(self, x, *, omit_peer=None):
         layer = self.layer
-        if self.mode == "no_comm":
-            return layer(x, omit_peer=omit_peer)
         if any(p.requires_grad for p in layer.parameters()):
             raise ValueError("native parent must remain frozen")
+        if self.mode == "no_comm":
+            return layer(x, omit_peer=omit_peer)
         # Mirror the pinned native routing math; CI compares telemetry, omissions and
         # output with the native layer. The same router/branches execute exactly once.
         x = x + layer.attn(layer.attn_norm(x))
