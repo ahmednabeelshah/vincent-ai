@@ -1,0 +1,69 @@
+{
+  "schema": "vincent-native-adapter-controller-contract-v1",
+  "implementation_commit": "0edb99b90ef2a19e1022fedb6525d522ba924745",
+  "actual_model": false,
+  "scope": "public random native fixture contract",
+  "cpu_only": true,
+  "workflow": {
+    "run_id": 50746375685,
+    "job_id": 156593001957,
+    "conclusion": "success",
+    "tests": [
+      {
+        "module": "test_native_adapter_weight_controller",
+        "passed": 3,
+        "seconds": 1.714
+      },
+      {
+        "module": "test_vincent_growth_integration",
+        "passed": 3,
+        "seconds": 0.006
+      },
+      {
+        "module": "test_vincent_growth_architecture",
+        "passed": 3,
+        "seconds": 1.703
+      }
+    ]
+  },
+  "reviewed_research": {
+    "run_id": 50746375530,
+    "job_id": 156593001479,
+    "conclusion": "success",
+    "python_tests": 12
+  },
+  "existing_databricks": {
+    "compatibility": {
+      "run_id": 1000977301944774,
+      "quality": "PASS",
+      "actual_model": true,
+      "optimizer_steps": 0,
+      "run_duration_ms": 77521,
+      "semantic_coefficients": 617426443,
+      "peer_banks": 27,
+      "expansion_blocks": 56,
+      "parent_unchanged": true
+    },
+    "coding_readonly": {
+      "run_id": 482740778556961,
+      "quality": "NATIVE_READONLY_CODING_HOLD",
+      "first_correct": 0,
+      "retry_correct": 0,
+      "tasks": 3,
+      "optimizer_steps": 0,
+      "parent_unchanged": true,
+      "remote_bytes_written": 0,
+      "peak_rss_bytes": 2310955008,
+      "elapsed_seconds": 113.504
+    }
+  },
+  "actual_adapter_learning": {
+    "status": "HOLD",
+    "new_databricks_submission": false,
+    "approved_plans": 0,
+    "admitted_datasets": 0,
+    "native_learning_gain": null,
+    "persistent_candidate_verified": false,
+    "production_activation": false
+  }
+}
