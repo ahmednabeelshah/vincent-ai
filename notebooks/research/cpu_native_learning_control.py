@@ -99,7 +99,7 @@ finally:
     save()
 '''
 BUDGET_SECONDS=13500
-CFG={"bs": 4, "eval_tasks": 64, "final_eval_reserve_seconds": 1800, "log_every": 10, "lr": 0.0005, "max_len": 192, "n_train": 1600, "retention_n": 100, "seed": 0, "start_free_gib": 12, "step_free_gib": 2, "steps": 200}
+CFG={"bs": 4, "eval_tasks": 64, "final_eval_reserve_seconds": 1800, "log_every": 10, "lr": 0.0005, "max_len": 192, "n_train": 1600, "retention_n": 100, "seed": 0, "start_free_gib": 12, "step_free_gib": 2, "steps": 160}
 start=time.monotonic()
 status="NATIVE_LEARNING_CONTROL_PILOT_HOLD"
 metrics={"actual_model":False,"optimizer_steps":0,"remote_bytes_written":0,"checkpoint_writes":0,
