@@ -8,7 +8,8 @@ from pathlib import Path
 import sys
 import urllib.request
 
-from vincent.autonomous_coding.engine import CodingConfig, CodingEngine
+from vincent.autonomous_coding.engine import CodingConfig
+from vincent.autonomous_coding.incremental import EditStage, IncrementalCodingEngine
 
 
 def write_receipt(path, payload):
@@ -29,7 +30,7 @@ def main():
         request_path = Path("experiments/autonomous_coder/requests/real-symlink-path-hardening.json")
         raw = request_path.read_bytes()
         request = json.loads(raw)
-        if (request["schema_version"] != 1 or request["model"] != "qwen2.5-coder:7b"
+        if (request["schema_version"] != 2 or request["model"] != "qwen2.5-coder:7b"
                 or request["editor"] != "aider"
                 or request["editable_files"] != ["vincent/autonomous_coding/engine.py"]
                 or request["base_branch"] != os.environ["GITHUB_REF_NAME"]):
@@ -55,18 +56,23 @@ def main():
             os.environ["VINCENT_TEST_PYTHON"], "-m", "pytest", "-q",
             "tests/test_autonomous_coding.py", "tests/test_autonomous_coding_patch.py",
             "tests/test_autonomous_coding_context_security.py",
+            "tests/test_autonomous_coding_incremental.py",
             str(runner_temp / "test_symlink_parent.py"),
         )
         config = CodingConfig(
             model="ollama_chat/" + request["model"],
             ollama_base_url=os.environ.get("OLLAMA_API_BASE", "http://127.0.0.1:11434"),
-            test_command=test_command, max_repair_cycles=2,
+            test_command=test_command, max_repair_cycles=1,
+            base_branch=request["base_branch"],
             total_timeout_seconds=request["timeout_seconds"],
             per_model_timeout_seconds=request["per_model_timeout_seconds"],
             editable_files=tuple(request["editable_files"]), keep_worktree=True,
             diagnostic_path=str(runner_temp / "coding-diagnostics.json"),
         )
-        result = CodingEngine(config).run(Path("."), request["task"])
+        stages = [EditStage(**{**stage, "new_symbols":tuple(stage.get("new_symbols", ()))})
+                  for stage in request["stages"]]
+        result = IncrementalCodingEngine(config).run(Path("."), request["task"], stages,
+                   runner_temp/"test_symlink_parent.py", runner_temp/"coding-state.json")
         payload.update(result.to_dict())
         verified = result.ok and result.changed_files == request["editable_files"] and bool(result.commit)
         payload["status"] = "coding_verified" if verified else "coding_failed"

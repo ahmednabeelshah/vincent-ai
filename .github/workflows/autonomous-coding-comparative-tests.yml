@@ -38,5 +38,5 @@ jobs:
         env:
           PYTHONPATH: .
         run: |
-          python -m pytest -q tests/test_autonomous_coding.py tests/test_autonomous_coding_patch.py tests/test_autonomous_coding_context_security.py
+          python -m pytest -q tests/test_autonomous_coding.py tests/test_autonomous_coding_patch.py tests/test_autonomous_coding_context_security.py tests/test_autonomous_coding_incremental.py
 

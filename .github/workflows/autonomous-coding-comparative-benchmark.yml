@@ -137,7 +137,7 @@ jobs:
       OLLAMA_NO_CLOUD: "1"
       OLLAMA_NUM_PARALLEL: "1"
       OLLAMA_MAX_LOADED_MODELS: "1"
-      OLLAMA_CONTEXT_LENGTH: "16384"
+      OLLAMA_CONTEXT_LENGTH: "4096"
       OLLAMA_KEEP_ALIVE: "5m"
       OLLAMA_HOST: "127.0.0.1:11434"
       OLLAMA_API_BASE: "http://127.0.0.1:11434"
@@ -197,7 +197,7 @@ jobs:
       - name: Run baseline unit tests
         id: baseline
         run: |
-          "$VINCENT_ADMISSION_PYTHON" experiments/autonomous_coder/admitted_process.py python -m pytest -q tests/test_autonomous_coding.py tests/test_autonomous_coding_patch.py tests/test_autonomous_coding_context_security.py
+          "$VINCENT_ADMISSION_PYTHON" experiments/autonomous_coder/admitted_process.py python -m pytest -q tests/test_autonomous_coding.py tests/test_autonomous_coding_patch.py tests/test_autonomous_coding_context_security.py tests/test_autonomous_coding_incremental.py
       - name: Install CPU-only Ollama
         run: |
           curl -fsSL https://ollama.com/install.sh -o "$RUNNER_TEMP/install-ollama.sh"
@@ -223,26 +223,37 @@ jobs:
           import pytest
           from vincent.autonomous_coding.engine import CodingError, _safe_paths, _validate_editable_files
 
-          def test_editable_path_rejects_symlinked_parent(tmp_path):
+          @pytest.fixture(params=["editable", "changed"], ids=["editable", "changed"])
+          def validate(request):
+              if request.param == "editable":
+                  return lambda root, rel: _validate_editable_files(root, [rel])
+              return lambda root, rel: _safe_paths(root, [rel], False)
+
+          def test_parent_symlink_external(tmp_path, validate):
               root = tmp_path / "repo"
-              outside = tmp_path / "outside"
               root.mkdir()
+              outside = tmp_path / "outside"
               outside.mkdir()
               (root / "linked").symlink_to(outside, target_is_directory=True)
-              with pytest.raises(CodingError):
-                  _validate_editable_files(root, ["linked/escape.py"])
-              with pytest.raises(CodingError):
-                  _safe_paths(root, ["linked/escape.py"], False)
-          def test_editable_path_rejects_internal_symlinked_parent(tmp_path):
+              with pytest.raises(CodingError, match="Symlink"):
+                  validate(root, "linked/missing.py")
+
+          def test_parent_symlink_internal(tmp_path, validate):
               root = tmp_path / "repo"
               root.mkdir()
               (root / "real").mkdir()
               (root / "linked").symlink_to(root / "real", target_is_directory=True)
-              for validate in (lambda p: _validate_editable_files(root, [p]),
-                               lambda p: _safe_paths(root, [p], False)):
-                  with pytest.raises(CodingError):
-                      validate("linked/new.py")
-                  validate("real/new.py")
+              with pytest.raises(CodingError, match="Symlink"):
+                  validate(root, "linked/new.py")
+              validate(root, "real/new.py")
+
+          def test_nested_symlink_and_normal_missing_leaf(tmp_path, validate):
+              root = tmp_path / "repo"
+              (root / "nested" / "real").mkdir(parents=True)
+              (root / "nested" / "link").symlink_to(root / "nested" / "real", target_is_directory=True)
+              with pytest.raises(CodingError, match="Symlink"):
+                  validate(root, "nested/link/file.py")
+              validate(root, "nested/real/file.py")
           PY
       - name: Prove external regression currently fails
         id: failing_regression
@@ -264,7 +275,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$WORKTREE"
-          python -m pytest -q tests/test_autonomous_coding.py tests/test_autonomous_coding_patch.py tests/test_autonomous_coding_context_security.py "$RUNNER_TEMP/test_symlink_parent.py"
+          python -m pytest -q tests/test_autonomous_coding.py tests/test_autonomous_coding_patch.py tests/test_autonomous_coding_context_security.py tests/test_autonomous_coding_incremental.py "$RUNNER_TEMP/test_symlink_parent.py"
           git show --format= --check HEAD
           changed=$(git diff-tree --no-commit-id --name-only -r HEAD)
           test "$changed" = "vincent/autonomous_coding/engine.py"
@@ -312,6 +323,9 @@ jobs:
           journal = path.parent / "coding-diagnostics.json"
           if journal.exists():
               data["diagnostics"] = json.loads(journal.read_text())
+          state = path.parent / "coding-state.json"
+          if state.exists():
+              data["repair_state"] = json.loads(state.read_text())
           data["workflow_steps"] = {key.lower(): os.environ.get(key, "") for key in
               ("CAPACITY", "BASELINE", "MODEL_PULL", "FAILING_REGRESSION", "CODING", "INDEPENDENT_VERIFY", "PUBLISH")}
           url = os.environ.get("PR_URL", "")
@@ -330,4 +344,14 @@ jobs:
           name: vincent-autonomous-coder-real-task
           path: ${{ runner.temp }}/coding-result.json
           if-no-files-found: error
+          retention-days: 7
+      - name: Upload accepted public-source repair checkpoint
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vincent-autonomous-coder-repair-state
+          path: |
+            ${{ runner.temp }}/coding-state.json
+            ${{ runner.temp }}/coding-checkpoint.patch
+          if-no-files-found: ignore
           retention-days: 7
