@@ -337,4 +337,4 @@ The owner explicitly authorized the bounded four-token BF16 diagnostic in chat o
 
 - Additional verified artifact from the same matrix: Qwen2.5-Coder 14B artifact 17403858549, SHA-256 `818fecd53808af27a398574c10048004ed229a3397898a9387c94788061ca400`, model digest `9ec8897f747e246e970bc5cfdda85d22f1123dc2e3d34978a010a75968716849`; 3/5 passed each route, same task set as 7B. Successful-task decode means were 3.06 tok/s Aider and 3.52 tok/s structured. Peak host-used memory was 11.81 GB, a host-wide measurement. DeepSeek result remains outstanding; 7B vs 14B alone does not establish a winner.
 
-- Follow-up branch docs now point at exact head `da65226876268a70ba4d837eaccb9205d83aaa91`. Component-only local checks passed (2/2 diagnostic assertions; Python compile of changed source/tests passed). No full pytest/GitHub Actions result for the follow-up has been observed; do not call it CI-verified.
+- Component-only local checks passed (2/2 diagnostic assertions; Python compile of changed source/tests passed). No full pytest/GitHub Actions result for the follow-up has been observed; do not call it CI-verified. Use the latest HANDOFF section for the branch tip.
