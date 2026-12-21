@@ -20,3 +20,8 @@ identical model revision, fixture, objective, editable paths and independent tes
 for Aider and direct patch generation. Report patch validity, test success,
 repair success, elapsed time and decode throughput separately. Quality gates
 dominate speed. No Ollama inference or genuine Vincent task has yet been verified.
+
+
+## Recovered comparative decision and corrective validation
+
+The original comparative run 50672092314 passed; selected Qwen2.5-Coder 7B + Aider (3/3, 5.0818 tok/s). 3B+Aider 1/3; both direct routes 0/3. Real task retry 50674295242 failed at Aider timeout with no edit or test. New unit CI 50707142565 passed 17 tests; corrected real task 50707142466 is IN_PROGRESS, no real-task success or PR claim. The earlier 'no model selected' paragraph above is historical. See OPERATIONAL_CONTINUATION_20261221.md. Do not rerun the benchmark.
