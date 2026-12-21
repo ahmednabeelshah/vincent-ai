@@ -1,3 +1,11 @@
+## Native execution access check — 2026-12-21
+
+- Read-only Vincent MCP connection probe confirms OAuth and registered-run read access, but standing policy is invalid and reports missing reviewed, CPU-tests-passed, runner-ACL, free-compute, retired-legacy-launch and inventory attestations. The approved-plan list was empty.
+- Checkpoint authorization diagnostic reported scope verified and execute scope preserved, but no file access was attempted. A subsequent capabilities read still showed checkpoint_permission_in_token=false. This does not establish whether the dedicated CPU route can access the protected checkpoint: the connector says CPU route does not require that token claim, while custody, exact source review, CI, free lease and prepare READY still apply.
+- No native inference or training was submitted. No model backend connection or checkpoint file access was verified. Do not infer either from OAuth status. The advertised CPU prepare tool was not present in the available tool inventory at this check; reconcile access and reviewed source before any submission.
+- Main proxy workflow run 50733781463 was observed in progress. Existing draft PR #30 is unmerged and does not pause main. This turn did not launch or cancel it.
+- DeepSeek Harness official source identifies it as an MIT-licensed developer preview. No identical-task Harness versus Aider run has been performed; no performance conclusion is supported. Existing Aider fixture results must not be presented as a head-to-head comparison.
+
 ## 2026-12-21 — unified native intelligence loop implementation
 
 ### Branch and implementation
