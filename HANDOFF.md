@@ -1,3 +1,12 @@
+## Native read-only CPU recovery — 2026-12-21 (newest)
+
+Owner reconnection verified. The exact current native diagnostic branch is research/native-readonly-coding-diagnostic-20261221, source commit cdf3fcfe1da8e21f9d8ca180847d3dc28f4a2ab0, path notebooks/research/cpu_native_readonly_coding_diagnostic.py. Read the preregistered [diagnostic protocol](docs/research_intelligence/NATIVE_READONLY_CODING_DIAGNOSTIC_20261221.md). No repetition of previously completed baseline or training runs.
+
+- Source review SHA-256 daaa3f1886c96cf521bb88f8a96fefe813e7beb4a3e7c62fff209ed7c045e3f7; V2 digest c5dab73f321a18eb5a9ee14813f05b2889b049a98ead8f4ff15dbcc985b1c760.
+- Exact push CI 50736999786, job 156563385479, SUCCESS. GitHub checks source and contract regressions only.
+- A fresh read-only PREPARE via V2 execute_job (workload research-cpu-v1, timeout_seconds=0, action=prepare, exact digest prefix) returned READY, accelerator=CPU, paid_compute=false, existing_job_id=null, compute_submitted=false. This resolves the missing dedicated prepare-tool issue using the documented equivalent route, without altering permissions. Do not repeat old baseline (HOLD_HISTORY).
+- Authenticated owner decision for this exact new six-item coding/debugging microdiagnostic is pending. No training, live backend integration, checkpoint writes or promotion is authorized by READY alone. Do not resubmit once consumed. Preserve existing unified controller branch; no production or other research changes.
+
 # Current native 617M migration handoff — 2026-12-19
 
 **Controlling branch:** `research/native-617m-migration-20261219`.
