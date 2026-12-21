@@ -48,15 +48,34 @@ def _process_diagnostic(stage: str, cycle: int, elapsed: float, *, status: str,
         "model_error": ("litellm", "ollama error", "api error"),
         "test_failure": ("failed", "assertionerror", "traceback"),
     }
-    return {
+    signatures = []
+    for line in (out + "\\n" + err).splitlines():
+        # Keep only a pytest test function and exception class; discard assertion
+        # values, paths, transcripts, and arbitrary process output.
+        failed = re.search(r"\\bFAILED\\s+[^\\s:]+(?:::[^\\s:]+)*::(test_[A-Za-z0-9_]+)\\s+-\\s+([A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception))", line)
+        exception = re.search(r"^\\s*(?:E\\s+)?([A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception))(?::|$)", line)
+        if failed:
+            signatures.append({"test": failed.group(1), "exception": failed.group(2).rsplit(".",1)[-1]})
+        elif exception:
+            signatures.append({"exception": exception.group(1).rsplit(".",1)[-1]})
+    result = {
         "stage": stage, "cycle": cycle, "status": status,
         "elapsed_seconds": round(elapsed, 3), "returncode": returncode,
         "timeout_seconds": timeout, "stdout_bytes": len(out.encode("utf-8")),
         "stderr_bytes": len(err.encode("utf-8")),
         "signals": [name for name, words in patterns.items() if any(word in combined for word in words)],
+        "failure_signatures": list(dict.fromkeys(tuple(sorted(x.items())) for x in signatures))[:20],
         "token_reports": [{"sent": a, "received": b} for a, b in re.findall(
-            r"tokens:\s*([0-9.,]+k?) sent,\s*([0-9.,]+k?) received", combined)][:20],
+            r"tokens:\\s*([0-9.,]+k?) sent,\\s*([0-9.,]+k?) received", combined)][:20],
     }
+    if status == "timeout": result["failure_category"] = "deadline_exceeded"
+    elif status not in {"passed", "started"} and stage in {"tests", "independent_tests"}:
+        result["failure_category"] = "independent_test_failure"
+    elif status not in {"passed", "started"} and stage == "diff_check":
+        result["failure_category"] = "whitespace_or_patch_integrity_failure"
+    elif status not in {"passed", "started"}:
+        result["failure_category"] = stage + "_process_failure"
+    return result
 
 
 def observed_run(runner, args, cwd, timeout, env, diagnostics, stage, cycle):
