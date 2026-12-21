@@ -16,3 +16,8 @@ The existing `DeltaRootRegistry`, `ManagedVolumeCAS`, `CampaignBundle` and signe
 ## Validation
 
 The dedicated GitHub Actions workflow uses standard Linux CPU, Python stdlib, no model dependencies, no secrets, no cloud jobs. Separate spawned processes must coexist at a barrier with active candidate leases, then publish both snapshots. Separate competing same-candidate writers and competing promotions must produce exactly one success and one stale conflict. Additional tests cover duplicate plan, expiry/fencing, immutable parent and snapshots, exact approval and stale candidate, rollback, injected process death before commit, lost response after commit, corruption detection and fixture byte limits. A successful workflow establishes reference software behavior only, not actual model training, distributed provider concurrency, or power-loss guarantees. Read exact run logs before claiming tests passed.
+
+## Verified result
+
+**Verified CI:** exact implementation commit `46a2e0e905c7dcd628fe69f170b691787f236d46`, [parallel fixture run 50832574476](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50832574476), job 156883367704, 13/13 passed (1.629s, 26,288 KiB max RSS; Python 3.12.16 / SQLite 3.45.1). [Existing reviewed research run 50832574120](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50832574120) succeeded, archive checks and 12 Python tests passed; Node runner reported zero tests. No authorization or distributed-custody claim. [Machine-readable receipt](docs/research_intelligence/receipts/parallel-checkpoint-cas-20261221.json).
+

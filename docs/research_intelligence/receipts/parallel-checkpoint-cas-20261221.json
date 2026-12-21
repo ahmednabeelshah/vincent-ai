@@ -1,0 +1,52 @@
+{
+  "schema": "vincent-public-fixture-ci-v1",
+  "date": "2026-12-21",
+  "branch": "research/parallel-checkpoint-cas-20261221",
+  "implementation_commit": "46a2e0e905c7dcd628fe69f170b691787f236d46",
+  "evidence": "GitHub Actions job metadata and decoded logs, read independently",
+  "fixture": {
+    "run_id": 50832574476,
+    "job_id": 156883367704,
+    "conclusion": "success",
+    "passed": 13,
+    "failed": 0,
+    "tests": [
+      "test_approval_bound_to_exact_target_and_head",
+      "test_competing_promotions_one_wins_both_checkpoints_survive",
+      "test_corrupt_payload_detected_on_recovery_and_promotion",
+      "test_crash_before_commit_and_lost_reply_after_commit",
+      "test_duplicate_job_and_fence_recovery",
+      "test_expiry_is_candidate_scoped",
+      "test_fixture_budget_and_oversize_rejection",
+      "test_immutable_parent_and_snapshot",
+      "test_new_candidate_can_read_promoted_base",
+      "test_rollback_no_aba_and_no_stale_sibling_promotion",
+      "test_same_candidate_simultaneous_writes_one_wins",
+      "test_same_candidate_stale_root_and_cross_candidate_lease",
+      "test_two_processes_hold_leases_and_publish"
+    ],
+    "python": "3.12.16",
+    "sqlite": "3.45.1",
+    "test_seconds": 1.629,
+    "command_wall_seconds": 1.97,
+    "max_rss_kib": 26288,
+    "exit_status": 0
+  },
+  "existing_review": {
+    "run_id": 50832574120,
+    "job_id": 156883366502,
+    "conclusion": "success",
+    "python_tests_passed": 12,
+    "node_tests_reported": 0,
+    "archive_sha_check": "pass"
+  },
+  "limits": {
+    "public_synthetic_only": true,
+    "private_checkpoint_access": false,
+    "optimizer_steps": 0,
+    "provider_jobs_submitted": 0,
+    "production_changes": 0,
+    "live_global_lease_replaced": false,
+    "distributed_custody_verified": false
+  }
+}
