@@ -351,3 +351,5 @@ The owner explicitly authorized the bounded four-token BF16 diagnostic in chat o
 - Run [50716270347](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50716270347) completed with all three model jobs successful. DeepSeek digest `63fb193b3a9b4322a18e8c6b250ca2e70a5ff531e962dbf95ba089b2566f2fa5`; artifact 17404592354 SHA-256 `abfba1c42622b2a16319431c740acca76c8bc6b7691472179bce1df2a25be21a`.
 - On the matched five-task fixture screen: 7B 3/5 both routes; 14B 3/5 both; DeepSeek 1/5 Aider, 2/5 structured. Constrained structured tool calling passed for all; native calls failed for all. No model is selected as a final coding engine; no real Vincent repository task passed.
 - Diagnostic follow-up CI run 50721448215 passed 19/19 focused tests. Model artifacts and exact measurements are recorded in `docs/frontier_cpu/ADAPTER_REPAIR.md` on the coding adapter branch.
+
+- Latest state branch checkpoint: commit `9d191a01279fffea2553bdfd3d503fd1600f87c8`, blob `548276e2e764a07030ff377ab979ce1202cddbcc`, 2,083 proxy experiments. Run 50721607681 remains in progress; native remains 39/64 without promotion.
