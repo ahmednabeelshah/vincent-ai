@@ -662,3 +662,7 @@ The current safe next direction is route-aware exact-range planning, bounded pri
 - Diagnostic receipts are fixed and verified separately: [run 50721448215](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50721448215), 19 passed. This did not rerun model inference.
 - Current adapter-repair branch tip before this handoff edit: `dbaa80d676f98d3bf06b9cb1015f897128634bd4`; this handoff update is the branch tip. Follow-up source branch `research/coding-diagnostic-receipts-20261221` contains the implementation and focused CI receipt.
 - Remaining blocker: permitted workflow does not currently run a model against a genuine Vincent repository task. The existing comparison is only fixtures; avoid an unneeded weight transfer or campaign restart. No PR was created, no branch merged, no production/deployment changes made, and no protected native assets touched.
+
+
+- Smoke receipt detail: artifact 17401933620 has `smoke_passed=true`. Aider passed one actual model inference/edit/test; structured editing passed after a controlled failed candidate and a real correction (2 test runs, one failed candidate then verified correction). The synthetic tool lookup passed on the constrained structured route; native tool-call support did not. This remains fixture-only evidence.
+- Latest coding-adapter branch commit before this handoff line: `4b8e5efde68508eee18a115f5ff10c1c518e25ec`; main remains unchanged at `09b4dd1f2e15730c36f46c00bb5d44a8cecd7c0f`.
