@@ -1,3 +1,7 @@
+## Authorized submission — 2026-12-21
+
+The owner explicitly approved this exact six-item, read-only diagnostic in chat. Fresh exact source review matched the pinned digest; fresh PREPARE returned READY with CPU and paid_compute=false. The single authorized submit returned SUBMITTED: job 578080836982441, run 482740778556961, task run 1024959122182476, registered=true, settings_verified=true, accelerator=CPU, paid_compute=false, state=RUNNING. Both provider timeout fields are zero; the reviewed notebook retains its bounded 900-second child envelope. **The authorization is consumed. Do not resubmit.** Read the existing registered run for terminal evidence; no training, writes, quality claim, promotion or production mutation was authorized. No actual inference outcome has yet been established.
+
 ## Native read-only CPU recovery — 2026-12-21 (newest)
 
 Owner reconnection verified. The exact current native diagnostic branch is research/native-readonly-coding-diagnostic-20261221, source commit cdf3fcfe1da8e21f9d8ca180847d3dc28f4a2ab0, path notebooks/research/cpu_native_readonly_coding_diagnostic.py. Read the preregistered [diagnostic protocol](docs/research_intelligence/NATIVE_READONLY_CODING_DIAGNOSTIC_20261221.md). No repetition of previously completed baseline or training runs.
