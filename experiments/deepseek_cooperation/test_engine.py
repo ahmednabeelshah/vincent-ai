@@ -105,6 +105,30 @@ class CooperationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             a(tuple(x[:1] for x in h),m[:1],mode="shuffled_example")
 
+    def test_independent_noise_does_not_preserve_donor_magnitude(self):
+        h,m=fixture()
+        e=engine().eval()
+        with self.assertRaises(ValueError):
+            e(h,m,mode="random_independent")
+        e.random_reference_rms.fill_(.3)
+        a=e(h,m,mode="random_independent",seed=9)
+        b=e((h[0],h[1]*100,h[2]+80),m,mode="random_independent",seed=9)
+        self.assertTrue(torch.equal(a[0],b[0]))
+        e.train()
+        with self.assertRaises(ValueError):
+            e(h,m,mode="random_independent")
+
+    def test_degenerate_probes_and_seeded_shuffle(self):
+        e=engine().eval()
+        with self.assertRaises(ValueError):
+            e.send[0].align(torch.ones(5,8),torch.ones(5,6))
+        torch.manual_seed(100)
+        h=tuple(torch.randn(12,4,8) for _ in range(3))
+        m=torch.ones(12,4,3,dtype=torch.bool)
+        a=e(h,m,mode="shuffled_example",seed=1)
+        b=e(h,m,mode="shuffled_example",seed=2)
+        self.assertTrue(any(not torch.equal(x,y) for x,y in zip(a,b)))
+
     def test_causal_peer_messages(self):
         h,m=fixture()
         e=engine().eval()
