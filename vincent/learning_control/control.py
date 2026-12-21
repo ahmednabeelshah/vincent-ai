@@ -128,6 +128,14 @@ class ControlTrainer:
             loss = loss + self.choice_aux * choice_loss(out["logits"], x, lp, self.enc.letter_ids)
         return loss
 
+    def _backward(self, tasks, rots) -> float:
+        """Full batch forward and backward; leaves the summed gradient in .grad and returns the loss. Overridden by the low memory trainer."""
+        loss = self._loss(tasks, rots)
+        if not torch.isfinite(loss):
+            raise ValueError("non-finite training loss")
+        loss.backward()
+        return float(loss.detach())
+
     def step(self, tasks: Sequence[Dict], total: int) -> float:
         self.model.train()
         rots = [self.rng.randrange(4) for _ in tasks]
@@ -153,11 +161,7 @@ class ControlTrainer:
                 off += p.numel()
             total_loss = sum(losses)
         else:
-            loss = self._loss(tasks, rots)
-            if not torch.isfinite(loss):
-                raise ValueError("non-finite training loss")
-            loss.backward()
-            total_loss = float(loss.detach())
+            total_loss = self._backward(tasks, rots)
         torch.nn.utils.clip_grad_norm_(self.params, self.clip)
         self.opt.step()
         self.step_count += 1

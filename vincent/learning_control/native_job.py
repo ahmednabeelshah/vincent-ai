@@ -11,6 +11,7 @@ forward pass per example instead of one per generated token. It is a LOWER bound
 end in the right letter by chance); it is not the pre-registered v2 accuracy and must never be reported as such."""
 from __future__ import annotations
 
+import resource
 import time
 from typing import Callable, Dict, List, Optional, Sequence
 
@@ -18,6 +19,7 @@ import torch
 import torch.nn.functional as F
 
 from . import control as C
+from . import lowmem as LM
 from . import mechanisms as M
 from . import traces
 
@@ -131,26 +133,34 @@ def run_job(model, tok, cfg: Dict, *, deadline: Optional[float], clock: Callable
     try:
         for name in cfg.get("arms", list(ARMS)):
             restore(model, snap)
-            tr = C.ControlTrainer(model, enc, lr=cfg["lr"], bs=cfg["bs"], choice_aux=ARMS[name]["choice_aux"], seed=cfg["seed"])
-            t0, losses = clock(), []
+            if cfg.get("micro_bs"):                  # low memory exact step (same objective, optimizer and effective batch); see lowmem.py
+                tr = LM.LowMemTrainer(model, enc, lr=cfg["lr"], bs=cfg["bs"], choice_aux=ARMS[name]["choice_aux"], seed=cfg["seed"],
+                                      micro_bs=int(cfg["micro_bs"]), aux_mode=cfg.get("aux_mode", "exact"), branch_mode=cfg.get("branch_mode", "recompute"))
+            else:
+                tr = C.ControlTrainer(model, enc, lr=cfg["lr"], bs=cfg["bs"], choice_aux=ARMS[name]["choice_aux"], seed=cfg["seed"])
+            t0, losses, step_s = clock(), [], []
             for s in range(cfg["steps"]):
                 if guard is not None:
                     guard()                                            # resource envelope (memory); raises to stop the job
                 if deadline is not None and clock() > deadline:
                     raise Truncated(f"{name} stopped at step {s} of {cfg['steps']}")
                 batch = [train[tr.rng.randrange(len(train))] for _ in range(cfg["bs"])]
+                ts = clock()
                 losses.append(tr.step(batch, cfg["steps"]))
+                step_s.append(round(clock() - ts, 2))
                 if (s + 1) % cfg.get("log_every", 10) == 0:
                     log(f"{name} step {s + 1}/{cfg['steps']} loss {losses[-1]:.4f} {clock() - t0:.0f}s")
             if not all(l == l and abs(l) < 1e6 for l in losses):
                 raise ValueError("non-finite training loss")
-            receipt["arms"][name] = {"train_seconds": round(clock() - t0, 1), "loss_first": round(losses[0], 4) if losses else None, "loss_last": round(losses[-1], 4) if losses else None,
+            receipt["arms"][name] = {"train_seconds": round(clock() - t0, 1), "step_seconds_first5": step_s[:5], "step_seconds_median": sorted(step_s)[len(step_s) // 2] if step_s else None,
+                                     "peak_rss_gib_so_far": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1048576, 2), "loss_first": round(losses[0], 4) if losses else None, "loss_last": round(losses[-1], 4) if losses else None,
                                      "final": evaluate(model, enc, lc_enc, ev, lc_tasks, tf=tf)}
         receipt["status"] = "COMPLETE"
     except Truncated as exc:
         receipt["status"] = "TRUNCATED"
         receipt["truncated"] = str(exc)
     finally:
+        LM.disable(model)
         restore(model, snap)
         receipt["frozen_unchanged"] = frozen_fingerprint(model) == fp0
         receipt["trainable_restored"] = all(torch.equal(p, snap[n]) for n, p in model.named_parameters())
