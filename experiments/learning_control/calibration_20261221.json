@@ -1,0 +1,240 @@
+{
+ "databricks_projection": {
+  "caveat": "a PROXY: random weights and a different CPU. Replace with the measured first steps of the real job; the notebook records train_seconds per arm and peak RSS",
+  "fp32_scope_peak_rss_gib": {
+   "bs4_seq128": 5.49,
+   "bs8_seq128": 6.36,
+   "bs8_seq256": 8.21
+  },
+  "fp32_scope_seconds_per_step": {
+   "bs4_seq128": {
+    "central": 14.9,
+    "conservative": 16.8
+   },
+   "bs4_seq192": {
+    "central": 22.3,
+    "conservative": 25.2
+   },
+   "bs8_seq128": {
+    "central": 26.3,
+    "conservative": 29.7
+   },
+   "bs8_seq256": {
+    "central": 50.9,
+    "conservative": 57.3
+   }
+  },
+  "method": "local seconds multiplied by the ratio of the measured Databricks forward (4.696 s, batch 8, length 37, actual parent) to the local forward of the same shape (1.359 s); memory adds the offset between the Databricks diagnostic peak RSS (2.15 GiB) and the local forward peak (about 1.3 GiB)",
+  "ratio_central": 3.46,
+  "ratio_conservative": 3.9,
+  "rss_offset_gib": 0.85,
+  "wrappers_scope_note": "wrapper only scope is NOT cheaper: 1,172 trainable parameters still need the backward pass through every layer (bs8 seq128: 6.5 s local versus 7.6 s for the 72.2M fp32 scope)"
+ },
+ "date": "2026-12-21",
+ "fixture": "experiments/v9b_r3/cpu_inference_bench.build_bench_model(scale=1.0): the real VincentNativeLM with 27 banks and 56 expansion blocks in the real shapes, random weights, no private checkpoint",
+ "full_recipe_infeasibility": {
+  "conclusion": "the stage 1 recipe (2000 steps x 32 examples) on the native 617M fp32 scope needs about 18 free Databricks sessions of 3.75 hours per arm per seed (about 106 sessions for 2 arms x 3 seeds); decision grade native training therefore needs a cheaper trainable scope, a faster runtime or an owner chosen CPU host, not a larger authorization of the same job",
+  "free_sessions_of_3_75_hours_per_arm_per_seed": 17.7,
+  "hours_per_arm_per_seed_central": 66.2,
+  "seconds_per_example_central": 3.73,
+  "stage1_recipe_examples_per_arm_per_seed": 64000
+ },
+ "inventory": {
+  "block_kinds": {
+   "kimi_situ_expert": 6,
+   "linear_projection_slice": 40,
+   "swiglu_expert": 10
+  },
+  "blocks": 56,
+  "dequantized_fp32_bytes": 2074312704,
+  "fp32_elements": 72460693,
+  "int8_elements": 518578176,
+  "peers": 27,
+  "resident_bytes": 808420948
+ },
+ "local_machine": "4 CPU cores, 15 GB RAM sandbox, torch 2.11 CPU, one fresh process per measurement",
+ "noop_bitwise_on_full_size_model": true,
+ "pilot_plan": {
+  "arms": 2,
+  "bs": 4,
+  "evals": "three evaluations (step 0, control, repair), each 64 tasks x 4 rotations teacher forced plus 100 retention examples, projected 600 to 850 s each",
+  "max_len": 192,
+  "seed": 0,
+  "steps_per_arm": 160,
+  "train_seconds_central": 7136.0,
+  "train_seconds_conservative": 8064.0,
+  "training_deadline_seconds": 11700,
+  "wall_limit_seconds": 13500
+ },
+ "rows": [
+  {
+   "bs": 4,
+   "peak_rss_gib": 3.788,
+   "rss_after_build_gib": 1.164,
+   "scope": "wrappers",
+   "seq": 128,
+   "step_seconds": [
+    3.881,
+    3.516,
+    3.328,
+    3.597
+   ],
+   "step_seconds_median_after_first": 3.516,
+   "threads": 4,
+   "trainable_params": 1172
+  },
+  {
+   "bs": 8,
+   "peak_rss_gib": 4.322,
+   "rss_after_build_gib": 1.164,
+   "scope": "wrappers",
+   "seq": 128,
+   "step_seconds": [
+    6.72,
+    6.548,
+    6.607,
+    6.468
+   ],
+   "step_seconds_median_after_first": 6.548,
+   "threads": 4,
+   "trainable_params": 1172
+  },
+  {
+   "bs": 8,
+   "peak_rss_gib": 5.51,
+   "rss_after_build_gib": 1.164,
+   "scope": "wrappers",
+   "seq": 256,
+   "step_seconds": [
+    12.62,
+    12.15,
+    12.338,
+    12.999
+   ],
+   "step_seconds_median_after_first": 12.338,
+   "threads": 4,
+   "trainable_params": 1172
+  },
+  {
+   "bs": 16,
+   "peak_rss_gib": 5.517,
+   "rss_after_build_gib": 1.164,
+   "scope": "wrappers",
+   "seq": 128,
+   "step_seconds": [
+    13.063,
+    14.884,
+    12.124,
+    11.856
+   ],
+   "step_seconds_median_after_first": 12.124,
+   "threads": 4,
+   "trainable_params": 1172
+  },
+  {
+   "bs": 4,
+   "peak_rss_gib": 4.641,
+   "rss_after_build_gib": 1.164,
+   "scope": "fp32",
+   "seq": 128,
+   "step_seconds": [
+    4.417,
+    4.368,
+    4.049,
+    4.301
+   ],
+   "step_seconds_median_after_first": 4.301,
+   "threads": 4,
+   "trainable_params": 72231455
+  },
+  {
+   "bs": 8,
+   "peak_rss_gib": 5.512,
+   "rss_after_build_gib": 1.164,
+   "scope": "fp32",
+   "seq": 128,
+   "step_seconds": [
+    8.216,
+    9.257,
+    7.576,
+    7.615
+   ],
+   "step_seconds_median_after_first": 7.615,
+   "threads": 4,
+   "trainable_params": 72231455
+  },
+  {
+   "bs": 8,
+   "peak_rss_gib": 7.364,
+   "rss_after_build_gib": 1.164,
+   "scope": "fp32",
+   "seq": 256,
+   "step_seconds": [
+    14.642,
+    15.211,
+    14.7,
+    13.635
+   ],
+   "step_seconds_median_after_first": 14.7,
+   "threads": 4,
+   "trainable_params": 72231455
+  },
+  {
+   "bs": 16,
+   "peak_rss_gib": 7.369,
+   "rss_after_build_gib": 1.165,
+   "scope": "fp32",
+   "seq": 128,
+   "step_seconds": [
+    14.535,
+    15.686,
+    16.715,
+    17.669
+   ],
+   "step_seconds_median_after_first": 16.715,
+   "threads": 4,
+   "trainable_params": 72231455
+  },
+  {
+   "bs": 8,
+   "forward_seconds": [
+    7.049,
+    7.249,
+    7.756
+   ],
+   "peak_rss_gib": 1.346,
+   "rss_after_build_gib": 1.165,
+   "scope": "forward",
+   "seq": 256,
+   "threads": 4
+  },
+  {
+   "bs": 8,
+   "forward_seconds": [
+    3.911,
+    3.739,
+    3.923
+   ],
+   "peak_rss_gib": 1.248,
+   "rss_after_build_gib": 1.165,
+   "scope": "forward",
+   "seq": 128,
+   "threads": 4
+  },
+  {
+   "bs": 8,
+   "forward_seconds": [
+    1.329,
+    1.359,
+    1.45
+   ],
+   "peak_rss_gib": 1.276,
+   "rss_after_build_gib": 1.164,
+   "scope": "forward",
+   "seq": 37,
+   "threads": 4
+  }
+ ],
+ "schema": "vincent-learning-control-calibration-v1",
+ "status": "MEASURED_LOCALLY_ON_RANDOM_WEIGHT_FULL_SIZE_FIXTURE_PROJECTED_TO_DATABRICKS"
+}

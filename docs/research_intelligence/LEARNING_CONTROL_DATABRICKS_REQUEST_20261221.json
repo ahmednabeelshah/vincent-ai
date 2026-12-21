@@ -1,67 +1,143 @@
 {
-  "schema": "vincent-databricks-native-cpu-request-template-v1",
-  "status": "PREPARED_NOT_SUBMITTED_AWAITING_STAGE1_RESULT_AND_FRESH_OWNER_AUTHORIZATION",
-  "execution_allowed": false,
-  "training_allowed": false,
-  "evaluation_allowed": false,
-  "promotion_allowed": false,
-  "gpu_allowed": false,
-  "paid_compute_allowed": false,
-  "submission_authorized": false,
-  "repository": "ahmednabeelshah/vincent-ai",
-  "research_branch": "research/native-learning-control-20261221",
-  "base_template": "docs/research_intelligence/DATABRICKS_CPU_CAMPAIGN_REQUEST_TEMPLATE.json",
-  "capability_gap": "native forced choice on the v2 Python-trace tasks is at chance (0.2539, CI95 [0.25, 0.2617]) with letter D on 232 of 256 items",
-  "objective": "measure whether the accepted stage 1 repairs raise v2 task accuracy on the native 617M parent under matched conditions, without changing the parent",
-  "candidate_repairs": "only arms ACCEPTED by the pre-registered rule in the stage 1 CI receipt; none selected yet",
-  "matched_control": "same parent, same data order, same steps, same optimizer, same evaluation; repairs are zero-initialized wrappers (bitwise no-op at step 0, proven on the real class by tests)",
-  "native_parent": {
-    "expected_semantic_coefficients": 617426443,
-    "expected_neural_banks": 27,
-    "expected_expansion_blocks": 56,
-    "must_remain_unchanged": true,
-    "checkpoint_writes_allowed": false
-  },
-  "compute_profile": {
-    "execution_class": "CPU_ONLY",
-    "free_compute_required": true,
-    "gpu": false,
-    "measured_facts": {
-      "forward_batch8_seq37_seconds": 4.696,
-      "baseline_peak_rss_bytes": 2308669440,
-      "v2_diagnostic_peak_rss_gib": 2.15,
-      "v2_diagnostic_wall_seconds": 661,
-      "v2_diagnostic_forward_calls": 351
-    },
-    "unmeasured_requires_calibration_step_first": [
-      "seconds per training step (forward plus backward) with only the zero-initialized wrapper parameters trainable",
-      "peak RSS during backward",
-      "steps needed for a measurable gain"
-    ],
-    "max_wall_time_seconds": null,
-    "max_train_steps": null,
-    "note": "limits stay null until a read-only calibration step measures them; no figure is invented"
-  },
-  "trainable_scope": "wrapper parameters only (head_bias, head_tie, embed_gain, layer_gain, fusion_gate as accepted); the 617M parent weights and frozen banks stay frozen",
-  "evaluation": {
-    "protocol": "experiments/native_diagnostic_v2 (64 tasks, 4 rotations, bootstrap CI)",
-    "seeds": [0, 1, 2],
-    "arms": ["control", "accepted_repairs"],
-    "paired": true,
-    "training_programs_disjoint_from_evaluation": true
-  },
-  "stop_conditions": [
-    "any non-finite loss",
-    "parent inventory before and after not equal",
-    "peak RSS above the calibrated limit",
-    "wall time above the calibrated limit",
-    "no fresh explicit owner authorization naming this exact request"
+ "schema": "vincent-databricks-native-cpu-request-template-v1",
+ "status": "PREPARED_NOT_SUBMITTED_AWAITING_FRESH_OWNER_AUTHORIZATION",
+ "prepared_on": "2026-12-21",
+ "execution_allowed": false,
+ "training_allowed": false,
+ "evaluation_allowed": false,
+ "promotion_allowed": false,
+ "gpu_allowed": false,
+ "paid_compute_allowed": false,
+ "submission_authorized": false,
+ "repository": "ahmednabeelshah/vincent-ai",
+ "research_branch": "research/native-learning-control-20261221",
+ "base_template": "docs/research_intelligence/DATABRICKS_CPU_CAMPAIGN_REQUEST_TEMPLATE.json",
+ "request_name": "native-learning-control-pilot-v1",
+ "capability_gap": "native forced choice on the v2 Python-trace tasks is at chance (0.2539, CI95 [0.25, 0.2617]) with letter D on 232 of 256 items",
+ "objective": "native pilot of the one accepted repair against its matched control on the actual parent, in memory only: gradient flow, loss decrease, trace execution fidelity, retention and the measured seconds and memory per step. It is a feasibility pilot and CANNOT produce a decision grade accuracy claim (about 2.5 percent of the stage 1 example budget).",
+ "accepted_repairs_from_stage1": {
+  "accepted": [
+   "choice_aux objective (weight 0.5, cross entropy over the four option letters at the answer position) on the trace response format with digit atomic encoding: +0.1029 v2 accuracy on the stand-in, CI95 [0.056, 0.152], all 3 seeds positive, Holm p 0.0022, response CE +0.0007, no extra parameters"
   ],
-  "rollback": "delete the candidate wrapper state; the parent was never written",
-  "blocked_by": [
-    "stage 1 CI result and accepted arm list",
-    "fresh explicit owner authorization for Databricks training",
-    "A0 to A4 manifests and dataset admission (all 29 datasets still quarantined); this request uses only generated, verified tasks with no external data",
-    "calibration of time and memory per training step"
-  ]
+  "rejected": [
+   "head_bias",
+   "head_tie",
+   "embed_gain",
+   "layer_gain",
+   "fusion_gate",
+   "balance",
+   "all_mechanisms",
+   "answer_weight",
+   "pcgrad",
+   "combined",
+   "bpe encoding",
+   "letter response format with any objective repair"
+  ],
+  "evidence": "docs/research_intelligence/LEARNING_CONTROL_RESULTS_20261221.md and experiments/learning_control/results/all78.json"
+ },
+ "matched_control": "same parent, same starting weights (snapshot and exact restore), same 1600 verified trace programs, same batch order and rotations (seeded identically), same optimizer and schedule, same evaluation; the only difference is the choice_aux term",
+ "native_parent": {
+  "expected_semantic_coefficients": 617426443,
+  "expected_neural_banks": 27,
+  "expected_expansion_blocks": 56,
+  "must_remain_unchanged": true,
+  "checkpoint_writes_allowed": false,
+  "protection": "inventory of the 16 immutable parent files read before and after (must be equal), frozen int8 tensors fingerprinted in memory before and after, trainable fp32 state restored to the snapshot at the end"
+ },
+ "notebook": {
+  "path": "notebooks/research/cpu_native_learning_control.py",
+  "sha256": "b6966121cf2d604e672db62b9bbaec212efb7516b85a3fa8200794deeeac3118",
+  "source_pins": 66,
+  "review": "Vincent-Review trailer on the commit that adds it; reviewed-research CI must be verified SUCCESS for that exact commit before submission",
+  "runner": "vincent/learning_control/native_job.py (tested on the expanded stand-in: matched arms, exact restore, deadline truncation, resource guard)"
+ },
+ "config": {
+  "seed": 0,
+  "steps_per_arm": 160,
+  "batch_size": 4,
+  "max_sequence_tokens": 192,
+  "learning_rate": 0.0005,
+  "optimizer": "AdamW weight decay 0.01, cosine schedule with 50 warmup steps, gradient clip 1.0",
+  "n_train_programs": 1600,
+  "eval_programs": 64,
+  "eval_rotations": 4,
+  "retention_examples": 100,
+  "trainable_scope": "all 72.2M fp32 parameters of the parent (embedding, attention, routers, norms, head); the 518.6M int8 bank weights stay frozen",
+  "encoding": "digit atomic",
+  "response_format": "trace",
+  "learning_rate_note": "not tuned: chosen conservatively for an unvalidated 617M fp32 scope and identical for both arms"
+ },
+ "compute_profile": {
+  "execution_class": "CPU_ONLY",
+  "free_compute_required": true,
+  "gpu": false,
+  "measured_facts": {
+   "forward_batch8_seq37_seconds": 4.696,
+   "baseline_peak_rss_bytes": 2308669440,
+   "v2_diagnostic_peak_rss_gib": 2.15,
+   "v2_diagnostic_wall_seconds": 661,
+   "v2_diagnostic_forward_calls": 351
+  },
+  "calibration": "experiments/learning_control/calibration_20261221.json (full size random weight fixture, projected with the measured Databricks to local forward ratio 3.46 central and 3.9 conservative)",
+  "projected_seconds_per_step_bs4_seq192": {
+   "central": 22.3,
+   "conservative": 25.2
+  },
+  "projected_peak_rss_gib": {
+   "bs4_seq128": 5.5,
+   "bs8_seq256": 8.2
+  },
+  "projected_total_seconds": {
+   "training_both_arms_central": 7136,
+   "training_both_arms_conservative": 8064,
+   "three_evaluations": "1800 to 2550",
+   "load_and_setup": "about 300"
+  },
+  "max_wall_time_seconds": 13500,
+  "training_deadline_seconds": 11700,
+  "max_train_steps": 320,
+  "max_train_steps_per_arm": 160,
+  "memory_limits": {
+   "required_free_memory_at_start_gib": 12,
+   "required_free_memory_every_step_gib": 2
+  },
+  "note": "limits are derived from a PROXY calibration; a truncated run is VOID (reported TRUNCATED, no comparison) and is never reported as a result"
+ },
+ "evaluation": {
+  "primary": "exact teacher forced trace fidelity on 64 fresh verified programs x 4 rotations, disjoint from training and from the v2 evaluation programs: response token accuracy, response CE, exact fully correct trace rate (equals the rate of fully correct greedy generations, a lower bound of v2 generation accuracy), letter accuracy and CE given the gold trace",
+  "retention": "teacher forced CE on 100 verified generated arithmetic examples, change versus step 0 and versus control",
+  "not_measured": [
+   "pre-registered v2 generation accuracy (needs an incremental digit atomic decoder; the repository decoder takes raw prompts)",
+   "the 84 task internal panel"
+  ],
+  "descriptive_decision": "proceed to a larger campaign only if the repair is not worse than control on retention CE (delta <= 0.02), response CE (delta <= 0.02) and letter accuracy given the gold trace shows a positive paired difference; one seed, so this is a go or no go signal, not an effect size"
+ },
+ "stop_conditions": [
+  "any non finite loss",
+  "parent inventory before and after not equal",
+  "frozen tensor fingerprint changed",
+  "free memory below the guard",
+  "wall time above the training deadline (run is void)",
+  "no fresh explicit owner authorization naming this exact request"
+ ],
+ "rollback": "nothing to roll back: the parent was never written and the in memory state is discarded with the process",
+ "owner_decisions_open": [
+  "authorize this pilot (free Databricks CPU, about 3 hours, no writes) or not",
+  "the full stage 1 recipe on the native fp32 scope needs about 18 free sessions per arm per seed (calibration file); choose between a cheaper trainable scope tested first on the free GitHub testbed, a faster runtime, or an owner chosen CPU host",
+  "persisting a candidate delta (never the parent) between sessions needs a separate protected storage write authorization; this request writes nothing"
+ ],
+ "blocked_by": [
+  "fresh explicit owner authorization for Databricks training naming this exact request",
+  "verified SUCCESS of the reviewed-research CI run for the commit that carries the notebook review trailer",
+  "A0 to A4 manifests and dataset admission are NOT needed: only generated verified tasks are used and all 29 datasets stay quarantined"
+ ],
+ "forbidden": [
+  "GPU",
+  "paid compute",
+  "checkpoint writes",
+  "promotion",
+  "production change",
+  "external data",
+  "Qwen480 branch changes"
+ ]
 }
