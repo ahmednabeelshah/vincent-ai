@@ -43,7 +43,9 @@ class AdapterWeightController(unittest.TestCase):
                         bank = next(p for _,p in e.model.iter_peers() if isinstance(p,PeerBlockBank))
                         result = e.update(lambda m:e.adapter_objective(x,y),gradient_ram_bytes=2<<20)
                         self.assertGreater(result["nonzero"],0)
-                        self.assertEqual(set(e.opt.count),set(active))
+                        self.assertTrue(set(e.opt.count) and set(e.opt.count)<=set(active))
+                        self.assertTrue(all(not result["update"]["changed"][n]
+                                            for n in result["update"]["skipped_zero_gradient"]))
                         from experiments.vincent_b.stream import digest
                         self.assertTrue(all(digest(e.opt.params[n])==v for n,v in ref["tensors"].items()))
                         with torch.no_grad():
@@ -57,6 +59,40 @@ class AdapterWeightController(unittest.TestCase):
                             self.assertEqual(torch.equal(gains[:,0],gains[:,1]),mode=="static")
                     finally:
                         e.close()
+
+    def test_unselected_bank_does_not_decay_or_advance(self):
+        # A legitimate zero gradient must not apply stale momentum or decay.
+        with tempfile.TemporaryDirectory() as tmp:
+            e=engine(Path(tmp))
+            try:
+                active=configure(e,"contextual")
+                self.assertGreaterEqual(len(active),2)
+                # Prime both moments, then give only one bank a nonzero signal.
+                def objective(selected):
+                    return sum(p.sum()*(1. if n in selected else 0.)
+                               for n,p in e.active.items())
+                e.update(lambda m:objective(active),gradient_ram_bytes=2<<20)
+                skipped=active[1]
+                weights=e.active[skipped].detach().clone()
+                moments=e.opt.read(skipped)
+                clock=e.opt.count[skipped]
+                r=e.update(lambda m:objective([active[0]]),gradient_ram_bytes=2<<20)
+                self.assertIn(skipped,r["update"]["skipped_zero_gradient"])
+                self.assertTrue(torch.equal(weights,e.active[skipped]))
+                self.assertEqual(clock,e.opt.count[skipped])
+                self.assertTrue(all(torch.equal(a,b) for a,b in zip(moments,e.opt.read(skipped))))
+            finally:e.close()
+
+    def test_worker_pin_and_partial_step_accounting(self):
+        from experiments.vincent_unified.native_autonomous_worker import _bind_worker_config, _committed_steps
+        cfg={"plan":{"parent":PARENT,"tokenizer":PLAN},"tokenizer_sha256":PLAN,"rows":{}}
+        self.assertEqual(_bind_worker_config(cfg,PARENT),(cfg["plan"],{}))
+        with self.assertRaisesRegex(ValueError,"worker_parent_manifest"):
+            _bind_worker_config(cfg,PLAN)
+        with self.assertRaisesRegex(ValueError,"worker_tokenizer_binding"):
+            _bind_worker_config(dict(cfg,tokenizer_sha256=PARENT),PARENT)
+        self.assertEqual(_committed_steps({"completed":[{"step":4}],"current":{"step":2}}),6)
+        self.assertEqual(_committed_steps({"completed":[{"step":4}],"current":None}),4)
 
     def test_snapshot_exact_continuation_and_rollback(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -112,6 +148,8 @@ class AdapterWeightController(unittest.TestCase):
             self.assertEqual(done["growth"]["reason"],"ADAPTER_MATCHED_EVALUATION_REVIEW_REQUIRED")
             self.assertFalse(done["growth"]["promotion_allowed"])
             self.assertTrue(all("retention_after" in v and "dev_after" in v for v in done["completed"]))
+            self.assertTrue(all("overlay_ablation_loss_gain" in v["dev_after"] and
+                                len(v["dev_after"]["exact_outcomes"])==1 for v in done["completed"]))
             replay=NativeResearch(root,plan,bound,lambda lr:self.fail("duplicate engine"),lambda:None)
             self.assertEqual(replay.run(1)["status"],"COMPLETE")
 

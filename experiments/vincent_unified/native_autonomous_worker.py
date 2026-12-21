@@ -52,6 +52,21 @@ def _atomic_json(path: Path, value):
         tmp.unlink(missing_ok=True)
 
 
+def _bind_worker_config(cfg, manifest):
+    """Bind the externally reviewed campaign to the immutable parent and tokenizer."""
+    plan, rows = cfg["plan"], cfg["rows"]
+    _require(plan["parent"] == manifest, "worker_parent_manifest")
+    _require(plan["tokenizer"] == cfg["tokenizer_sha256"], "worker_tokenizer_binding")
+    return plan, rows
+
+
+def _committed_steps(journal):
+    # A partial ticket is already persisted; do not report zero until an arm ends.
+    completed = journal.get("completed", [])
+    current = journal.get("current")
+    return sum(int(item["step"]) for item in completed) + (int(current["step"]) if current else 0)
+
+
 def run_worker(root, memory_root, tickets, deadline):
     started = time.monotonic()
     root = Path(root)
@@ -59,6 +74,7 @@ def run_worker(root, memory_root, tickets, deadline):
     result = {
         "status": "HOLD",
         "actual_model": False,
+        "stage": "ADMISSION",
         "optimizer_steps": 0,
         "remote_bytes_written": 0,
         "promotion_allowed": False,
@@ -81,7 +97,8 @@ def run_worker(root, memory_root, tickets, deadline):
                 and not cfg_path.stat().st_mode & 0o077
                 and cfg_path.stat().st_size <= 4 * 1024**2, "campaign_config")
         cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
-        plan, rows = cfg["plan"], cfg["rows"]
+        from bridge.private_v9b_bundle import MANIFEST
+        plan, rows = _bind_worker_config(cfg, MANIFEST)
 
         from experiments.v9b_round7_pilot.runtime import preflight_unified_actual
         threads = preflight_unified_actual()
@@ -97,6 +114,7 @@ def run_worker(root, memory_root, tickets, deadline):
         from experiments.vincent_unified.unified_native_child import semantic_inventory
         from vincent.neural_fusion.expanded_fusion import restore_expanded_checkpoint
 
+        result["stage"] = "PARENT_INVENTORY"
         before = inventory(VOLUME)
         require(len(before) == 16, "immutable_checkpoint_inventory")
 
@@ -126,17 +144,21 @@ def run_worker(root, memory_root, tickets, deadline):
             result["actual_model"] = True
             return engine
 
+        result["stage"] = "CONTROLLER"
         controller = NativeResearch(
             root.resolve(), plan, rows, factory, guard,
             memory_root=memory_root.resolve(),
         )
+        result["stage"] = "TICKET"
         outcome = controller.run(tickets)
         journal = controller._read()
         memory = controller._read_memory()
+        result["stage"] = "PARENT_READBACK"
         after = inventory(VOLUME)
         require(after == before, "immutable_checkpoint_changed")
         completed = journal.get("completed", [])
         result.update(
+            stage="RECEIPT",
             status=outcome.get("status", journal.get("status", "UNKNOWN")),
             controller_status=journal.get("status"),
             run_status=outcome.get("status"),
@@ -150,7 +172,7 @@ def run_worker(root, memory_root, tickets, deadline):
             parent_inventory_unchanged=True,
             arms_completed=len(completed),
             completed_arms=completed,
-            optimizer_steps=sum(int(item.get("step", 0)) for item in completed),
+            optimizer_steps=_committed_steps(journal),
             growth=outcome.get("growth"),
             remembered_plans=len(memory.get("records", {})),
             tickets=journal.get("ticks", 0),
@@ -168,6 +190,7 @@ def run_worker(root, memory_root, tickets, deadline):
         result.update(
             status="HOLD",
             error_type=type(exc).__name__,
+            optimizer_steps=None,  # unknown on failure; never represent partial progress as zero
             elapsed_seconds=time.monotonic() - started,
             peak_rss_bytes=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024,
             process_cpu_seconds=time.process_time(),

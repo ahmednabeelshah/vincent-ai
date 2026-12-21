@@ -110,7 +110,7 @@ class StreamAdam(Adam):
         self.count[name] = step
 
     @torch.no_grad()
-    def apply(self, spool, max_norm=1.):
+    def apply(self, spool, max_norm=1., *, skip_zero=False):
         check(not self.failed, "discard failed optimizer")
         self.failed = True
         active = {n: p for n, p in self.params.items() if p.requires_grad}
@@ -119,8 +119,14 @@ class StreamAdam(Adam):
               and all(p.grad is None for p in self.params.values()), "active identity")
         check(math.isfinite(max_norm) and max_norm > 0, "clip")
         norm, coef = spool.clip(max_norm)
-        changed, clipped = {}, {}
+        changed, clipped, skipped = {}, {}, []
         for n, p in active.items():
+            if skip_zero and not spool.nonzero[n]:
+                # A hard-routed-out adapter contributes no task gradient. Do not
+                # apply old momentum or weight decay to its weights or clocks.
+                changed[n], clipped[n] = False, spool.hashes[n]
+                skipped.append(n)
+                continue
             before = digest(p)
             raw, post, om, ov, nm, nv = (hashlib.sha256() for _ in range(6))
             clock = self.count.get(n, 0)+1
@@ -159,7 +165,7 @@ class StreamAdam(Adam):
             self.count[n] = clock
             clipped[n], changed[n] = post.hexdigest(), before != digest(p)
         self.failed = False
-        return dict(norm=float(norm), coef=float(coef), changed=changed, clipped=clipped)
+        return dict(norm=float(norm), coef=float(coef), changed=changed, clipped=clipped, skipped_zero_gradient=skipped)
 
 
 class Residual(nn.Module):
@@ -360,7 +366,10 @@ class Unified:
                 check(loss.ndim == 0 and torch.isfinite(loss), "finite scalar")
                 loss.backward()
             split = perf_counter()
-            report = self.opt.apply(spool)
+            adapter = bool(self.growth_specs and self.growth_specs[-1].get("kind") == "adapter_weights")
+            if adapter:
+                check(any(spool.nonzero.values()), "adapter task has no nonzero gradient")
+            report = self.opt.apply(spool, skip_zero=adapter)
             check(self.buffers == tensors(self.model.named_buffers()), "buffer drift")
             self.steps += 1
             self.busy = False

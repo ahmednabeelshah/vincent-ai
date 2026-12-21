@@ -160,11 +160,20 @@ def _tensors(row):
 
 
 @torch.no_grad()
-def _measure(e, rows, guard, plan):
+def _measure(e, rows, guard, plan, *, paired_reference=False):
     """Measure token loss/accuracy and exact generation, including task-family slices."""
     e.model.eval()
     n=0; loss=0.; correct=0; exact=0
     groups={}
+    # Private journal only: bit outcomes preserve pairing without text/tokens.
+    exact_outcomes=[]
+    overlay_loss_sum=0.
+    banks=[]
+    if paired_reference:
+        from vincent.neural_fusion.expanded_fusion import PeerBlockBank
+        banks=[m for m in e.model.modules() if isinstance(m,PeerBlockBank)
+               and hasattr(m,"weight_controller")]
+        check(bool(banks),"adapter ablation scope")
     for row in rows:
         guard()
         x,y=_tensors(row)
@@ -184,6 +193,19 @@ def _measure(e, rows, guard, plan):
             if token==plan["eos"]:break
             prefix=torch.cat([prefix,torch.tensor([[token]],dtype=torch.long)],dim=1)
         row_exact=int(generated==row["ids"][k:])
+        if "adapter_parameter_budget" in plan:
+            exact_outcomes.append(row_exact)
+        if banks:
+            # Disable only the learned residual, preserving the native bank,
+            # original gain and all parent parameters. No optimizer mutation.
+            guard()
+            for bank in banks:bank.weight_controller_ablation=True
+            try:
+                reference=float(e.model(x,labels=y)["loss"])
+                check(math.isfinite(reference),"nonfinite adapter ablation loss")
+            finally:
+                for bank in banks:bank.weight_controller_ablation=False
+            overlay_loss_sum+=(reference-v)*count
         loss+=v*count; n+=count; correct+=row_correct; exact+=row_exact
         family=row["semantic"].split(":",1)[0]
         group=groups.setdefault(family,dict(tokens=0,loss_sum=0.,correct=0,exact=0,questions=0))
@@ -199,8 +221,13 @@ def _measure(e, rows, guard, plan):
             generated_exact=group["exact"]/group["questions"],
             questions=group["questions"],
         )
-    return dict(loss=loss/n,teacher_forced_accuracy=correct/n,tokens=n,
+    result=dict(loss=loss/n,teacher_forced_accuracy=correct/n,tokens=n,
                 generated_exact=exact/len(rows),questions=len(rows),by_family=by_family)
+    if "adapter_parameter_budget" in plan:
+        result["exact_outcomes"]=exact_outcomes
+    if banks:
+        result["overlay_ablation_loss_gain"]=overlay_loss_sum/n
+    return result
 
 
 class NativeResearch:
@@ -485,7 +512,13 @@ class NativeResearch:
                     x,y=_tensors(self.rows["train"][c["step"]%len(self.rows["train"])])
                     objective=(lambda m:e.adapter_objective(x,y)) if "adapter_parameter_budget" in self.plan else (lambda m:m(x,labels=y)["loss"])
                     r=e.update(objective,gradient_ram_bytes=2**20)
-                    check(set(e.opt.count)==set(active),"unexpected training scope")
+                    if "adapter_parameter_budget" in self.plan:
+                        check(bool(e.opt.count) and set(e.opt.count)<=set(active)
+                              and set(r["update"]["changed"])==set(active),
+                              "unexpected adapter training scope")
+                        c["zero_gradient_banks_skipped"]=len(r["update"]["skipped_zero_gradient"])
+                    else:
+                        check(set(e.opt.count)==set(active),"unexpected training scope")
                     used=sum(p.stat().st_size for p in self.root.glob("*.snapshot"))
                     remaining=self.plan["max_bytes"]-used
                     check(remaining>0,"total snapshot budget")
@@ -505,7 +538,10 @@ class NativeResearch:
                     )
                 else:
                     self.guard()
-                    dev=_measure(e,self.rows["dev"],self.guard,self.plan);ret=_measure(e,self.rows["retention"],self.guard,self.plan)
+                    dev=_measure(e,self.rows["dev"],self.guard,self.plan,
+                                 paired_reference="adapter_parameter_budget" in self.plan)
+                    ret=_measure(e,self.rows["retention"],self.guard,self.plan,
+                                 paired_reference="adapter_parameter_budget" in self.plan)
                     c.update(dev_after=dev,retention_after=ret,
                              dev_delta=dev["loss"]-c["dev_before"]["loss"],
                              retention_delta=ret["loss"]-c["retention_before"]["loss"])

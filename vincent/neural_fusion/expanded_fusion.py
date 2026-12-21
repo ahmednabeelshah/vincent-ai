@@ -30,7 +30,7 @@ class PeerBlockBank(nn.Module):
         self.weight_controller_mode = mode
 
     def effective_gains(self, x):
-        if not hasattr(self, "weight_controller"):
+        if not hasattr(self, "weight_controller") or getattr(self, "weight_controller_ablation", False):
             return self.gains
         # Both arms have identical parameters, unit-norm features and bounds.
         # The static arm cannot distinguish inputs; contextual can.
