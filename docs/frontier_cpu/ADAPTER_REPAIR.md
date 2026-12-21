@@ -18,3 +18,5 @@ Structured editor: previous `format:"json"` constrained only JSON syntax, then b
 
 ## Evidence requirements
 A zero-pass workflow SUCCESS isn't a scientific success. Read actual immutable artifact with task-level statuses, precise failure category, real inference event, verifier pass and corrected-task receipt. Selection is pending; no new genuine repository patch or draft PR claimed at submission.
+
+- Corrected campaign workflow [50716270347](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50716270347) observed IN_PROGRESS at source `5933dce3631999dc5c84349de680ec2886f12ec9`. Do NOT submit again. Inspect `adapter-smoke-result` exact receipt and test logs; comparison matrix automatically runs only if actual smoke gate passes, then inspect `corrected-seven-model-result-*`. No model selection or genuine draft PR claimed. Native 15-minute workflow untouched.
