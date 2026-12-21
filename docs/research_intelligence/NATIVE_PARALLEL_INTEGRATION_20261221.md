@@ -27,3 +27,10 @@ A promoted descriptor is NOT a canonical 617M checkpoint. NativeCampaign.restore
 5. Integrate selected-overlay restoration and actual-model continuation with fresh source/CI and owner approval. No claim of native intelligence gain, active persistent learning or production readiness.
 
 Public CI mocks Spark DML, worker computation and scorecard callback; exercises real signed admission verification, candidate storage and bundle recovery, independently scoped scratch, plus promotion CAS/rollback contracts. These are integration contracts, not live Databricks concurrency, authentic provider authorization, or model training evidence.
+
+## Verified CI and read-only activation check
+
+**Verified closure evidence:** [integration CI 50835025776](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50835025776) job 156891943986 on `eec910027c7f31cf247f4e44ae8c793b2ef51f50` passed 9/9 (0.182s, 39,124 KiB peak RSS); [existing reviewed research CI 50835025749](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50835025749) succeeded. Earlier integration run 50834667773 passed 8/8 before selected-overlay recovery was added. Exact branch content read back. [Receipt](docs/research_intelligence/receipts/native-parallel-integration-20261221.json).
+
+**Databricks read-only PREPARE:** Claude's exact v2 commit `6f612d608c1614613ff271241754eb24aaa8f937`, notebook `notebooks/research/cpu_native_learning_control_v2.py`, reviewed CI 50822218587, review digest `aa2a1fb53d1cce27905f95d99c16bae1ff34c6456b609042f659ff8dd9599a4f`, returned READY / CPU / paid_compute=false / existing_job_id=null / compute_submitted=false. One 160-step-per-arm matched pilot, two arms, 13,500s bounded notebook, no checkpoint writes or promotion. Fresh exact owner execution authorization still required; do not infer permission from READY or resubmit historical run 847263692154907. Coordinate with Claude before any submission.
+

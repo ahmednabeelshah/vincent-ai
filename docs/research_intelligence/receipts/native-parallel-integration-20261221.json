@@ -1,0 +1,75 @@
+{
+  "schema": "vincent-native-parallel-integration-receipt-v1",
+  "date": "2026-12-21",
+  "branch": "research/native-parallel-integration-20261221",
+  "implementation_commit": "eec910027c7f31cf247f4e44ae8c793b2ef51f50",
+  "ci": {
+    "run_id": 50835025776,
+    "job_id": 156891943986,
+    "passed": 9,
+    "failed": 0,
+    "tests": [
+      "test_review_committed_snapshot_binding",
+      "test_revocation_and_unresolved_ticket_stop_before_worker",
+      "test_selected_overlay_restores_exact_arm_and_disposes_engine",
+      "test_two_signed_campaigns_run_and_recover_independently",
+      "test_lost_promotion_response_reconciles_from_committed_history",
+      "test_nonserializable_and_corrupted_history_fail_closed",
+      "test_owner_and_independent_evidence_required",
+      "test_parallel_promotion_only_one_winner",
+      "test_rollback_and_generation_prevent_aba"
+    ],
+    "conclusion": "success",
+    "test_seconds": 0.182,
+    "wall_seconds": 0.46,
+    "rss_kib": 39124,
+    "reviewed_research_run_id": 50835025749,
+    "reviewed_research_conclusion": "success"
+  },
+  "previous_ci": {
+    "commit": "504a567a0ea85081ed5e38f0aeff4c3005c9d549",
+    "run_id": 50834667773,
+    "job_id": 156890676304,
+    "passed": 8
+  },
+  "native_pilot": {
+    "prior_run": 847263692154907,
+    "prior_status": "HOLD_LOAD_ValueError",
+    "prior_optimizer_steps": 0,
+    "review": {
+      "files": [
+        {
+          "repository": "ahmednabeelshah/vincent-ai",
+          "commit": "6f612d608c1614613ff271241754eb24aaa8f937",
+          "path": "notebooks/research/cpu_native_learning_control_v2.py",
+          "kind": "python",
+          "sha256": "07b25b585e3f1ba50e44d0ba3296ad87e15f90515ecb6d55e3813cba9739f717"
+        }
+      ],
+      "digest": "aa2a1fb53d1cce27905f95d99c16bae1ff34c6456b609042f659ff8dd9599a4f"
+    },
+    "prepare": {
+      "status": "READY",
+      "commit": "6f612d608c1614613ff271241754eb24aaa8f937",
+      "digest": "aa2a1fb53d1cce27905f95d99c16bae1ff34c6456b609042f659ff8dd9599a4f",
+      "accelerator": "CPU",
+      "paid_compute": false,
+      "job_timeout_seconds": 0,
+      "task_timeout_seconds": 0,
+      "existing_job_id": null,
+      "compute_submitted": false
+    },
+    "reviewed_ci": 50822218587,
+    "steps_per_arm": 160,
+    "arms": 2,
+    "wall_budget_seconds": 13500,
+    "persistent_writes_authorized": false,
+    "owner_fresh_execution_authorization": "pending",
+    "new_run_submitted": false
+  },
+  "limitations": [
+    "Spark, native worker, independent scorecard and engine restore are mocked in integration suite; real Ed25519 fixture signatures, actual bundle/storage logic; not live provider concurrency",
+    "Provider-signed native admission, rights, independent evaluator and persistent promotion service not available",
+    "Selected overlay restoration code does not automatically train subsequent matched campaigns"
+  ]
+}
