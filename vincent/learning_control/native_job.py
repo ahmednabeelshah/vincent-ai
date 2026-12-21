@@ -105,7 +105,7 @@ def evaluate(model, enc, lc_enc, eval_tasks, retention_tasks, *, rotations=(0, 1
 
 
 def run_job(model, tok, cfg: Dict, *, deadline: Optional[float], clock: Callable[[], float] = time.monotonic, log: Callable[[str], None] = lambda s: None,
-            retention=None) -> Dict:
+            retention=None, guard: Optional[Callable[[], None]] = None) -> Dict:
     """cfg: seed, steps, bs, lr, n_train, eval_tasks, arms (subset of ARMS). Returns a JSON friendly receipt dict.
     The evaluation tasks are fresh verified Python-trace programs (gold traces exist), disjoint from training and from the v2 evaluation programs."""
     from experiments.native_diagnostic_v2 import tasks as V2
@@ -134,6 +134,8 @@ def run_job(model, tok, cfg: Dict, *, deadline: Optional[float], clock: Callable
             tr = C.ControlTrainer(model, enc, lr=cfg["lr"], bs=cfg["bs"], choice_aux=ARMS[name]["choice_aux"], seed=cfg["seed"])
             t0, losses = clock(), []
             for s in range(cfg["steps"]):
+                if guard is not None:
+                    guard()                                            # resource envelope (memory); raises to stop the job
                 if deadline is not None and clock() > deadline:
                     raise Truncated(f"{name} stopped at step {s} of {cfg['steps']}")
                 batch = [train[tr.rng.randrange(len(train))] for _ in range(cfg["bs"])]

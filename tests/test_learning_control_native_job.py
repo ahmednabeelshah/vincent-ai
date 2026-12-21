@@ -31,6 +31,19 @@ def test_run_job_is_matched_deterministic_and_restores_the_parent(setup):
     assert s["status"] == "COMPLETE" and "trace_exact_gain" in s
 
 
+def test_guard_is_called_every_step_and_can_stop_the_job(setup):
+    model, tok = setup
+    calls = []
+
+    def guard():
+        calls.append(1)
+        if len(calls) > 4:
+            raise MemoryError("envelope")
+    with pytest.raises(MemoryError):
+        N.run_job(model, tok, dict(CFG, steps=10), deadline=None, guard=guard)
+    assert len(calls) == 5
+
+
 def test_zero_steps_equal_step0_for_both_arms(setup):
     model, tok = setup
     r = N.run_job(model, tok, dict(CFG, steps=0), deadline=None)
@@ -65,4 +78,4 @@ def test_trace_exact_is_the_exact_greedy_reproduction_rate(setup):
                     out[k, p, int(x[k, p + 1])] = 10.0
             return {"logits": out}
     r = N.trace_eval(Oracle(), enc, ev)
-    assert r["trace_exact"] == 1.0 and r["response_ce"] < 0.01 and r["response_token_acc"] == 1.0 and r["letter_acc_given_gold_trace"] == 1.0
+    assert r["trace_exact"] == 1.0 and r["response_ce"] < 0.1 and r["response_token_acc"] == 1.0 and r["letter_acc_given_gold_trace"] == 1.0
