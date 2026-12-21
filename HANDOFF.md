@@ -1,3 +1,14 @@
+## 2026-12-21 — public evolution persistence repair (isolated)
+
+- Base: `main` at `09b4dd1f2e15730c36f46c00bb5d44a8cecd7c0f`.
+- Work branch: `research/autonomous-intelligence-repair-20261221`; do not merge or activate on main.
+- Confirmed reference failure: [run 50714713222](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50714713222) completed trial 2,047, then the public state Contents API returned HTTP 502 during `Store.save()`. The authoritative state branch and issue #17 already contain trial 2,047; the cycle summary remains `finished=false`. Latest recovered public state: 2,047 trials, 8 accepted proxy candidates, 40,126,800 optimizer steps, 41,089,843,200 example exposures. Native evaluation remains 39/64; no checkpoint promoted.
+- Root cause: a write outcome was ambiguous to the client, but the runner neither reconciled the authoritative branch nor retried safely.
+- Implemented on this branch: bounded transient GET retry; branch blob reconciliation; immutable commit lookup and byte-for-byte verification after ambiguous PUT; retry only if the original compare-and-swap base is still current; fail closed on unexpected branch movement. Added focused unit tests for both sides of the ambiguous 502, unexpected state movement and readback retry.
+- Added `docs/research_intelligence/PROBLEM_REGISTRY_20261221.md`. It records the narrow synthetic benchmark scope, proxy/native scale gap, known safeguards, evidence gaps and external native-execution gates. Stale research-budget statements in older research docs are being superseded by dated current-status notes.
+- Validation status at this handoff edit: isolated contract CI pending verification. The new workflow branch filter runs contracts on this branch; the cycle job remains guarded by `github.ref == refs/heads/main`.
+- No native training, private data access, paid/GPU compute, deployment, production change, state-branch mutation or main-branch change was performed.
+
 ## Owner directive — initial phase bounded cycles (2026-12-19 IST)
 
 Supersedes only the prior removal of the public research-cycle time boundary: external cron owner-set to 15 minutes; public research target 10–12 minutes (11-minute cooperative research deadline), 15-minute GitHub cycle job timeout including setup and finalization. Save each completed trial, preserve optimizer/checkpoint continuity, serialize runs, defer longer research. No daily experiment or native attempt cap reinstated. Native Databricks execution unchanged. Runtime verification pending.
