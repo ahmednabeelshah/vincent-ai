@@ -58,17 +58,17 @@ For every normal ChatGPT Vincent research/training task, automatically read the 
 ## Latest public run observation — 2026-12-21
 
 - Prior public run 50719841400 completed successfully; the state branch advanced again. Current tip is `0b2425fed0e27e52e65d3503e26e3e7d1b5e4576`, public-state blob `0c5a408b3561c4b8315b72445ca183d5cca74528`, total 2,088 experiments, 8 accepted proxies, 40,870,800 work steps, and 41,851,699,200 examples.
-- Issue #17 identifies run 50721607681 / run 238 and `campaign_finished=true`; its cycle job 156514930473 is currently in the bounded campaign step. Do not interrupt or rerun it.
+- Issue #17 identifies run 50721607681 / run 238 and `campaign_finished=true`; its cycle job 156514930473 completed successfully. Do not rerun it.
 - Native state still 39/64, 8/32 pairs both-correct, no promoted checkpoint. Public proxy counters do not establish native learning gains.
 
 
 ## Final read-only snapshot — 2026-12-21
 
-- During reconciliation, the active public run [50721607681](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50721607681) advanced the state branch to commit `0b2425fed0e27e52e65d3503e26e3e7d1b5e4576`, blob `0c5a408b3561c4b8315b72445ca183d5cca74528`, total 2,088 synthetic trials. Issue #17 agrees: run 238, `campaign_finished=true`, 40,870,800 work steps, 41,851,699,200 examples. The cycle job remains active; do not interrupt.
+- During reconciliation, the active public run [50721607681](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50721607681) advanced the state branch to commit `0b2425fed0e27e52e65d3503e26e3e7d1b5e4576`, blob `0c5a408b3561c4b8315b72445ca183d5cca74528`, total 2,088 synthetic trials. Issue #17 agrees: run 238, `campaign_finished=true`, 40,870,800 work steps, 41,851,699,200 examples. The cycle job completed successfully; do not rerun.
 - Native score remains 39/64 and no checkpoint is promoted. No native intelligence improvement has been established.
 
 
-- Final follow-up read during this turn: public state branch advanced to commit `0b2425fed0e27e52e65d3503e26e3e7d1b5e4576`, blob `0c5a408b3561c4b8315b72445ca183d5cca74528`, total 2,088 trials. Issue #17 still identifies active run 50721607681 / run 238 (`campaign_finished=true`); 40,870,800 steps and 41,851,699,200 examples. Native remains 39/64 with no checkpoint promotion.
+- Final follow-up read during this turn: public state branch advanced to commit `0b2425fed0e27e52e65d3503e26e3e7d1b5e4576`, blob `0c5a408b3561c4b8315b72445ca183d5cca74528`, total 2,088 trials. Issue #17 identifies completed run 50721607681 / run 238 (`campaign_finished=true`); 40,870,800 steps and 41,851,699,200 examples. Native remains 39/64 with no checkpoint promotion.
 
 
 ## Historical persistence proof and completed public cycle
