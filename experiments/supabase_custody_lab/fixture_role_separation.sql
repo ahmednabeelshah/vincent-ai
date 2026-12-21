@@ -33,8 +33,8 @@ BEGIN
 END
 $fn$;
 REVOKE ALL ON FUNCTION vincent_custody_lab.attempt_expired_fixture_write() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION vincent_custody_lab.attempt_expired_fixture_write() TO vincent_lab_writer;
 GRANT CREATE ON SCHEMA vincent_custody_lab TO vincent_lab_function_owner;
 ALTER FUNCTION vincent_custody_lab.attempt_expired_fixture_write() OWNER TO vincent_lab_function_owner;
 REVOKE CREATE ON SCHEMA vincent_custody_lab FROM vincent_lab_function_owner;
-GRANT EXECUTE ON FUNCTION vincent_custody_lab.attempt_expired_fixture_write() TO vincent_lab_writer;
 -- Final fixture data remains intact. Separate role-switched verification follows.
