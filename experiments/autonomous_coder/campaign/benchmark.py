@@ -11,6 +11,8 @@ import tempfile
 import threading
 import time
 import urllib.request
+import urllib.error
+from experiments.frontier_cpu.contracts import ContractError, response_schema, validate_response, unique_object
 from pathlib import Path
 from experiments.autonomous_coder.campaign.preflight import ROOT, capacity, manifest, admit
 from experiments.autonomous_coder.campaign.tasks import TASKS
@@ -22,6 +24,8 @@ from vincent.autonomous_coding import budgeted_ollama as relay
 BASE = "http://127.0.0.1:11434"
 TURN = 155
 TOTAL = 335
+READ_CONTEXT_BYTES = 1024  # retrieve_aider_context contract: 1024..16000
+SMOKE_TASK = dict(name="adapter_smoke", files={"limits.py":"def clamp_nonnegative(value):\n    return value\n"}, prompt="Fix clamp_nonnegative: return 0 for negative values; otherwise return value unchanged.", verify="from limits import clamp_nonnegative\nassert clamp_nonnegative(-4)==0\nassert clamp_nonnegative(0)==0\nassert clamp_nonnegative(5)==5\n")
 METRICS = ("prompt_eval_count","eval_count","prompt_eval_duration","eval_duration","load_duration","total_duration")
 
 def api(endpoint, payload=None, timeout=15):
@@ -53,33 +57,37 @@ def stats(events):
     seconds = sum(int(x.get("eval_duration", 0)) for x in events)/1e9
     return {"generated_tokens":count, "decode_seconds":seconds, "decode_tokens_per_second":count/seconds if seconds else None}
 
-def whole_file(repo, task, checkfile, model):
+def whole_file(repo, task, checkfile, model, *, inject_failed_candidate=False):
     """Strict structured replacement tool. No unified diff parsing, no shell tools."""
     turns, tests = [], 0
     feedback = ""
     allowed = set(task["files"])
+    schema = response_schema(sorted(allowed))
+    schema["properties"]["files"]["required"] = sorted(allowed)  # exact tiny-file schema
     original = {p:(repo/p).read_bytes() for p in allowed}
     result = {"passed":False, "test_runs":0, "attempts":0, "requests":turns}
     deadline = time.monotonic()+TOTAL
-    for _ in range(2):
+    for attempt in range(2):
         result["attempts"] += 1
         prompt = ("You are editing an isolated Python repository. Return a JSON object with key files mapping "
-                  "each changed allowed relative path to its entire new UTF-8 source. No shell or other paths. "
+                  "every allowed relative path to its entire new UTF-8 source (include unchanged files verbatim). No shell or other paths. "
                   "Preserve unrelated behavior.\nObjective: "+task["prompt"]+"\n"
                   +"Current files: "+json.dumps({p:(repo/p).read_text() for p in sorted(allowed)})
                   +"\nIndependent verifier feedback: "+feedback)
         try:
-            data = api("/api/chat", {"model":model,"messages":[{"role":"user","content":prompt}],
-                "stream":False,"format":"json","options":{"temperature":0,"num_ctx":4096,"num_predict":600,"num_gpu":0},
-                "keep_alive":"5m"}, min(TURN,max(1,deadline-time.monotonic())))
-            turns.append({k:data[k] for k in METRICS if isinstance(data.get(k),(int,float))})
-            replacements=json.loads(data["message"]["content"])["files"]
-            if not isinstance(replacements,dict) or not replacements or set(replacements)-allowed:
-                raise ValueError("invalid edit scope")
-            for p,src in replacements.items():
-                if not isinstance(src,str) or len(src.encode())>12000 or (repo/p).is_symlink():
-                    raise ValueError("invalid replacement")
-                compile(src,p,"exec")
+            if inject_failed_candidate and attempt == 0:
+                # Smoke-only controlled negative candidate; no inference credited for this turn.
+                # It changes the source but fails the independent assertion.
+                data = {"message":{"content":json.dumps({"files":{"limits.py":"def clamp_nonnegative(value):\n    return value + 1\n"}})}}
+                result["injected_failure_candidate"]=True
+            else:
+                data = api("/api/chat", {"model":model,"messages":[{"role":"user","content":prompt}],
+                    "stream":False,"format":schema,"options":{"temperature":0,"num_ctx":4096,"num_predict":600,"num_gpu":0},
+                    "keep_alive":"5m"}, min(TURN,max(1,deadline-time.monotonic())))
+                turns.append({k:data[k] for k in METRICS if isinstance(data.get(k),(int,float))})
+            replacements=validate_response(data,repo,sorted(allowed))
+            if set(replacements)!=allowed:
+                raise ContractError("missing_allowed_file")
             for p,src in replacements.items():
                 (repo/p).write_text(src.rstrip()+"\n")
             changed={p for p in allowed if (repo/p).read_bytes()!=original[p]}
@@ -108,9 +116,15 @@ def whole_file(repo, task, checkfile, model):
                 if last.startswith(("AssertionError","TypeError","ValueError","ImportError","NameError")):
                     feedback+=" "+last.split(":")[0]
             result["failure"]="independent_test_failure"
+            result["failed_independent_tests"]=result.get("failed_independent_tests",0)+1
+        except ContractError as e:
+            result["failure"]="response_contract:"+str(e)
+            result.setdefault("contract_failures",[]).append(str(e))
+            feedback="Previous response rejected: "+str(e)+". Return the exact files schema and complete source."
         except Exception as e:
             result["failure"]=type(e).__name__
-            feedback="Previous response was not accepted. Return valid JSON with allowed complete source files."
+            if isinstance(e,urllib.error.HTTPError): result["http_status"]=e.code
+            feedback="Previous request failed. Retry only within the same bounded task."
             if isinstance(e,(TimeoutError, OSError)):
                 break
         if time.monotonic()>=deadline-15:
@@ -120,20 +134,46 @@ def whole_file(repo, task, checkfile, model):
     return result
 
 def tool_probe(model):
-    tools=[{"type":"function","function":{"name":"lookup_status","description":"Read a synthetic task status by ID",
-             "parameters":{"type":"object","properties":{"task_id":{"type":"string"}},"required":["task_id"]}}}]
-    result={"passed":False}
+    """Test native calls separately from the portable, constrained tool protocol."""
+    args_schema={"type":"object","properties":{"task_id":{"type":"string","enum":["receipt-17"]}},
+                 "required":["task_id"],"additionalProperties":False}
+    tools=[{"type":"function","function":{"name":"lookup_status","description":"Read a synthetic task status by ID","parameters":args_schema}}]
+    result={"passed":False,"native_passed":False,"structured_passed":False,"requests":[]}
+    start=time.monotonic()
+    prompt="Use lookup_status to look up task receipt-17. Do not invent the status."
+    def execute(call,route):
+        if not isinstance(call,dict) or set(call)!={"name","arguments"} or call.get("name")!="lookup_status" or call.get("arguments")!={"task_id":"receipt-17"}:
+            return False
+        result.update(passed=True,route=route,tool_executed=True,verified_tool_result={"task_id":"receipt-17","status":"held"})
+        result[route+"_passed"]=True
+        return True
     try:
-        data=api("/api/chat",{"model":model,"messages":[{"role":"user","content":"Use lookup_status to look up task receipt-17. Do not invent the status."}],
-                 "tools":tools,"stream":False,"options":{"num_gpu":0,"num_ctx":4096,"num_predict":200,"temperature":0}},TURN)
+        data=api("/api/chat",{"model":model,"messages":[{"role":"user","content":prompt}],
+                "tools":tools,"stream":False,"options":{"num_gpu":0,"num_ctx":4096,"num_predict":100,"temperature":0}},TURN)
+        result["requests"].append({k:data[k] for k in METRICS if isinstance(data.get(k),(int,float))})
         calls=data.get("message",{}).get("tool_calls",[])
-        fn=calls[0].get("function",{}) if len(calls)==1 else {}
-        if fn.get("name")=="lookup_status" and fn.get("arguments")=={"task_id":"receipt-17"}:
-            result.update(passed=True,tool_executed=True) # deterministic, read-only local lookup
-            result["verified_tool_result"]={"task_id":"receipt-17","status":{"receipt-17":"held"}["receipt-17"]}
-        else: result["failure"]="incorrect_or_missing_native_tool_call"
-        result.update(stats([data]))
-    except Exception as e: result["failure"]=type(e).__name__
+        if isinstance(calls,list) and len(calls)==1:
+            execute(calls[0].get("function",{}),"native")
+        if not result["native_passed"]: result["native_failure"]="incorrect_or_missing_native_tool_call"
+    except urllib.error.HTTPError as e:
+        result["native_failure"]="http_error"; result["native_http_status"]=e.code
+    except Exception as e:
+        result["native_failure"]=type(e).__name__
+    # Portable fallback is an allowlisted tool call, not a claim of native tool capability.
+    schema={"type":"object","required":["name","arguments"],"additionalProperties":False,
+            "properties":{"name":{"type":"string","enum":["lookup_status"]},"arguments":args_schema}}
+    try:
+        data=api("/api/chat",{"model":model,"messages":[{"role":"user","content":prompt+" Return a JSON object with name and arguments."}],
+              "format":schema,"stream":False,"options":{"num_gpu":0,"num_ctx":4096,"num_predict":100,"temperature":0}},TURN)
+        result["requests"].append({k:data[k] for k in METRICS if isinstance(data.get(k),(int,float))})
+        content=data.get("message",{}).get("content")
+        if not isinstance(content,str): result["structured_failure"]="missing_content"
+        elif not execute(json.loads(content,object_pairs_hook=unique_object),"structured"): result["structured_failure"]="invalid_tool_arguments"
+    except urllib.error.HTTPError as e:
+        result["structured_failure"]="http_error"; result["structured_http_status"]=e.code
+    except Exception as e:
+        result["structured_failure"]=type(e).__name__
+    result.update(stats(result["requests"]),elapsed_seconds=round(time.monotonic()-start,3))
     return result
 
 def sample(stop, peak):
@@ -155,10 +195,11 @@ def sample(stop, peak):
 
 def main():
     model=os.environ["CAMPAIGN_MODEL"]; digest=os.environ["CAMPAIGN_DIGEST"]
+    smoke=os.environ.get("CAMPAIGN_SMOKE")=="1"
     ROOT.mkdir(parents=True,exist_ok=True); path=ROOT/"result.json"
     report={"schema_version":1,"status":"started","model":model,"expected_digest":digest,
             "run_id":os.environ["GITHUB_RUN_ID"],"head_sha":os.environ["GITHUB_SHA"],"tasks":[],
-            "paid_compute_usd":0,"gpu_used":False,"turn_timeout_seconds":TURN,"task_timeout_seconds":TOTAL}
+            "paid_compute_usd":0,"gpu_used":False,"turn_timeout_seconds":TURN,"task_timeout_seconds":TOTAL,"smoke":smoke,"adapter_contract_version":2}
     save(path,report)
     started=time.monotonic()
     stop=threading.Event(); peak={}
@@ -186,7 +227,7 @@ def main():
         relay.MODEL=model
         with tempfile.TemporaryDirectory(prefix="vincent-campaign-") as t:
             root=Path(t)
-            for task in TASKS:
+            for task in ([SMOKE_TASK] if smoke else TASKS):
                 pair={"name":task["name"],"routes":{}}
                 report["tasks"].append(pair)
                 verifier=root/(task["name"]+"_verify.py"); verifier.write_text(task["verify"]); verifier.chmod(0o444)
@@ -210,16 +251,17 @@ def main():
                                     cfg=CodingConfig(model="ollama_chat/"+model,ollama_base_url=url,
                                         test_command=(sys.executable,"-c","import sys,runpy;sys.path.insert(0,'.');runpy.run_path(sys.argv[1])",str(verifier)),
                                         editable_files=tuple(task["files"]),max_repair_cycles=1,
-                                        read_context_bytes=0,total_timeout_seconds=TOTAL,per_model_timeout_seconds=TURN,keep_worktree=True)
+                                        read_context_bytes=READ_CONTEXT_BYTES,total_timeout_seconds=TOTAL,per_model_timeout_seconds=TURN,keep_worktree=True)
                                     outcome=CodingEngine(cfg,ProjectMemory(parent/"memory.sqlite3")).run(repo,task["prompt"])
                                 result.update(passed=outcome.ok,test_runs=outcome.test_runs,changed_files=[p for p in outcome.changed_files if p in task["files"]],
-                                    commit=outcome.commit,verification=outcome.verification,requests=events,**stats(events))
+                                    commit=outcome.commit,verification=outcome.verification,requests=events,diagnostics=outcome.diagnostics,**stats(events))
                                 if not outcome.ok: result["failure"]="aider_or_independent_verification_failed"
+                                elif not any(x.get("eval_count",0)>0 for x in events): result.update(passed=False,failure="no_verified_inference")
                                 elif check(Path(outcome.worktree),verifier).returncode:
                                     result.update(passed=False,failure="post_commit_verification_failed")
                                 run(["git","worktree","remove","--force",outcome.worktree],repo,timeout=60)
                             else:
-                                result.update(whole_file(repo,task,verifier,model))
+                                result.update(whole_file(repo,task,verifier,model,inject_failed_candidate=smoke))
                         except Exception as e: result["failure"]=type(e).__name__
                         result["elapsed_seconds"]=round(time.monotonic()-start,3)
                     if not verifier.exists() or hashlib.sha256(verifier.read_bytes()).hexdigest()!=verifier_digest:
@@ -232,6 +274,9 @@ def main():
                 pair["identical_initial_tree"]=len(set(trees))==1
             report["tool_calling"]=tool_probe(model)
         report["status"]="completed_fixture_screen_only"
+        if smoke:
+            routes=report["tasks"][0]["routes"]
+            report["smoke_passed"]=bool(routes["aider"]["passed"] and routes["structured_file"]["passed"] and routes["structured_file"].get("failed_independent_tests",0)>=1 and routes["structured_file"].get("generated_tokens",0)>0 and report["tool_calling"].get("structured_passed") and report["tasks"][0]["identical_initial_tree"])
     except Exception as e:
         report["status"]="failed"; report["error_type"]=type(e).__name__
     finally:

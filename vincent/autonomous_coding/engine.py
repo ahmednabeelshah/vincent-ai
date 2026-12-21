@@ -206,6 +206,7 @@ class CodingEngine:
             allowed = _validate_editable_files(worktree, self.config.editable_files)
             # Aider already receives the full editable files. Do not duplicate those
             # bytes in read-only snapshots; reserve the context window for edits.
+            stage = "context"
             from .context import retrieve_aider_context
             retrieved = retrieve_aider_context(worktree, task, allowed, self.config.read_context_bytes)
             diagnostics.append({"stage": "context", "status": "prepared",

@@ -1,0 +1,23 @@
+{
+  "frontier-admission.json": {
+    "cpu_count": 4,
+    "address_limit": 13431361740,
+    "torch": "2.11.0+cpu",
+    "python": "3.12.16",
+    "profile": "github-public",
+    "available_bytes": 15801602048,
+    "budget_ceiling": 13431361740
+  },
+  "frontier-contract-result.json": {
+    "schema_version": 1,
+    "component_only": true,
+    "tests": 16,
+    "failures": 0,
+    "errors": 0,
+    "success": true,
+    "elapsed_seconds": 0.005982733999999823,
+    "model_weights_downloaded": false,
+    "gpu_used": false,
+    "paid_compute_usd": 0
+  }
+}
