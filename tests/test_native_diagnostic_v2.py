@@ -91,3 +91,69 @@ def test_token_categories_are_content_free():
 def test_generator_rejects_unbalanced_sizes():
     with pytest.raises(ValueError):
         T.generate_tasks(10)
+
+
+# ---------------------------------------------------------------- driver with fake models
+def _fake_model(tasks, skill):
+    """Token ids are character codes. step() parses the prompt back out of the ids, so the fake never sees the answer key."""
+    from experiments.native_diagnostic_v2 import tasks as TT
+    table = {}
+    for t in tasks:
+        for r in range(4):
+            opts, ans = TT.rotated(t, r)
+            table[TT.render_prompt(t, opts)] = ans
+    rng = random.Random(11)
+
+    def encode(prompt):
+        return [ord(c) for c in prompt]
+
+    def decode(i):
+        return chr(i)
+
+    def step(ids):
+        prompt = "".join(chr(i) for i in ids)
+        if prompt in table:
+            ans = table[prompt] if skill(rng) else rng.randrange(4)
+            return [1.0 if k == ans else 0.0 for k in range(4)], ord("ABCD"[ans])
+        return [0.0, 0.0, 0.0, 0.0], 3        # continuation step during the generation probe: end token
+    return step, encode, decode
+
+
+def test_driver_oracle_end_to_end():
+    from experiments.native_diagnostic_v2 import driver
+    tasks = T.generate_tasks(16)
+    step, encode, decode = _fake_model(tasks, lambda rng: True)
+    rec = driver.run_diagnostic(tasks, step, encode, decode, stop_ids={3}, max_prompt=400)
+    assert rec["forced_choice"]["forced_choice_mean"] == 1.0
+    assert rec["first_token_categories"] == {"letter_option": 64}
+    assert rec["generation_probe"]["tasks"] == 16 and rec["generation_probe"]["format_valid"] == 16
+    assert rec["generation_probe"]["exact_correct"] == 16 and rec["generation_probe"]["ended_within_limit"] == 16
+    assert rec["forward_calls"] == 64 + 16 * 2 and rec["self_correction_measured"] is False
+    assert "source" not in str(rec) and "print(" not in str(rec)      # no task text or model text in the receipt
+
+
+def test_driver_degenerate_end_token_model_is_visible_in_histogram():
+    from experiments.native_diagnostic_v2 import driver
+    tasks = T.generate_tasks(8)
+    rec = driver.run_diagnostic(tasks, lambda ids: ([0.0] * 4, 3), lambda p: [ord(c) for c in p], chr, stop_ids={3}, max_prompt=400, probe_n=4)
+    assert rec["first_token_categories"] == {"end_token": 32}
+    assert rec["forced_choice"]["forced_choice_mean"] == 0.25 and rec["generation_probe"]["format_valid"] == 0
+
+
+def test_driver_rejects_overlong_prompts_before_spending_compute():
+    from experiments.native_diagnostic_v2 import driver
+    calls = []
+    with pytest.raises(ValueError):
+        driver.run_diagnostic(T.generate_tasks(8), lambda ids: calls.append(1) or ([0.0] * 4, 3), lambda p: [0] * 999, chr, {3}, max_prompt=160)
+    assert calls == []
+
+
+def test_driver_enforces_deadline():
+    from experiments.native_diagnostic_v2 import driver
+    t = {"now": 0.0}
+
+    def clock():
+        t["now"] += 1.0
+        return t["now"]
+    with pytest.raises(TimeoutError):
+        driver.run_diagnostic(T.generate_tasks(8), lambda ids: ([0.0] * 4, 3), lambda p: [1], chr, {3}, deadline=5.0, clock=clock, max_prompt=400)
