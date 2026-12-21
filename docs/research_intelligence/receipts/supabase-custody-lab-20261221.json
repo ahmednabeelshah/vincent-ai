@@ -1,0 +1,60 @@
+{
+  "status": "LIVE_SYNTHETIC_LAB_PASS_NOT_NATIVE_ADMITTED",
+  "source_commit": "af1fed8e951d1f13812cb972335b85dce9cdf31b",
+  "source_blob": "f33332cb9f2575779d8cb4deb7690cbfa57463ad",
+  "migration": "vincent_custody_lab_fixture_only",
+  "migration_success": true,
+  "scope": "Isolated Vincent Research free project, admin-only exact A/B synthetic fixtures, not active production or native storage",
+  "verified": {
+    "tests": [
+      "wrong_writer_label_denied",
+      "bad_hash_denied",
+      "first_fixture_committed",
+      "nonce_replay_denied",
+      "stale_fence_denied",
+      "stale_root_denied",
+      "second_fixture_committed",
+      "byte_budget_denied",
+      "expired_lease_denied"
+    ],
+    "fixture_generations": 2,
+    "payload_bytes": 262144,
+    "root_revision": 2,
+    "fence": 2,
+    "lease_expired": true,
+    "root_sha256": "97eb39e6f0fb754d60677c47fc58038027025b6351fdc5887e54aea232a5e07b",
+    "all_sha256_and_exact_payload_bytes_verified": true,
+    "previous_generation_and_lineage_verified": true,
+    "forced_rls_all_three_tables": true,
+    "standard_roles": [
+      "anon",
+      "authenticated",
+      "service_role"
+    ],
+    "schema_usage_table_dml_and_function_privileges_denied": true,
+    "actual_set_local_role_read_and_function_denial_tests_passed": true,
+    "security_advisor_warning_or_critical_findings": 0
+  },
+  "limits": {
+    "synthetic_fixture_only": true,
+    "actual_model_bytes": 0,
+    "active_writer": false,
+    "owner_signature_and_provider_attestation": false,
+    "independent_provider_capacity_reservation": false,
+    "actual_native_worker_identity_binding": false,
+    "parallel_writer_race_unverified": true,
+    "storage_api_bucket_created": false,
+    "actual_checkpoint_restore_unverified": true,
+    "actual_separate_session_identity_not_attested": true,
+    "no_rollback_root_mutation": true,
+    "notes": "The fixture writer labels are not authenticated real principals; postgres admin can override. Same PostgreSQL transaction stores blob and pointer with row lock, but no concurrency trial or provider capacity assertion. Fresh connector read verified both generations, not process/session independence or native optimizer/RNG recovery. Database bytea lab only; no object storage API payload or ACL has been tested. Keep actual signed admission/fencing/capacity policy fail-closed."
+  },
+  "changes": {
+    "original_checkpoint_writes": 0,
+    "production_changes": 0,
+    "databricks_submissions": 0,
+    "optimizer_steps": 0,
+    "paid_resources": 0,
+    "rupaiyya_changes": 0
+  }
+}
