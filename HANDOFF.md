@@ -1,3 +1,21 @@
+## Permanent CPU-first product direction - 2026-12-21 IST
+
+Owner directive: Vincent is intended for affordable CPU-only personal and commercial operation. All agents must read and apply the controlling CPU-first policy at the top of latest main AGENTS.md before working on any branch. Optimize verified task quality and retention against actual latency, RAM, throughput, concurrency, energy and total cost, not coefficient count. Preserve the existing 617M semantic-coefficient reference architecture, 27 neural banks, 56 expansion blocks, checkpoints and Qwen480 research. Reuse ongoing Claude work and existing adapter weighting, learning, custody, verification and self-correction components; investigate reversible selective activation and other CPU-efficient alternatives under matched evaluation rather than restarting or deleting assets. Free research infrastructure is not a commercial hosting entitlement. Production serving requires separate lawful licenses, capacity, security, cost and release admission. This is documentation only: no training, deployment, runtime, checkpoint or provider configuration change.
+
+## Learning control low memory v3 (Claude, branch research/native-learning-control-20261221, 2026-12-21)
+
+State: v3 low memory step verified on free GitHub CPU; notebook v3 prepared; nothing submitted; no native Databricks execution active. Full handoff: docs/research_intelligence/LEARNING_CONTROL_HANDOFF_20261221.md, v3 details docs/research_intelligence/LEARNING_CONTROL_LOWMEM_V3_20261221.md, inputs docs/research_intelligence/LEARNING_CONTROL_PREPARE_INPUTS_20261221.md.
+
+* Why: the v1 pilot held at LOAD (about 70 s, no training, parent unchanged, authorization consumed) and the batch 4 fp32 step peaks at about 5.1 GiB locally (about 6.3 GiB projected on the host) against about 6 GiB available. v2 (7 GiB guard) must not be submitted.
+* Measured bottleneck (saved_tensors_hooks, full size random weight fixture, batch 4, 192 tokens): 3.118 GiB saved for backward, 1.932 GiB of it (62 percent, 129 tensors) is the fp32 dequantization of frozen int8 weights, 1.186 GiB is activations.
+* Fix: vincent/learning_control/lowmem.py re-dequantizes frozen weights in backward (Int8Linear) and, optionally, accumulates micro batches with exact weights; it reuses the existing dequantization, torch checkpoint pattern and ControlTrainer optimizer. Recommended v3 config: micro_bs 4 (single chunk), recompute, aux exact.
+* Verification (CI run 50845674041, contracts 50845673661, commit 74d73451, 4 CPU runner): peak RSS 5.14 to 3.11 GiB (minus 39.5 percent), median step 11.2 s to 11.8 s; loss difference at most 4.8e-07, gradient relative L2 at most 9.3e-08, parameters after an AdamW step within 6.3e-08 of the unmodified step; micro_bs equal to batch is bitwise identical (unit tests incl. all block classes and a full run_job comparison). Local sandbox numbers agree (5.08 to 3.03 GiB).
+* Preserved: full 72.2M fp32 trainable scope, effective batch 4, fp32 AdamW, lr 0.0005, cosine warmup 50, clip 1.0, original int8 buffers and the parent checkpoint (never written).
+* Not verified: any learning effect on the actual parent, bf16, and real Databricks memory (projection about 3.9 GiB).
+* Notebook v3: notebooks/research/cpu_native_learning_control_v3.py, commit 4f27608807a995d18f8a45e039c0e91bd4a16277, sha256 a895974f57de37a442ce1abcf41a5429336e13aad15a5513569b798d3ea0294f. Request record LEARNING_CONTROL_DATABRICKS_REQUEST_V3_20261221.json has every submission flag false.
+* Next (owner): supply the reviewed-research CI run id for the exact v3 commit; cpu_prepare READY; fresh explicit authorization naming the v3 request; one submission only. Review digest not yet computed.
+* Coordination: issue 19 carries the receipts. No overlap with research/neural-adapter-weight-controller-20261221 and no change to shared native files beyond vincent/learning_control.
+
 ## Recovery of missing tasks — 2026-12-21
 
 Databricks 482740778556961 terminated SUCCESS with application HOLD. Actual parent loaded, 57 pins, 27 banks, 56 blocks, parent unchanged, zero updates and remote writes. Three recorded traces failed strict format and correctness on both attempts. The filtered receipt omits the stopping cause. Long fourth prompt or retry is a hypothesis. The one-run approval is consumed.
