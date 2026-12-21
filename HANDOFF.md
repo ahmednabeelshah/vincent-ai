@@ -162,26 +162,32 @@ Lessons for the no-clone variant:
 ## Latest state reconciliation — 2026-12-21
 
 - Experiment 2,047 was not lost: run [50714713222](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50714713222) wrote it to the authoritative `research/vincent-public-evolution-state/research_state/public_evolution.json` before the Contents API returned an ambiguous 502. Run [50716064110](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50716064110) verified the recovery/retry code with 13/13 evolution tests and 1/1 feedback contract test; no cycle ran.
-- Read-only reconciliation on 2026-12-21 found the later public state at 2,083 total trials, including run [50721607681](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50721607681) (12 trials, success). The exact current state blob SHA is `548276e2e764a07030ff377ab979ce1202cddbcc`. Issue [#17](https://github.com/ahmednabeelshah/vincent-ai/issues/17) agrees on run ID, total, 8 accepted proxy candidates, and current native summary.
-- The 2,083 / 8 / optimizer steps 40,774,800 / 41,753,395,200 examples seen values describe public synthetic proxy research. The separate native evaluation is still 39/64, with 8/32 pairs both-correct and no promoted checkpoint. No native learning gain has been established.
+- Read-only reconciliation on 2026-12-21 found the later public state at 2,085 total trials, including run [50721607681](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50721607681) (12 trials, success). The exact current state blob SHA is `8dc0fd1ba1a7a8d6f23371286195a3bf37051979`. Issue [#17](https://github.com/ahmednabeelshah/vincent-ai/issues/17) agrees on run ID, total, 8 accepted proxy candidates, and current native summary.
+- The 2,085 / 8 / optimizer steps 40,822,800 / 41,802,547,200 examples seen values describe public synthetic proxy research. The separate native evaluation is still 39/64, with 8/32 pairs both-correct and no promoted checkpoint. No native learning gain has been established.
 - Next action: keep native experiments/checkpoints untouched. If adding science diagnostics, do so first in isolated synthetic/proxy contract tests and update evidence only after exact-run verification. The ambiguous-502 fix is already implemented and tested; do not rerun trial 2,047.
 
 
 ## Active public cycle — read-only status 2026-12-21
 
-- Latest public state branch commit: `9d191a01279fffea2553bdfd3d503fd1600f87c8`; state blob: `548276e2e764a07030ff377ab979ce1202cddbcc`. Snapshot: 2,083 synthetic trials, 8 accepted proxy candidates, 40,774,800 optimizer steps, 41,753,395,200 example exposures. Issue #17 says campaign not finished.
+- Latest public state branch commit: `ceccbfcad2f994a7ed1c8c76433142a52809dc73`; state blob: `8dc0fd1ba1a7a8d6f23371286195a3bf37051979`. Snapshot: 2,085 synthetic trials, 8 accepted proxy candidates, 40,822,800 optimizer steps, 41,802,547,200 example exposures. Issue #17 says campaign not finished.
 - Existing workflow run [50721607681](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50721607681) was observed in progress in the bounded public campaign step. Preserve it. No cancel/rerun or state-branch mutation was made.
 - Native evaluation remains 39/64 with 8/32 pairs both-correct and no promoted checkpoint. The current public synthetic count is not native learning evidence.
 
 
 ## Latest public research checkpoint — 2026-12-21
 
-- The prior bounded public cycle 50719841400 completed successfully. Current state branch tip: `9d191a01279fffea2553bdfd3d503fd1600f87c8`; current state blob: `548276e2e764a07030ff377ab979ce1202cddbcc`; total 2,083 synthetic experiments, 8 accepted proxies, 40,774,800 optimizer steps, 41,753,395,200 examples seen.
+- The prior bounded public cycle 50719841400 completed successfully. Current state branch tip: `ceccbfcad2f994a7ed1c8c76433142a52809dc73`; current state blob: `8dc0fd1ba1a7a8d6f23371286195a3bf37051979`; total 2,085 synthetic experiments, 8 accepted proxies, 40,822,800 optimizer steps, 41,802,547,200 examples seen.
 - Issue #17 now identifies active run 50721607681 (run 238) with `campaign_finished=false`; job 156514930473 is in the public research step. Preserve it. This is public synthetic proxy research, not native intelligence evidence.
 - Native summary remains 39/64, 8/32 both-correct pairs, no promoted checkpoint. No native improvement is established.
 
 
 ## Last read-only checkpoint — 2026-12-21
 
-- Active public run 50721607681 advanced the state branch to commit `9d191a01279fffea2553bdfd3d503fd1600f87c8`; file blob `548276e2e764a07030ff377ab979ce1202cddbcc`; 2,083 public synthetic experiments. Issue #17 confirms run 238, 40,774,800 optimizer steps, 41,753,395,200 examples, `campaign_finished=false`. Workflow cycle job 156514930473 remains in progress; leave it alone.
+- Active public run 50721607681 advanced the state branch to commit `ceccbfcad2f994a7ed1c8c76433142a52809dc73`; file blob `8dc0fd1ba1a7a8d6f23371286195a3bf37051979`; 2,085 public synthetic experiments. Issue #17 confirms run 238, 40,822,800 optimizer steps, 41,802,547,200 examples, `campaign_finished=false`. Workflow cycle job 156514930473 remains in progress; leave it alone.
 - Native evaluation remains 39/64, 8/32 pairs both-correct, and no checkpoint promotion. This public state does not provide native learning evidence.
+
+
+## Latest read-only state confirmation
+
+- State branch commit `ceccbfcad2f994a7ed1c8c76433142a52809dc73`; public state blob `8dc0fd1ba1a7a8d6f23371286195a3bf37051979`; total 2,085 public synthetic trials, 40,822,800 optimizer steps, 41,802,547,200 examples. Issue #17 reports the same run 238 / workflow 50721607681 and `campaign_finished=false`.
+- Workflow 50721607681 remains active at the bounded public campaign step. Do not cancel or rerun. Native evaluation is still 39/64; no checkpoint promoted or native improvement demonstrated.
