@@ -69,6 +69,7 @@ def whole_file(repo, task, checkfile, model, *, inject_failed_candidate=False):
     result = {"passed":False, "test_runs":0, "attempts":0, "requests":turns}
     deadline = time.monotonic()+TOTAL
     for attempt in range(2):
+        attempt_started=time.monotonic()
         result["attempts"] += 1
         prompt = ("You are editing an isolated Python repository. Return a JSON object with key files mapping "
                   "every allowed relative path to its entire new UTF-8 source (include unchanged files verbatim). No shell or other paths. "
@@ -99,7 +100,7 @@ def whole_file(repo, task, checkfile, model, *, inject_failed_candidate=False):
             verified=check(repo,checkfile)
             whitespace=run(["git","diff","--check"],repo)
             result.setdefault("diagnostics",[]).extend([
-                _process_diagnostic("independent_tests",attempt,time.monotonic()-deadline+TOTAL,
+                _process_diagnostic("independent_tests",attempt,time.monotonic()-attempt_started,
                     status="passed" if verified.returncode==0 else "failed",
                     stdout=verified.stdout,stderr=verified.stderr,returncode=verified.returncode,timeout=None),
                 _process_diagnostic("diff_check",attempt,time.monotonic()-deadline+TOTAL,
@@ -125,6 +126,7 @@ def whole_file(repo, task, checkfile, model, *, inject_failed_candidate=False):
                 if last.startswith(("AssertionError","TypeError","ValueError","ImportError","NameError")):
                     feedback+=" "+last.split(":")[0]
             result["failure"]="independent_test_failure"
+            result["failure_category"]="independent_test_failure"
             result["failed_independent_tests"]=result.get("failed_independent_tests",0)+1
         except ContractError as e:
             result["failure"]="response_contract:"+str(e)
