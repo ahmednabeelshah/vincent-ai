@@ -171,12 +171,13 @@ def fit_absorption(m,parent,layer,train,anchor,kl_anchor,target,seed,anchored=Tr
     x,y=train; ax,ay=anchor; kx,ky=kl_anchor
     p=params_of(m); opt=torch.optim.AdamW(p,lr=.006,weight_decay=0)
     g=torch.Generator().manual_seed(seed)
+    ag=torch.Generator().manual_seed(seed+801)
     with torch.no_grad(): old=logits(parent,kx).softmax(-1)
     scales=[]; cosines=[]; c=time.process_time()
     for step in range(STEPS):
         ix=torch.randint(len(x),(BATCH,),generator=g)
-        ai=torch.randint(len(ax),(BATCH,),generator=g)
-        ki=torch.randint(len(kx),(BATCH,),generator=g)
+        ai=torch.randint(len(ax),(BATCH,),generator=ag)
+        ki=torch.randint(len(kx),(BATCH,),generator=ag)
         opt.zero_grad(set_to_none=True)
         loss=task_loss(m,x[ix],y[ix])
         mask=target_mask[ix] if target_mask is not None else torch.ones(len(ix),dtype=torch.bool)
@@ -244,7 +245,8 @@ def verify_fold(m,parent,layer,data,ret):
     lat=[statistics.median(v) for v in timing]
     return folded,dict(max_abs_logit_error=e,all_answer_and_retention_bits_equal=equal,
         untouched_parent_tensors=untouched,native_ms=lat[0],folded_ms=lat[1],latency_ratio=lat[1]/lat[0],
-        donor_modules_present=any(type(a)!=type(b) for a,b in zip(parent.modules(),folded.modules())),folded_parameter_count=sum(v.numel() for v in folded.parameters()))
+        donor_modules_present=any(type(a)!=type(b) for a,b in zip(parent.modules(),folded.modules())),folded_parameter_count=sum(v.numel() for v in folded.parameters()),
+        native_parameter_count=sum(v.numel() for v in parent.parameters()))
 
 def run(seed):
     tr,dv,te=groups()
@@ -376,7 +378,7 @@ def main():
         exact=sg["exact"]>=base["exact"]-.01,
         specialization=all(sum(r["specialists"][k]["qualified"] for r in rows)>=4 for k in range(3)),
         localization=sum(len(r["passed_domains"])==3 for r in rows)>=4 and max(sum(r["chosen_layer"]==l for r in rows) for l in range(2))>=4,
-        donor_removal_fold=all(f["max_abs_logit_error"]<=2e-5 and f["all_answer_and_retention_bits_equal"] and f["untouched_parent_tensors"] and not f["donor_modules_present"] for f in fold),
+        donor_removal_fold=all(f["max_abs_logit_error"]<=2e-5 and f["all_answer_and_retention_bits_equal"] and f["untouched_parent_tensors"] and not f["donor_modules_present"] and f["folded_parameter_count"]==f["native_parameter_count"] for f in fold),
         latency=statistics.median(f["latency_ratio"] for f in fold)<=1.05,
         consistent_seeds=sum(v>0 for v in comps["native"]["reasoning"]["seed_deltas"])>=4,
         domain_floor=all(a-b>=.05 for a,b in zip(sg["domain_reasoning"],base["domain_reasoning"])))
