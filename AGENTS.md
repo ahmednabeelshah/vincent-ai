@@ -331,20 +331,19 @@ The owner explicitly authorized the bounded four-token BF16 diagnostic in chat o
 
 - Existing corrected matrix run [50716270347](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50716270347) was not restarted. Its 7B result artifact [17403253701](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50716270347) has SHA-256 `68a4fc21cb338ddd9a8552acf866ddb6633a8bdd49cec0e2fd95cc44df5f77a3`, model digest `dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364`, and reports 3/5 fixture tasks passed through both Aider and structured editing. Independent test commands passed for the three accepted cases. This is still a fixture screen, not a genuine repository task or model selection.
 - Failed cases: `security_parent_symlink` reached inference; Aider then failed `git diff --check` (exit 2, 79 bytes of diagnostic output not retained), while structured editing failed independent tests on both attempts. `reasoning_debug` reached inference and failed independent tests on both Aider attempts and both structured attempts. These receipts support model/task-quality failures after the fixed adapter preconditions; the precise missing whitespace/test assertion text cannot be recovered from the original artifact.
-- Follow-up branch: `research/coding-diagnostic-receipts-20261221`, latest known commit `8c1f390ec0127cf3ecf8d939698fb95f8e23e740`. It adds bounded, sanitized test-name/exception signatures and stage failure categories; raw assertion values and transcripts remain excluded. A focused CPU-only GitHub Actions workflow is committed. Its execution status is not yet verified; do not report the new tests as passed until a terminal run is observed.
-- On the last observed status of run 50716270347, the 14B job was still in progress and DeepSeek remained queued. Reconcile the same jobs and artifacts before any further model experiment. No final candidate is selected from the 7B fixture-only result.
+- Follow-up branch `research/coding-diagnostic-receipts-20261221` adds bounded, sanitized test-name/exception signatures and stage failure categories; raw assertion values and transcripts remain excluded. Focused CPU GitHub Actions run 50721448215 passed 19 tests. The corrected model matrix later completed; see the terminal evidence below.
 
 
-- Additional verified artifact from the same matrix: Qwen2.5-Coder 14B artifact 17403858549, SHA-256 `818fecd53808af27a398574c10048004ed229a3397898a9387c94788061ca400`, model digest `9ec8897f747e246e970bc5cfdda85d22f1123dc2e3d34978a010a75968716849`; 3/5 passed each route, same task set as 7B. Successful-task decode means were 3.06 tok/s Aider and 3.52 tok/s structured. Peak host-used memory was 11.81 GB, a host-wide measurement. DeepSeek result remains outstanding; 7B vs 14B alone does not establish a winner.
+- Additional verified artifact from the same matrix: Qwen2.5-Coder 14B artifact 17403858549, SHA-256 `818fecd53808af27a398574c10048004ed229a3397898a9387c94788061ca400`, model digest `9ec8897f747e246e970bc5cfdda85d22f1123dc2e3d34978a010a75968716849`; 3/5 passed each route, same task set as 7B. Successful-task decode means were 3.06 tok/s Aider and 3.52 tok/s structured. Peak host-used memory was 11.81 GB, a host-wide measurement. DeepSeek later completed at 1/5 Aider and 2/5 structured; see the terminal evidence below.
 
-- Component-only local checks passed (2/2 diagnostic assertions; Python compile of changed source/tests passed). No full pytest/GitHub Actions result for the follow-up has been observed; do not call it CI-verified. Use the latest HANDOFF section for the branch tip.
+- Component-only local checks passed before the focused CI run; the full focused GitHub Actions result is 19/19 in run 50721448215.
 
 
 ## Diagnostic receipt CI result — 2026-12-21
 
 - Focused contract run [50721448215](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50721448215) passed on source commit `9e86d33b66406eaa6932b54e6ee53054b3db1f46`: 19 passed, 0 failed. This includes `tests/test_autonomous_coding.py` and `experiments/autonomous_coder/campaign/test_adapter_repair.py`; CPU-only, no weights or inference.
 - Earlier diagnostic workflow failures were corrected with direct evidence: run 50720106686 lacked pytest; 50721263527 installed pytest and caught over-escaped source in the regression fixture; run 50721448215 passed after correcting that fixture. Keep those failed-run records; do not claim their first attempts passed.
-- Model campaign 50716270347 still has the existing DeepSeek job in progress (job 156499433097); no extra model run was submitted. 7B and 14B are both 3/5 on the same tasks. No final candidate or genuine Vincent task claim yet.
+- Model campaign 50716270347 completed all model jobs without duplicate submissions. 7B and 14B are both 3/5; DeepSeek is 1/5 Aider and 2/5 structured. No final candidate or genuine Vincent task claim yet.
 
 
 ## Complete matched screen — terminal evidence
