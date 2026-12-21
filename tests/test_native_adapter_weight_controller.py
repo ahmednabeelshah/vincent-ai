@@ -150,6 +150,41 @@ class AdapterWeightController(unittest.TestCase):
             self.assertTrue(all("retention_after" in v and "dev_after" in v for v in done["completed"]))
             self.assertTrue(all("overlay_ablation_loss_gain" in v["dev_after"] and
                                 len(v["dev_after"]["exact_outcomes"])==1 for v in done["completed"]))
+            # Independently signed acceptance is reviewed by the existing
+            # native scorecard, not inferred from the development metrics.
+            from test_native_coding_eval import fixture, signed_receipts, verify_receipt, verify_admission
+            from experiments.vincent_unified.native_coding_eval import build_coding_campaign, authorize_coding_campaign, digest
+            import copy
+            source=fixture()
+            tasks=copy.deepcopy(source["tasks"])
+            for task in source["tasks"]:
+                if task["split"]=="acceptance":
+                    extra=dict(task)
+                    extra["task_id"]+=":distinct"
+                    for k in ("item_sha256","prompt_sha256","source_sha256"):
+                        extra[k]=digest([task[k],"distinct"])
+                    tasks.append(extra)
+            comparisons={}
+            for key, parent in (("parent",PARENT),("static",done["completed"][0]["checkpoint"]["sha256"])):
+                manifest=build_coding_campaign(
+                    source_commit=source["source_commit"],parent_checkpoint_sha256=parent,
+                    candidate_checkpoint_sha256=done["completed"][1]["checkpoint"]["sha256"],
+                    tokenizer_sha256=plan["tokenizer"],dataset_manifest_sha256=source["dataset_manifest_sha256"],
+                    contamination_report_sha256=source["contamination_report_sha256"],
+                    runner_image_sha256=source["runner_image_sha256"], evaluator_id=source["evaluator_id"],
+                    tasks=tasks,seeds=source["seeds"],limits=source["limits"],admission=source["admission"])
+                manifest=authorize_coding_campaign(manifest,"fixture-owner-signature",verify_admission=verify_admission)
+                base,candidate=signed_receipts(manifest)
+                comparisons[key]=dict(manifest=manifest,baseline=base,candidate=candidate)
+            self.assertEqual(c.review_adapter_candidate(comparisons)["status"],"HOLD")
+            args=dict(verify_receipt=verify_receipt,verify_admission=verify_admission)
+            review=c.review_adapter_candidate(comparisons,**args)
+            self.assertEqual(review["status"],"REVIEW_REQUIRED")
+            self.assertEqual(review["comparisons"]["static"]["task_wins"],8)
+            self.assertFalse(review["promotion_allowed"])
+            broken=copy.deepcopy(comparisons)
+            broken["static"]["candidate"][0]["payload"]["checkpoint_sha256"]="f"*64
+            self.assertEqual(c.review_adapter_candidate(broken,**args)["status"],"HOLD")
             replay=NativeResearch(root,plan,bound,lambda lr:self.fail("duplicate engine"),lambda:None)
             self.assertEqual(replay.run(1)["status"],"COMPLETE")
 

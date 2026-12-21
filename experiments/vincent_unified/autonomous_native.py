@@ -371,6 +371,92 @@ class NativeResearch:
                 decision.update(next_plan=plan,next_plan_sha256=sha(plan))
             return decision
 
+    def review_adapter_candidate(self, comparisons, *, verify_receipt=None, verify_admission=None):
+        """Reuse the independent signed native scorecard, never acceptance data in training.
+
+        Two comparisons must use a common panel: learned contextual overlay vs
+        matched static overlay and vs immutable parent. This method has no
+        publication or activation authority.
+        """
+        from .native_coding_eval import score_coding_campaign
+        def hold(reason):
+            return dict(status="HOLD",reason=reason,promotion_allowed=False,
+                        execution_allowed=False,scientific_improvement_claim_allowed=False)
+        if not callable(verify_receipt) or not callable(verify_admission):
+            return hold("INDEPENDENT_VERIFIER_UNAVAILABLE")
+        try:
+            with _controller_lock(self.root,shared=True):
+                j=self._read()
+                check("adapter_parameter_budget" in self.plan and j["status"]=="COMPLETE"
+                      and j["current"] is None and len(j["completed"])==2,
+                      "ADAPTER_CAMPAIGN_NOT_COMPLETE")
+                arms={r["arm"]:r for r in j["completed"]}
+                check(set(arms)=={0,1} and all(r["step"]==self.plan["steps"] for r in arms.values()),
+                      "ADAPTER_CAMPAIGN_CURSOR")
+                candidate=arms[1]["checkpoint"]["sha256"]
+                static=arms[0]["checkpoint"]["sha256"]
+                check(set(comparisons)=={"parent","static"},"ADAPTER_COMPARISONS")
+                pins={ "parent": self.plan["parent"], "static": static }
+                cards={}
+                previous=None
+                candidate_metrics=None
+                for key in ("parent","static"):
+                    item=comparisons[key]
+                    manifest=item["manifest"]
+                    check(manifest["parent_checkpoint_sha256"]==pins[key]
+                          and manifest["candidate_checkpoint_sha256"]==candidate
+                          and manifest["tokenizer_sha256"]==self.plan["tokenizer"],
+                          "ADAPTER_COMPARISON_LINEAGE")
+                    # A signed independent evaluator must verify the exact
+                    # source, admission, dataset/split and private custody pins.
+                    panel={k:manifest[k] for k in ("source_commit","tokenizer_sha256",
+                          "dataset_manifest_sha256","contamination_report_sha256",
+                          "runner_image_sha256","evaluator_id","tasks","seeds","limits")}
+                    check(previous is None or previous==panel,"ADAPTER_COMPARISON_PANEL_DRIFT")
+                    previous=panel
+                    card=score_coding_campaign(manifest,item["baseline"],item["candidate"],
+                                                verify_receipt=verify_receipt,
+                                                verify_admission=verify_admission)
+                    if card["status"]!="REVIEW_REQUIRED":return hold(card["reason"])
+                    # Count independent tasks, not repeated generation seeds.
+                    base={(r["payload"]["task_id"],r["payload"]["seed"]):r["payload"]
+                          for r in item["baseline"]}
+                    cand={(r["payload"]["task_id"],r["payload"]["seed"]):r["payload"]
+                          for r in item["candidate"]}
+                    metrics={k:tuple(v[field] for field in ("functional_correct","reasoning_correct",
+                              "repair_success","retention_passed","security_critical_findings"))
+                             for k,v in cand.items()}
+                    check(candidate_metrics is None or candidate_metrics==metrics,
+                          "ADAPTER_COMPARISON_CANDIDATE_DRIFT")
+                    candidate_metrics=metrics
+                    tasks={k[0] for k,v in base.items() if v["split"]=="acceptance"}
+                    wins=losses=0
+                    for task in tasks:
+                        keys=[k for k in base if k[0]==task]
+                        old=all(base[k]["functional_correct"] for k in keys)
+                        new=all(cand[k]["functional_correct"] for k in keys)
+                        wins+=int(new and not old); losses+=int(old and not new)
+                    # Conservative one-sided exact paired test; no regression
+                    # accepted in any of the existing scorecard domain slices.
+                    n=wins+losses
+                    p=sum(math.comb(n,i) for i in range(wins,n+1))/2**n if n else 1.
+                    if (wins<=losses or p>.05 or not card["candidate_functional_improved_all_core_languages"]
+                        or any(r["candidate_functional_correct"]<r["baseline_functional_correct"]
+                               or r["candidate_reasoning_correct"]<r["baseline_reasoning_correct"]
+                               or r["candidate_repair_success"]<r["baseline_repair_success"]
+                               for r in card["by_task_type"].values())
+                        or any(base[k]["functional_correct"] and not cand[k]["functional_correct"]
+                               for k in base if base[k]["split"]=="retention")):
+                        return hold("ADAPTER_INDEPENDENT_SCORECARD_INSUFFICIENT")
+                    cards[key]=dict(task_wins=wins,task_losses=losses,paired_p=p,
+                                    campaign_sha256=card["campaign_sha256"])
+                return dict(status="REVIEW_REQUIRED",reason="MATCHED_SIGNED_ADAPTER_EVIDENCE",
+                            candidate_sha256=candidate,comparisons=cards,
+                            promotion_allowed=False,execution_allowed=False,
+                            scientific_improvement_claim_allowed=False)
+        except Exception:
+            return hold("ADAPTER_REVIEW_EVIDENCE_INVALID")
+
     def run(self, tickets, *, growth_evidence=None, verify_growth_evidence=None):
         """Run bounded tickets, resume durable state, and suppress repeated experiments."""
         check(type(tickets) is int and 1<=tickets<=self.plan["max_ticks"],"invocation ticket budget")
