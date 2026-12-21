@@ -1,0 +1,43 @@
+{
+  "status": "FIXTURE_ROLE_SEPARATION_VERIFIED_NATIVE_HOLD",
+  "migration_source_commit": "624be76692bd8c25e39b7d4ba57b3d2fb0f632c0",
+  "migration_source_blob": "9e09ba04b022f9c55a953bc20905c9c71652d43b",
+  "migration": "vincent_custody_lab_role_separation",
+  "earlier_migration_failed_and_rolled_back": true,
+  "role_assertions": 7,
+  "assertions": [
+    "writer direct read denied",
+    "writer direct root update denied",
+    "writer base function bypass denied",
+    "writer wrapper reaches and rejects expired lease",
+    "evaluator reads and verifies both fixture hashes",
+    "evaluator wrapper execution denied",
+    "evaluator direct root update denied"
+  ],
+  "roles": [
+    "vincent_lab_writer",
+    "vincent_lab_evaluator",
+    "vincent_lab_function_owner"
+  ],
+  "all_roles_nologin_no_bypassrls_no_admin": true,
+  "only_postgres_member": true,
+  "actual_external_service_credentials": false,
+  "project_database_bytes_before": 11392691,
+  "project_database_bytes_after": 11425459,
+  "original_fixture_payload_bytes": 262144,
+  "original_fixture_hashes_ok": true,
+  "root_revision": 2,
+  "fence": 2,
+  "lease_expired": true,
+  "security_advisor_warning_or_critical_findings": 0,
+  "public_plan_limit_not_reserved": true,
+  "provider_signed_allocation": false,
+  "provider_identity_external_attestation": false,
+  "independent_evaluator_process_authentication": false,
+  "actual_native_checkpoint_recovery": false,
+  "actual_model_bytes": 0,
+  "training_submissions": 0,
+  "original_checkpoint_changes": 0,
+  "production_changes": 0,
+  "notes": "NOLOGIN roles and synthetic fixture; role switching done by one administrator, not independent approvers. Project actual SQL db size is physical usage, not cloud billing headroom or reservation; compressible fixture cannot establish capacity for real tensors. No new model data or scope activation; no R2, object bucket, external signer, provider lease or production auth changed."
+}
