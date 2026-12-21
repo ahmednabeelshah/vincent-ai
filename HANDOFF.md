@@ -1,3 +1,33 @@
+## 2026-12-21 — unified native intelligence loop implementation
+
+### Branch and implementation
+
+- Branch research/native-intelligence-loop-20261221 is based on the native intelligence course-correction branch. Latest implementation source at this handoff: 8dfff0ee6234477a18cedf64c9bc426a0fb68373.
+- scripts/vincent_controller.py exposes create_intelligence_controller(solver, verifier, router, memory, coding_runner, state_dir). It composes the existing IntelligenceEngine and UnifiedIntelligenceController; the public milestone scan still does not start inference.
+- vincent/engine/engine.py accepts the controller's route hint/confidence. The unified controller supports general, coding and trading routes, using existing adaptive reasoning, verification/correction, HierarchicalMemory and NeuralRouter feedback. It only writes a reasoning answer to memory after verification; explicit domain labels update routing.
+- The existing Aider CodingEngine package was copied unchanged from research/coding-diagnostic-receipts-20261221 into vincent/autonomous_coding. It is optional and uses its existing run(repo, task) contract. A coding outcome is accepted only after at least one independent test run and the existing pass status. No Aider/Ollama dependency was installed or invoked.
+- Private controller state is opt-in and must be outside the repository. Memory/router files are permission-restricted and hash-checked; event receipts contain hashes, not raw prompts or answers. Existing router save/load does not retain Adam moments, so routed feedback is not an exact optimizer continuation across process restarts.
+
+### Verification
+
+- GitHub Actions run 50729005148 completed successfully on exact commit 8dfff0ee6234477a18cedf64c9bc426a0fb68373: coding package compile check and 17 tests passed. This covered the existing tests/test_engine.py plus seven new controller tests: self-correction/verification/memory, coding runner dispatch, isolation requirement, adaptive routing persistence, trading route without live action, default general route, and symlink rejection.
+- The first integration CI run 50728398231 failed because the package export omitted memory/router types. That interface defect was fixed; final run 50729005148 is green.
+- No native inference, training, external-model request, benchmark, checkpoint write, private weight transfer or deployment was run. Tests used deterministic fake backends and a fake coding runner.
+
+### Native baselines recovered
+
+Vincent MCP run 1056838032818079 terminated successfully with a retrieved supervised-pair report for an actual 617,426,443-parameter model. The 64-item mixed challenge records 39 correct after the candidate phase: instruction 16, arithmetic 8, logic 8, trading 7; 8/32 pairs were both correct, all in the instruction group. Before that candidate phase, the report records 0/64. The candidate was ineligible, quality_claim_allowed=false, promotion_allowed=false and parent_unchanged=true; no checkpoint was promoted.
+
+The report provides no per-domain denominators, individual failed-task records or coding tasks. Treat these as historical counts in a mixed challenge, not per-domain accuracies or a deployed-model baseline. General assistance is represented only by the report's instruction category; native coding baseline is absent. The earlier external Qwen2.5-Coder 7B + Aider fixture score of 3/5 is not Vincent-native evidence. Retention's per-split overall/skill fields are null, so interference and knowledge retention are not diagnosed. No native intelligence gain is claimed.
+
+Read-only Vincent MCP reported no approved plans and no checkpoint permission. Native execution remains held behind the existing authorization, resource-admission and custody gates.
+
+### Proxy pause proposal
+
+Draft PR [#30](https://github.com/ahmednabeelshah/vincent-ai/pull/30) changes only the cycle-job condition in .github/workflows/vincent-unified-experiment-queue.yml to false. Contract tests remain on the existing push path. The draft is unmerged and inactive; main remains at 09b4dd1f2e15730c36f46c00bb5d44a8cecd7c0f.
+
+The latest public proxy state remains run 239 / 2,092 synthetic trials at state-branch commit ee403143c61e94077ac7ca99be203f601323864e. Run 50724971167 failed at Store.save with HTTP 500, produced no artifact, and did not advance that state branch. Do not repeat the unreceipted work unchanged.
+
 ## 2026-12-21 — native intelligence architectural course correction
 
 This is the newest governing handoff section. It redirects the core work to Vincent's own native learning, reasoning, memory, routing and self-correction. It pauses new standalone coding-agent development, adapter expansion, repetitive model comparisons and proxy-only cycles until a measured native capability gap is tied to an admitted experiment. It preserves all prior coding and native research. Full audit and capability map: docs/research_intelligence/ARCHITECTURAL_COURSE_CORRECTION_20261221.md.
