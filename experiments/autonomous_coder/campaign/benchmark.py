@@ -18,6 +18,7 @@ from experiments.autonomous_coder.campaign.preflight import ROOT, capacity, mani
 from experiments.autonomous_coder.campaign.tasks import TASKS
 from experiments.autonomous_coder.run_benchmark import make_repo, wait_server
 from vincent.autonomous_coding.engine import CodingConfig, CodingEngine
+from vincent.autonomous_coding.diagnostics import _process_diagnostic
 from vincent.autonomous_coding.memory import ProjectMemory
 from vincent.autonomous_coding import budgeted_ollama as relay
 
@@ -97,6 +98,14 @@ def whole_file(repo, task, checkfile, model, *, inject_failed_candidate=False):
             tests+=1
             verified=check(repo,checkfile)
             whitespace=run(["git","diff","--check"],repo)
+            result.setdefault("diagnostics",[]).extend([
+                _process_diagnostic("independent_tests",attempt,time.monotonic()-deadline+TOTAL,
+                    status="passed" if verified.returncode==0 else "failed",
+                    stdout=verified.stdout,stderr=verified.stderr,returncode=verified.returncode,timeout=None),
+                _process_diagnostic("diff_check",attempt,time.monotonic()-deadline+TOTAL,
+                    status="passed" if whitespace.returncode==0 else "failed",
+                    stdout=whitespace.stdout,stderr=whitespace.stderr,returncode=whitespace.returncode,timeout=None),
+            ])
             paths=run(["git","status","--porcelain","--untracked-files=all"],repo)
             # Disallow side effects, additions and unapproved paths.
             modified={x[3:] for x in paths.stdout.splitlines() if x.startswith(" M ")}
