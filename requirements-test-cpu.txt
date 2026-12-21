@@ -1,0 +1,19 @@
+# Complete CPU-only dependency set needed to import and test the whole repository.
+# requirements.txt (used by the Vercel API build) is intentionally left unchanged: it lists only fastapi,
+# while vincent/ and tests/ also import the packages below. See docs/research_intelligence/ISSUE_REGISTER_20261221.md (VR-001).
+numpy==2.2.6
+pytest==8.3.5
+scipy
+sympy
+pyyaml
+fastapi
+uvicorn
+httpx
+pydantic
+jsonschema
+cryptography
+pyarrow
+tokenizers
+peft
+transformers==4.57.1
+# torch (CPU wheel) is installed separately: pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0+cpu
