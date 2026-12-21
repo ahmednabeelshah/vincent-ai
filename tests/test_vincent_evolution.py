@@ -2,11 +2,14 @@ import json
 import time
 import base64
 import hashlib
-from unittest.mock import MagicMock
+import io
+from urllib.error import HTTPError
+from unittest.mock import MagicMock, patch
 import unittest
 import numpy as np
 from scripts import vincent_evolution as m
 from scripts import vincent_evolution_runner as c
+from scripts.vincent_controller import GateError
 
 class Evolution(unittest.TestCase):
     def test_split_and_truth(self):
@@ -73,6 +76,90 @@ class Evolution(unittest.TestCase):
         store.save(s)
         api.get.assert_called_once_with("/contents/"+c.FILE+"?ref="+revision)
         self.assertEqual(store.sha,sha)
+
+    @staticmethod
+    def _file_object(raw,sha=None):
+        return {"sha":sha or c.Store._expected_blob_sha(raw),
+                "size":len(raw),"content":base64.b64encode(raw).decode()}
+
+    @staticmethod
+    def _put_response(sha,revision):
+        response=MagicMock()
+        response.__enter__.return_value.read.return_value=json.dumps(
+            {"content":{"sha":sha},"commit":{"sha":revision}}).encode()
+        return response
+
+    def test_ambiguous_502_after_commit_is_reconciled_without_second_put(self):
+        s=c.initial()
+        raw=json.dumps(s,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
+        expected=c.Store._expected_blob_sha(raw)
+        revision="c"*40
+        api=MagicMock();api.token="fixture"
+        api.opener.open.side_effect=HTTPError("https://api.github.com",502,"bad gateway",None,io.BytesIO())
+        def get(path):
+            if path=="/contents/"+c.FILE+"?ref="+c.BRANCH:
+                return self._file_object(raw,expected)
+            if path.startswith("/commits?"):
+                return [{"sha":revision}]
+            if path=="/contents/"+c.FILE+"?ref="+revision:
+                return self._file_object(raw,expected)
+            raise AssertionError(path)
+        api.get.side_effect=get
+        store=c.Store(api)
+        with patch.object(c.time,"sleep"):
+            store.save(s)
+        self.assertEqual(api.opener.open.call_count,1)
+        self.assertEqual(store.sha,expected)
+
+    def test_ambiguous_502_before_commit_retries_only_after_cas_check(self):
+        s=c.initial()
+        raw=json.dumps(s,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
+        expected=c.Store._expected_blob_sha(raw)
+        old_raw=b"previous-valid-state"
+        old_sha="b"*40
+        revision="d"*40
+        api=MagicMock();api.token="fixture"
+        api.opener.open.side_effect=[
+            HTTPError("https://api.github.com",502,"bad gateway",None,io.BytesIO()),
+            self._put_response(expected,revision)]
+        def get(path):
+            if path=="/contents/"+c.FILE+"?ref="+c.BRANCH:
+                return self._file_object(old_raw,old_sha)
+            if path=="/contents/"+c.FILE+"?ref="+revision:
+                return self._file_object(raw,expected)
+            raise AssertionError(path)
+        api.get.side_effect=get
+        store=c.Store(api);store.sha=old_sha
+        with patch.object(c.time,"sleep"):
+            store.save(s)
+        self.assertEqual(api.opener.open.call_count,2)
+        self.assertEqual(store.sha,expected)
+
+    def test_ambiguous_write_refuses_unexpected_branch_state(self):
+        s=c.initial()
+        other_raw=b"concurrent-writer-state"
+        api=MagicMock();api.token="fixture"
+        api.opener.open.side_effect=HTTPError("https://api.github.com",502,"bad gateway",None,io.BytesIO())
+        api.get.return_value=self._file_object(other_raw,"e"*40)
+        store=c.Store(api);store.sha="b"*40
+        with self.assertRaisesRegex(GateError,"changed unexpectedly"):
+            store.save(s)
+        self.assertEqual(api.opener.open.call_count,1)
+
+    def test_immutable_readback_retries_get_without_repeating_put(self):
+        s=c.initial()
+        raw=json.dumps(s,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
+        expected=c.Store._expected_blob_sha(raw)
+        revision="f"*40
+        api=MagicMock();api.token="fixture"
+        api.opener.open.return_value=self._put_response(expected,revision)
+        api.get.side_effect=[GateError("GitHub HTTP 502"),
+                            self._file_object(raw,expected)]
+        store=c.Store(api)
+        with patch.object(c.time,"sleep"):
+            store.save(s)
+        self.assertEqual(api.opener.open.call_count,1)
+        self.assertEqual(store.sha,expected)
 
     def test_paired_statistic(self):
         self.assertEqual(m.paired_p(np.ones(10,dtype=bool),np.ones(10,dtype=bool)),1.)
