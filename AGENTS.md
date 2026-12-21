@@ -1,3 +1,9 @@
+## Recovery of missing tasks — 2026-12-21
+
+Databricks 482740778556961 terminated SUCCESS with application HOLD. Actual parent loaded, 57 pins, 27 banks, 56 blocks, parent unchanged, zero updates and remote writes. Three recorded traces failed strict format and correctness on both attempts. The filtered receipt omits the stopping cause. Long fourth prompt or retry is a hypothesis. The one-run approval is consumed.
+
+Recovery source 538558710cc36c32cbc71538f98928b2ce1e399c uses the same private parent and resource limits. Only tasks 4–6 are eligible. Wording and feedback are shorter, so report results separately. Success requires three complete records, all failed first attempts retried, unchanged parent, zero training and remote writes. Compare free generation with first-step ranking of four letter tokens separately. Never execute outputs. Stop on safety or resource failure. Review CI 50738441432 and fresh CPU admission plus separate owner approval required before one recovery job. Keep training, promotion and external datasets disabled.
+
 ## Authorized submission — 2026-12-21
 
 The owner explicitly approved this exact six-item, read-only diagnostic in chat. Fresh exact source review matched the pinned digest; fresh PREPARE returned READY with CPU and paid_compute=false. The single authorized submit returned SUBMITTED: job 578080836982441, run 482740778556961, task run 1024959122182476, registered=true, settings_verified=true, accelerator=CPU, paid_compute=false, state=RUNNING. Both provider timeout fields are zero; the reviewed notebook retains its bounded 900-second child envelope. **The authorization is consumed. Do not resubmit.** Read the existing registered run for terminal evidence; no training, writes, quality claim, promotion or production mutation was authorized. No actual inference outcome has yet been established.
