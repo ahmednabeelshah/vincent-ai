@@ -67,7 +67,7 @@ class AdapterRepair(unittest.TestCase):
             task=b.SMOKE_TASK
             repo=b.make_repo(root,task)
             verifier=root/"verify.py"; verifier.write_text(task["verify"])
-            invalid={"message":{"content":json.dumps({"files":{"limits.py":"def clamp_nonnegative(value):\\n    return value + 1\\n"}})}}
+            invalid={"message":{"content":json.dumps({"files":{"limits.py":"def clamp_nonnegative(value):\n    return value + 1\n"}})}}
             with patch.object(b,"api",return_value=invalid):
                 out=b.whole_file(repo,task,verifier,"model")
             self.assertFalse(out["passed"])
