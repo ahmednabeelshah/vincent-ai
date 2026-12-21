@@ -13,7 +13,7 @@ Status values: OPEN, MITIGATED (workaround in place, root cause remains), FIXED 
 | VR-004 | Med | Placeholder | scripts/make_notebooks.py line 129 raises NotImplementedError in the non-dry path of notebook 07_hpo | jobs.run_sft never wired | OPEN | static audit; unreachable from the dry path |
 | VR-005 | Med | API security | Auth failure throttle table was unbounded and keyed on request.client.host, which behind a proxy is the proxy | Naive in-memory dict | FIXED on branch; main merge needs owner approval | commit 10a00d87; tests test_vr005_*; run 50748444829 all pass |
 | VR-006 | Low | API security | CORS allow_origins is * | Convenience default | OPEN (owner decision) | static audit |
-| VR-007 | High | Measurement | Native diagnostic v1 (runs 482740778556961, 871260472395302) could not support its 1/3, 0/3, 0/3 numbers | n=3; 6-token cap; exact one-letter format; redacted outputs; retry not a correction test; letter bias indistinguishable from failure | PARTIAL | v2 generator and rotation-balanced scorer verified: 12 tests, run 50748721024; Databricks submission awaits owner (see NATIVE_DIAGNOSTIC_V2.md) |
+| VR-007 | High | Measurement | Native diagnostic v1 (runs 482740778556961, 871260472395302) could not support its 1/3, 0/3, 0/3 numbers | n=3; 6-token cap; exact one-letter format; redacted outputs; retry not a correction test; letter bias indistinguishable from failure | PARTIAL | v2 generator and rotation-balanced scorer verified: 12 tests, run 50748721024; Notebook pushed and source-reviewed (commit cbd781c3, digest 30db0168...); PREPARE needs the reviewed-research CI run id; submission awaits owner (see NATIVE_DIAGNOSTIC_V2.md) |
 | VR-008 | Med | Evidence | Public proxy evolution (run 239, 2,092 synthetic trials) is not native evidence | Synthetic proxy | OPEN (draft PR 30 would pause it) | HANDOFF proxy section |
 | VR-009 | Med | Persistence | Router save/load does not retain Adam moments | State dict omits optimizer state | OPEN | static audit |
 | VR-010 | Med | CI | Public proxy run 50724971167 Store.save HTTP 500 never reconciled | Unknown | OPEN | HANDOFF next permitted action |
@@ -36,4 +36,5 @@ Status values: OPEN, MITIGATED (workaround in place, root cause remains), FIXED 
 - Databricks capabilities: execution_enabled true, paid_compute false, shared lease idle.
 
 ## Update log
+- 2026-12-21: driver tests run 50750583618 (41 of 41 files pass, 16 diagnostic tests).
 - 2026-12-21: VR-001 to VR-014 recorded. Per-file regression found VR-015, VR-016 (one defect pair, 2 failing tests); fixed; all 41 test files green in run 50748721024.
