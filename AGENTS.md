@@ -1,3 +1,7 @@
+## Native-first read-only diagnostic — 2026-12-21
+
+Continue the current unified-intelligence direction: no new synthetic cycles, no standalone coding-model work, no GPU or paid compute, no main merge. The new native diagnostic is strictly read-only and uses the existing expanded V9B loader in the private free CPU workspace. Read [the exact diagnostic protocol](docs/research_intelligence/NATIVE_READONLY_CODING_DIAGNOSTIC_20261221.md). Existing actual runs remain consumed. Only submit the exact new source after successful exact-head reviewed CI, fresh CPU READY, and owner authorization. No custody, dataset, training or promotion policy is changed.
+
 ## Native 617M research migration — 2026-12-19
 
 This section governs native-model research on `research/native-617m-migration-20261219` and supersedes any instruction that treats the 41K synthetic model as the research target. Preserve all completed 41K synthetic ledgers and results; use that model only for lightweight contract/preliminary validation. Do not repeat completed synthetic or native experiments merely to create activity.
