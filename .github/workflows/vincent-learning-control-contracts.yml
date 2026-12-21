@@ -1,0 +1,69 @@
+name: Vincent learning control contracts
+# Offline regression for the matched CPU learning control: verified traces, exact no-op mechanisms, objectives, PCGrad, matching,
+# v2 scorer compatibility and aggregation. Stand-in testbed only: no private weights, no secrets, no Databricks, no GPU, no deployment.
+# A green run never means a native-model result.
+on:
+  push:
+    branches: [research/native-learning-control-20261221]
+    paths:
+      - 'vincent/learning_control/**'
+      - 'vincent/learning_core/**'
+      - 'experiments/native_diagnostic_v2/**'
+      - 'tests/test_learning_control.py'
+      - 'tests/test_learning_core.py'
+      - '.github/workflows/vincent-learning-control-contracts.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vincent-learning-control-contracts-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Deployment isolation and pinned CPU dependencies
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip install --only-binary=:all: 'pytest==9.2.0'
+          python -m pip check
+      - name: Learning control and learning core tests
+        run: python -m pytest tests/test_learning_control.py tests/test_learning_core.py -q
+  receipt:
+    needs: contracts
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      issues: write
+    steps:
+      - name: Post receipt to the receipt issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.contracts.result }}
+        run: |
+          {
+            echo "workflow: $GITHUB_WORKFLOW"
+            echo "run_id: $GITHUB_RUN_ID"
+            echo "attempt: $GITHUB_RUN_ATTEMPT"
+            echo "sha: $GITHUB_SHA"
+            echo "ref: $GITHUB_REF"
+            echo "contracts: $RESULT"
+            echo "scope: offline contracts on the stand-in testbed; actual_model: false"
+          } > body.md
+          gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body-file body.md
