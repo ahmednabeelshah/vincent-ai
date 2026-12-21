@@ -1,0 +1,72 @@
+name: Vincent full offline regression (repair campaign)
+on:
+  push:
+    branches: [research/system-repair-closure-20261221]
+    paths:
+      - 'vincent/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'api/**'
+      - 'orchestrator.py'
+      - 'memory_store.py'
+      - '.github/workflows/vincent-full-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      issues: write
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Install CPU test dependencies (no GPU, no paid services)
+        run: |
+          python3 -m venv /tmp/vreg
+          /tmp/vreg/bin/pip install --disable-pip-version-check -q numpy==2.2.6 pytest==8.3.5 scipy sympy pyyaml fastapi httpx pydantic jsonschema cryptography pyarrow tokenizers
+          /tmp/vreg/bin/pip install --disable-pip-version-check -q --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          /tmp/vreg/bin/pip install --disable-pip-version-check -q transformers==4.57.1
+          /tmp/vreg/bin/pip freeze > /tmp/freeze.txt
+      - name: Compile everything and run the full test suite
+        id: t
+        run: |
+          set +e
+          /tmp/vreg/bin/python -m compileall -q vincent scripts tests experiments api orchestrator.py memory_store.py > /tmp/compile.txt 2>&1
+          echo "compile rc $?" >> /tmp/compile.txt
+          timeout 2400 /tmp/vreg/bin/python -m pytest tests -q -p no:cacheprovider --tb=short -rfEs --durations=8 --junitxml=/tmp/junit.xml > /tmp/pytest.txt 2>&1
+          echo "pytest rc $?" >> /tmp/pytest.txt
+          exit 0
+      - name: Post receipt
+        run: |
+          {
+            echo "Vincent full offline regression run ${GITHUB_RUN_ID} sha ${GITHUB_SHA:0:12} branch ${GITHUB_REF_NAME}"
+            echo
+            echo '```'
+            tail -n 3 /tmp/compile.txt
+            tail -n 75 /tmp/pytest.txt | cut -c1-300
+            echo '```'
+            echo
+            echo 'dependency versions:'
+            echo '```'
+            grep -i -E '^(numpy|scipy|sympy|torch|transformers|pytest|fastapi|pydantic|httpx|tokenizers|pyyaml)==' /tmp/freeze.txt
+            echo '```'
+          } > /tmp/body.md
+          gh issue comment 19 --repo "${GITHUB_REPOSITORY}" --body-file /tmp/body.md
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: vincent-regression-${{ github.run_id }}
+          path: |
+            /tmp/pytest.txt
+            /tmp/junit.xml
+            /tmp/compile.txt
+          retention-days: 14
