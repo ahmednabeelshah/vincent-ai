@@ -1,0 +1,118 @@
+name: Vincent learning control experiment
+# Matched CPU learning control on the stand-in testbed (3 layer core, frozen random int8 peers). The matrix comes from the committed
+# manifest experiments/learning_control/RUN.json, so every run is pinned to a commit. Free GitHub Actions CPU only, one thread per job.
+# No private weights, no secrets, no Databricks, no GPU, no deployment. Results are testbed mechanics evidence, never a native-model claim.
+on:
+  push:
+    branches: [research/native-learning-control-20261221]
+    paths:
+      - 'experiments/learning_control/RUN.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vincent-learning-control-experiment-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: m
+        run: |
+          python - <<'PY'
+          import json, os
+          run = json.load(open('experiments/learning_control/RUN.json'))
+          assert run['schema'] == 1 and run['compute'] == 'github-actions-cpu', run
+          include = []
+          for cell in run['cells']:
+              for arm in cell['arms']:
+                  for seed in run['seeds']:
+                      include.append({'arm': arm, 'seed': seed, 'enc': cell['enc'], 'resp': cell['resp'],
+                                      'steps': run['steps'], 'bs': run['bs'], 'n_train': run['n_train']})
+          assert 0 < len(include) <= 90, len(include)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              print('matrix=' + json.dumps({'include': include}), file=f)
+          print(len(include), 'jobs')
+          PY
+  arm:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned CPU dependencies
+        run: |
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+      - name: Run arm
+        run: |
+          python -m vincent.learning_control.run_control --arm '${{ matrix.arm }}' --seed '${{ matrix.seed }}' --enc '${{ matrix.enc }}' --resp '${{ matrix.resp }}' --steps '${{ matrix.steps }}' --bs '${{ matrix.bs }}' --n-train '${{ matrix.n_train }}' --out "results/${{ matrix.enc }}_${{ matrix.resp }}_${{ matrix.arm }}_s${{ matrix.seed }}.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arm-${{ matrix.enc }}-${{ matrix.resp }}-${{ matrix.arm }}-s${{ matrix.seed }}
+          path: results/*.json
+          retention-days: 30
+  report:
+    needs: [plan, arm]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: arm-*
+          path: results
+          merge-multiple: true
+      - name: Aggregate and post receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARM_RESULT: ${{ needs.arm.result }}
+        run: |
+          python -m vincent.learning_control.aggregate results --out summary.json > table.md || echo "no results" > table.md
+          {
+            echo "workflow: $GITHUB_WORKFLOW"
+            echo "run_id: $GITHUB_RUN_ID"
+            echo "attempt: $GITHUB_RUN_ATTEMPT"
+            echo "sha: $GITHUB_SHA"
+            echo "ref: $GITHUB_REF"
+            echo "arms_job: $ARM_RESULT"
+            echo "scope: stand-in testbed (3 layer core, frozen random int8 peers); actual_model: false; free GitHub Actions CPU"
+            echo
+            cat table.md
+          } > body.md
+          head -c 60000 body.md > body_cut.md
+          gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body-file body_cut.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: summary
+          path: |
+            summary.json
+            table.md
