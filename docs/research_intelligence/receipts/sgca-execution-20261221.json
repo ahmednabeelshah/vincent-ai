@@ -1,0 +1,24 @@
+{
+  "branch": "research/sgca-specialization-gated-absorption-20261221",
+  "conclusion": "success",
+  "databricks_submissions": 0,
+  "experiment_wall_seconds": 8.780389605999972,
+  "gpu_used": false,
+  "paid_compute": false,
+  "private_checkpoint_accessed": false,
+  "qualification": "REJECTED_OR_INCONCLUSIVE_ON_PUBLIC_FIXTURE",
+  "repository": "ahmednabeelshah/vincent-ai",
+  "runner_arch": "X64",
+  "runner_os": "Linux",
+  "schema": 1,
+  "seeds": [
+    11,
+    29,
+    47,
+    83,
+    101
+  ],
+  "source_sha": "0a728015c69d0ada42a7fc005b162ca28bfa61aa",
+  "workflow_attempt": "1",
+  "workflow_run_id": "50868917463"
+}
