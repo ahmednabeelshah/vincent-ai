@@ -1,0 +1,311 @@
+{
+  "schema_version": 1,
+  "status": "completed_fixture_screen_only",
+  "model": "qwen2.5-coder:14b",
+  "expected_digest": "9ec8897f747e246e970bc5cfdda85d22f1123dc2e3d34978a010a75968716849",
+  "run_id": "50711848844",
+  "head_sha": "f315fb0e051e3556811b30bbd38032d2b2121ed4",
+  "tasks": [
+    {
+      "name": "checkpoint_bug",
+      "routes": {
+        "aider": {
+          "passed": false,
+          "baseline_fails": true,
+          "test_runs": 0,
+          "changed_files": [],
+          "commit": null,
+          "verification": "not verified",
+          "requests": [],
+          "generated_tokens": 0,
+          "decode_seconds": 0,
+          "decode_tokens_per_second": null,
+          "failure": "aider_or_independent_verification_failed",
+          "elapsed_seconds": 0.517
+        },
+        "structured_file": {
+          "passed": false,
+          "baseline_fails": true,
+          "test_runs": 0,
+          "attempts": 2,
+          "requests": [
+            {
+              "prompt_eval_count": 173,
+              "eval_count": 58,
+              "prompt_eval_duration": 15185508000,
+              "eval_duration": 14880653000,
+              "load_duration": 17600364048,
+              "total_duration": 47669939388
+            },
+            {
+              "prompt_eval_count": 187,
+              "eval_count": 58,
+              "prompt_eval_duration": 2265660000,
+              "eval_duration": 15042057000,
+              "load_duration": 749665,
+              "total_duration": 17311226286
+            }
+          ],
+          "failure": "KeyError",
+          "generated_tokens": 116,
+          "decode_seconds": 29.92271,
+          "decode_tokens_per_second": 3.876654220155862,
+          "elapsed_seconds": 65.009
+        }
+      },
+      "identical_initial_tree": true
+    },
+    {
+      "name": "receipt_feature",
+      "routes": {
+        "aider": {
+          "passed": false,
+          "baseline_fails": true,
+          "test_runs": 0,
+          "changed_files": [],
+          "commit": null,
+          "verification": "not verified",
+          "requests": [],
+          "generated_tokens": 0,
+          "decode_seconds": 0,
+          "decode_tokens_per_second": null,
+          "failure": "aider_or_independent_verification_failed",
+          "elapsed_seconds": 0.517
+        },
+        "structured_file": {
+          "passed": false,
+          "baseline_fails": true,
+          "test_runs": 0,
+          "attempts": 2,
+          "requests": [
+            {
+              "prompt_eval_count": 131,
+              "eval_count": 86,
+              "prompt_eval_duration": 5908264000,
+              "eval_duration": 22274099000,
+              "load_duration": 701789,
+              "total_duration": 28208172919
+            },
+            {
+              "prompt_eval_count": 145,
+              "eval_count": 85,
+              "prompt_eval_duration": 2250071000,
+              "eval_duration": 22202522000,
+              "load_duration": 674251,
+              "total_duration": 24457144571
+            }
+          ],
+          "failure": "KeyError",
+          "generated_tokens": 171,
+          "decode_seconds": 44.476621,
+          "decode_tokens_per_second": 3.8447165309612883,
+          "elapsed_seconds": 52.694
+        }
+      },
+      "identical_initial_tree": true
+    },
+    {
+      "name": "multifile_queue",
+      "routes": {
+        "aider": {
+          "passed": false,
+          "baseline_fails": true,
+          "test_runs": 0,
+          "changed_files": [],
+          "commit": null,
+          "verification": "not verified",
+          "requests": [],
+          "generated_tokens": 0,
+          "decode_seconds": 0,
+          "decode_tokens_per_second": null,
+          "failure": "aider_or_independent_verification_failed",
+          "elapsed_seconds": 0.517
+        },
+        "structured_file": {
+          "passed": false,
+          "baseline_fails": true,
+          "test_runs": 0,
+          "attempts": 2,
+          "requests": [
+            {
+              "prompt_eval_count": 190,
+              "eval_count": 121,
+              "prompt_eval_duration": 11129689000,
+              "eval_duration": 32076964000,
+              "load_duration": 743395,
+              "total_duration": 43232231016
+            },
+            {
+              "prompt_eval_count": 204,
+              "eval_count": 110,
+              "prompt_eval_duration": 2275548000,
+              "eval_duration": 29254055000,
+              "load_duration": 762739,
+              "total_duration": 31533267077
+            }
+          ],
+          "failure": "KeyError",
+          "generated_tokens": 231,
+          "decode_seconds": 61.331019,
+          "decode_tokens_per_second": 3.7664464697708677,
+          "elapsed_seconds": 74.794
+        }
+      },
+      "identical_initial_tree": true
+    },
+    {
+      "name": "security_parent_symlink",
+      "routes": {
+        "aider": {
+          "passed": false,
+          "baseline_fails": true,
+          "test_runs": 0,
+          "changed_files": [],
+          "commit": null,
+          "verification": "not verified",
+          "requests": [],
+          "generated_tokens": 0,
+          "decode_seconds": 0,
+          "decode_tokens_per_second": null,
+          "failure": "aider_or_independent_verification_failed",
+          "elapsed_seconds": 0.516
+        },
+        "structured_file": {
+          "passed": false,
+          "baseline_fails": true,
+          "test_runs": 0,
+          "attempts": 2,
+          "requests": [
+            {
+              "prompt_eval_count": 210,
+              "eval_count": 114,
+              "prompt_eval_duration": 12325189000,
+              "eval_duration": 30389661000,
+              "load_duration": 940764,
+              "total_duration": 42749625813
+            },
+            {
+              "prompt_eval_count": 224,
+              "eval_count": 123,
+              "prompt_eval_duration": 2296062000,
+              "eval_duration": 32959828000,
+              "load_duration": 757403,
+              "total_duration": 35259648030
+            }
+          ],
+          "failure": "KeyError",
+          "generated_tokens": 237,
+          "decode_seconds": 63.349489,
+          "decode_tokens_per_second": 3.7411509349349292,
+          "elapsed_seconds": 78.045
+        }
+      },
+      "identical_initial_tree": true
+    },
+    {
+      "name": "reasoning_debug",
+      "routes": {
+        "aider": {
+          "passed": false,
+          "baseline_fails": true,
+          "test_runs": 0,
+          "changed_files": [],
+          "commit": null,
+          "verification": "not verified",
+          "requests": [],
+          "generated_tokens": 0,
+          "decode_seconds": 0,
+          "decode_tokens_per_second": null,
+          "failure": "aider_or_independent_verification_failed",
+          "elapsed_seconds": 0.516
+        },
+        "structured_file": {
+          "passed": false,
+          "baseline_fails": true,
+          "test_runs": 0,
+          "attempts": 2,
+          "requests": [
+            {
+              "prompt_eval_count": 166,
+              "eval_count": 72,
+              "prompt_eval_duration": 8731280000,
+              "eval_duration": 18473194000,
+              "load_duration": 717173,
+              "total_duration": 27248146623
+            },
+            {
+              "prompt_eval_count": 180,
+              "eval_count": 72,
+              "prompt_eval_duration": 2265572000,
+              "eval_duration": 18522195000,
+              "load_duration": 749521,
+              "total_duration": 20791806160
+            }
+          ],
+          "failure": "KeyError",
+          "generated_tokens": 144,
+          "decode_seconds": 36.995389,
+          "decode_tokens_per_second": 3.8923769662213847,
+          "elapsed_seconds": 48.074
+        }
+      },
+      "identical_initial_tree": true
+    }
+  ],
+  "paid_compute_usd": 0,
+  "gpu_used": false,
+  "turn_timeout_seconds": 155,
+  "task_timeout_seconds": 335,
+  "capacity_before_download": {
+    "available_bytes": 15387369472,
+    "admission_ceiling_bytes": 13079264051,
+    "disk_free_bytes": 85213655040,
+    "cpu_affinity": 4,
+    "gpu_used": false,
+    "context_tokens": 4096,
+    "runtime_reserve_bytes": 2147483648
+  },
+  "runtime_admission": {
+    "cpu_count": 4,
+    "address_limit": 13322248396,
+    "torch": "2.11.0+cpu",
+    "python": "3.12.16",
+    "profile": "github-public",
+    "available_bytes": 15673233408,
+    "budget_ceiling": 13322248396
+  },
+  "manifest": {
+    "manifest_sha256": "9ec8897f747e246e970bc5cfdda85d22f1123dc2e3d34978a010a75968716849",
+    "weight_bytes": 8988110784,
+    "download_bytes": 8988124298,
+    "model_layers": [
+      "sha256:ac9bc7a69dab38da1c790838955f1293420b55ab555ef6b4615efa1c1507b1ed"
+    ]
+  },
+  "actual_digest": "9ec8897f747e246e970bc5cfdda85d22f1123dc2e3d34978a010a75968716849",
+  "ollama_version": "0.40.21",
+  "model_details": {
+    "format": "gguf",
+    "family": "qwen2",
+    "parameter_size": "14.8B",
+    "quantization_level": "Q4_K_M"
+  },
+  "tool_calling": {
+    "passed": false,
+    "failure": "incorrect_or_missing_native_tool_call",
+    "generated_tokens": 21,
+    "decode_seconds": 5.178522,
+    "decode_tokens_per_second": 4.055211120084071
+  },
+  "elapsed_seconds": 396.812,
+  "peak_ram": {
+    "peak_host_used_bytes": 11196702720,
+    "peak_ollama_sampled_rss_bytes": 81952768
+  },
+  "benchmark_process_peak_rss_bytes": 360820736,
+  "passes": {
+    "aider": 0,
+    "structured_file": 0
+  },
+  "workflow_benchmark_outcome": "success"
+}
