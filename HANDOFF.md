@@ -1,3 +1,25 @@
+## 2026-12-21 — native intelligence architectural course correction
+
+This is the newest governing handoff section. It redirects the core work to Vincent's own native learning, reasoning, memory, routing and self-correction. It pauses new standalone coding-agent development, adapter expansion, repetitive model comparisons and proxy-only cycles until a measured native capability gap is tied to an admitted experiment. It preserves all prior coding and native research. Full audit and capability map: docs/research_intelligence/ARCHITECTURAL_COURSE_CORRECTION_20261221.md.
+
+### Recovered authoritative state
+
+- Main is unchanged at 09b4dd1f2e15730c36f46c00bb5d44a8cecd7c0f. This work is on research/native-intelligence-course-correction-20261221, based on research/autonomous-intelligence-repair-20261221 at e3f34a678dc2017abaacdcd891c7037af00b8cea.
+- Native persistence repair remains verified: run 50716064110 passed 13 evolution tests and 1 native-feedback contract test at d316de95fdcf56f4fbd1e13ec1db465b7a8a06b5.
+- Coding research remains on its isolated branches: run 50716270347 completed successfully; adapter diagnostic run 50721448215 passed 19 tests. These results do not establish a successful real Vincent coding task or draft PR. Do not repeat these runs or expand the model campaign under this direction.
+- The latest authoritative public-state read is state-branch commit ee403143c61e94077ac7ca99be203f601323864e, blob d582f97feb506315552a1a772af415d174cdcbc7, run 239 / 50723319688: 2,092 PUBLIC_SYNTHETIC_ONLY experiments, 8 accepted proxies, 40,954,800 optimizer steps, 41,937,715,200 examples. Run 50724971167 was in progress at the time of this handoff and has no result recorded here. Reconcile its terminal state before further work; never duplicate it.
+- Native remains 617,426,443 parameters; 39/64 correct; 8/32 pairs both-correct; no promoted checkpoint. No measurable native intelligence improvement has been established. Public proxy counts are not native evidence.
+
+### Audit findings and current work
+
+The current public controller scans public milestone and CI evidence and may publish issue 8; it cannot invoke a private executor or native model. Vincent already has reasoning/verification, memory with save/load, a trainable router, simulation tools, and isolated coding/execution/testing components. Their existence does not prove controller integration or native learning: the agent benchmark uses noisy oracle policies in a simulated world, and continual-learning tests use an 81K-parameter TinyLM. Per-task native interference/retention evidence and an integrated, provenance-bound controller memory/router loop remain unestablished. See the linked audit.
+
+This turn made documentation-only changes to AGENTS.md, HANDOFF.md and the audit. It ran no benchmark, model inference, training, test suite, weight transfer or checkpoint operation. No checkpoint, neural bank, dataset, Qwen480 asset, main branch or production system was changed. The existing main-branch schedule was not edited; this isolated branch does not pause or alter workflows on main.
+
+### Next permitted action
+
+First reconcile run 50724971167 and inspect existing native receipts for task-level diagnostics. Do not rerun the 39/64 evaluation just to recreate its aggregate. If historical receipts cannot diagnose the native bottleneck, write a no-write diagnostic proposal with a measured objective, matched controls, exact data/checkpoint identity, free CPU resource budget, authorization/custody path and stop criteria. Hold execution until all existing gates permit it. Integrate existing tools through Vincent's controller only after evidence shows the wiring is necessary; keep external-model support optional and disabled by default.
+
 ## 2026-12-21 — public evolution persistence repair (isolated)
 
 - Base: `main` at `09b4dd1f2e15730c36f46c00bb5d44a8cecd7c0f`.
