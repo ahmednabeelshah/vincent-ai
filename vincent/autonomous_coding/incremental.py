@@ -351,7 +351,10 @@ class IncrementalCodingEngine:
             if p.returncode:
                 raise CodingError("full independent suite failed")
             _git(worktree, "add", "--", *changed)
-            _git(worktree, "commit", "-m", "Vincent autonomous incremental coding: " + stages[-1].name, timeout=20)
+            commit_process = observed_run(_run, ("git", "commit", "-m", "Vincent autonomous incremental coding: " + stages[-1].name),
+                                         worktree, 20, test_env, diagnostics, "verified_commit", 0)
+            if commit_process.returncode:
+                raise CodingError("verified candidate commit failed")
             commit = _git(worktree, "rev-parse", "HEAD")
             state.update(status="verified", commit=commit)
             _receipt(state_path, state)

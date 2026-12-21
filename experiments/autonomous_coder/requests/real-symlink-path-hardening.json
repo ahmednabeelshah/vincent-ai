@@ -9,7 +9,7 @@
     "vincent/autonomous_coding/engine.py"
   ],
   "base_branch": "research/autonomous-coding-comparative-v1-20261221",
-  "note": "Distinct corrective execution: exact function capsules, independent stages, bounded generation and resumable accepted checkpoint; no benchmark rerun.",
+  "note": "Distinct corrective execution: exact function capsules, independent stages, bounded generation and resumable accepted checkpoint; no benchmark rerun. Deterministic CI verified resume and rollback before submission.",
   "prior_run_id": 50707142466,
   "attempt_id": "real-symlink-function-capsules-v3-20261221",
   "stages": [
@@ -33,5 +33,10 @@
       "test_selector": "changed",
       "output_tokens": 600
     }
-  ]
+  ],
+  "unit_gate": {
+    "commit": "29a0d32fbefa7674243c7b95ee289ed922e96c88",
+    "run_id": 50709236651,
+    "tests_passed": 20
+  }
 }
