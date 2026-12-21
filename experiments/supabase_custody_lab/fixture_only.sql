@@ -45,7 +45,7 @@ CREATE FUNCTION vincent_custody_lab.publish_fixture(
 LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog
 AS $fn$
 DECLARE s vincent_custody_lab.fixture_root%ROWTYPE;
-DECLARE got bytea;
+  got bytea;
 BEGIN
   SELECT * INTO STRICT s FROM vincent_custody_lab.fixture_root WHERE slot=1 FOR UPDATE;
   IF s.expires_at <= clock_timestamp() THEN RAISE EXCEPTION 'FIXTURE_LEASE_EXPIRED'; END IF;
@@ -76,9 +76,9 @@ REVOKE ALL ON FUNCTION vincent_custody_lab.publish_fixture(integer,integer,text,
 -- Only two exact 128 KiB public synthetic fixtures can be stored in this lab.
 DO $test$
 DECLARE a bytea := convert_to(repeat('A',131072),'UTF8');
-DECLARE b bytea := convert_to(repeat('B',131072),'UTF8');
-DECLARE ha bytea := sha256(a);
-DECLARE hb bytea := sha256(b);
+  b bytea := convert_to(repeat('B',131072),'UTF8');
+  ha bytea := sha256(a);
+  hb bytea := sha256(b);
 BEGIN
   INSERT INTO vincent_custody_lab.fixture_root VALUES(1,0,1,'fixture-a',clock_timestamp()+interval '5 minutes',NULL,0);
   BEGIN
