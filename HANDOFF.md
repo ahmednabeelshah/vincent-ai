@@ -666,3 +666,5 @@ The current safe next direction is route-aware exact-range planning, bounded pri
 
 - Smoke receipt detail: artifact 17401933620 has `smoke_passed=true`. Aider passed one actual model inference/edit/test; structured editing passed after a controlled failed candidate and a real correction (2 test runs, one failed candidate then verified correction). The synthetic tool lookup passed on the constrained structured route; native tool-call support did not. This remains fixture-only evidence.
 - Latest coding-adapter branch commit before this handoff line: `4b8e5efde68508eee18a115f5ff10c1c518e25ec`; main remains unchanged at `09b4dd1f2e15730c36f46c00bb5d44a8cecd7c0f`.
+
+- Latest read-only native research snapshot is recorded on `research/autonomous-intelligence-repair-20261221`: 2,085 proxy experiments (state commit `ceccbfcad2f994a7ed1c8c76433142a52809dc73`, blob `8dc0fd1ba1a7a8d6f23371286195a3bf37051979`), run 50721607681 active. Native remains 39/64; no checkpoint promotion. The public cycle was not interrupted.
