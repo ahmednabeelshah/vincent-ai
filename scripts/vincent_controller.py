@@ -275,6 +275,19 @@ def publish(api, number, snapshot):
     return "UPDATED"
 
 
+def create_intelligence_controller(solver, *, verifier=None, router=None, memory=None,
+                                   coding_runner=None, state_dir=None):
+    """Compose Vincent's existing engine with optional safe memory and coding capability.
+
+    A caller must supply its already-authorized Backend. This factory never creates
+    a model client, starts inference, dispatches a job, or changes the public scan.
+    """
+    from vincent.engine import IntelligenceEngine, UnifiedIntelligenceController
+
+    engine = IntelligenceEngine(solver=solver, verifier=verifier, router=router, memory=memory)
+    return UnifiedIntelligenceController(engine, coding_runner=coding_runner, state_dir=state_dir)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default=".github/vincent-research-queue.json")
