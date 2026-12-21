@@ -1,0 +1,1 @@
+"""Specialization-Gated Causal Absorption research fixture package."""
