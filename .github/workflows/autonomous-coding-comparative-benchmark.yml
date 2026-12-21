@@ -309,6 +309,9 @@ jobs:
           from pathlib import Path
           path = Path(os.environ["RUNNER_TEMP"]) / "coding-result.json"
           data = json.loads(path.read_text()) if path.exists() else {"schema_version": 2, "ok": False, "status": "setup_failed"}
+          journal = path.parent / "coding-diagnostics.json"
+          if journal.exists():
+              data["diagnostics"] = json.loads(journal.read_text())
           data["workflow_steps"] = {key.lower(): os.environ.get(key, "") for key in
               ("CAPACITY", "BASELINE", "MODEL_PULL", "FAILING_REGRESSION", "CODING", "INDEPENDENT_VERIFY", "PUBLISH")}
           url = os.environ.get("PR_URL", "")

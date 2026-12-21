@@ -102,7 +102,8 @@ def test_timeout_diagnostics_preserve_partial_evidence_without_argv_or_transcrip
                                         stderr=hidden.encode())
     with pytest.raises(CodingError, match="aider timed out after 42 seconds"):
         observed_run(timeout, ["aider", hidden], tmp_path, 42, {}, diagnostics, "aider", 1)
-    item = diagnostics[0]
+    assert diagnostics[0]["status"] == "started"
+    item = diagnostics[-1]
     assert item["stage"] == "aider" and item["status"] == "timeout"
     assert item["timeout_seconds"] == 42
     assert item["stdout_bytes"] > 0 and item["stderr_bytes"] == len(hidden)
@@ -130,3 +131,14 @@ def test_targeted_context_is_bounded_and_never_duplicates_editable_source(tmp_pa
     assert sum(len(body.encode("utf-8")) for body in result.values()) <= 4096
     assert "latest policy" in result["AGENTS.md"]
     assert "latest result" in result["HANDOFF.md"]
+
+
+def test_diagnostic_journal_persists_stage_before_terminal_result(tmp_path):
+    import json
+    from vincent.autonomous_coding.diagnostics import DiagnosticJournal
+    path = tmp_path / "diagnostics.json"
+    journal = DiagnosticJournal(path)
+    journal.append({"stage": "aider", "status": "started"})
+    assert json.loads(path.read_text()) == [{"stage": "aider", "status": "started"}]
+    journal.append({"stage": "aider", "status": "timeout"})
+    assert len(json.loads(path.read_text())) == 2

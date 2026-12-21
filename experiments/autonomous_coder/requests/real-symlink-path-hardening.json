@@ -9,5 +9,7 @@
     "vincent/autonomous_coding/engine.py"
   ],
   "base_branch": "research/autonomous-coding-comparative-v1-20261221",
-  "note": "One-time execution request; not an automated schedule."
+  "note": "Distinct corrective attempt after terminal 50674295242: compact Aider context, stage journal, exact model digest, internal/external symlink regressions. No recurring execution.",
+  "prior_run_id": 50674295242,
+  "attempt_id": "real-symlink-compact-context-v2-20261221"
 }

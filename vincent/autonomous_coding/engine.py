@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Sequence
 
 from .memory import ProjectMemory, _redact
-from .diagnostics import CodingError, observed_run
+from .diagnostics import CodingError, DiagnosticJournal, observed_run
 
 
 PROTECTED_PREFIXES = (
@@ -46,6 +46,7 @@ class CodingConfig:
     keep_worktree: bool = True
     provider: str = "ollama"
     read_context_bytes: int = 4096
+    diagnostic_path: str | None = None
 
 
 @dataclass
@@ -195,7 +196,7 @@ class CodingEngine:
         changed: list[str] = []
         commit = None
         pr_url = None
-        diagnostics: list[dict] = []
+        diagnostics = DiagnosticJournal(self.config.diagnostic_path)
         stage = "setup"
         verification = "not verified"
         try:
@@ -302,6 +303,7 @@ class CodingEngine:
                     line.strip() for line in test_output.splitlines()
                     if re.fullmatch(r"[=\s]*\d+ (?:passed|failed|error|errors|skipped)(?:, \d+ (?:passed|failed|error|errors|skipped|warnings?))* in \d+(?:\.\d+)?s[=\s]*", line.strip())
                 ]
+                diagnostics.flush()
                 if test.returncode == 0:
                     verification = "independent test command passed; git diff --check passed"
                     break
@@ -350,7 +352,7 @@ class CodingEngine:
                 if pr.returncode:
                     raise CodingError(f"Push succeeded but PR creation failed: {pr.stderr[-3000:]}")
                 pr_url = pr.stdout.strip().splitlines()[-1] if pr.stdout.strip() else None
-            result = CodingResult(True, branch, str(worktree), commit, changed, test_runs, verification, pr_url, diagnostics=diagnostics)
+            result = CodingResult(True, branch, str(worktree), commit, changed, test_runs, verification, pr_url, diagnostics=list(diagnostics))
             self.memory.record(task, branch, commit, changed, True, verification)
             return result
         except Exception as exc:
@@ -368,7 +370,7 @@ class CodingEngine:
             except Exception:
                 diagnostics.append({"stage": "memory", "status": "write_failed"})
             return CodingResult(False, branch, str(worktree), commit, changed, test_runs, verification,
-                                pr_url, error, diagnostics)
+                                pr_url, error, list(diagnostics))
         finally:
             shutil.rmtree(home, ignore_errors=True)
             if not self.config.keep_worktree:

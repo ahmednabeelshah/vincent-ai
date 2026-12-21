@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "verified_date_ist": "2026-12-21",
+  "benchmark": {
+    "run_id": 50672092314,
+    "head_sha": "ad0366e71d75e238d889bb3c29cb247ec849fc5e",
+    "artifact_id": 17385475288,
+    "selected": "qwen2.5-coder:7b + Aider",
+    "model_digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+    "tokens_per_second": 5.081828486079105,
+    "task_passes": "3/3"
+  },
+  "recovered_real_task": {
+    "run_id": 50674295242,
+    "head_sha": "bbc00aa4d36946396105a06b59ad3d459dda6849",
+    "job_id": 156368604128,
+    "artifact_id": 17386142088,
+    "conclusion": "failure",
+    "aider_timeout_seconds": 480,
+    "changed_files": [],
+    "test_runs": 0,
+    "commit": null,
+    "published_pr": null,
+    "root_failure_stage": "aider",
+    "observed": "Aider timeout; raw command was emitted in old error. Context pressure is a hypothesis, not proven."
+  },
+  "maintenance": {
+    "commit": "4fa54f13c90fcaf51a6a82208baac347ad46557c",
+    "unit_run_id": 50706800671,
+    "unit_job_id": 156468037861,
+    "unit_tests_passed": 16,
+    "unit_job_conclusion": "success",
+    "unintended_duplicate_benchmark_job": 156468038069,
+    "benchmark_job_conclusion": "cancelled",
+    "model_start": "skipped",
+    "benchmark_step": "skipped",
+    "primary_benchmark_run_id": 50706800721,
+    "primary_benchmark_conclusion": "skipped"
+  },
+  "native_custody": {
+    "read_only": true,
+    "write_fixture_run": 805041278090763,
+    "cross_job_read_fixture_run": 127971778297397,
+    "fixture_bytes": 4096,
+    "custody": "HOLD_CUSTODY",
+    "training_or_promotion": false
+  }
+}

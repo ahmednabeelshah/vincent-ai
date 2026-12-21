@@ -1,12 +1,34 @@
 """Sanitized, structured execution evidence; never retain raw model output or argv."""
 from __future__ import annotations
 
+import json
+import os
+from pathlib import Path
+import re
 import subprocess
 import time
 
 
 class CodingError(RuntimeError):
     pass
+
+
+class DiagnosticJournal(list):
+    """Atomically retain sanitized process-stage evidence independently of final result."""
+    def __init__(self, path=None):
+        super().__init__()
+        self.path = Path(path) if path else None
+        self.flush()
+
+    def flush(self):
+        if self.path is not None:
+            temporary = self.path.with_suffix(".tmp")
+            temporary.write_text(json.dumps(list(self), indent=2) + "\n", encoding="utf-8")
+            os.replace(temporary, self.path)
+
+    def append(self, item):
+        super().append(item)
+        self.flush()
 
 
 def _process_diagnostic(stage: str, cycle: int, elapsed: float, *, status: str,
@@ -32,11 +54,14 @@ def _process_diagnostic(stage: str, cycle: int, elapsed: float, *, status: str,
         "timeout_seconds": timeout, "stdout_bytes": len(out.encode("utf-8")),
         "stderr_bytes": len(err.encode("utf-8")),
         "signals": [name for name, words in patterns.items() if any(word in combined for word in words)],
+        "token_reports": [{"sent": a, "received": b} for a, b in re.findall(
+            r"tokens:\s*([0-9.,]+k?) sent,\s*([0-9.,]+k?) received", combined)][:20],
     }
 
 
 def observed_run(runner, args, cwd, timeout, env, diagnostics, stage, cycle):
     started = time.monotonic()
+    diagnostics.append({"stage": stage, "cycle": cycle, "status": "started", "timeout_seconds": timeout})
     try:
         p = runner(args, cwd, timeout, env)
     except subprocess.TimeoutExpired as exc:
