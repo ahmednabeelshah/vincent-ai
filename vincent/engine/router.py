@@ -111,14 +111,24 @@ class NeuralRouter:
         return float(np.mean([self.classes[i] == l for i, l in zip(p, labels)]))
 
     def save(self, path: Path) -> None:
-        np.savez(path, classes=json.dumps(self.classes), T=self.T, hidden=self.hidden, **self.p)
+        """Persist weights AND optimizer state (Adam moments, step count) so online updates resume exactly after a reload."""
+        opt = {f"m_{k}": v for k, v in self._m.items()}
+        opt.update({f"v_{k}": v for k, v in self._v.items()})
+        np.savez(path, classes=json.dumps(self.classes), T=self.T, hidden=self.hidden, dim=self.dim, t=self._t, **self.p, **opt)
 
     @classmethod
     def load(cls, path: Path) -> "NeuralRouter":
         d = np.load(path, allow_pickle=False)
-        r = cls(json.loads(str(d["classes"])), hidden=int(d["hidden"]))
+        hidden = int(d["hidden"])
+        first = d["W1"] if hidden else d["W2"]
+        dim = int(d["dim"]) if "dim" in d.files else int(first.shape[0])   # older files lack "dim": infer from the weights
+        r = cls(json.loads(str(d["classes"])), dim=dim, hidden=hidden)
         r.p = {k: d[k] for k in r.p}
         r.T = float(d["T"])
+        if "t" in d.files:                                                  # older files lack optimizer state: restart Adam
+            r._t = int(d["t"])
+            r._m = {k: d[f"m_{k}"] for k in r.p}
+            r._v = {k: d[f"v_{k}"] for k in r.p}
         return r
 
 

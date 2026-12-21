@@ -104,3 +104,37 @@ def test_vr004_non_cpu_proxy_fails_loudly(tmp_path):
     env = {**os.environ, "DRY_RUN": "false", "PROXY": "qwen3-1.7b", "REPO": str(sandbox), "PYTHONPATH": str(repo)}
     r = subprocess.run([sys.executable, str(script)], cwd=nbp.parent, env=env, capture_output=True, text=True, timeout=100)
     assert r.returncode != 0 and "only PROXY=tinylm" in r.stderr
+
+
+def test_vr009_router_roundtrip_preserves_optimizer_state_and_dim(tmp_path):
+    """After save/load a router must continue online updates exactly like the original (VR-009) and must keep a non-default embedding dim (VR-018)."""
+    import numpy as np
+    from vincent.engine.router import NeuralRouter
+    classes = ["a", "b", "c"]
+    texts = ["alpha one", "beta two", "gamma three", "alpha uno", "beta dos", "gamma tres"] * 4
+    labels = ["a", "b", "c", "a", "b", "c"] * 4
+    r1 = NeuralRouter(classes, dim=128, hidden=16, seed=3)
+    r1.fit(texts, labels, epochs=3)
+    path = tmp_path / "router.npz"
+    r1.save(path)
+    r2 = NeuralRouter.load(path)
+    assert r2.dim == 128 and r2._t == r1._t and r2._t > 0
+    for k in r1._m:
+        assert np.array_equal(r1._m[k], r2._m[k]) and np.array_equal(r1._v[k], r2._v[k])
+    assert r2.route("alpha one") == r1.route("alpha one")
+    l1, l2 = r1.update("beta two", "b"), r2.update("beta two", "b")
+    assert l1 == l2
+    for k in r1.p:
+        assert np.array_equal(r1.p[k], r2.p[k])
+
+
+def test_vr009_router_loads_legacy_files_without_optimizer_state(tmp_path):
+    import json
+    import numpy as np
+    from vincent.engine.router import NeuralRouter
+    r1 = NeuralRouter(["a", "b"], dim=512, hidden=8, seed=1)
+    path = tmp_path / "legacy.npz"
+    np.savez(path, classes=json.dumps(r1.classes), T=r1.T, hidden=r1.hidden, **r1.p)   # the pre-fix on-disk format
+    r2 = NeuralRouter.load(path)
+    assert r2._t == 0 and r2.dim == 512
+    assert r2.route("hello")[0] in ("a", "b")
