@@ -44,3 +44,8 @@ Artifact evidence:
 - DeepSeek artifact 17404592354 SHA-256 `abfba1c42622b2a16319431c740acca76c8bc6b7691472179bce1df2a25be21a`.
 
 The diagnostic-receipt follow-up is isolated on `research/coding-diagnostic-receipts-20261221`; focused run [50721448215](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50721448215) passed 19 tests. No actual real-repository task, draft PR, final model selection, or research-controller integration has been demonstrated.
+
+
+### Smoke-gate evidence
+
+The smoke artifact 17401933620 (SHA-256 `2e9d7bab5d19ca9c6927a86670f18d520924d15fe9172289ecffb4c2a6e1833a`) records `smoke_passed=true`. Qwen 7B/Aider made one actual inference request, changed `limits.py`, and passed the independent verifier and diff check. Structured editing was given a controlled invalid candidate; its independent test failed once, then one actual model correction passed the independent verifier and diff check. The structured smoke took two test runs total with one failed candidate. Both routes used the same initial tree. The structured tool protocol executed its allowlisted synthetic lookup; native tool-call support did not pass. This proves the repaired smoke path on a fixture, not an end-to-end task against Vincent’s real source tree.
