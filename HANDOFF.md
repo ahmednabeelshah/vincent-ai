@@ -1,3 +1,7 @@
+## Native CPU access recovery — 2026-12-21 (latest)
+
+Connection and source-review access are verified. Use the documented CPU envelope on Vincent General MCP V2 even when the separate cpu_prepare alias is missing. The exact historical baseline returns HOLD_HISTORY and must not be repeated. The new isolated [native read-only coding diagnostic](https://github.com/ahmednabeelshah/vincent-ai/blob/research/native-readonly-coding-diagnostic-20261221/docs/research_intelligence/NATIVE_READONLY_CODING_DIAGNOSTIC_20261221.md) has exact reviewed source commit cdf3fcfe1da8e21f9d8ca180847d3dc28f4a2ab0, successful CI 50736999786 and PREPARE READY (CPU, paid_compute=false, no compute submitted). Await separately authorized single actual-model read-only submission and its terminal receipt. Keep training, writes, promotion and controller activation disabled. No OAuth reconnect, policy weakening, repeated baseline or synthetic cycle is needed for this diagnostic.
+
 ## Native execution access check — 2026-12-21
 
 - Read-only Vincent MCP connection probe confirms OAuth and registered-run read access, but standing policy is invalid and reports missing reviewed, CPU-tests-passed, runner-ACL, free-compute, retired-legacy-launch and inventory attestations. The approved-plan list was empty.
