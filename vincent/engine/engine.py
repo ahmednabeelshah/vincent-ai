@@ -71,9 +71,14 @@ class IntelligenceEngine:
             return "low"
         return "medium" if d < 0.7 else "high"
 
-    def solve(self, prompt: str, effort: str = "auto", system: str = "", verify_fn=None) -> EngineResult:
+    def solve(self, prompt: str, effort: str = "auto", system: str = "", verify_fn=None,
+              route_hint: Optional[str] = None, route_confidence: Optional[float] = None) -> EngineResult:
         t0 = time.perf_counter()
-        route, rconf = self.router.route(prompt) if self.router else ("general", 0.5)
+        if route_hint is None:
+            route, rconf = self.router.route(prompt) if self.router else ("general", 0.5)
+        else:
+            route = route_hint
+            rconf = 0.5 if route_confidence is None else min(1.0, max(0.0, float(route_confidence)))
         if effort == "auto":
             effort = self.pick_effort(prompt, route, rconf)
         cfg = EFFORT[effort]
