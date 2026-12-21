@@ -31,7 +31,31 @@ app.add_middleware(
 
 
 _FAILS: dict = {}          # client -> (count, window_start): throttle brute-force key guessing
-_FAIL_LIMIT, _FAIL_WINDOW = 10, 60.0
+_FAIL_LIMIT, _FAIL_WINDOW, _FAIL_MAX_KEYS = 10, 60.0, 4096
+
+
+def _client_id(request: Optional[Request]) -> str:
+    """Throttle key. On Vercel the platform sets x-vercel-forwarded-for / x-forwarded-for itself (a caller cannot
+    forge them) and the socket peer is the proxy, so the header is the real client. Everywhere else only the
+    socket peer is trusted, because a caller could put anything in a forwarded header (VR-005)."""
+    if request is None:
+        return "unknown"
+    if os.environ.get("VERCEL"):
+        fwd = request.headers.get("x-vercel-forwarded-for") or request.headers.get("x-forwarded-for") or ""
+        first = fwd.split(",")[0].strip()
+        if first:
+            return first[:64]
+    return request.client.host if request.client else "unknown"
+
+
+def _prune_fails(now: float) -> None:
+    """Bound the table: drop expired windows first, then evict the oldest windows if still at the cap."""
+    if len(_FAILS) < _FAIL_MAX_KEYS:
+        return
+    for k in [k for k, (_, st) in _FAILS.items() if now - st > _FAIL_WINDOW]:
+        del _FAILS[k]
+    while len(_FAILS) >= _FAIL_MAX_KEYS:
+        del _FAILS[min(_FAILS, key=lambda k: _FAILS[k][1])]
 
 
 def auth_configured() -> bool:
@@ -56,7 +80,7 @@ def require_key(
             return
         raise HTTPException(status_code=503, detail="Server auth not configured: set VINCENT_API_KEY "
                             "(or VINCENT_ALLOW_ANONYMOUS=1 for local development only)")
-    client = (request.client.host if request is not None and request.client else "unknown")
+    client = _client_id(request)
     now = time.monotonic()
     cnt, start = _FAILS.get(client, (0, now))
     if now - start > _FAIL_WINDOW:
@@ -67,6 +91,8 @@ def require_key(
     if not supplied and authorization and authorization.lower().startswith("bearer "):
         supplied = authorization[7:].strip()
     if not hmac.compare_digest(supplied.encode(), expected.encode()):
+        if client not in _FAILS:
+            _prune_fails(now)
         _FAILS[client] = (cnt + 1, start)
         raise HTTPException(status_code=401, detail="Invalid or missing API key")
     _FAILS.pop(client, None)

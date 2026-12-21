@@ -46,3 +46,25 @@ def test_vr016_stream_raises_instead_of_hanging_when_generate_fails(tmp_path):
     b.model.generate = boom
     with pytest.raises(RuntimeError, match="generate failed"):
         list(b.stream([{"role": "user", "content": "hi"}], max_tokens=4, temperature=0.0))
+
+
+def test_vr005_throttle_table_is_bounded(monkeypatch):
+    from api import index as api
+    api._FAILS.clear()
+    monkeypatch.setattr(api, "_FAIL_MAX_KEYS", 50)
+    for i in range(500):
+        api._prune_fails(1000.0)
+        api._FAILS[f"10.0.{i // 250}.{i % 250}"] = (1, 1000.0 + i)
+    assert len(api._FAILS) <= 50
+    api._FAILS.clear()
+
+
+def test_vr005_client_id_trusts_forwarded_header_only_on_vercel(monkeypatch):
+    from types import SimpleNamespace
+    from api import index as api
+    req = SimpleNamespace(headers={"x-forwarded-for": "203.0.113.9, 10.1.1.1"}, client=SimpleNamespace(host="10.0.0.1"))
+    monkeypatch.delenv("VERCEL", raising=False)
+    assert api._client_id(req) == "10.0.0.1"          # a caller-supplied header is ignored off-platform
+    monkeypatch.setenv("VERCEL", "1")
+    assert api._client_id(req) == "203.0.113.9"       # platform-set header is the real client on Vercel
+    assert api._client_id(None) == "unknown"
