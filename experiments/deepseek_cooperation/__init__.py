@@ -1,0 +1,1 @@
+"""Isolated public research overlay."""
