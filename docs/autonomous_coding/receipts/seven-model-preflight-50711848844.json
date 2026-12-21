@@ -1,0 +1,489 @@
+{
+  "schema_version": 1,
+  "run_id": "50711848844",
+  "head_sha": "f315fb0e051e3556811b30bbd38032d2b2121ed4",
+  "capacity": {
+    "available_bytes": 15836794880,
+    "admission_ceiling_bytes": 13461275648,
+    "disk_free_bytes": 91078430720,
+    "cpu_affinity": 4,
+    "gpu_used": false,
+    "context_tokens": 4096,
+    "runtime_reserve_bytes": 2147483648
+  },
+  "candidates": [
+    {
+      "id": "qwen25-7b",
+      "tag": "qwen2.5-coder:7b",
+      "quantization": "Q4_K_M",
+      "status": "ADMITTED_PRELIMINARY",
+      "manifest_sha256": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+      "weight_bytes": 4683074048,
+      "download_bytes": 4683087561,
+      "model_layers": [
+        "sha256:60e05f2100071479f596b964f89f510f057ce397ea22f2833a0cfe029bfc2463"
+      ]
+    },
+    {
+      "id": "qwen25-14b",
+      "tag": "qwen2.5-coder:14b",
+      "quantization": "Q4_K_M",
+      "status": "ADMITTED_PRELIMINARY",
+      "manifest_sha256": "9ec8897f747e246e970bc5cfdda85d22f1123dc2e3d34978a010a75968716849",
+      "weight_bytes": 8988110784,
+      "download_bytes": 8988124298,
+      "model_layers": [
+        "sha256:ac9bc7a69dab38da1c790838955f1293420b55ab555ef6b4615efa1c1507b1ed"
+      ]
+    },
+    {
+      "id": "deepseek-v2-lite",
+      "tag": "deepseek-coder-v2:16b-lite-instruct-q4_0",
+      "quantization": "Q4_0",
+      "status": "ADMITTED_PRELIMINARY",
+      "manifest_sha256": "63fb193b3a9b4322a18e8c6b250ca2e70a5ff531e962dbf95ba089b2566f2fa5",
+      "weight_bytes": 8905109984,
+      "download_bytes": 8905126121,
+      "model_layers": [
+        "sha256:5ff0abeeac1d2dbdd5455c0b49ba3b29a9ce3c1fb181b2eef2e948689d55d046"
+      ]
+    },
+    {
+      "id": "gpt-oss-20b",
+      "tag": "gpt-oss:20b",
+      "quantization": "MXFP4",
+      "status": "HOLD_CAPACITY",
+      "manifest_sha256": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+      "weight_bytes": 13793422816,
+      "download_bytes": 13793441566,
+      "model_layers": [
+        "sha256:8ecb5d4ad6172c63f9cbf1a07a04e525985a8a11a6e516da02b674c4010de716"
+      ]
+    },
+    {
+      "id": "qwen3-30b",
+      "tag": "qwen3-coder:30b",
+      "quantization": "Q4_K_M",
+      "status": "HOLD_CAPACITY",
+      "manifest_sha256": "06c1097efce0431c2045fe7b2e5108366e43bee1b4603a7aded8f21689e90bca",
+      "weight_bytes": 18556688736,
+      "download_bytes": 18556700761,
+      "model_layers": [
+        "sha256:1194192cf2a187eb02722edcc3f77b11d21f537048ce04b67ccf8ba78863006a"
+      ],
+      "alternative_gguf": {
+        "repository": "tensorblock/Qwen_Qwen3-Coder-30B-A3B-Instruct-GGUF",
+        "revision": "13a17f197c4d0d777e5eda136a47a17662c9f952",
+        "license": "apache-2.0",
+        "gguf_files": [
+          {
+            "filename": "Qwen3-Coder-30B-A3B-Instruct-Q2_K.gguf",
+            "bytes": 11258611392
+          },
+          {
+            "filename": "Qwen3-Coder-30B-A3B-Instruct-Q3_K_M.gguf",
+            "bytes": 14711848640
+          }
+        ]
+      }
+    },
+    {
+      "id": "davidau-27b",
+      "tag": null,
+      "quantization": "GGUF",
+      "status": "HOLD_ALT_RUNTIME_AND_QUALITY",
+      "alternative_gguf": {
+        "repository": "DavidAU/Qwen3.8-27B-TURBO-Fable-Cold-Fusion-735-882-Heretic-Uncensored-NEO-CODER-MAX-MTP-GGUF",
+        "revision": "656cb7ad4d195117c79944ff077a534cd4714819",
+        "license": "apache-2.0",
+        "gguf_files": [
+          {
+            "filename": "Qwen3.8-27B-TBrill-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-IQ4_XS.gguf",
+            "bytes": 15534067200
+          },
+          {
+            "filename": "Qwen3.8-27B-TBrill-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-Q4_K_M.gguf",
+            "bytes": 16998960640
+          },
+          {
+            "filename": "Qwen3.8-27B-TBrill-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-Q5_K_M.gguf",
+            "bytes": 19682659840
+          },
+          {
+            "filename": "Qwen3.8-27B-TBrill-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-Q6_K.gguf",
+            "bytes": 22534090240
+          },
+          {
+            "filename": "Qwen3.8-27B-TBrill-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-Q8_0.gguf",
+            "bytes": 29047324160
+          },
+          {
+            "filename": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-IQ2_M.gguf",
+            "bytes": 11673303648
+          },
+          {
+            "filename": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-IQ3_M.gguf",
+            "bytes": 14080727648
+          },
+          {
+            "filename": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-IQ4_XS.gguf",
+            "bytes": 16582359648
+          },
+          {
+            "filename": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-LOW-MTP-IQ4_XS.gguf",
+            "bytes": 15309039136
+          },
+          {
+            "filename": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-LOW-MTP-Q6_K.gguf",
+            "bytes": 22431000096
+          },
+          {
+            "filename": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-IQ2_M.gguf",
+            "bytes": 12124624416
+          },
+          {
+            "filename": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-IQ3_M.gguf",
+            "bytes": 14532048416
+          },
+          {
+            "filename": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-IQ4_XS.gguf",
+            "bytes": 17033680416
+          },
+          {
+            "filename": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-Q4_K_M.gguf",
+            "bytes": 18498573856
+          },
+          {
+            "filename": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-Q4_K_S.gguf",
+            "bytes": 17537488416
+          },
+          {
+            "filename": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-Q5_K_M.gguf",
+            "bytes": 21182273056
+          },
+          {
+            "filename": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-Q5_K_S.gguf",
+            "bytes": 20630787616
+          },
+          {
+            "filename": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-Q6_K.gguf",
+            "bytes": 24033703456
+          },
+          {
+            "filename": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-MTP-Q8_0.gguf",
+            "bytes": 30239020576
+          },
+          {
+            "filename": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-Q4_K_M.gguf",
+            "bytes": 18047253088
+          },
+          {
+            "filename": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-Q4_K_S.gguf",
+            "bytes": 17086167648
+          },
+          {
+            "filename": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-Q5_K_M.gguf",
+            "bytes": 20730952288
+          },
+          {
+            "filename": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-Q5_K_S.gguf",
+            "bytes": 20179466848
+          },
+          {
+            "filename": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-Q6_K.gguf",
+            "bytes": 23582382688
+          },
+          {
+            "filename": "Qwen3.8-27B-TurboFCFusion-735-882-Here-Uncen-NEO-CODER-MAX-Q8_0.gguf",
+            "bytes": 29787699808
+          },
+          {
+            "filename": "mmproj-BF16.gguf",
+            "bytes": 931145920
+          },
+          {
+            "filename": "mmproj-F16.gguf",
+            "bytes": 927606976
+          },
+          {
+            "filename": "mmproj-F32.gguf",
+            "bytes": 1842940096
+          }
+        ]
+      }
+    },
+    {
+      "id": "qwen3-next-80b",
+      "tag": "qwen3-coder-next:q4_K_M",
+      "quantization": "Q4_K_M",
+      "status": "HOLD_CAPACITY",
+      "manifest_sha256": "ca06e9e4087c714d44355bf954099187890e63084b4a632b8e9956c4b9492074",
+      "weight_bytes": 51741599936,
+      "download_bytes": 51741611823,
+      "model_layers": [
+        "sha256:30e51a7cb1cf1333b9e298b90b4c7790fe2572d8736b002482a0ac96328a2ffb"
+      ],
+      "alternative_gguf": {
+        "repository": "unsloth/Qwen3-Coder-Next-GGUF",
+        "revision": "ce09c67b53bc8739eef83fe67b2f5d293c270632",
+        "license": "apache-2.0",
+        "gguf_files": [
+          {
+            "filename": "BF16/Qwen3-Coder-Next-BF16-00001-of-00004.gguf",
+            "bytes": 49004195968
+          },
+          {
+            "filename": "BF16/Qwen3-Coder-Next-BF16-00002-of-00004.gguf",
+            "bytes": 49426194752
+          },
+          {
+            "filename": "BF16/Qwen3-Coder-Next-BF16-00003-of-00004.gguf",
+            "bytes": 49447199840
+          },
+          {
+            "filename": "BF16/Qwen3-Coder-Next-BF16-00004-of-00004.gguf",
+            "bytes": 11580824608
+          },
+          {
+            "filename": "Q4_1/Qwen3-Coder-Next-Q4_1-00001-of-00003.gguf",
+            "bytes": 5936320
+          },
+          {
+            "filename": "Q4_1/Qwen3-Coder-Next-Q4_1-00002-of-00003.gguf",
+            "bytes": 49715376992
+          },
+          {
+            "filename": "Q4_1/Qwen3-Coder-Next-Q4_1-00003-of-00003.gguf",
+            "bytes": 336109888
+          },
+          {
+            "filename": "Q5_K_M/Qwen3-Coder-Next-Q5_K_M-00001-of-00003.gguf",
+            "bytes": 5936320
+          },
+          {
+            "filename": "Q5_K_M/Qwen3-Coder-Next-Q5_K_M-00002-of-00003.gguf",
+            "bytes": 49604927264
+          },
+          {
+            "filename": "Q5_K_M/Qwen3-Coder-Next-Q5_K_M-00003-of-00003.gguf",
+            "bytes": 7237023104
+          },
+          {
+            "filename": "Q5_K_S/Qwen3-Coder-Next-Q5_K_S-00001-of-00003.gguf",
+            "bytes": 5936320
+          },
+          {
+            "filename": "Q5_K_S/Qwen3-Coder-Next-Q5_K_S-00002-of-00003.gguf",
+            "bytes": 49756868608
+          },
+          {
+            "filename": "Q5_K_S/Qwen3-Coder-Next-Q5_K_S-00003-of-00003.gguf",
+            "bytes": 5292475552
+          },
+          {
+            "filename": "Q6_K/Qwen3-Coder-Next-Q6_K-00001-of-00003.gguf",
+            "bytes": 5936320
+          },
+          {
+            "filename": "Q6_K/Qwen3-Coder-Next-Q6_K-00002-of-00003.gguf",
+            "bytes": 49795838592
+          },
+          {
+            "filename": "Q6_K/Qwen3-Coder-Next-Q6_K-00003-of-00003.gguf",
+            "bytes": 15812217376
+          },
+          {
+            "filename": "Q8_0/Qwen3-Coder-Next-Q8_0-00001-of-00003.gguf",
+            "bytes": 5936288
+          },
+          {
+            "filename": "Q8_0/Qwen3-Coder-Next-Q8_0-00002-of-00003.gguf",
+            "bytes": 49772613984
+          },
+          {
+            "filename": "Q8_0/Qwen3-Coder-Next-Q8_0-00003-of-00003.gguf",
+            "bytes": 35033705312
+          },
+          {
+            "filename": "Qwen3-Coder-Next-IQ4_NL.gguf",
+            "bytes": 45130344480
+          },
+          {
+            "filename": "Qwen3-Coder-Next-IQ4_XS.gguf",
+            "bytes": 42676135968
+          },
+          {
+            "filename": "Qwen3-Coder-Next-MXFP4_MOE.gguf",
+            "bytes": 48033779712
+          },
+          {
+            "filename": "Qwen3-Coder-Next-Q2_K.gguf",
+            "bytes": 29224450080
+          },
+          {
+            "filename": "Qwen3-Coder-Next-Q2_K_L.gguf",
+            "bytes": 29297379360
+          },
+          {
+            "filename": "Qwen3-Coder-Next-Q3_K_M.gguf",
+            "bytes": 38322487328
+          },
+          {
+            "filename": "Qwen3-Coder-Next-Q3_K_S.gguf",
+            "bytes": 34603089952
+          },
+          {
+            "filename": "Qwen3-Coder-Next-Q4_0.gguf",
+            "bytes": 45330098208
+          },
+          {
+            "filename": "Qwen3-Coder-Next-Q4_K_M.gguf",
+            "bytes": 48528320544
+          },
+          {
+            "filename": "Qwen3-Coder-Next-Q4_K_S.gguf",
+            "bytes": 45531949088
+          },
+          {
+            "filename": "Qwen3-Coder-Next-UD-IQ1_M.gguf",
+            "bytes": 21701693440
+          },
+          {
+            "filename": "Qwen3-Coder-Next-UD-IQ1_S.gguf",
+            "bytes": 21508749344
+          },
+          {
+            "filename": "Qwen3-Coder-Next-UD-IQ2_M.gguf",
+            "bytes": 24962293760
+          },
+          {
+            "filename": "Qwen3-Coder-Next-UD-IQ2_XXS.gguf",
+            "bytes": 23312490496
+          },
+          {
+            "filename": "Qwen3-Coder-Next-UD-IQ3_S.gguf",
+            "bytes": 29690687488
+          },
+          {
+            "filename": "Qwen3-Coder-Next-UD-IQ3_XXS.gguf",
+            "bytes": 28482506752
+          },
+          {
+            "filename": "Qwen3-Coder-Next-UD-IQ4_NL.gguf",
+            "bytes": 39234725888
+          },
+          {
+            "filename": "Qwen3-Coder-Next-UD-IQ4_XS.gguf",
+            "bytes": 38429272064
+          },
+          {
+            "filename": "Qwen3-Coder-Next-UD-Q2_K_XL.gguf",
+            "bytes": 26760515584
+          },
+          {
+            "filename": "Qwen3-Coder-Next-UD-Q3_K_M.gguf",
+            "bytes": 35937513472
+          },
+          {
+            "filename": "Qwen3-Coder-Next-UD-Q3_K_S.gguf",
+            "bytes": 33320267776
+          },
+          {
+            "filename": "Qwen3-Coder-Next-UD-Q3_K_XL.gguf",
+            "bytes": 36282685440
+          },
+          {
+            "filename": "Qwen3-Coder-Next-UD-Q4_K_M.gguf",
+            "bytes": 49301055488
+          },
+          {
+            "filename": "Qwen3-Coder-Next-UD-Q4_K_S.gguf",
+            "bytes": 46079830016
+          },
+          {
+            "filename": "Qwen3-Coder-Next-UD-Q4_K_XL.gguf",
+            "bytes": 49608478720
+          },
+          {
+            "filename": "Qwen3-Coder-Next-UD-TQ1_0.gguf",
+            "bytes": 18941835296
+          },
+          {
+            "filename": "UD-Q5_K_M/Qwen3-Coder-Next-UD-Q5_K_M-00001-of-00003.gguf",
+            "bytes": 5936288
+          },
+          {
+            "filename": "UD-Q5_K_M/Qwen3-Coder-Next-UD-Q5_K_M-00002-of-00003.gguf",
+            "bytes": 49941862624
+          },
+          {
+            "filename": "UD-Q5_K_M/Qwen3-Coder-Next-UD-Q5_K_M-00003-of-00003.gguf",
+            "bytes": 9294210016
+          },
+          {
+            "filename": "UD-Q5_K_S/Qwen3-Coder-Next-UD-Q5_K_S-00001-of-00003.gguf",
+            "bytes": 5936288
+          },
+          {
+            "filename": "UD-Q5_K_S/Qwen3-Coder-Next-UD-Q5_K_S-00002-of-00003.gguf",
+            "bytes": 49694312640
+          },
+          {
+            "filename": "UD-Q5_K_S/Qwen3-Coder-Next-UD-Q5_K_S-00003-of-00003.gguf",
+            "bytes": 6119207904
+          },
+          {
+            "filename": "UD-Q5_K_XL/Qwen3-Coder-Next-UD-Q5_K_XL-00001-of-00003.gguf",
+            "bytes": 5936288
+          },
+          {
+            "filename": "UD-Q5_K_XL/Qwen3-Coder-Next-UD-Q5_K_XL-00002-of-00003.gguf",
+            "bytes": 49941862624
+          },
+          {
+            "filename": "UD-Q5_K_XL/Qwen3-Coder-Next-UD-Q5_K_XL-00003-of-00003.gguf",
+            "bytes": 9593381856
+          },
+          {
+            "filename": "UD-Q6_K/Qwen3-Coder-Next-UD-Q6_K-00001-of-00003.gguf",
+            "bytes": 5936288
+          },
+          {
+            "filename": "UD-Q6_K/Qwen3-Coder-Next-UD-Q6_K-00002-of-00003.gguf",
+            "bytes": 49964843648
+          },
+          {
+            "filename": "UD-Q6_K/Qwen3-Coder-Next-UD-Q6_K-00003-of-00003.gguf",
+            "bytes": 15818312224
+          },
+          {
+            "filename": "UD-Q6_K_XL/Qwen3-Coder-Next-UD-Q6_K_XL-00001-of-00003.gguf",
+            "bytes": 5936288
+          },
+          {
+            "filename": "UD-Q6_K_XL/Qwen3-Coder-Next-UD-Q6_K_XL-00002-of-00003.gguf",
+            "bytes": 49957125920
+          },
+          {
+            "filename": "UD-Q6_K_XL/Qwen3-Coder-Next-UD-Q6_K_XL-00003-of-00003.gguf",
+            "bytes": 23155707296
+          },
+          {
+            "filename": "UD-Q8_K_XL/Qwen3-Coder-Next-UD-Q8_K_XL-00001-of-00003.gguf",
+            "bytes": 5936288
+          },
+          {
+            "filename": "UD-Q8_K_XL/Qwen3-Coder-Next-UD-Q8_K_XL-00002-of-00003.gguf",
+            "bytes": 49772613984
+          },
+          {
+            "filename": "UD-Q8_K_XL/Qwen3-Coder-Next-UD-Q8_K_XL-00003-of-00003.gguf",
+            "bytes": 36570196832
+          }
+        ]
+      }
+    }
+  ],
+  "paid_compute_usd": 0,
+  "runtime": "Ollama first controlled CPU wave; GGUF llama.cpp alternatives metadata only"
+}
