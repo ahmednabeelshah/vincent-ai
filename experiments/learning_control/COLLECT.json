@@ -1,1 +1,1 @@
-{"run_id": 50785214008, "name": "stage1", "manifest": "experiments/learning_control/RUN.json", "note": "collect finished stage 1 run, no new training"}
+{"run_id": 50806713021, "name": "stage1b", "manifest": "experiments/learning_control/RUN.json", "merge_with": ["stage1"], "final": "all78", "full_manifest": "experiments/learning_control/RUN_stage1.json", "note": "collect the one re-run job and merge with the 77 stage 1 jobs, no new training"}
