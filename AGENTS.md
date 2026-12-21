@@ -338,3 +338,10 @@ The owner explicitly authorized the bounded four-token BF16 diagnostic in chat o
 - Additional verified artifact from the same matrix: Qwen2.5-Coder 14B artifact 17403858549, SHA-256 `818fecd53808af27a398574c10048004ed229a3397898a9387c94788061ca400`, model digest `9ec8897f747e246e970bc5cfdda85d22f1123dc2e3d34978a010a75968716849`; 3/5 passed each route, same task set as 7B. Successful-task decode means were 3.06 tok/s Aider and 3.52 tok/s structured. Peak host-used memory was 11.81 GB, a host-wide measurement. DeepSeek result remains outstanding; 7B vs 14B alone does not establish a winner.
 
 - Component-only local checks passed (2/2 diagnostic assertions; Python compile of changed source/tests passed). No full pytest/GitHub Actions result for the follow-up has been observed; do not call it CI-verified. Use the latest HANDOFF section for the branch tip.
+
+
+## Diagnostic receipt CI result — 2026-12-21
+
+- Focused contract run [50721448215](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50721448215) passed on source commit `9e86d33b66406eaa6932b54e6ee53054b3db1f46`: 19 passed, 0 failed. This includes `tests/test_autonomous_coding.py` and `experiments/autonomous_coder/campaign/test_adapter_repair.py`; CPU-only, no weights or inference.
+- Earlier diagnostic workflow failures were corrected with direct evidence: run 50720106686 lacked pytest; 50721263527 installed pytest and caught over-escaped source in the regression fixture; run 50721448215 passed after correcting that fixture. Keep those failed-run records; do not claim their first attempts passed.
+- Model campaign 50716270347 still has the existing DeepSeek job in progress (job 156499433097); no extra model run was submitted. 7B and 14B are both 3/5 on the same tasks. No final candidate or genuine Vincent task claim yet.
