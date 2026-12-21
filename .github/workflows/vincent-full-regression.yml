@@ -44,7 +44,7 @@ jobs:
           echo "compile rc $?" >> /tmp/compile.txt
           : > /tmp/summary.txt
           START=$(date +%s)
-          for f in tests/test_*.py; do
+          for f in tests/test_*.py scripts/test_*.py; do
             now=$(date +%s)
             if [ $((now - START)) -gt 2700 ]; then
               echo "$f NOT_RUN overall_budget_exhausted" >> /tmp/summary.txt
