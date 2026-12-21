@@ -1,3 +1,7 @@
+## Checkpoint ambiguous-write recovery — 2026-12-21
+
+The public evolution state is single-writer and checkpoint commits are authoritative. A GitHub Contents API PUT can commit while the client receives an HTTP 5xx or timeout. Never blindly repeat such a PUT. Reconcile the authoritative state-branch blob against both the intended Git blob SHA and the exact previously loaded SHA. If the intended blob is already present, resolve its immutable commit and verify exact bytes before treating the save as successful. Retry the same compare-and-swap write only when the branch is proven unchanged from the version originally loaded (or absent on first creation). If the branch is different or reconciliation is unavailable, fail closed without overwrite. Transient immutable-readback failures may retry the GET, not the PUT. Keep retries bounded and retain per-trial persistence.
+
 ## Owner directive — initial phase bounded cycles (2026-12-19 IST)
 
 Supersedes only the prior removal of the public research-cycle time boundary: external cron owner-set to 15 minutes; public research target 10–12 minutes (11-minute cooperative research deadline), 15-minute GitHub cycle job timeout including setup and finalization. Save each completed trial, preserve optimizer/checkpoint continuity, serialize runs, defer longer research. No daily experiment or native attempt cap reinstated. Native Databricks execution unchanged. Runtime verification pending.
