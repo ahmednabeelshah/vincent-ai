@@ -71,7 +71,7 @@ class AdapterRepair(unittest.TestCase):
             with patch.object(b,"api",return_value=invalid):
                 out=b.whole_file(repo,task,verifier,"model")
             self.assertFalse(out["passed"])
-            self.assertEqual(out["failure_category"],"independent_test_failure")
+            self.assertEqual(out["failure_category"],"independent_test_failure",out)
             self.assertTrue(any(x.get("failure_category")=="independent_test_failure" for x in out["diagnostics"]))
             signatures=[sig for x in out["diagnostics"] for sig in x.get("failure_signatures",[])]
             self.assertIn({"exception":"AssertionError"},signatures)
