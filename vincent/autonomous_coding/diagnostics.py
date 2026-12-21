@@ -49,11 +49,11 @@ def _process_diagnostic(stage: str, cycle: int, elapsed: float, *, status: str,
         "test_failure": ("failed", "assertionerror", "traceback"),
     }
     signatures = []
-    for line in (out + "\\n" + err).splitlines():
+    for line in (out + "\n" + err).splitlines():
         # Keep only a pytest test function and exception class; discard assertion
         # values, paths, transcripts, and arbitrary process output.
-        failed = re.search(r"\\bFAILED\\s+[^\\s:]+(?:::[^\\s:]+)*::(test_[A-Za-z0-9_]+)\\s+-\\s+([A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception))", line)
-        exception = re.search(r"^\\s*(?:E\\s+)?([A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception))(?::|$)", line)
+        failed = re.search(r"\bFAILED\s+[^\s:]+(?:::[^\s:]+)*::(test_[A-Za-z0-9_]+)\s+-\s+([A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception))", line)
+        exception = re.search(r"^\s*(?:E\s+)?([A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception))(?::|$)", line)
         if failed:
             signatures.append({"test": failed.group(1), "exception": failed.group(2).rsplit(".",1)[-1]})
         elif exception:
