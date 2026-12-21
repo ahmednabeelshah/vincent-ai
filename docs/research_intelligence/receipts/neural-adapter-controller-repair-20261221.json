@@ -1,0 +1,182 @@
+{
+  "schema": "vincent-neural-adapter-controller-repair-v2",
+  "date": "2026-12-21",
+  "branch": "research/neural-adapter-weight-controller-20261221",
+  "base": "7c16e4657337d1b51ceb57acb322dae94db97592",
+  "repairs": [
+    {
+      "commit": "44b356274406e78d588d803c307ebed35bccc42f",
+      "runs": [
+        {
+          "id": 50817163157,
+          "job": 156830022715,
+          "passed": 11,
+          "conclusion": "success"
+        },
+        {
+          "id": 50817163152,
+          "job": 156830023040,
+          "passed": 12,
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "commit": "e7ed2f0c0eeeee86e4087259447e386f7072e801",
+      "runs": [
+        {
+          "id": 50817711446,
+          "job": 156831929252,
+          "passed": 11,
+          "conclusion": "success"
+        },
+        {
+          "id": 50817711442,
+          "job": 156831928966,
+          "passed": 12,
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "public_contracts_only": true,
+  "registries": {
+    "issue17": {
+      "total": 2558,
+      "accepted": 8,
+      "scope": "PUBLIC_SYNTHETIC_ONLY",
+      "native_prior_correct": 39,
+      "native_prior_tested": 64,
+      "promoted": false
+    },
+    "issue18": {
+      "scheduler_latest": "RUNNING_OR_UNKNOWN",
+      "prior_curriculum_run": 1073412075936530
+    }
+  },
+  "actual_prior_runs": [
+    {
+      "run": 1000977301944774,
+      "scope": "compatibility",
+      "status": "PASS",
+      "steps": 0,
+      "elapsed_ms": 77521
+    },
+    {
+      "run": 95359794122938,
+      "scope": "exploratory",
+      "steps": 16,
+      "development": [
+        1,
+        12,
+        1,
+        12
+      ],
+      "retention": [
+        0,
+        8,
+        0,
+        8
+      ],
+      "remote_bytes_written": 0
+    },
+    {
+      "run": 1073412075936530,
+      "scope": "durable_paired_curriculum",
+      "status": "DURABLE_PAIRED_CURRICULUM_COMPLETE",
+      "steps": 128,
+      "dev_correct_before": 0,
+      "dev_correct_after": 62,
+      "dev_n": 96,
+      "challenge_correct_before": 0,
+      "challenge_correct_after": 81,
+      "challenge_n": 128,
+      "challenge_pair_both_after": 17,
+      "challenge_pairs": 64,
+      "retention_ce_before": 5.770822525024414,
+      "retention_ce_after": 4.554302784704393,
+      "checkpoint_bytes": 1320338,
+      "checkpoint_committed": true,
+      "weights_moments_clocks_rng_exact": true,
+      "candidate_eligible": false,
+      "acceptance_opened": false,
+      "persistent_candidate": false,
+      "promotion_allowed": false
+    },
+    {
+      "run": 429261297639680,
+      "scope": "powered_readonly_coding",
+      "task_count": 64,
+      "rotations": 4,
+      "forced_choice_mean": 0.2539,
+      "ci95": [
+        0.25,
+        0.2617
+      ],
+      "chance": 0.25,
+      "robust_all_rotations_correct": 0,
+      "generated_exact": 0,
+      "generated_n": 16,
+      "steps": 0,
+      "peak_rss_bytes": 2310389760,
+      "elapsed_s": 660.819
+    },
+    {
+      "run": 482740778556961,
+      "scope": "readonly_coding",
+      "initial_correct": 0,
+      "retry_correct": 0,
+      "n": 3,
+      "steps": 0
+    },
+    {
+      "run": 871260472395302,
+      "scope": "readonly_coding",
+      "initial_exact": 0,
+      "retry_exact": 0,
+      "n": 3,
+      "steps": 0
+    }
+  ],
+  "native": {
+    "semantic_coefficients": 617426443,
+    "peer_banks": 27,
+    "expansion_blocks": 56,
+    "admitted_datasets": 0,
+    "approved_plans": 0,
+    "preflight_readback": "DENIED",
+    "new_compute_submissions": 0,
+    "new_native_optimizer_steps": 0,
+    "quality_gain_measured_by_this_repair": false,
+    "activation": false
+  },
+  "dataset_followup": [
+    {
+      "repo": "nvidia/OpenCodeReasoning",
+      "source": "https://huggingface.co/datasets/nvidia/OpenCodeReasoning",
+      "declared_license": "CC-BY-4.0",
+      "remaining": "APPS/TACO and other upstream source rights per row, test split contamination, two independent signed reviews"
+    },
+    {
+      "repo": "nvidia/OpenMathReasoning",
+      "source": "https://huggingface.co/datasets/nvidia/OpenMathReasoning",
+      "declared_license": "CC-BY-4.0",
+      "remaining": "AoPS/MATH source rights, generated answer validation, overlap with other registered datasets and two independent signed reviews"
+    },
+    {
+      "repo": "open-thoughts/OpenThoughts3-1.2M",
+      "source": "https://huggingface.co/datasets/open-thoughts/OpenThoughts3-1.2M",
+      "declared_license": "Apache-2.0",
+      "remaining": "source-specific rights including human-authored questions, verify QwQ terms, grouped duplicate/contamination audit and two signed reviews"
+    }
+  ],
+  "blockers": [
+    "independent dataset admission and leakage audit",
+    "protected provider free storage capacity",
+    "exclusive signed provider fence and authoritative root CAS",
+    "external trusted owner/evaluator and receipt verification",
+    "fresh exact source review, CPU READY and owner authorization",
+    "independent native accuracy, retention and security evidence"
+  ],
+  "no_production_changes": true
+}
