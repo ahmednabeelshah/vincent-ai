@@ -1,7 +1,7 @@
 # Vincent system repair and closure: issue register (2026-12-21)
 
 Branch: research/system-repair-closure-20261221 (from research/native-intelligence-loop-20261221 at e6d1c032).
-Rules: no CI claim without a run id; no native-intelligence claim without actual-model evidence; no main merge, deploy or production change without owner authorization. Qwen480 research is isolated and unchanged. Receipts are github-actions comments on issue 19.
+Rules: no CI claim without a run id; no native-intelligence claim without actual-model evidence; no main merge, deploy or production change without owner authorization. Qwen480 research is isolated and unchanged. Receipts are github-actions comments on issue 19. Governing policy: the CPU-first directive on main (2d4f4a6e).
 
 Status values: OPEN, MITIGATED (workaround in place, root cause remains), FIXED (change pushed and verified by the cited run), PARTIAL, BLOCKED (needs owner action), RECONCILED (state verified read-only), DEFERRED (not changed, reason given).
 
@@ -25,7 +25,7 @@ Status values: OPEN, MITIGATED (workaround in place, root cause remains), FIXED 
 | VR-015 | High | Serving | TransformersBackend passed token_type_ids to generate(); the model rejects it (ValueError) for tokenizers with BERT-style default input names | Tokenizer output forwarded unfiltered | FIXED | run 50744543521 showed 2 failures; fix b16f12f8; run 50747113050 all 40 files pass |
 | VR-016 | High | Serving | A failure inside the generation thread left the TextIteratorStreamer waiting forever (stream hung, test_serve took 252 s and timed out) | Worker exception swallowed, streamer never ended | FIXED | same commit; test_vr016_*; test_serve now 9 s |
 | VR-017 | Info | Environment | Locally as root, sandbox tests fail (secure sandbox drops uid and cannot exec a venv under a root-owned path) | Local environment only | NOT A REPO DEFECT | same files pass in CI runs 50744543521 and later |
-| VR-019 | Med | Test coverage | scripts/test_vercel_release_guard.py (8 tests guarding the Vercel release) was run by no workflow; tests/stress (9 tests) is skipped by design | Workflow globbed tests/ only | FIXED (guard); stress test DEFERRED | per-file loop now includes scripts/test_*.py; 8 pass locally; CI receipt cited in the update log. The stress suite needs VINCENT_STRESS=1 and heavy compute, so it stays excluded |
+| VR-019 | Med | Test coverage | scripts/test_vercel_release_guard.py (8 tests guarding the Vercel release) was run by no workflow; tests/stress (9 tests) is skipped by design | Workflow globbed tests/ only | FIXED (guard); stress test DEFERRED | per-file loop now includes scripts/test_*.py; run 50758030741 (sha 7460cb8d) all 40 test files and the 8 release guard tests pass. The stress suite needs VINCENT_STRESS=1 and heavy compute, so it stays excluded |
 
 ## Verified clean (static, no run claimed)
 - compileall over vincent, scripts, tests, experiments, api: no syntax errors (also CI "compile rc 0").
@@ -38,6 +38,7 @@ Status values: OPEN, MITIGATED (workaround in place, root cause remains), FIXED 
 - Databricks capabilities: execution_enabled true, paid_compute false, shared lease idle (before the single authorized submission, which is now terminal).
 
 ## Update log
+- 2026-12-21: CI run 50758030741: 40 test files plus scripts/test_vercel_release_guard.py all pass at sha 7460cb8d (VR-019).
 - 2026-12-21: reviewed-research CI run 50752300610 (owner supplied, SUCCESS) -> PREPARE READY -> one authorized submission -> run 429261297639680 SUCCESS (chance-level result recorded under VR-007). CI 50756445423 and 50756537027: all test files pass with the VR-004 fix; CI 50756779309 (sha ab4ff099): all pass with the router fix (VR-009, VR-018).
 - 2026-12-21: driver tests run 50750583618 (41 of 41 files pass, 16 diagnostic tests).
 - 2026-12-21: VR-001 to VR-014 recorded. Per-file regression found VR-015, VR-016 (one defect pair, 2 failing tests); fixed; all 41 test files green in run 50748721024.
