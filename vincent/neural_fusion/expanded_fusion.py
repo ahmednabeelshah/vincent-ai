@@ -20,10 +20,38 @@ class PeerBlockBank(nn.Module):
         self.repo = base.repo
         self.revision = base.revision
 
+    def attach_weight_controller(self, width, mode):
+        """Explicit disposable research overlay; original gains remain untouched."""
+        if mode not in ("static", "contextual") or hasattr(self, "weight_controller"):
+            raise ValueError("Invalid or duplicate adapter controller")
+        if type(width) is not int or width <= 0 or not self.blocks:
+            raise ValueError("Invalid adapter controller dimensions")
+        self.weight_controller = nn.Parameter(self.gains.new_zeros((len(self.blocks), width)))
+        self.weight_controller_mode = mode
+
+    def effective_gains(self, x):
+        if not hasattr(self, "weight_controller"):
+            return self.gains
+        # Both arms have identical parameters, unit-norm features and bounds.
+        # The static arm cannot distinguish inputs; contextual can.
+        width = self.weight_controller.shape[1]
+        if x.shape[-1] != width:
+            raise ValueError("Adapter controller width drift")
+        features = (torch.ones_like(x) * (width ** -0.5)
+                    if self.weight_controller_mode == "static"
+                    else torch.nn.functional.normalize(x, dim=-1, eps=1e-8))
+        delta = torch.nn.functional.linear(features, self.weight_controller)
+        return self.gains + 0.25 * torch.tanh(delta)
+
     def forward(self, x):
         out = self.base(x)
-        for gain, block in zip(self.gains, self.blocks):
-            out = out + gain.to(out.dtype) * block(x)
+        gains = self.effective_gains(x)
+        if gains.ndim == 1:  # unmodified historical parent path
+            for gain, block in zip(gains, self.blocks):
+                out = out + gain.to(out.dtype) * block(x)
+        else:
+            for i, block in enumerate(self.blocks):
+                out = out + gains[..., i:i+1].to(out.dtype) * block(x)
         return out
 
     @property

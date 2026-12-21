@@ -219,6 +219,49 @@ class Unified:
             p.requires_grad_(n in names)
         self.mode = mode
 
+    def configure_adapter_weights(self, mode, *, max_parameters, max_snapshot_bytes):
+        """Admit an exact disposable adapter-only scope; no external inference."""
+        from vincent.neural_fusion.expanded_fusion import PeerBlockBank
+        self.ready()
+        check(not self.steps and not self.ranks and not self.growth_specs and not self.opt.count,
+              "fresh adapter parent")
+        check(mode in ("static", "contextual"), "adapter mode")
+        banks = [(name, peer) for name, peer in self.model.named_modules()
+                 if isinstance(peer, PeerBlockBank)]
+        width = self.model.d_model
+        count = sum(len(peer.blocks)*width for _, peer in banks)
+        check(type(max_parameters) is int and 0 < count <= max_parameters and
+              type(max_snapshot_bytes) is int and 12*count <= max_snapshot_bytes,
+              "adapter parameter/snapshot budget")
+        check(all(peer.gains.dtype == torch.float32 and
+                  not hasattr(peer, "weight_controller") for _, peer in banks),
+              "adapter controller parent inventory")
+        self.busy = True
+        active = []
+        for name, peer in banks:
+            peer.attach_weight_controller(width, mode)
+            key = name + ".weight_controller"
+            self.opt.extend(key, peer.weight_controller)
+            active.append(key)
+        self.growth_specs.append(dict(kind="adapter_weights", mode=mode, width=width,
+                                      parameters=count, banks=len(banks)))
+        self.semantic_parameter_coefficients += count
+        self.busy = False
+        self.switch("adaptive", active)
+        return active
+
+    def adapter_objective(self, x, y):
+        """Account for legitimate unselected hard routes as zero gradients."""
+        check(self.mode == "adaptive" and self.growth_specs and
+              self.growth_specs[-1].get("kind") == "adapter_weights" and
+              all(n.endswith(".weight_controller") for n in self.active),
+              "adapter-only objective")
+        loss = self.model(x, labels=y)["loss"]
+        # A skipped bank does not execute. Explicit zero connectivity lets the
+        # optimizer distinguish this from missing tensor coverage. Report
+        # nonzero gradient tensors separately; never infer a contribution.
+        return loss + sum(p.sum()*0.0 for p in self.active.values())
+
     def expand(self, rank):
         self.ready()
         check(type(rank) is int and 0 < rank <= self.model.d_model, "residual rank")

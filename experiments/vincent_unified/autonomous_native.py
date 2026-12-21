@@ -62,7 +62,8 @@ def _controller_lock(root, *, shared=False):
 
 
 def bind_plan(cohorts, *, parent, source, tokenizer, seed, arms, steps,
-              max_ticks, max_bytes, context, vocab, eos, generation_limit, architecture=None):
+              max_ticks, max_bytes, context, vocab, eos, generation_limit, architecture=None,
+              adapter_parameter_budget=None):
     """Freeze a reviewed menu, budgets and disjoint tokenized cohorts.
     IDs and semantic keys are externally supplied; equality checks do not rule
     out paraphrases or historical leakage. No scientific acceptance here.
@@ -78,12 +79,22 @@ def bind_plan(cohorts, *, parent, source, tokenizer, seed, arms, steps,
           and type(max_ticks) is int and len(arms)*(steps+1)<=max_ticks<=1024
           and type(max_bytes) is int and 0<max_bytes<=2**30,"explicit finite budgets")
     arch=checked_architecture(architecture) if architecture is not None else None
+    adapter = adapter_parameter_budget is not None
+    if adapter:
+        check(arch is None and type(adapter_parameter_budget) is int and
+              0 < adapter_parameter_budget <= 2**24 and len(arms) == 2 and
+              24*steps*adapter_parameter_budget <= max_bytes,
+              "matched adapter budget")
     checked=[]
     for arm in arms:
         lr=arm["lr"]
         check(type(lr) in (float,int) and math.isfinite(lr) and 0<lr<=.01,
               "reviewed operator rate")
-        if arch is None:
+        if adapter:
+            check(set(arm)=={"adapter_weights","lr"} and
+                  arm["adapter_weights"] in ("static","contextual"),"adapter arm")
+            checked.append(dict(adapter_weights=arm["adapter_weights"],lr=float(lr)))
+        elif arch is None:
             rank=arm["rank"]
             check(set(arm)=={"rank","lr"} and type(rank) is int and 1<=rank<=64,
                   "reviewed residual menu")
@@ -91,6 +102,9 @@ def bind_plan(cohorts, *, parent, source, tokenizer, seed, arms, steps,
         else:
             check(set(arm)=={"growth","lr"},"reviewed architecture menu")
             checked.append(dict(growth=spec(arm["growth"],arch),lr=float(lr)))
+    if adapter:
+        check([a["adapter_weights"] for a in checked]==["static","contextual"] and
+              checked[0]["lr"]==checked[1]["lr"],"matched adapter control")
     if arch is not None:
         check(steps*sum(estimate(a["growth"],arch)["snapshot_tensor_bytes"] for a in checked)<=max_bytes,
               "minimum cumulative growth snapshot budget")
@@ -117,12 +131,13 @@ def bind_plan(cohorts, *, parent, source, tokenizer, seed, arms, steps,
                   "duplicate/leaked row")
             ids.add(i);semantics.add(s);prompts.add(p);inputs.add(t)
             rows[part].append(dict(id=i,semantic=s,ids=x,labels=y))
-    plan=dict(schema="native-dev-research-1" if arch is None else "native-dev-research-2",parent=parent,source=source,
+    plan=dict(schema="native-dev-adapter-1" if adapter else ("native-dev-research-1" if arch is None else "native-dev-research-2"),parent=parent,source=source,
                 tokenizer=tokenizer,seed=seed,arms=checked,steps=steps,
                 max_ticks=max_ticks,max_bytes=max_bytes,context=context,vocab=vocab,
                 eos=eos,generation_limit=generation_limit,
                 data=sha(rows))
     if arch is not None:plan["architecture"]=arch
+    if adapter:plan["adapter_parameter_budget"]=adapter_parameter_budget
     return plan,rows
 
 
@@ -289,7 +304,7 @@ class NativeResearch:
         done={v["arm"] for v in j["completed"]}
         rest=[i for i in range(len(self.plan["arms"])) if i not in done]
         if not rest:return None
-        if not j["completed"]:return rest[0]
+        if not j["completed"] or "adapter_parameter_budget" in self.plan:return rest[0]
         # Diagnosis on development loss and retention only. Fixed first arm is
         # the trained control; never access independent acceptance outcomes.
         safe=[v for v in j["completed"] if v["retention_delta"]<=0.02
@@ -318,6 +333,9 @@ class NativeResearch:
                 return dict(status="HOLD",reason="CAMPAIGN_NOT_COMPLETE",execution_allowed=False,promotion_allowed=False)
             if {v["arm"] for v in j["completed"]}!=set(range(len(self.plan["arms"]))):
                 return dict(status="HOLD",reason="CAMPAIGN_JOURNAL_MISMATCH",execution_allowed=False,promotion_allowed=False)
+            if "adapter_parameter_budget" in self.plan:
+                return dict(status="HOLD",reason="ADAPTER_MATCHED_EVALUATION_REVIEW_REQUIRED",
+                            execution_allowed=False,promotion_allowed=False)
             decision=evaluate_growth(self.plan,evidence,verify_evidence=verify_evidence,now=now)
             if decision["status"]=="PROPOSE_GROWTH":
                 kwargs={k:v for k,v in self.plan.items() if k not in ("schema","data")}
@@ -393,7 +411,28 @@ class NativeResearch:
                 check(j.get("parent_reference",immutable)==immutable,"parent drift between arms")
                 j["parent_reference"]=immutable
                 random.seed(self.plan["seed"]);np.random.seed(self.plan["seed"]);torch.manual_seed(self.plan["seed"])
-                if "architecture" in self.plan:
+                if "adapter_parameter_budget" in self.plan:
+                    self.guard()
+                    probe,_=_tensors(self.rows["dev"][0])
+                    e.model.eval()
+                    with torch.no_grad():
+                        before=e.model(probe)
+                    used=sum(p.stat().st_size for p in self.root.glob("*.snapshot"))
+                    active=e.configure_adapter_weights(
+                        a["adapter_weights"],
+                        max_parameters=self.plan["adapter_parameter_budget"],
+                        max_snapshot_bytes=(self.plan["max_bytes"]-used
+                                            if c["step"]<self.plan["steps"] else self.plan["max_bytes"]),
+                    )
+                    with torch.no_grad():
+                        after=e.model(probe)
+                    check(torch.isfinite(before["logits"]).all() and
+                          torch.equal(before["logits"],after["logits"]) and
+                          torch.equal(before["aux_loss"],after["aux_loss"]) and
+                          before["routing_weights"]==after["routing_weights"],
+                          "initial adapter parity")
+                    del before,after,probe
+                elif "architecture" in self.plan:
                     self.guard()
                     used=sum(p.stat().st_size for p in self.root.glob("*.snapshot"))
                     remaining=self.plan["max_bytes"]-used
@@ -444,7 +483,8 @@ class NativeResearch:
                 if c["step"]<self.plan["steps"]:
                     self.guard()
                     x,y=_tensors(self.rows["train"][c["step"]%len(self.rows["train"])])
-                    r=e.update(lambda m:m(x,labels=y)["loss"],gradient_ram_bytes=2**20)
+                    objective=(lambda m:e.adapter_objective(x,y)) if "adapter_parameter_budget" in self.plan else (lambda m:m(x,labels=y)["loss"])
+                    r=e.update(objective,gradient_ram_bytes=2**20)
                     check(set(e.opt.count)==set(active),"unexpected training scope")
                     used=sum(p.stat().st_size for p in self.root.glob("*.snapshot"))
                     remaining=self.plan["max_bytes"]-used

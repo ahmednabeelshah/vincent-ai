@@ -1012,3 +1012,13 @@ No repeat of seven registry readback checks in terminal run 658557116474067. New
 ### Native adaptation gate
 
 No native training was resumed. Mandatory conditions remain unsatisfied: verified private checkpoint capacity and ACL scope, provider-owned CAS/fencing seed and exclusive writer, external signed lease/custody issuer, independent evaluator, signed owner authorization, and at least one admitted dataset/split. No optimizer, original checkpoint, registry, or candidate state was modified in this follow-up.
+
+
+## Neural adapter weight controller — 2026-12-21 IST
+
+- Isolated from Claude's system repair; base a29ef28408cf6f8f44dd11b14637bc52451e33ff. Main, datasets, bank inventories and checkpoints untouched.
+- Existing real checkpoint diagnostic Databricks run 1000977301944774 PASS, 77.521s, zero optimizer steps, parent unchanged, 617,426,443 semantic coefficients / 27 banks / 56 expansion blocks. No learned weight or quality claim.
+- Native router already learns token-dependent bank weights; expansion block gains were scalars. Added explicit research-only bounded contextual residual to gains, matched static arm with identical parameter count and input-feature norm, zero initial delta, no changes to original gains or bank weights. The existing optimizer, scoped snapshots and native controller now support this adapter-only scope; no new external model or framework. Fixed native worker topology dictionary key mismatch on this isolated branch.
+- Plan schema native-dev-adapter-1 binds equal rates, steps, disjoint train/dev/retention, deterministic seed and explicit parameter/storage budgets. No automatic growth or promotion from this campaign. Independent acceptance remains separate.
+- The existing actual-model notebooks have historic exact source pins: this new overlay requires fresh reviewed source/admission, not bypass or reusing a consumed notebook. Actual private native training is HOLD (0/29 datasets admitted; no qualified signed owner/evaluator/lease and capacity/fencing evidence). Controller contracts on public random fixture weights do not establish 617M learning, interference reduction or native quality. The existing failed exploratory result 95359794122938 remains unchanged.
+- Next: reconcile the focused GitHub Actions job for the exact implementation commit. After external custody/admission gates and Claude's lease are clear, review a fresh Databricks CPU-only matched experiment: identical parent, sample order, rate, step and context; compare static/contextual dev and independent held-out accuracy, retention delta, gradient coverage, per-family weighting, CPU time and peak RAM. Stop on failed parity, nonfinite gradients, budget, hold or retention regression; never promote without independent evidence.

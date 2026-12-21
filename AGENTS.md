@@ -1,3 +1,7 @@
+## Neural adapter weight controller — 2026-12-21 IST
+
+On research/neural-adapter-weight-controller-20261221 only: the existing expansion gains may be tested with a zero-initialized bounded, native-hidden-state controller, by explicitly binding the static and contextual matched arms in the native supervisor. Never attach the overlay to the production graph. Its weights and optimizer state are research-only parent-referenced scoped snapshots, not a canonical checkpoint format. The existing source-pinned notebook jobs are not admission for this changed implementation; review fresh exact source and obtain the single native lease, dataset admission, private capacity/custody, independent evaluator and owner authorization before any actual learning or persistent write. Public CI uses random fixture weights only; report it as contracts, not learning. Do not interrupt the Claude repair branch or repeat actual diagnostic 1000977301944774 or failed pilot 95359794122938.
+
 ## Native 617M research migration — 2026-12-19
 
 This section governs native-model research on `research/native-617m-migration-20261219` and supersedes any instruction that treats the 41K synthetic model as the research target. Preserve all completed 41K synthetic ledgers and results; use that model only for lightweight contract/preliminary validation. Do not repeat completed synthetic or native experiments merely to create activity.

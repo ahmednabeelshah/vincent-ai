@@ -116,8 +116,8 @@ def run_worker(root, memory_root, tickets, deadline):
                 "parameters": TOPOLOGY["parameters"],
                 "persistent": TOPOLOGY["persistent"],
                 "semantic": TOPOLOGY["semantic"],
-                "peer_banks": TOPOLOGY["peers"],
-                "expansion_blocks": TOPOLOGY["blocks"],
+                "peer_banks": TOPOLOGY["peer_banks"],
+                "expansion_blocks": TOPOLOGY["expansion_blocks"],
             }
             require(counts == expected, "actual_parent_topology")
             require(tokenizer.sha256() == cfg["tokenizer_sha256"], "tokenizer_drift")
