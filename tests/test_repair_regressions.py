@@ -68,3 +68,39 @@ def test_vr005_client_id_trusts_forwarded_header_only_on_vercel(monkeypatch):
     monkeypatch.setenv("VERCEL", "1")
     assert api._client_id(req) == "203.0.113.9"       # platform-set header is the real client on Vercel
     assert api._client_id(None) == "unknown"
+
+
+def _hpo_script(tmp_path):
+    import os
+    repo = Path(__file__).resolve().parent.parent
+    nbp = repo / "notebooks" / "07_hpo.py"
+    code = chr(10).join(l for l in nbp.read_text().splitlines() if not l.startswith("# MAGIC") and not l.startswith("%"))
+    code = code.replace("dbutils.library.restartPython()", "pass")
+    sandbox = tmp_path / "root"
+    sandbox.mkdir()
+    os.symlink(repo / "vincent", sandbox / "vincent")  # fresh runs/ dir so the study log is never resumed
+    script = tmp_path / "07_hpo.py"
+    script.write_text(code)
+    return repo, nbp, sandbox, script
+
+
+def test_vr004_hpo_notebook_non_dry_path_runs_on_cpu(tmp_path):
+    """Notebook 07 used to raise NotImplementedError off the dry path. The default CPU proxy must now complete a real search."""
+    import os
+    import subprocess
+    repo, nbp, sandbox, script = _hpo_script(tmp_path)
+    assert "NotImplementedError" not in nbp.read_text()
+    env = {**os.environ, "DRY_RUN": "false", "PROXY": "tinylm", "REPO": str(sandbox), "PYTHONPATH": str(repo)}
+    r = subprocess.run([sys.executable, str(script)], cwd=nbp.parent, env=env, capture_output=True, text=True, timeout=200)
+    assert r.returncode == 0, r.stderr[-1500:]
+    assert "best" in r.stdout
+    assert (sandbox / "runs" / "hpo_study.jsonl").exists()
+
+
+def test_vr004_non_cpu_proxy_fails_loudly(tmp_path):
+    import os
+    import subprocess
+    repo, nbp, sandbox, script = _hpo_script(tmp_path)
+    env = {**os.environ, "DRY_RUN": "false", "PROXY": "qwen3-1.7b", "REPO": str(sandbox), "PYTHONPATH": str(repo)}
+    r = subprocess.run([sys.executable, str(script)], cwd=nbp.parent, env=env, capture_output=True, text=True, timeout=100)
+    assert r.returncode != 0 and "only PROXY=tinylm" in r.stderr
