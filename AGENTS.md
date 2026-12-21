@@ -345,3 +345,10 @@ The owner explicitly authorized the bounded four-token BF16 diagnostic in chat o
 - Focused contract run [50721448215](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50721448215) passed on source commit `9e86d33b66406eaa6932b54e6ee53054b3db1f46`: 19 passed, 0 failed. This includes `tests/test_autonomous_coding.py` and `experiments/autonomous_coder/campaign/test_adapter_repair.py`; CPU-only, no weights or inference.
 - Earlier diagnostic workflow failures were corrected with direct evidence: run 50720106686 lacked pytest; 50721263527 installed pytest and caught over-escaped source in the regression fixture; run 50721448215 passed after correcting that fixture. Keep those failed-run records; do not claim their first attempts passed.
 - Model campaign 50716270347 still has the existing DeepSeek job in progress (job 156499433097); no extra model run was submitted. 7B and 14B are both 3/5 on the same tasks. No final candidate or genuine Vincent task claim yet.
+
+
+## Complete matched screen — terminal evidence
+
+- Run [50716270347](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50716270347) completed with all three model jobs successful. DeepSeek digest `63fb193b3a9b4322a18e8c6b250ca2e70a5ff531e962dbf95ba089b2566f2fa5`; artifact 17404592354 SHA-256 `abfba1c42622b2a16319431c740acca76c8bc6b7691472179bce1df2a25be21a`.
+- On the matched five-task fixture screen: 7B 3/5 both routes; 14B 3/5 both; DeepSeek 1/5 Aider, 2/5 structured. Constrained structured tool calling passed for all; native calls failed for all. No model is selected as a final coding engine; no real Vincent repository task passed.
+- Diagnostic follow-up CI run 50721448215 passed 19/19 focused tests. Model artifacts and exact measurements are recorded in `docs/frontier_cpu/ADAPTER_REPAIR.md` on the coding adapter branch.
