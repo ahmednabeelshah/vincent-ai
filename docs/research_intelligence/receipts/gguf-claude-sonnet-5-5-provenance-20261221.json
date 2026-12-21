@@ -1,0 +1,5540 @@
+{
+  "schema": "vincent.public-gguf-provenance.v1",
+  "scope": "Public metadata only; read-only; no inference, training, dataset admission, checkpoint access, or integration.",
+  "runs": [
+    {
+      "run": 50814366377,
+      "job": 156820377975,
+      "commit": "e150054ec084dd2261777290c9a88fc7a25eabe8",
+      "status": "success"
+    },
+    {
+      "run": 50814973898,
+      "job": 156822483509,
+      "commit": "7f5f77811d1f28ed9c5d1d22a16c571b0a903095",
+      "status": "success"
+    }
+  ],
+  "initial_results": [
+    {
+      "files": [
+        ".gitattributes",
+        "Modelfile",
+        "README.md",
+        "model.gguf"
+      ],
+      "label": "target",
+      "pointer_sha256": "265b245a8b29da10d83a394828ee15eb930e971912b50d46f6081697ec9dbdcc",
+      "revision": "12bd03f5b9f0ad31edc39dd910f3699ebf28ffbd",
+      "size": 5027783168
+    },
+    {
+      "gguf_version": 3,
+      "header_bytes_read": 5956073,
+      "kv_count": 38,
+      "label": "target",
+      "metadata": {
+        "general.architecture": "qwen3",
+        "general.basename": "DeepSeek-R1-0528-Qwen3",
+        "general.file_type": 15,
+        "general.name": "DeepSeek R1 0528 Qwen3 8B Abliterated",
+        "general.quantization_version": 2,
+        "qwen3.attention.head_count": 32,
+        "qwen3.attention.head_count_kv": 8,
+        "qwen3.attention.key_length": 128,
+        "qwen3.attention.layer_norm_rms_epsilon": 9.999999974752427e-7,
+        "qwen3.attention.value_length": 128,
+        "qwen3.block_count": 36,
+        "qwen3.context_length": 131072,
+        "qwen3.embedding_length": 4096,
+        "qwen3.feed_forward_length": 12288,
+        "qwen3.rope.freq_base": 1000000,
+        "qwen3.rope.scaling.factor": 4,
+        "qwen3.rope.scaling.original_context_length": 32768,
+        "tokenizer.ggml.add_bos_token": false,
+        "tokenizer.ggml.add_eos_token": false,
+        "tokenizer.ggml.bos_token_id": 151643,
+        "tokenizer.ggml.eos_token_id": 151645,
+        "tokenizer.ggml.merges": {
+          "count": 151387,
+          "element_type": 8,
+          "sha256": "907981a313a6e78ef2223229042674a39cd4995ee4c4ed40a31b58754e82c26c"
+        },
+        "tokenizer.ggml.model": "gpt2",
+        "tokenizer.ggml.padding_token_id": 151645,
+        "tokenizer.ggml.pre": "qwen2",
+        "tokenizer.ggml.token_type": {
+          "count": 151936,
+          "element_type": 5,
+          "sha256": "76b9279fcd46c0889ea9fded8b04a66e775febc89cfae91fde2572e26a147ef8"
+        },
+        "tokenizer.ggml.tokens": {
+          "count": 151936,
+          "element_type": 8,
+          "sha256": "c4fea40df2d2d1788298eca9672f2816f43529bb8bdffeef3468a0c9bd5dcfd6"
+        }
+      },
+      "parameter_elements": 8190735360,
+      "tensor_count": 399,
+      "tensor_descriptors": {
+        "blk.0.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.0.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.0.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.0.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.0.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.0.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.0.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.0.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.0.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.0.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.0.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.1.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.1.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.1.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.1.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.1.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.1.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.1.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.1.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.1.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.1.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.1.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.10.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.10.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.10.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.10.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.10.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.10.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.10.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.10.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.10.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.10.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.10.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.11.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.11.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.11.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.11.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.11.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.11.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.11.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.11.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.11.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.11.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.11.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.12.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.12.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.12.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.12.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.12.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.12.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.12.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.12.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.12.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.12.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.12.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.13.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.13.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.13.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.13.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.13.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.13.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.13.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.13.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.13.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.13.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.13.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.14.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.14.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.14.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.14.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.14.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.14.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.14.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.14.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.14.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.14.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.14.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.15.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.15.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.15.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.15.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.15.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.15.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.15.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.15.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.15.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.15.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.15.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.16.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.16.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.16.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.16.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.16.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.16.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.16.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.16.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.16.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.16.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.16.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.17.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.17.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.17.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.17.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.17.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.17.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.17.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.17.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.17.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.17.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.17.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.18.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.18.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.18.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.18.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.18.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.18.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.18.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.18.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.18.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.18.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.18.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.19.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.19.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.19.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.19.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.19.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.19.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.19.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.19.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.19.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.19.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.19.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.2.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.2.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.2.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.2.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.2.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.2.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.2.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.2.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.2.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.2.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.2.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.20.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.20.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.20.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.20.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.20.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.20.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.20.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.20.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.20.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.20.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.20.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.21.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.21.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.21.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.21.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.21.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.21.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.21.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.21.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.21.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.21.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.21.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.22.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.22.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.22.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.22.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.22.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.22.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.22.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.22.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.22.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.22.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.22.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.23.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.23.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.23.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.23.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.23.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.23.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.23.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.23.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.23.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.23.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.23.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.24.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.24.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.24.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.24.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.24.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.24.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.24.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.24.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.24.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.24.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.24.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.25.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.25.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.25.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.25.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.25.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.25.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.25.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.25.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.25.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.25.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.25.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.26.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.26.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.26.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.26.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.26.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.26.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.26.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.26.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.26.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.26.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.26.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.27.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.27.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.27.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.27.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.27.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.27.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.27.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.27.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.27.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.27.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.27.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.28.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.28.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.28.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.28.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.28.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.28.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.28.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.28.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.28.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.28.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.28.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.29.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.29.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.29.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.29.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.29.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.29.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.29.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.29.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.29.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.29.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.29.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.3.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.3.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.3.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.3.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.3.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.3.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.3.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.3.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.3.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.3.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.3.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.30.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.30.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.30.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.30.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.30.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.30.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.30.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.30.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.30.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.30.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.30.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.31.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.31.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.31.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.31.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.31.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.31.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.31.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.31.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.31.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.31.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.31.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.32.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.32.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.32.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.32.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.32.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.32.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.32.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.32.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.32.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.32.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.32.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.33.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.33.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.33.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.33.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.33.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.33.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.33.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.33.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.33.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.33.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.33.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.34.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.34.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.34.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.34.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.34.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.34.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.34.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.34.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.34.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.34.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.34.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.35.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.35.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.35.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.35.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.35.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.35.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.35.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.35.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.35.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.35.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.35.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.4.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.4.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.4.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.4.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.4.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.4.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.4.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.4.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.4.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.4.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.4.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.5.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.5.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.5.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.5.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.5.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.5.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.5.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.5.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.5.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.5.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.5.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.6.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.6.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.6.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.6.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.6.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.6.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.6.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.6.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.6.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.6.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.6.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.7.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.7.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.7.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.7.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.7.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.7.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.7.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.7.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.7.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.7.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.7.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.8.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.8.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.8.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.8.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.8.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.8.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.8.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.8.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.8.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.8.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.8.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.9.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.9.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.9.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.9.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.9.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.9.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.9.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.9.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.9.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.9.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.9.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "output.weight": [
+          [
+            4096,
+            151936
+          ],
+          14
+        ],
+        "output_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "token_embd.weight": [
+          [
+            4096,
+            151936
+          ],
+          12
+        ]
+      },
+      "tensor_type_histogram": {
+        "0": 145,
+        "12": 217,
+        "14": 37
+      }
+    },
+    {
+      "files": [
+        ".gitattributes",
+        "LICENSE",
+        "Qwen3-8B-Q4_K_M.gguf",
+        "Qwen3-8B-Q5_0.gguf",
+        "Qwen3-8B-Q5_K_M.gguf",
+        "Qwen3-8B-Q6_K.gguf",
+        "Qwen3-8B-Q8_0.gguf",
+        "README.md",
+        "params"
+      ],
+      "label": "official",
+      "pointer_sha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+      "revision": "7c41481f57cb95916b40956ab2f0b139b296d974",
+      "size": 5027783488
+    },
+    {
+      "gguf_version": 3,
+      "header_bytes_read": 5956403,
+      "kv_count": 28,
+      "label": "official",
+      "metadata": {
+        "general.architecture": "qwen3",
+        "general.basename": "Qwen3",
+        "general.file_type": 15,
+        "general.name": "Qwen3 8B Awq Compatible Instruct",
+        "general.quantization_version": 2,
+        "qwen3.attention.head_count": 32,
+        "qwen3.attention.head_count_kv": 8,
+        "qwen3.attention.key_length": 128,
+        "qwen3.attention.layer_norm_rms_epsilon": 9.999999974752427e-7,
+        "qwen3.attention.value_length": 128,
+        "qwen3.block_count": 36,
+        "qwen3.context_length": 40960,
+        "qwen3.embedding_length": 4096,
+        "qwen3.feed_forward_length": 12288,
+        "qwen3.rope.freq_base": 1000000,
+        "tokenizer.ggml.add_bos_token": false,
+        "tokenizer.ggml.bos_token_id": 151643,
+        "tokenizer.ggml.eos_token_id": 151645,
+        "tokenizer.ggml.merges": {
+          "count": 151387,
+          "element_type": 8,
+          "sha256": "907981a313a6e78ef2223229042674a39cd4995ee4c4ed40a31b58754e82c26c"
+        },
+        "tokenizer.ggml.model": "gpt2",
+        "tokenizer.ggml.padding_token_id": 151643,
+        "tokenizer.ggml.pre": "qwen2",
+        "tokenizer.ggml.token_type": {
+          "count": 151936,
+          "element_type": 5,
+          "sha256": "8f418a40608652b4c98f15fbe97bcc2b3a2ba763ebf647542c3cb7ff00c62589"
+        },
+        "tokenizer.ggml.tokens": {
+          "count": 151936,
+          "element_type": 8,
+          "sha256": "adab67cd4451390df3c68d6b3e74f5095d857769780735c7e7044e571db2a89e"
+        }
+      },
+      "parameter_elements": 8190735360,
+      "tensor_count": 399,
+      "tensor_descriptors": {
+        "blk.0.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.0.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.0.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.0.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.0.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.0.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.0.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.0.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.0.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.0.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.0.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.1.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.1.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.1.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.1.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.1.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.1.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.1.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.1.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.1.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.1.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.1.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.10.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.10.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.10.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.10.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.10.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.10.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.10.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.10.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.10.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.10.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.10.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.11.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.11.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.11.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.11.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.11.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.11.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.11.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.11.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.11.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.11.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.11.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.12.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.12.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.12.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.12.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.12.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.12.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.12.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.12.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.12.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.12.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.12.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.13.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.13.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.13.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.13.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.13.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.13.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.13.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.13.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.13.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.13.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.13.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.14.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.14.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.14.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.14.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.14.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.14.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.14.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.14.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.14.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.14.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.14.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.15.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.15.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.15.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.15.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.15.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.15.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.15.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.15.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.15.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.15.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.15.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.16.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.16.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.16.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.16.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.16.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.16.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.16.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.16.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.16.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.16.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.16.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.17.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.17.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.17.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.17.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.17.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.17.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.17.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.17.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.17.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.17.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.17.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.18.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.18.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.18.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.18.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.18.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.18.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.18.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.18.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.18.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.18.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.18.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.19.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.19.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.19.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.19.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.19.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.19.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.19.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.19.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.19.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.19.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.19.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.2.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.2.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.2.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.2.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.2.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.2.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.2.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.2.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.2.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.2.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.2.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.20.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.20.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.20.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.20.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.20.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.20.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.20.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.20.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.20.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.20.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.20.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.21.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.21.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.21.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.21.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.21.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.21.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.21.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.21.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.21.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.21.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.21.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.22.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.22.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.22.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.22.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.22.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.22.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.22.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.22.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.22.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.22.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.22.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.23.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.23.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.23.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.23.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.23.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.23.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.23.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.23.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.23.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.23.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.23.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.24.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.24.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.24.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.24.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.24.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.24.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.24.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.24.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.24.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.24.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.24.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.25.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.25.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.25.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.25.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.25.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.25.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.25.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.25.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.25.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.25.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.25.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.26.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.26.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.26.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.26.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.26.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.26.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.26.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.26.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.26.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.26.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.26.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.27.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.27.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.27.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.27.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.27.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.27.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.27.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.27.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.27.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.27.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.27.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.28.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.28.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.28.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.28.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.28.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.28.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.28.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.28.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.28.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.28.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.28.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.29.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.29.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.29.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.29.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.29.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.29.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.29.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.29.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.29.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.29.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.29.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.3.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.3.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.3.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.3.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.3.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.3.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.3.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.3.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.3.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.3.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.3.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.30.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.30.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.30.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.30.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.30.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.30.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.30.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.30.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.30.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.30.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.30.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.31.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.31.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.31.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.31.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.31.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.31.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.31.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.31.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.31.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.31.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.31.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.32.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.32.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.32.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.32.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.32.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.32.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.32.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.32.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.32.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.32.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.32.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.33.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.33.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.33.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.33.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.33.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.33.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.33.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.33.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.33.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.33.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.33.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.34.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.34.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.34.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.34.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.34.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.34.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.34.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.34.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.34.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.34.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.34.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.35.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.35.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.35.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.35.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.35.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.35.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.35.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.35.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.35.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.35.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.35.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.4.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.4.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.4.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.4.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.4.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.4.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.4.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.4.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.4.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.4.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.4.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.5.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.5.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.5.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.5.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.5.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.5.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.5.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.5.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.5.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.5.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.5.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.6.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.6.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.6.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.6.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.6.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.6.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.6.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.6.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.6.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.6.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.6.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.7.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.7.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.7.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.7.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.7.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.7.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.7.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.7.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.7.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.7.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.7.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.8.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.8.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.8.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.8.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.8.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.8.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.8.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.8.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          12
+        ],
+        "blk.8.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.8.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.8.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.9.attn_k.weight": [
+          [
+            4096,
+            1024
+          ],
+          12
+        ],
+        "blk.9.attn_k_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.9.attn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.9.attn_output.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.9.attn_q.weight": [
+          [
+            4096,
+            4096
+          ],
+          12
+        ],
+        "blk.9.attn_q_norm.weight": [
+          [
+            128
+          ],
+          0
+        ],
+        "blk.9.attn_v.weight": [
+          [
+            4096,
+            1024
+          ],
+          14
+        ],
+        "blk.9.ffn_down.weight": [
+          [
+            12288,
+            4096
+          ],
+          14
+        ],
+        "blk.9.ffn_gate.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "blk.9.ffn_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "blk.9.ffn_up.weight": [
+          [
+            4096,
+            12288
+          ],
+          12
+        ],
+        "output.weight": [
+          [
+            4096,
+            151936
+          ],
+          14
+        ],
+        "output_norm.weight": [
+          [
+            4096
+          ],
+          0
+        ],
+        "token_embd.weight": [
+          [
+            4096,
+            151936
+          ],
+          12
+        ]
+      },
+      "tensor_type_histogram": {
+        "0": 145,
+        "12": 217,
+        "14": 37
+      }
+    },
+    {
+      "comparison": {
+        "different_metadata_keys": [
+          "general.base_model.0.name",
+          "general.base_model.0.organization",
+          "general.base_model.0.repo_url",
+          "general.base_model.count",
+          "general.basename",
+          "general.finetune",
+          "general.license",
+          "general.name",
+          "general.tags",
+          "qwen3.context_length",
+          "qwen3.rope.scaling.factor",
+          "qwen3.rope.scaling.original_context_length",
+          "qwen3.rope.scaling.type",
+          "tokenizer.chat_template",
+          "tokenizer.ggml.add_eos_token",
+          "tokenizer.ggml.padding_token_id",
+          "tokenizer.ggml.token_type",
+          "tokenizer.ggml.tokens"
+        ],
+        "payload_equality_verified": false,
+        "same_relative_tensor_offsets": true,
+        "same_tensor_names": true,
+        "same_tensor_shapes_and_types": true,
+        "same_tokenizer_arrays": {
+          "tokenizer.ggml.merges": true,
+          "tokenizer.ggml.token_type": false,
+          "tokenizer.ggml.tokens": false
+        }
+      }
+    }
+  ],
+  "supplemental": [
+    {
+      "source_metadata": {
+        "general.base_model.0.name": "DeepSeek R1 0528 Qwen3 8B",
+        "general.base_model.0.organization": "Deepseek Ai",
+        "general.base_model.0.repo_url": "https://huggingface.co/deepseek-ai/DeepSeek-R1-0528-Qwen3-8B",
+        "general.base_model.count": 1,
+        "general.finetune": "abliterated",
+        "general.license": "mit"
+      }
+    },
+    {
+      "exact_lfs_pointer_matches": [
+        {
+          "file": "deepseek-r1-0528-qwen3-8b-abliterated-q4_k_m.gguf",
+          "repo": "noteventhrice/DeepSeek-R1-0528-Qwen3-8B-abliterated-Q4_K_M-GGUF",
+          "revision": "1a39365a39a86b80c053539c9e1e98eae3bf387c",
+          "sha256": "265b245a8b29da10d83a394828ee15eb930e971912b50d46f6081697ec9dbdcc",
+          "size": 5027783168
+        },
+        {
+          "file": "deepseek-r1-0528-qwen3-8b-abliterated-q4_k_m.gguf",
+          "repo": "cybe42/DeepSeek-R1-0528-Qwen3-8B-abliterated-Q4_K_M-GGUF",
+          "revision": "fd1b959060b9801384e68fe8a3be879b1f908929",
+          "sha256": "265b245a8b29da10d83a394828ee15eb930e971912b50d46f6081697ec9dbdcc",
+          "size": 5027783168
+        },
+        {
+          "file": "deepseek-r1-0528-qwen3-8b-abliterated-q4_k_m.gguf",
+          "repo": "himmeena5/DeepSeek-R1-0528-Qwen3-8B-abliterated-Q4_K_M-GGUF",
+          "revision": "68a1e5f89f6f66919480efc49e3af983ff566ce3",
+          "sha256": "265b245a8b29da10d83a394828ee15eb930e971912b50d46f6081697ec9dbdcc",
+          "size": 5027783168
+        },
+        {
+          "file": "deepseek-r1-0528-qwen3-8b-abliterated-q4_k_m.gguf",
+          "repo": "phenixstar/DeepSeek-R1-0528-Qwen3-8B-abliterated-Q4_K_M-GGUF",
+          "revision": "420f8c681971eeb84d1995036e2d0244a3c08df6",
+          "sha256": "265b245a8b29da10d83a394828ee15eb930e971912b50d46f6081697ec9dbdcc",
+          "size": 5027783168
+        },
+        {
+          "file": "deepseek-r1-0528-qwen3-8b-abliterated-q4_k_m.gguf",
+          "repo": "Notenufftime/DeepSeek-R1-0528-Qwen3-8B-abliterated-Q4_K_M-GGUF",
+          "revision": "05a0b666acd45bcdff39dac2990954951e2a9c2e",
+          "sha256": "265b245a8b29da10d83a394828ee15eb930e971912b50d46f6081697ec9dbdcc",
+          "size": 5027783168
+        }
+      ],
+      "public_candidate_repositories_inspected": 18
+    }
+  ],
+  "conclusion": "Unsuitable as an integration source; official unmodified DeepSeek-R1-0528-Qwen3-8B is a conditional research candidate. Header and published LFS pointer metadata verified, entire tensor payload not independently hashed or numerically validated. No learning outcomes measured."
+}
