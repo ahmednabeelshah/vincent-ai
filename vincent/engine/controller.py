@@ -97,16 +97,27 @@ class UnifiedIntelligenceController:
                 digest.update(block)
         return digest.hexdigest()
 
+    @staticmethod
+    def _reject_unsafe_state_file(path: Path) -> None:
+        if path.is_symlink():
+            raise ValueError(f"private state file cannot be a symlink: {path.name}")
+        if path.exists() and not path.is_file():
+            raise ValueError(f"private state path is not a regular file: {path.name}")
+
     def _load_state(self) -> None:
         assert self.state_dir is not None
         manifest_path = self.state_dir / "manifest.json"
+        memory_path = self.state_dir / "memory.jsonl"
+        router_path = self.state_dir / "router.npz"
+        for path in (manifest_path, memory_path, router_path, self.state_dir / "events.jsonl"):
+            self._reject_unsafe_state_file(path)
         if not manifest_path.exists():
+            if memory_path.exists() or router_path.exists():
+                raise ValueError("private state files exist without an integrity manifest")
             return
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         if manifest.get("schema") != 1:
             raise ValueError("unsupported intelligence state schema")
-        memory_path = self.state_dir / "memory.jsonl"
-        router_path = self.state_dir / "router.npz"
         if manifest.get("memory_sha256") != self._sha(memory_path):
             raise ValueError("memory state integrity check failed")
         self.memory = HierarchicalMemory.load(memory_path)
@@ -129,6 +140,10 @@ class UnifiedIntelligenceController:
             return
         with self._write_lock:
             memory_path = self.state_dir / "memory.jsonl"
+            router_path = self.state_dir / "router.npz"
+            manifest_path = self.state_dir / "manifest.json"
+            for path in (memory_path, router_path, manifest_path, self.state_dir / "events.jsonl"):
+                self._reject_unsafe_state_file(path)
             fd, tmp_name = tempfile.mkstemp(prefix=".memory-", suffix=".jsonl", dir=self.state_dir)
             os.close(fd)
             tmp_memory = Path(tmp_name)
@@ -173,9 +188,17 @@ class UnifiedIntelligenceController:
             return
         path = self.state_dir / "events.jsonl"
         with self._write_lock:
-            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+            self._reject_unsafe_state_file(path)
+            flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0)
+            fd = os.open(path, flags, 0o600)
             try:
-                os.write(fd, (json.dumps(asdict(receipt), sort_keys=True) + "\n").encode("utf-8"))
+                remaining = memoryview((json.dumps(asdict(receipt), sort_keys=True) + "\n").encode("utf-8"))
+                while remaining:
+                    written = os.write(fd, remaining)
+                    if written <= 0:
+                        raise OSError("short receipt write")
+                    remaining = remaining[written:]
+                os.fsync(fd)
             finally:
                 os.close(fd)
 
