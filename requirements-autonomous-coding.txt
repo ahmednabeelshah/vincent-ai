@@ -1,0 +1,3 @@
+# Reproducible coding-agent runtime. The model server (Ollama) is installed separately.
+aider-chat==0.86.2
+pytest==8.3.5
