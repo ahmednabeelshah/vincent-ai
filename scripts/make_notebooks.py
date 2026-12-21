@@ -120,13 +120,19 @@ cfg = {"method": nb.widget("METHOD", "ties"), "base": nb.widget("BASE", "Qwen/Qw
        "models": nb.widget("MODELS", "/Volumes/main/vincent/models/a,/Volumes/main/vincent/models/b").split(","),
        "out": nb.widget("OUT", "/Volumes/main/vincent/models/merged"), "density": 0.5, "lam": 1.0}
 print(jobs.run_merge(cfg, dry_run=DRY_RUN))''']),
-"07_hpo": ("Vincent 07 - hyper-parameter search (successive halving)", "Searches lr / LoRA rank on a small proxy (Qwen3-0.6B/1.7B) with a short budget, then transfers the config to the 32B run. Resumable study log.",
+"07_hpo": ("Vincent 07 - hyper-parameter search (successive halving)", "Searches lr (and LoRA rank/alpha for a GPU proxy) with a short budget. The default PROXY=tinylm objective is CPU-only and trains the repo TinyLM on a verifiable task; only lr transfers from it. Resumable study log.",
  ['''from vincent.training import hpo
 space = {"lr": ("log", 5e-5, 1e-3), "r": ("choice", [16, 32, 64]), "alpha_mult": ("choice", [1, 2])}
+PROXY = nb.widget("PROXY", "tinylm")
 def objective(c, budget):
     if DRY_RUN:  # deterministic stand-in so the search logic can be inspected for free
         import math; return -abs(math.log10(c["lr"]) + 3.5) - 0.001 * abs(c["r"] - 32)
-    raise NotImplementedError("wire jobs.run_sft on the proxy model with steps=budget and return eval accuracy")
+    if PROXY != "tinylm":
+        raise ValueError("only PROXY=tinylm (CPU) is wired; run notebook 02 for a GPU proxy and pass its eval accuracy")
+    from vincent.training import recipes as R, tasks   # CPU proxy: train TinyLM for `budget` steps, return held-out accuracy
+    model = R.fresh(seed=0)
+    R.sft(model, tasks.make("+", 256, 0, hi=9), steps=int(budget), lr=float(c["lr"]), bs=32)
+    return R.acc(model, "+", n=100)   # note: r and alpha_mult are LoRA-only and do not apply to this proxy
 print(hpo.successive_halving(objective, space, n_configs=12, min_budget=50, max_budget=450, log_path=ROOT / "runs/hpo_study.jsonl"))''']),
 "08_eval": ("Vincent 08 - evaluation lab, regression gate, promotion", "Runs the synthetic suites (and any local benchmark jsonl you register) against a model served by the Vincent API / vLLM, compares to the baseline run, gates promotion.",
  ['''from vincent.evalab import build_suite, run_eval, regression_gate
