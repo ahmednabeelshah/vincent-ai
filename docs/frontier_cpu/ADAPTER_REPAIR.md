@@ -20,3 +20,27 @@ Structured editor: previous `format:"json"` constrained only JSON syntax, then b
 A zero-pass workflow SUCCESS isn't a scientific success. Read actual immutable artifact with task-level statuses, precise failure category, real inference event, verifier pass and corrected-task receipt. Selection is pending; no new genuine repository patch or draft PR claimed at submission.
 
 - Corrected campaign workflow [50716270347](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50716270347) observed IN_PROGRESS at source `5933dce3631999dc5c84349de680ec2886f12ec9`. Do NOT submit again. Inspect `adapter-smoke-result` exact receipt and test logs; comparison matrix automatically runs only if actual smoke gate passes, then inspect `corrected-seven-model-result-*`. No model selection or genuine draft PR claimed. Native 15-minute workflow untouched.
+
+
+## Corrected matched model screen — run 50716270347
+
+The smoke gate passed and the existing serial three-model matrix completed. Every model received the same five tasks, 4096-token context, 600-token edit budget, editor implementations, and independent verification commands; each task began from an identical tree. Model digest and artifact SHA-256 were captured per model. This is a five-task fixture screen only.
+
+| Model / exact digest | Aider passes | Structured passes | Mean decode tok/s on successful edits (Aider / structured) | Peak host-used memory |
+|---|---:|---:|---:|---:|
+| Qwen2.5-Coder 7B / `dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364` | 3/5 | 3/5 | 3.42 / 3.60 | 6,593,191,936 B |
+| Qwen2.5-Coder 14B / `9ec8897f747e246e970bc5cfdda85d22f1123dc2e3d34978a010a75968716849` | 3/5 | 3/5 | 3.06 / 3.52 | 11,806,048,256 B |
+| DeepSeek-Coder-V2-Lite Q4_0 / `63fb193b3a9b4322a18e8c6b250ca2e70a5ff531e962dbf95ba089b2566f2fa5` | 1/5 | 2/5 | 10.35 / 14.85 | 13,506,551,808 B |
+
+Peak memory numbers above are host-wide used bytes, not process RSS. All three models passed the same three cases only for Qwen: `checkpoint_bug`, `receipt_feature`, and `multifile_queue`. DeepSeek’s Aider pass was `multifile_queue`; its structured passes were `checkpoint_bug` and `receipt_feature`. Security-parent-symlink and reasoning-debug tasks failed for every candidate/route. Thus speed alone does not compensate for lower success, and DeepSeek is not ranked above Qwen.
+
+All models passed the constrained structured tool-call probe; native model tool calling did not pass for any candidate. DeepSeek native call returned HTTP 400. The matrix did not test autonomous pull-request creation, real Vincent repository code, or controller integration. No candidate qualifies as a final autonomous coding model. Qwen2.5-Coder 7B is only the best provisional resource/performance screen candidate because it tied 14B’s 3/5 at lower host memory and higher speed; real-task and reliability gates remain open.
+
+Artifact evidence:
+
+- Run [50716270347](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50716270347), smoke artifact 17401933620 SHA-256 `2e9d7bab5d19ca9c6927a86670f18d520924d15fe9172289ecffb4c2a6e1833a`.
+- 7B artifact 17403253701 SHA-256 `68a4fc21cb338ddd9a8552acf866ddb6633a8bdd49cec0e2fd95cc44df5f77a3`.
+- 14B artifact 17403858549 SHA-256 `818fecd53808af27a398574c10048004ed229a3397898a9387c94788061ca400`.
+- DeepSeek artifact 17404592354 SHA-256 `abfba1c42622b2a16319431c740acca76c8bc6b7691472179bce1df2a25be21a`.
+
+The diagnostic-receipt follow-up is isolated on `research/coding-diagnostic-receipts-20261221`; focused run [50721448215](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50721448215) passed 19 tests. No actual real-repository task, draft PR, final model selection, or research-controller integration has been demonstrated.
