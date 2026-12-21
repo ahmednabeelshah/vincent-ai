@@ -17,7 +17,7 @@ permissions:
 jobs:
   regression:
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 55
     permissions:
       contents: read
       issues: write
@@ -33,26 +33,50 @@ jobs:
       - name: Install CPU test dependencies (no GPU, no paid services)
         run: |
           python3 -m venv /tmp/vreg
-          /tmp/vreg/bin/pip install --disable-pip-version-check -q -r requirements-test-cpu.txt
+          /tmp/vreg/bin/pip install --disable-pip-version-check -q -r requirements-test-cpu.txt pytest-timeout
           /tmp/vreg/bin/pip install --disable-pip-version-check -q --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
           /tmp/vreg/bin/pip freeze > /tmp/freeze.txt
-      - name: Compile everything and run the full test suite
-        id: t
+      - name: Compile everything, then run every test file separately with a timeout
         run: |
           set +e
+          mkdir -p /tmp/per
           /tmp/vreg/bin/python -m compileall -q vincent scripts tests experiments api orchestrator.py memory_store.py > /tmp/compile.txt 2>&1
           echo "compile rc $?" >> /tmp/compile.txt
-          timeout 2400 /tmp/vreg/bin/python -m pytest tests -q -p no:cacheprovider --continue-on-collection-errors --tb=short -rfEs --durations=8 --junitxml=/tmp/junit.xml > /tmp/pytest.txt 2>&1
-          echo "pytest rc $?" >> /tmp/pytest.txt
+          : > /tmp/summary.txt
+          START=$(date +%s)
+          for f in tests/test_*.py; do
+            now=$(date +%s)
+            if [ $((now - START)) -gt 2700 ]; then
+              echo "$f NOT_RUN overall_budget_exhausted" >> /tmp/summary.txt
+              continue
+            fi
+            b=$(basename "$f" .py)
+            t0=$(date +%s)
+            timeout 420 /tmp/vreg/bin/python -m pytest "$f" -q -p no:cacheprovider --timeout=240 --tb=short -rfEs > "/tmp/per/$b.txt" 2>&1
+            rc=$?
+            t1=$(date +%s)
+            last=$(tail -n 1 "/tmp/per/$b.txt" | cut -c1-160)
+            echo "$f rc=$rc secs=$((t1 - t0)) :: $last" >> /tmp/summary.txt
+          done
           exit 0
       - name: Post receipt
+        if: always()
         run: |
           {
-            echo "Vincent full offline regression run ${GITHUB_RUN_ID} sha ${GITHUB_SHA:0:12} branch ${GITHUB_REF_NAME}"
+            echo "Vincent per-file offline regression run ${GITHUB_RUN_ID} sha ${GITHUB_SHA:0:12} branch ${GITHUB_REF_NAME}"
             echo
             echo '```'
             tail -n 3 /tmp/compile.txt
-            tail -n 80 /tmp/pytest.txt | cut -c1-300
+            cut -c1-230 /tmp/summary.txt
+            echo '```'
+            echo
+            echo 'failing and erroring tests (first lines of each failing file):'
+            echo '```'
+            for f in $(grep -v 'rc=0 ' /tmp/summary.txt | cut -d' ' -f1); do
+              b=$(basename "$f" .py)
+              echo "--- $b"
+              grep -E '^(FAILED|ERROR|SKIPPED)|Error|assert' "/tmp/per/$b.txt" | head -n 12 | cut -c1-260
+            done | head -n 220
             echo '```'
             echo
             echo 'dependency versions:'
@@ -66,7 +90,7 @@ jobs:
         with:
           name: vincent-regression-${{ github.run_id }}
           path: |
-            /tmp/pytest.txt
-            /tmp/junit.xml
+            /tmp/per
+            /tmp/summary.txt
             /tmp/compile.txt
           retention-days: 14
