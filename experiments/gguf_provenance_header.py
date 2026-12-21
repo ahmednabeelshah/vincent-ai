@@ -108,6 +108,12 @@ def audit(label,repo,file,sha,size):
         elif k in ("tokenizer.ggml.tokens","tokenizer.ggml.merges","tokenizer.ggml.token_type","tokenizer.ggml.scores"):
             scalars[k]=v
         elif k.startswith("tokenizer.ggml.") and isinstance(v,(int,float,bool)): scalars[k]=v
+    if label=="target":
+        safe={}
+        for k,v in md.items():
+            if (k.startswith("general.base_model.") or k in ("general.license","general.finetune")):
+                safe[k]=v.decode("utf8",errors="replace")[:300] if isinstance(v,bytes) else v
+        print(json.dumps({"source_metadata":safe},sort_keys=True),flush=True)
     quant=collections.Counter(x[1] for x in ts.values())
     nparam=sum(math.prod(x[0]) for x in ts.values())
     print(json.dumps({"label":label,"gguf_version":ver,"header_bytes_read":header_bytes,"kv_count":nk,
@@ -115,18 +121,25 @@ def audit(label,repo,file,sha,size):
         "metadata":scalars,"tensor_descriptors":{n:[v[0],v[1]] for n,v in ts.items()}},sort_keys=True),flush=True)
     return md,ts
 def run():
-    findings={}
-    for args in MODELS:
+    # A focused follow-up for omitted source identifiers; do not repeat the
+    # official comparator or fetch any candidate tensor payloads.
+    audit(*MODELS[0])
+    from urllib.parse import urlencode
+    query=urlencode({"search":"DeepSeek-R1-0528-Qwen3-8B-abliterated", "limit":50})
+    candidates=json.loads(get("https://huggingface.co/api/models?"+query))
+    matches=[]
+    inspected=0
+    for item in candidates:
+        repo=item.get("id","")
+        if "gguf" not in repo.lower(): continue
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",repo): continue
         try:
-            findings[args[0]]=audit(*args)
-        except Exception as exc:
-            print(json.dumps({"label":args[0],"error_type":type(exc).__name__,"stage":"header_audit_failed"}),flush=True)
-    if len(findings)!=2: raise SystemExit("incomplete header audit")
-    a,at=findings["target"]; b,bt=findings["official"]
-    print(json.dumps({"comparison":{"same_tensor_names":set(at)==set(bt),
-        "same_tensor_shapes_and_types":{n:v[:2] for n,v in at.items()}=={n:v[:2] for n,v in bt.items()},
-        "same_relative_tensor_offsets":at==bt,
-        "same_tokenizer_arrays":{k:a.get(k)==b.get(k) for k in ("tokenizer.ggml.tokens","tokenizer.ggml.merges","tokenizer.ggml.token_type","tokenizer.ggml.scores") if k in a or k in b},
-        "different_metadata_keys":sorted(k for k in set(a)|set(b) if a.get(k)!=b.get(k)),
-        "payload_equality_verified":False}},sort_keys=True))
+            info=json.loads(get("https://huggingface.co/api/models/"+repo+"?blobs=true"))
+        except Exception: continue
+        inspected+=1
+        for f in info.get("siblings",[]):
+            lfs=f.get("lfs") or {}
+            if lfs.get("sha256")==MODELS[0][3]:
+                matches.append({"repo":repo,"revision":info.get("sha"),"file":f.get("rfilename"),"sha256":lfs["sha256"],"size":lfs.get("size")})
+    print(json.dumps({"public_candidate_repositories_inspected":inspected,"exact_lfs_pointer_matches":matches},sort_keys=True),flush=True)
 if __name__=="__main__":run()
