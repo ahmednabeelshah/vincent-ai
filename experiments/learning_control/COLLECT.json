@@ -1,1 +1,1 @@
-{"run_id": 50785214008, "name": "stage1", "manifest": "experiments/learning_control/RUN.json"}
+{"run_id": 50785214008, "name": "stage1", "manifest": "experiments/learning_control/RUN.json", "note": "collect finished stage 1 run, no new training"}

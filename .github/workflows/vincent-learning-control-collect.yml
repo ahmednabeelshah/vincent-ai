@@ -1,0 +1,81 @@
+name: Vincent learning control collect
+# Downloads the artifacts of an already finished experiment run of this repository (no new training), slims them into one committed table,
+# runs the aggregate and the independent evaluation, and posts a receipt. The run id comes from the committed experiments/learning_control/COLLECT.json.
+# Free GitHub Actions only. No Databricks, GPU, paid compute, secrets, checkpoint or deployment.
+on:
+  push:
+    branches: [research/native-learning-control-20261221]
+    paths:
+      - 'experiments/learning_control/COLLECT.json'
+permissions:
+  contents: write
+  actions: read
+  issues: write
+concurrency:
+  group: vincent-learning-control-collect-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - id: c
+        run: |
+          python - <<'PY'
+          import json, os
+          c = json.load(open('experiments/learning_control/COLLECT.json'))
+          assert isinstance(c['run_id'], int) and c['name'].isalnum() and c['manifest'].startswith('experiments/learning_control/'), c
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              for k in ('run_id', 'name', 'manifest'):
+                  print(k + '=' + str(c[k]), file=f)
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: arm-*
+          path: results
+          merge-multiple: true
+          run-id: ${{ steps.c.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Slim, aggregate, independent evaluation
+        env:
+          NAME: ${{ steps.c.outputs.name }}
+          MANIFEST: ${{ steps.c.outputs.manifest }}
+        run: |
+          mkdir -p experiments/learning_control/results
+          python -m vincent.learning_control.slim results "experiments/learning_control/results/$NAME.json" --manifest "$MANIFEST" | tee slim.txt
+          python -m vincent.learning_control.aggregate results > agg.md
+          python -m vincent.learning_control.independent_eval "experiments/learning_control/results/$NAME.json" --out "experiments/learning_control/results/$NAME.independent.json" > indep.md
+          cat indep.md
+      - name: Commit the table
+        env:
+          NAME: ${{ steps.c.outputs.name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add experiments/learning_control/results
+          git commit -m "Learning control results table: $NAME (collected from run ${{ steps.c.outputs.run_id }})" || echo "nothing to commit"
+          git pull --rebase origin "${{ github.ref_name }}"
+          git push origin "HEAD:${{ github.ref_name }}"
+      - name: Post receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "workflow: $GITHUB_WORKFLOW"
+            echo "run_id: $GITHUB_RUN_ID"
+            echo "collected_from_run: ${{ steps.c.outputs.run_id }}"
+            echo "sha: $GITHUB_SHA"
+            echo "scope: stand-in testbed; actual_model: false; no new training"
+            echo
+            cat slim.txt
+            echo
+            cat indep.md
+          } > body.md
+          head -c 60000 body.md > body_cut.md
+          gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body-file body_cut.md
