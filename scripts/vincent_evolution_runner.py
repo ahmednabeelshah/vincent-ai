@@ -8,8 +8,10 @@ import resource
 import time
 from pathlib import Path
 from urllib.request import Request
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
 
-from scripts.vincent_controller import GitHub, Missing, require, REPO
+from scripts.vincent_controller import GitHub, Missing, GateError, require, REPO
 from scripts import vincent_evolution as ev
 from scripts import vincent_native_feedback as native_feedback
 
@@ -131,16 +133,114 @@ def record(s,row,candidate,seconds):
 
 
 class Store:
+    READ_ATTEMPTS = 3
+    WRITE_ATTEMPTS = 3
+    RETRYABLE_STATUS = {408, 409, 425, 429, 500, 502, 503, 504}
+
     def __init__(self,api):
         self.api=api
         self.path="/contents/"+FILE+"?ref="+BRANCH
         self.sha=None
 
+    @staticmethod
+    def _expected_blob_sha(raw):
+        return hashlib.sha1(("blob "+str(len(raw))+"\\0").encode()+raw).hexdigest()
+
+    @classmethod
+    def _retryable(cls,exc):
+        if isinstance(exc,HTTPError):
+            return exc.code in cls.RETRYABLE_STATUS
+        if isinstance(exc,(URLError,TimeoutError)):
+            return True
+        message=str(exc)
+        if isinstance(exc,GateError):
+            if message=="GitHub request unavailable":
+                return True
+            prefix="GitHub HTTP "
+            if message.startswith(prefix):
+                try:return int(message[len(prefix):]) in cls.RETRYABLE_STATUS
+                except ValueError:return False
+        return False
+
+    def _get(self,path):
+        # GET is idempotent; retry transient transport/provider failures only.
+        for attempt in range(self.READ_ATTEMPTS):
+            try:
+                return self.api.get(path)
+            except Exception as exc:
+                if not self._retryable(exc) or attempt+1>=self.READ_ATTEMPTS:
+                    raise
+                time.sleep(.25*(attempt+1))
+
+    @staticmethod
+    def _decode_file(obj):
+        require(isinstance(obj,dict) and isinstance(obj.get("sha"),str)
+                and isinstance(obj.get("content"),str),"checkpoint file response")
+        try:
+            raw=base64.b64decode("".join(obj["content"].split()),validate=True)
+        except (ValueError,TypeError):
+            raise GateError("checkpoint content encoding") from None
+        if "size" in obj:
+            require(type(obj["size"]) is int and len(raw)==obj["size"],"checkpoint content size")
+        return raw
+
+    def _verify_immutable(self,commit,expected,raw):
+        require(isinstance(commit,str) and len(commit)==40
+                and all(c in "0123456789abcdef" for c in commit),"checkpoint commit missing")
+        obj=self._get("/contents/"+FILE+"?ref="+commit)
+        require(obj.get("sha")==expected and self._decode_file(obj)==raw,
+                "checkpoint immutable readback mismatch")
+        self.sha=expected
+
+    def _current_branch_sha(self):
+        try:
+            obj=self._get(self.path)
+        except Missing:
+            return None
+        raw=self._decode_file(obj)
+        require(len(raw)<=MAX_STATE,"checkpoint state size")
+        return obj["sha"]
+
+    def _find_immutable_commit(self,expected,raw):
+        # Resolve the commit by file path on the authoritative state branch.
+        # A matching mutable-branch blob alone is insufficient evidence of durability.
+        query=urlencode({"path":FILE,"sha":BRANCH,"per_page":10})
+        path="/commits?"+query
+        for attempt in range(self.READ_ATTEMPTS):
+            commits=self._get(path)
+            require(isinstance(commits,list),"checkpoint commit history response")
+            for item in commits[:10]:
+                commit=item.get("sha") if isinstance(item,dict) else None
+                if not isinstance(commit,str) or len(commit)!=40:
+                    continue
+                try:
+                    obj=self._get("/contents/"+FILE+"?ref="+commit)
+                except Missing:
+                    continue
+                if obj.get("sha")==expected and self._decode_file(obj)==raw:
+                    self.sha=expected
+                    return commit
+            if attempt+1<self.READ_ATTEMPTS:
+                time.sleep(.25*(attempt+1))
+        raise GateError("checkpoint commit not found after ambiguous write")
+
+    def _reconcile_ambiguous_write(self,expected,raw):
+        current=self._current_branch_sha()
+        if current==expected:
+            commit=self._find_immutable_commit(expected,raw)
+            self._verify_immutable(commit,expected,raw)
+            return True
+        # A retry is safe only when authoritative state is still at the
+        # exact version originally loaded (or is absent for initial creation).
+        if current==self.sha:
+            return False
+        raise GateError("checkpoint branch changed unexpectedly; refusing overwrite")
+
     def load(self):
-        try: obj=self.api.get(self.path)
+        try: obj=self._get(self.path)
         except Missing: return initial()
-        raw=base64.b64decode("".join(obj["content"].split()),validate=True)
-        require(len(raw)==obj["size"] and len(raw)<=MAX_STATE,"state size")
+        raw=self._decode_file(obj)
+        require(len(raw)<=MAX_STATE,"state size")
         self.sha=obj["sha"]
         return validate(json.loads(raw))
 
@@ -148,26 +248,49 @@ class Store:
         validate(s)
         raw=json.dumps(s,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
         require(len(raw)<MAX_STATE,"state limit")
+        expected=self._expected_blob_sha(raw)
         data={"branch":BRANCH,"message":f"Public neural research: {s['total']} trials, run {s['run_number']}",
               "content":base64.b64encode(raw).decode()}
         if self.sha: data["sha"]=self.sha
-        req=Request("https://api.github.com/repos/"+REPO+"/contents/"+FILE,
-                    data=json.dumps(data).encode(),method="PUT",
-                    headers={"Authorization":"Bearer "+self.api.token,
-                             "Accept":"application/vnd.github+json","Content-Type":"application/json",
-                             "User-Agent":"vincent-public-evolution/3"})
-        with self.api.opener.open(req,timeout=25) as response:
-            result=json.loads(response.read(2_000_000))
-        # The contents API SHA is an optimistic lock. Verify exact durable readback.
-        expected=hashlib.sha1(("blob "+str(len(raw))+"\0").encode()+raw).hexdigest()
-        require(result["content"]["sha"]==expected,"commit mismatch")
-        self.sha=expected
-        commit=result.get("commit",{}).get("sha")
-        require(isinstance(commit,str) and len(commit)==40 and all(c in "0123456789abcdef" for c in commit),"checkpoint commit missing")
-        # Read the immutable commit, not a potentially stale moving-branch cache.
-        obj=self.api.get("/contents/"+FILE+"?ref="+commit)
-        require(obj["sha"]==expected and base64.b64decode("".join(obj["content"].split()))==raw,
-                "checkpoint readback mismatch")
+        url="https://api.github.com/repos/"+REPO+"/contents/"+FILE
+        headers={"Authorization":"Bearer "+self.api.token,
+                 "Accept":"application/vnd.github+json","Content-Type":"application/json",
+                 "User-Agent":"vincent-public-evolution/4"}
+
+        for attempt in range(self.WRITE_ATTEMPTS):
+            req=Request(url,data=json.dumps(data).encode(),method="PUT",headers=headers)
+            try:
+                with self.api.opener.open(req,timeout=25) as response:
+                    payload=response.read(2_000_000)
+            except Exception as exc:
+                if not self._retryable(exc):
+                    raise
+                # A 5xx/timeout/409 can happen after GitHub has committed the
+                # contents update. Reconcile before any retry; never blindly PUT.
+                if self._reconcile_ambiguous_write(expected,raw):
+                    return
+                if attempt+1>=self.WRITE_ATTEMPTS:
+                    raise GateError("checkpoint write retry budget exhausted") from None
+                time.sleep(.5*(attempt+1))
+                continue
+
+            try:
+                result=json.loads(payload)
+            except (ValueError,TypeError):
+                # A malformed/truncated response is also ambiguous after PUT.
+                if self._reconcile_ambiguous_write(expected,raw):
+                    return
+                if attempt+1>=self.WRITE_ATTEMPTS:
+                    raise GateError("checkpoint response unreadable after retry budget") from None
+                time.sleep(.5*(attempt+1))
+                continue
+
+            require(isinstance(result,dict) and result.get("content",{}).get("sha")==expected,
+                    "checkpoint commit mismatch")
+            commit=(result.get("commit") or {}).get("sha")
+            self._verify_immutable(commit,expected,raw)
+            return
+        raise GateError("checkpoint write did not complete")
 
 
 def verify_issue(api):
