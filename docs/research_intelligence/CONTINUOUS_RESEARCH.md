@@ -1,3 +1,12 @@
+# Current governing status — 2026-12-21
+
+This file's original five-minute/issue-16 design notes below are historical. The current public research implementation is the unified v3 runner documented in `PUBLIC_EVOLUTION.md` and `scripts/vincent_evolution_runner.py`.
+
+- Current public research uses the 11-minute cooperative research deadline within the 15-minute GitHub job, as directed in the current `AGENTS.md`. It does not impose a fixed daily experiment or native-attempt count cap.
+- Actual GitHub provider quotas, fair-use terms, owner pause, exact-source review, private checkpoint custody and authorization/lease gates remain binding.
+- Public Actions execute only public synthetic proxy research and repository contracts. They cannot access private weights/data or submit native jobs.
+- A public proxy recommendation is not native-model evidence or execution authorization. Native validation remains externally gated.
+
 # Continuous autonomous public research
 
 Owner requested an autonomous, five-minute, zero-incremental-cost cycle with very small public experiments and private actual-model CPU only for sufficiently supported hypotheses. This replaces the exhausted four-task public experiment queue (issue 12 preserved); the existing read-only milestone scanner remains separate. GitHub scheduling targets minutes 2,7,...,57, but may be delayed or dropped. No expensive installs, paid runners, GPU or deployment. One bounded standard-library supervised neural proxy experiment per actual trigger, serialized. Pause by closing issue 16 or disabling workflow.
