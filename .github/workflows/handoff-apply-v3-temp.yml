@@ -1,0 +1,46 @@
+name: handoff-apply-v3-temp
+
+on:
+  push:
+    branches:
+      - research/native-learning-control-20261221
+    paths:
+      - docs/research_intelligence/HANDOFF_INSERT_V3_20261221.md
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/native-learning-control-20261221
+      - name: Prepend insert to HANDOFF.md
+        run: |
+          python3 - <<'PY'
+          p = 'HANDOFF.md'
+          ins = open('docs/research_intelligence/HANDOFF_INSERT_V3_20261221.md', encoding='utf-8', newline='').read()
+          cur = open(p, encoding='utf-8', newline='').read()
+          if cur.startswith(ins):
+              print('already applied')
+          else:
+              open(p, 'w', encoding='utf-8', newline='').write(ins + cur)
+              print('applied', len(ins), len(cur))
+          PY
+      - name: Commit and push
+        run: |
+          if git diff --quiet; then echo nothing to commit; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          cat > msg.txt <<'MSG'
+          HANDOFF.md: carry the CPU-first direction and record the verified low memory v3 state (branch only, nothing submitted)
+
+          Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+          Claude-Session: https://claude.ai/code/session_01SQpfB7xj84xEBYQyXBivbW
+          MSG
+          sed -i 's/^          //' msg.txt
+          git add HANDOFF.md
+          git commit -F msg.txt
+          git push origin HEAD:research/native-learning-control-20261221
