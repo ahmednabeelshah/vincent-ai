@@ -21,8 +21,12 @@ torch.set_num_threads(1)
 torch.use_deterministic_algorithms(True)
 
 def groups():
-    perm = torch.randperm(256, generator=torch.Generator().manual_seed(9091))
-    return perm[:160], perm[160:208], perm[208:]
+    # Group commutative and reversed operands across both operation variants.
+    pairs=[(a,b) for a in range(16) for b in range(a,16)]
+    perm=torch.randperm(len(pairs),generator=torch.Generator().manual_seed(9091)).tolist()
+    def expand(ix):
+        return torch.tensor([v for i in ix for v in ([pairs[i][0]*16+pairs[i][1]] if pairs[i][0]==pairs[i][1] else [pairs[i][0]*16+pairs[i][1],pairs[i][1]*16+pairs[i][0]])])
+    return expand(perm[:84]),expand(perm[84:110]),expand(perm[110:])
 
 def panel(g, retention=False):
     a, b = g // 16, g % 16
@@ -162,17 +166,21 @@ def paired(rows,a,b,metric):
     # Resample independent operand-pair groups, not repeated seeds or task variants.
     delta=torch.tensor([r["arms"][a]["test"][metric+"_bits"] for r in rows],dtype=torch.float64)-torch.tensor(
            [r["arms"][b]["test"][metric+"_bits"] for r in rows],dtype=torch.float64)
-    d=delta.reshape(len(rows),2,-1).mean((0,1))
+    by_order=delta.reshape(len(rows),2,-1).mean((0,1))
+    te=groups()[2]
+    key=torch.minimum(te//16,te%16)*16+torch.maximum(te//16,te%16)
+    d=torch.stack([by_order[key==g].mean() for g in key.unique()])
     gen=torch.Generator().manual_seed(20261221)
     sample=torch.randint(len(d),(10000,len(d)),generator=gen)
     means=d[sample].mean(1)
     return dict(delta=float(d.mean()),ci95=torch.quantile(means,torch.tensor([.025,.975],dtype=means.dtype)).tolist(),
-                seed_deltas=delta.mean(1).tolist(),group_count=len(d))
+                seed_deltas=delta.mean(1).tolist(),group_count=len(d), weighting="equal unordered operand groups")
 
 def main():
     assert torch.version.cuda is None
     tr,dv,te=groups()
-    assert not (set(tr.tolist())&set(te.tolist()) or set(dv.tolist())&set(te.tolist()) or set(tr.tolist())&set(dv.tolist()))
+    def keys(t): return set((torch.minimum(t//16,t%16)*16+torch.maximum(t//16,t%16)).tolist())
+    assert not (keys(tr)&keys(te) or keys(dv)&keys(te) or keys(tr)&keys(dv))
     rows=[]
     for seed in SEEDS:
         r=run(seed)
