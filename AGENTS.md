@@ -43,13 +43,20 @@ For every normal ChatGPT Vincent research/training task, automatically read the 
 ## Verified research-state reconciliation — 2026-12-21
 
 - The historical 2,047-trial incident remains run [50714713222](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50714713222). Experiment 2,047 was already present in the authoritative state branch and issue #17 after the ambiguous HTTP 502. Never rerun that trial.
-- The latest state branch snapshot now has 2,074 public synthetic experiments after run [50719841400](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50719841400) completed 12 trials. GitHub returned state blob SHA `b866fcd6892ae9dcfc68d0c36fdb7379dd4f4d6f`; issue #17 carries the matching run ID, total, and summary. Current public proxy stats: 8 accepted candidates, 40,618,800 optimizer steps, 41,593,651,200 examples seen. These are synthetic proxy outcomes.
+- The latest state branch snapshot now has 2,078 public synthetic experiments after run [50721607681](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50721607681) completed 12 trials. GitHub returned state blob SHA `790aacf19c47177d10e32cdf68f16352d6fddb86`; issue #17 carries the matching run ID, total, and summary. Current public proxy stats: 8 accepted candidates, 40,678,800 optimizer steps, 41,655,091,200 examples seen. These are synthetic proxy outcomes.
 - Native evaluation remains 39/64 (8/32 pairs both correct) and no checkpoint is promoted. No measurable native learning improvement was established. Do not infer native gains from the later public proxy run.
 - Persistence-repair code is on this branch at `d316de95fdcf56f4fbd1e13ec1db465b7a8a06b5`; run 50716064110 passed 13/13 evolution tests and 1/1 native-feedback contract test. Its cycle job was skipped. This branch must not start native training, alter checkpoint custody, or enable unattended writes.
 
 
 ## Active public research status — read-only check 2026-12-21
 
-- State branch tip is commit `81bdfc746def0e471e7093c9dc6a775e95fc0a79` (`Public neural research: 2074 trials, run 237`). Its current `research_state/public_evolution.json` blob SHA is `b866fcd6892ae9dcfc68d0c36fdb7379dd4f4d6f`.
-- Current authoritative state: 2,074 public synthetic experiments, 8 accepted proxies, 40,618,800 optimizer steps and 41,593,651,200 examples seen. Issue #17 matches the state snapshot and identifies run 50719841400 / run 237, with `campaign_finished=false`.
-- Workflow 50719841400 is actively running the bounded public campaign. Do not cancel, rerun, or modify its workflow. The native summary remains 39/64, 8/32 pairs both-correct, no checkpoint promoted. No native improvement is established.
+- State branch tip is commit `e6adfe495d2b844e8895229a31cd6520f724858f` (`Public neural research: 2074 trials, run 237`). Its current `research_state/public_evolution.json` blob SHA is `790aacf19c47177d10e32cdf68f16352d6fddb86`.
+- Current authoritative state: 2,078 public synthetic experiments, 8 accepted proxies, 40,678,800 optimizer steps and 41,655,091,200 examples seen. Issue #17 matches the state snapshot and identifies run 50721607681 / run 237, with `campaign_finished=false`.
+- Workflow 50721607681 is actively running the bounded public campaign. Do not cancel, rerun, or modify its workflow. The native summary remains 39/64, 8/32 pairs both-correct, no checkpoint promoted. No native improvement is established.
+
+
+## Latest public run observation — 2026-12-21
+
+- Prior public run 50719841400 completed successfully; the state branch advanced again. Current tip is `e6adfe495d2b844e8895229a31cd6520f724858f`, public-state blob `790aacf19c47177d10e32cdf68f16352d6fddb86`, total 2,078 experiments, 8 accepted proxies, 40,678,800 work steps, and 41,655,091,200 examples.
+- Issue #17 identifies run 50721607681 / run 238 and `campaign_finished=false`; its cycle job 156514930473 is currently in the bounded campaign step. Do not interrupt or rerun it.
+- Native state still 39/64, 8/32 pairs both-correct, no promoted checkpoint. Public proxy counters do not establish native learning gains.
