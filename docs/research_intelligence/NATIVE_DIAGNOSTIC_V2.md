@@ -1,6 +1,6 @@
 # Native read-only diagnostic v2 (repair campaign, VR-007)
 
-Status: code and tests complete and verified by GitHub Actions; NOT yet submitted to Databricks. Submission needs an exact, fresh, separate owner authorization (see OWNER_APPROVAL_PACKAGE_20261221.md). Nothing here is a native intelligence claim.
+Status: code and tests complete and verified by GitHub Actions; submitted ONCE under exact owner authorization (Databricks run 429261297639680, SUCCESS). Result: chance level, see NATIVE_DIAGNOSTIC_V2_RESULT_20261221.md. Any new run needs a new authorization. Nothing here is a native intelligence claim.
 
 ## Why v1 could not support its numbers
 The v1 runs (Databricks 482740778556961 and 871260472395302) reported forced choice 1/3, coding 0/3 and self-correction 0/3. Those numbers cannot carry a conclusion:
@@ -27,7 +27,7 @@ The v1 runs (Databricks 482740778556961 and 871260472395302) reported forced cho
 - Task set is deterministic (same seed, same SHA-256) and all 64 sources are distinct.
 
 ## Expected cost on the native parent
-About 64 x 4 forward passes of roughly 70 to 100 tokens (about 1.7 s each from run 482740778556961) plus a short generation probe, roughly 10 to 15 minutes on the free Databricks CPU route, 0 optimizer steps, 0 remote writes, parent checkpoint hashed before and after.
+About 64 x 4 forward passes of roughly 70 to 100 tokens (about 1.7 s each from run 482740778556961) plus a short generation probe, roughly 10 to 15 minutes on the free Databricks CPU route, 0 optimizer steps, 0 remote writes, parent checkpoint hashed before and after. Measured in run 429261297639680: 661 s, 351 forward calls, peak RSS 2.15 GiB.
 
 ## What a result can and cannot say
 - Above chance: the native parent carries some code-trace signal worth building on; the next step is a matched control and then a bounded learning proposal.
