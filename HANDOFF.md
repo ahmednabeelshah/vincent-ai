@@ -1,3 +1,9 @@
+## DeepSeek functional neural cooperation — 2026-12-21 IST
+
+Isolated branch `research/deepseek-functional-cooperation-20261221`. Consolidates owner-supplied mechanisms 1/2/4 in `experiments/deepseek_cooperation/engine.py` as an opt-in same-layer post-peer communication overlay against the actual HeterogeneousPeerMoELayer, not all-to-all 27-bank execution or a canonical checkpoint change. Original native layer, router, LM head and all parent assets remain unmodified. Default no_comm delegates directly to native forward; full and self_only use identical seeded trainable capacity. FP32 CPU only; evaluation interventions require valid routing-matched cross-example pairs and never shift future tokens. Read `docs/research_intelligence/DEEPSEEK_COOPERATION_20261221.md`. Do not claim native intelligence or CPU savings from contract CI. No new Databricks run, private weights, persistence or promotion; prior Claude pilot authorization consumed. Keep Claude's low-memory learning-control work separate. Actual-model experiment requires fresh exact admission and owner approval.
+
+**Evidence status:** dedicated public CPU CI pending at implementation commit. No native intelligence claim. See research document for prospective controls and qualification criteria.
+
 ## Native parallel integration — 2026-12-21 IST
 
 **Verified closure evidence:** [integration CI 50835025776](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50835025776) job 156891943986 on `eec910027c7f31cf247f4e44ae8c793b2ef51f50` passed 9/9 (0.182s, 39,124 KiB peak RSS); [existing reviewed research CI 50835025749](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50835025749) succeeded. Earlier integration run 50834667773 passed 8/8 before selected-overlay recovery was added. Exact branch content read back. [Receipt](docs/research_intelligence/receipts/native-parallel-integration-20261221.json).

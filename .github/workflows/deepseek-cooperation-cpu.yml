@@ -1,0 +1,31 @@
+name: DeepSeek cooperation CPU contracts
+on:
+  push:
+    branches: [research/deepseek-functional-cooperation-20261221]
+    paths:
+      - 'experiments/deepseek_cooperation/**'
+      - '.github/workflows/deepseek-cooperation-cpu.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CUDA_VISIBLE_DEVICES: ''
+      VINCENT_CPU_PROFILE: github-public
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install pinned CPU dependencies
+        run: |
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+      - name: Verify public CPU fixture contracts
+        run: |
+          python -c "import json,torch; assert torch.version.cuda is None; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False; print(torch.__version__)"
+          /usr/bin/time -v python -m unittest discover -s experiments/deepseek_cooperation -p 'test_*.py' -v
