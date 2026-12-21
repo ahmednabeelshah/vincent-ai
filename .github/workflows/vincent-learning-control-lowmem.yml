@@ -1,0 +1,129 @@
+name: Vincent learning control low memory verification
+# Free GitHub CPU only. Verifies the exact low memory training step (recompute of the frozen int8 dequantization, micro batch accumulation):
+# unit and parity tests on the expanded stand-in, then the full size random weight fixture (real VincentNativeLM class, 27 banks, 56 blocks)
+# for the saved tensor bottleneck, loss, gradient and optimizer parity and peak memory. No private weights, no secrets, no Databricks, no GPU.
+# A green run never means a native-model result.
+on:
+  push:
+    branches: [research/native-learning-control-20261221]
+    paths:
+      - 'vincent/learning_control/lowmem.py'
+      - 'vincent/learning_control/lowmem_verify.py'
+      - 'vincent/learning_control/control.py'
+      - 'vincent/learning_control/native_job.py'
+      - 'experiments/learning_control/lowmem_verify.py'
+      - 'experiments/learning_control/lowmem_summary.py'
+      - 'tests/test_learning_control_lowmem.py'
+      - '.github/workflows/vincent-learning-control-lowmem.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vincent-learning-control-lowmem-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned CPU dependencies
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip install --only-binary=:all: 'pytest==9.2.0'
+          python -m pip check
+      - name: Low memory tests and the existing learning control tests
+        run: python -m pytest tests/test_learning_control_lowmem.py tests/test_learning_control.py tests/test_learning_control_native_job.py -q
+  fullsize:
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    permissions:
+      contents: read
+      issues: write
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned CPU dependencies
+        run: |
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+      - name: Runner facts
+        run: |
+          nproc
+          free -m
+          grep -m1 'model name' /proc/cpuinfo
+      - name: Full size verification (profile, parity, peak memory)
+        run: python experiments/learning_control/lowmem_verify.py all --bs 4 --seq 192 --out lowmem_verification.json > /dev/null
+      - name: Summary
+        run: |
+          python experiments/learning_control/lowmem_summary.py lowmem_verification.json | tee summary.md
+          {
+            echo "runner: $(nproc) cpus, $(free -m | awk '/Mem:/{print $2}') MB RAM, $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2)"
+          } >> summary.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lowmem-verification
+          path: |
+            lowmem_verification.json
+            summary.md
+      - name: Post the measured summary to the receipt issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "low memory verification (full size fixture, free GitHub CPU), run $GITHUB_RUN_ID, sha $GITHUB_SHA"
+            echo
+            cat summary.md
+            echo
+            echo "scope: random weight full size fixture; actual_model: false"
+          } > body.md
+          gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body-file body.md
+  receipt:
+    needs: [tests, fullsize]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      issues: write
+    steps:
+      - name: Post receipt to the receipt issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTS: ${{ needs.tests.result }}
+          FULLSIZE: ${{ needs.fullsize.result }}
+        run: |
+          {
+            echo "workflow: $GITHUB_WORKFLOW"
+            echo "run_id: $GITHUB_RUN_ID"
+            echo "attempt: $GITHUB_RUN_ATTEMPT"
+            echo "sha: $GITHUB_SHA"
+            echo "ref: $GITHUB_REF"
+            echo "tests: $TESTS"
+            echo "fullsize: $FULLSIZE"
+            echo "scope: low memory step verification on random weights; actual_model: false"
+          } > body.md
+          gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body-file body.md
