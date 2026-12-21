@@ -1,0 +1,101 @@
+{
+  "schema": "antigravity-native-learning-receipt-v1",
+  "branch": "research/antigravity-native-learning",
+  "source_sha": "ef57ee6baf6ae6a408e6d6a0bc190a978a771ae4",
+  "workflow_run_id": "50872839729",
+  "workflow_attempt": "1",
+  "runner_os": "Linux",
+  "runner_arch": "X64",
+  "cpu_profile": "github-public",
+  "torch_version": "2.11.0+cpu",
+  "cuda_available": false,
+  "gpu_used": false,
+  "paid_compute": false,
+  "private_checkpoint_accessed": false,
+  "databricks_submissions": 0,
+  "actual_model": false,
+  "seeds": [
+    17,
+    37,
+    53,
+    73,
+    97
+  ],
+  "split_sha256": "7bf736f26057700302d931491151e8f49f8caafe5f74007b8574c686087bd7a0",
+  "wall_s": 356.910107018,
+  "cpu_s": 356.87964570400004,
+  "peak_rss_kib": 421436,
+  "diagnostics_summary": {
+    "lm_head": {
+      "head_to_body_grad_ratio_mean": 0.5358774917294036,
+      "embed_head_answer_cosine_mean": -0.06207347139716148,
+      "answer_head_effective_rank_mean": 3.815709686279297,
+      "task_hidden_var_in_head_subspace_mean": 0.4527536724468885,
+      "frozen_trunk_probe_dev_acc_mean": 0.33823529481887815,
+      "frozen_parent_dev_acc_mean": 0.24705882966518403,
+      "readout_headroom_pp_mean": 9.117646515369415
+    },
+    "gradient_interference": {
+      "pair_conflict_fraction_mean": 0.5599999999999999,
+      "task_vs_retention_cosine_mean": -0.044480862161226806,
+      "retention_to_task_norm_ratio_mean": 0.00016058876599551002,
+      "sgca_asym_pcgrad_task_alignment_mean": 0.9872007284943408,
+      "domain_grad_shares_mean": {
+        "add_mod": 0.20702395070563492,
+        "and_mod": 0.3387490799031024,
+        "xor_mod": 0.20913990857876358,
+        "affine_mod": 0.24508706081249912
+      }
+    },
+    "adaptive_step0_gradients": {
+      "c_wc_static_orig": {
+        "step0_block_grad_norm_mean": 0.0,
+        "step0_controller_grad_norm_mean": 0.2921480491757393
+      },
+      "c_wc_contextual_orig": {
+        "step0_block_grad_norm_mean": 0.0,
+        "step0_controller_grad_norm_mean": 0.2447241336107254
+      },
+      "c_wc_contextual_unbounded": {
+        "step0_block_grad_norm_mean": 0.1422794176133021,
+        "step0_controller_grad_norm_mean": 1.8918750643730164
+      },
+      "c_wc_contextual_sparse_top1": {
+        "step0_block_grad_norm_mean": 0.3849753766904351,
+        "step0_controller_grad_norm_mean": 0.41573702096939086
+      }
+    },
+    "nullspace_projector": {
+      "removed_rank_mean": 4.0,
+      "variance_captured_mean": 0.9932666659355164
+    },
+    "specialists_qualified_seeds": 5
+  },
+  "verdicts": {
+    "a_head_only_r6_naive__vs__a_body_only_r11": "REJECTED",
+    "a_split_body_head_naive__vs__a_body_only_r11": "INCONCLUSIVE",
+    "a_split_body_head_bal_only__vs__a_body_only_r11": "INCONCLUSIVE",
+    "a_split_body_head_nullspace_bal__vs__a_body_only_r11": "INCONCLUSIVE",
+    "a_split_body_head_nullspace_bal__vs__a_split_body_head_naive": "INCONCLUSIVE",
+    "a_dist_body_only_l0_l1__vs__a_body_only_r11": "INCONCLUSIVE",
+    "b_sgca_asym_pcgrad__vs__b_plain_sum": "REJECTED",
+    "b_norm_matched_dual_cone__vs__b_plain_sum": "REJECTED",
+    "b_norm_matched_dual_cone__vs__b_sgca_asym_pcgrad": "REJECTED",
+    "b_sensitivity_orthogonal_mask__vs__b_plain_sum": "REJECTED",
+    "b_task_balanced_dual_cone__vs__b_plain_sum": "REJECTED",
+    "c_wc_static_orig__vs__c_native_only_r4": "REJECTED",
+    "c_wc_contextual_orig__vs__c_native_only_r4": "REJECTED",
+    "c_wc_contextual_unbounded__vs__c_native_only_r4": "ACCEPTED",
+    "c_wc_contextual_sparse_top1__vs__c_native_only_r4": "REJECTED",
+    "c_wc_contextual_sparse_top1__vs__c_wc_contextual_orig": "REJECTED",
+    "d_native_dist_l0_l1__vs__d_native_single_l1": "INCONCLUSIVE",
+    "d_native_mlp_bridge__vs__d_native_single_l1": "REJECTED",
+    "d_native_task_balanced__vs__d_native_dist_l0_l1": "REJECTED",
+    "d_native_two_step_scratch__vs__d_native_dist_l0_l1": "REJECTED",
+    "d_teacher_logit_kd__vs__d_native_dist_l0_l1": "INCONCLUSIVE",
+    "e_combined_corrected__vs__native_baseline": "ACCEPTED",
+    "e_combined_corrected__vs__a_body_only_r11": "INCONCLUSIVE",
+    "e_combined_corrected__vs__d_native_dist_l0_l1": "INCONCLUSIVE",
+    "e_combined_corrected__vs__b_plain_sum": "REJECTED"
+  }
+}
