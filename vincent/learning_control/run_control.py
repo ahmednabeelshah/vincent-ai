@@ -21,6 +21,7 @@ from vincent.learning_core.run_arm import get_tokenizer
 from . import control as C
 from . import diagnostics as D
 from . import mechanisms as M
+from . import scope as S
 from . import traces
 
 # arm name -> settings. Everything not listed keeps the control default.
@@ -40,7 +41,8 @@ ARMS: Dict[str, Dict] = {
 }
 
 
-def run(arm: str, seed: int, steps: int, bs: int, enc_kind: str, resp: str, n_train: int, probe_every: int, lr: float) -> Dict:
+def run(arm: str, seed: int, steps: int, bs: int, enc_kind: str, resp: str, n_train: int, probe_every: int, lr: float,
+        scope: str = "full") -> Dict:
     torch.set_num_threads(1)
     spec = ARMS[arm]
     t0 = time.time()
@@ -56,13 +58,14 @@ def run(arm: str, seed: int, steps: int, bs: int, enc_kind: str, resp: str, n_tr
     # identical initial weights for every arm of this seed: build from the same seed, wrap afterwards
     base = build_testbed(tok, digits, seed=seed, max_seq_len=256).base
     model = M.ControlLM(base, spec.get("mech", []))
+    S.apply_scope(model, scope)
     trainer = C.ControlTrainer(model, enc, lr=lr, bs=bs, choice_aux=spec.get("choice_aux", 0.0), pcgrad_groups=spec.get("pcgrad", 0), seed=seed)
     max_new = 3 if resp == "letter" else 110
 
     def quick():
         return {"dev_forced_choice": C.forced_choice(model, enc, dev_small)["forced_choice_mean"] if resp == "letter" else None}
 
-    out: Dict = {"arm": arm, "seed": seed, "steps": steps, "bs": bs, "enc": enc_kind, "resp": resp, "lr": lr,
+    out: Dict = {"arm": arm, "seed": seed, "steps": steps, "bs": bs, "enc": enc_kind, "resp": resp, "lr": lr, "scope": scope,
                  "mechanisms": list(model.mechanisms), "spec": spec, "n_train": len(train),
                  "trainable": M.trainable_report(model), "init": {}}
     out["init"]["grad"] = D.gradient_report(model, enc, train, seed=seed)
@@ -96,9 +99,10 @@ def main(argv=None):
     ap.add_argument("--n-train", type=int, default=2400)
     ap.add_argument("--probe-every", type=int, default=0)
     ap.add_argument("--lr", type=float, default=2e-3)
+    ap.add_argument("--scope", default="full", choices=list(S.SCOPES))
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
-    res = run(a.arm, a.seed, a.steps, a.bs, a.enc, a.resp, a.n_train, a.probe_every, a.lr)
+    res = run(a.arm, a.seed, a.steps, a.bs, a.enc, a.resp, a.n_train, a.probe_every, a.lr, a.scope)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(res, indent=1, sort_keys=True))
     print(json.dumps({k: res[k] for k in ("arm", "seed", "seconds")} | {"final": {"v2_generation": res["final"]["v2_generation"]["task_accuracy"],
