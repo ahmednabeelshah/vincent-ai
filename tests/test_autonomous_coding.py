@@ -142,3 +142,24 @@ def test_diagnostic_journal_persists_stage_before_terminal_result(tmp_path):
     assert json.loads(path.read_text()) == [{"stage": "aider", "status": "started"}]
     journal.append({"stage": "aider", "status": "timeout"})
     assert len(json.loads(path.read_text())) == 2
+
+
+def test_failed_process_receipt_records_safe_signature_not_assertion_values():
+    import json
+    from vincent.autonomous_coding.diagnostics import _process_diagnostic
+    secret = "private-value-should-not-persist"
+    item = _process_diagnostic("independent_tests", 1, 0.25, status="failed",
+                               stdout="", stderr=f"FAILED tests/private.py::test_rejects - AssertionError: {secret}",
+                               returncode=1, timeout=30)
+    encoded = json.dumps(item)
+    assert item["failure_category"] == "independent_test_failure"
+    assert item["failure_signatures"] == [{"test": "test_rejects", "exception": "AssertionError"}]
+    assert secret not in encoded
+
+
+def test_diff_check_failure_receipt_has_actionable_category():
+    from vincent.autonomous_coding.diagnostics import _process_diagnostic
+    item = _process_diagnostic("diff_check", 1, 0.01, status="failed",
+                               stdout="src/file.py:4: trailing whitespace.", stderr="",
+                               returncode=2, timeout=30)
+    assert item["failure_category"] == "whitespace_or_patch_integrity_failure"
