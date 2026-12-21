@@ -1,3 +1,9 @@
+# Current governing status — 2026-12-21
+
+The operating numbers below that describe a six-minute campaign, 12 trials per cycle, 45 experiment-minutes/day or 64 trials/day are historical and are not current limits. The current `AGENTS.md` and `HANDOFF.md` are authoritative: 11-minute cooperative research deadline within the 15-minute GitHub job for this initial bounded phase; no artificial daily experiment or native-attempt count cap. Real provider quota/terms, owner pause, authorization, private custody and single-writer safeguards still apply.
+
+The currently recovered public state is sequence 2,047 (workflow run 50714713222): 8 accepted proxy candidates, 40,126,800 optimizer steps and 41,089,843,200 example exposures. These figures are synthetic-proxy evidence only. Native evaluation remains 39/64 and 8/32 both-correct pairs; no native checkpoint is promoted. See `PROBLEM_REGISTRY_20261221.md` for confirmed findings and limitations.
+
 # Vincent public neural evolution (v3)
 The existing workflow dispatch endpoint remains unchanged. External cron is a heartbeat, not a training deadline. The main workflow concurrency group is single-writer and does not cancel active work. GitHub may replace pending dispatches; every completed experiment has a monotone unique sequence. An old/repeated completed workflow run is ignored. CAS updates and exact readback protect state from another writer.
 
