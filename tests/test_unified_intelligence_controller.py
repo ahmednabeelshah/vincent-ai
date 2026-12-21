@@ -128,3 +128,14 @@ def test_untrained_or_absent_router_defaults_to_general_and_does_not_learn_from_
     assert result.domain == "general"
     with pytest.raises(ValueError, match="explicit domain label or verified answer"):
         controller.feedback("What is seven?")
+
+
+def test_private_state_rejects_symlinked_files():
+    with TemporaryDirectory(prefix="vincent-private-state-") as directory:
+        root = Path(directory) / "state"
+        root.mkdir(mode=0o700)
+        victim = Path(directory) / "outside.jsonl"
+        victim.write_text("private sentinel", encoding="utf-8")
+        (root / "memory.jsonl").symlink_to(victim)
+        with pytest.raises(ValueError, match="cannot be a symlink"):
+            create_intelligence_controller(ScriptedBackend([]), state_dir=root)
