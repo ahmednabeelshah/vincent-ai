@@ -1,0 +1,17 @@
+{
+  "implementation_commit": "35c98e9ce03994adecdf4e300978371087c601ab",
+  "workflow_run": 50844987618,
+  "job": 156926755689,
+  "reviewed_run": 50844987196,
+  "conclusions": "success",
+  "tests_passed": 10,
+  "tests_total": 10,
+  "test_seconds": 1.603,
+  "timed_wall_seconds": 3.22,
+  "peak_rss_kib": 400076,
+  "torch": "2.11.0+cpu",
+  "evidence": "public synthetic tiny model contracts",
+  "actual_native_checkpoint_access": false,
+  "databricks_submissions": 0,
+  "production_changes": 0
+}

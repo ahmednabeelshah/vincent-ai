@@ -14,3 +14,6 @@ Pre-register held-out grouped distributed-evidence tasks and matched seed/budget
 
 ## CI
 Dedicated public standard CPU workflow is limited to source/fixture tests. Read exact commit CI logs before declaring PASS.
+
+**Verified evidence:** [cooperation CI 50844987618](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50844987618), job 156926755689, and [reviewed research CI 50844987196](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50844987196) SUCCESS on exact implementation commit `35c98e9ce03994adecdf4e300978371087c601ab`. All 10 public CPU tests passed (1.603 s test time; 3.22 s timed process, 400076 KiB peak RSS, PyTorch 2.11.0+cpu). This is tiny-fixture evidence only, not actual 617M checkpoint validation. No native training, persistence, deployment or promotion. See `docs/research_intelligence/receipts/deepseek-cooperation-20261221.json`.
+
