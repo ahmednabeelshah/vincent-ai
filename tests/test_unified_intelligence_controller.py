@@ -95,14 +95,30 @@ def test_explicit_feedback_trains_existing_router_and_persists_private_state():
         assert (root / "events.jsonl").stat().st_mode & 0o777 == 0o600
         assert prompt not in (root / "events.jsonl").read_text(encoding="utf-8")
 
+        runner = FakeCodingRunner()
         restored = create_intelligence_controller(
             ScriptedBackend([]),
             router=NeuralRouter(["general", "coding", "trading"], hidden=0, seed=4),
             memory=HierarchicalMemory(),
+            coding_runner=runner,
             state_dir=directory,
         )
         assert restored.router.route(prompt)[0] == "coding"
         assert restored.memory.retrieve(prompt)[0]["answer"] == "Use a stable O(n log n) sort."
+        outcome = restored.solve(prompt, repo=Path("/tmp/repo"))
+        assert outcome.domain == "coding" and outcome.receipt.verified is True
+        assert runner.calls == [("/tmp/repo", prompt)]
+
+
+def test_trading_domain_uses_existing_reasoner_without_live_execution():
+    controller = create_intelligence_controller(ScriptedBackend(["Final answer: review funding"]))
+    outcome = controller.solve(
+        "Review this funding-rate setup", domain="trading", effort="none"
+    )
+    assert outcome.domain == "trading"
+    assert outcome.result.route == "trading"
+    assert outcome.receipt.verified is None
+    assert outcome.memory_written is False
 
 
 def test_untrained_or_absent_router_defaults_to_general_and_does_not_learn_from_thumbs_up():
