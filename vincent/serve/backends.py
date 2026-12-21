@@ -89,7 +89,12 @@ class TransformersBackend(BackendBase):
 
     def _inputs(self, messages):
         p = self.tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-        return self.tok(p, return_tensors="pt", add_special_tokens=False).to(self.model.device)
+        enc = self.tok(p, return_tensors="pt", add_special_tokens=False)
+        # Tokenizers that inherit the BERT-style default model_input_names also return token_type_ids,
+        # which causal-LM generate() rejects (repair VR-015). Keep only what the model's forward accepts.
+        keep = {"input_ids", "attention_mask"}
+        data = {k: v for k, v in dict(enc).items() if k in keep}
+        return {k: v.to(self.model.device) for k, v in data.items()}
 
     def stream(self, messages, max_tokens=256, temperature=0.7, stop=None):
         import torch
@@ -101,13 +106,22 @@ class TransformersBackend(BackendBase):
         if temperature > 0:
             kw["temperature"] = temperature
 
+        errors = []
+
         def run():
-            with torch.no_grad():
-                self.model.generate(**kw)
+            try:
+                with torch.no_grad():
+                    self.model.generate(**kw)
+            except BaseException as e:  # noqa: BLE001
+                # A failure in the worker thread used to leave the streamer waiting forever (VR-016).
+                errors.append(e)
+                streamer.end()
         t = threading.Thread(target=run, daemon=True)
         t.start()
         yield from streamer
         t.join()
+        if errors:
+            raise errors[0]
 
 
 class UpstreamBackend(BackendBase):
