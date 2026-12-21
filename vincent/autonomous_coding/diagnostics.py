@@ -64,7 +64,7 @@ def _process_diagnostic(stage: str, cycle: int, elapsed: float, *, status: str,
         "timeout_seconds": timeout, "stdout_bytes": len(out.encode("utf-8")),
         "stderr_bytes": len(err.encode("utf-8")),
         "signals": [name for name, words in patterns.items() if any(word in combined for word in words)],
-        "failure_signatures": list(dict.fromkeys(tuple(sorted(x.items())) for x in signatures))[:20],
+        "failure_signatures": list({tuple(sorted(x.items())): x for x in signatures}.values())[:20],
         "token_reports": [{"sent": a, "received": b} for a, b in re.findall(
             r"tokens:\\s*([0-9.,]+k?) sent,\\s*([0-9.,]+k?) received", combined)][:20],
     }
