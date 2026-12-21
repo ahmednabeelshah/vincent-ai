@@ -53,7 +53,9 @@ class CandidateFixture(unittest.TestCase):
         self.pub=self.key.public_key().public_bytes(Encoding.Raw,PublicFormat.Raw)
 
     def campaign(self, seed, parent=PARENT):
-        cfg=dict(plan=dict(parent=parent,tokenizer=TOKENIZER,seed=seed),rows={},
+        cfg=dict(plan=dict(parent=parent,tokenizer=TOKENIZER,seed=seed,steps=2,
+                           arms=[dict(adapter_weights='static',lr=.001),dict(adapter_weights='contextual',lr=.001)],
+                           adapter_parameter_budget=100,max_bytes=1000000),rows={},
                  tokenizer_sha256=TOKENIZER)
         plan=sha(canonical(cfg["plan"]))
         run=str(seed+10)
@@ -150,6 +152,45 @@ class CandidateFixture(unittest.TestCase):
             score["status"]="HOLD"
             with self.assertRaisesRegex(ValueError,"NOT_QUALIFIED"):
                 a.review({},verify_receipt=lambda *x:True,verify_admission=lambda *x:True)
+
+
+    def test_selected_overlay_restores_exact_arm_and_disposes_engine(self):
+        a,_=self.campaign(1)
+        with patch("experiments.vincent_unified.native_autonomous_worker.run_worker",self.worker):
+            a.run_one(deadline=time.monotonic()+20)
+            done=a.run_one(deadline=time.monotonic()+20)
+        overlay=dict(schema="vincent-qualified-overlay-v1",parent=PARENT,campaign=a.plan,
+                     bundle_root=done["root"],snapshot_sha256=sha(SNAP+b"2"),
+                     tokenizer=TOKENIZER,evaluation_sha256=sha(b"review"))
+        class Engine:
+            steps=0
+            closed=False
+            def configure_adapter_weights(self,mode,**kw):
+                assert mode=="contextual"
+                return ["adapter"]
+            def switch(self,mode,active):
+                assert mode=="adaptive" and active==["adapter"]
+            def close(self): self.closed=True
+        engine=Engine()
+        def restore(e,ref,parent,arm,path,expected,**kw):
+            assert parent==PARENT and arm==sha(canonical([a.plan,1]))
+            assert sha(path.read_bytes())==expected
+            e.steps=2
+            return 2
+        mod=types.ModuleType("experiments.vincent_unified.scoped_snapshot")
+        mod.baseline=lambda e,p: {"parent":p}
+        mod.restore=restore
+        with patch.dict(sys.modules,{mod.__name__:mod}):
+            with self.assertRaisesRegex(ValueError,"ADMISSION"):
+                with a.restored_overlay(overlay,verify_selected=lambda x:False,
+                     engine_factory=lambda *x:engine,verify_parent_engine=lambda *x:True):
+                    self.fail("unauthorized restore")
+            with a.restored_overlay(overlay,verify_selected=lambda x:True,
+                     engine_factory=lambda *x:engine,verify_parent_engine=lambda *x:True) as (e,cursor):
+                self.assertIs(e,engine)
+                self.assertEqual(cursor,2)
+                self.assertFalse(e.closed)
+            self.assertTrue(engine.closed)
 
 
 class PromotionSpark:

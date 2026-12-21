@@ -4,6 +4,7 @@ No deployment, credentials, provider grants, scheduler activation or source
 review bypass. The current global provider execution policy remains authoritative.
 A selected root is a *research overlay descriptor*, not a new full model.
 """
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -112,6 +113,65 @@ class NativeCampaign:
                         campaign=self.plan, bundle_root=root,
                         snapshot_sha256=item["sha256"], tokenizer=self.config["tokenizer_sha256"],
                         evaluation_sha256=sha(canonical(score)))
+
+
+    @contextmanager
+    def restored_overlay(self, overlay, *, verify_selected, engine_factory, verify_parent_engine):
+        """Reconstruct exact selected contextual adapter in disposable private scratch.
+
+        The protected caller supplies an expanded-parent engine factory and
+        checks actual native inventory/tokenizer. No new optimizer step, plan
+        transfer, or production load is performed by this method. Restored
+        optimizer clocks, moments and RNG remain those of the selected arm.
+        The caller must not escape the engine from this context.
+        """
+        from .scoped_snapshot import baseline, restore
+        require(isinstance(overlay, dict) and set(overlay) == {
+            "schema","parent","campaign","bundle_root","snapshot_sha256","tokenizer","evaluation_sha256"}
+            and overlay["schema"] == "vincent-qualified-overlay-v1"
+            and overlay["parent"] == self.parent and overlay["campaign"] == self.plan
+            and overlay["tokenizer"] == self.config["tokenizer_sha256"]
+            and all(digest(overlay[k]) for k in overlay if k != "schema"),
+            "SELECTED_OVERLAY_IDENTITY")
+        overlay = json.loads(canonical(overlay))
+        require(callable(verify_selected) and verify_selected(overlay) is True
+                and callable(engine_factory) and callable(verify_parent_engine),
+                "SELECTED_OVERLAY_ADMISSION_REQUIRED")
+        plan = self.config["plan"]
+        require(plan["arms"][1]["adapter_weights"] == "contextual",
+                "SELECTED_OVERLAY_MODE")
+        with TemporaryDirectory(prefix="vincent-selected-overlay-") as work:
+            c, _ = self._scratch(Path(work).resolve(), overlay["bundle_root"])
+            journal = json.loads((c / "journal.json").read_bytes())
+            require(journal["status"] == "COMPLETE" and journal["current"] is None,
+                    "CAMPAIGN_NOT_COMPLETE")
+            arms = [a for a in journal["completed"] if a["arm"] == 1]
+            require(len(arms) == 1 and arms[0]["step"] == plan["steps"],
+                    "SELECTED_OVERLAY_CURSOR")
+            item = arms[0]["checkpoint"]
+            path = c / item["file"]
+            require(item["sha256"] == overlay["snapshot_sha256"]
+                    and sha(path.read_bytes()) == item["sha256"], "SELECTED_SNAPSHOT_DRIFT")
+            scratch = c / "optimizer"
+            scratch.mkdir(mode=0o700)
+            e = engine_factory(scratch, plan["arms"][1]["lr"])
+            try:
+                require(verify_parent_engine(e, self.parent, overlay["tokenizer"]) is True,
+                        "ACTUAL_PARENT_ENGINE_NOT_VERIFIED")
+                ref = baseline(e, self.parent)
+                active = e.configure_adapter_weights(
+                    "contextual", max_parameters=plan["adapter_parameter_budget"],
+                    max_snapshot_bytes=plan["max_bytes"])
+                e.switch("adaptive", active)
+                arm_pin = sha(canonical([self.plan,1]))
+                cursor = restore(e, ref, self.parent, arm_pin, path,
+                                 item["sha256"], max_bytes=plan["max_bytes"])
+                require(cursor == e.steps == arms[0]["step"] and
+                        self.registry.assert_lease() is True and verify_selected(overlay) is True,
+                        "SELECTED_RESTORE_CURSOR_OR_ADMISSION")
+                yield e, cursor
+            finally:
+                e.close()
 
 
 class DeltaPromotionRegistry:
