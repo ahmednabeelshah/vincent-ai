@@ -1,3 +1,7 @@
+## Owner directive — native execution priority
+
+Stop further controller development and synthetic testing. Prioritize connecting the actual native backend, authorized checkpoint access, and real CPU inference/training with measurable intelligence, coding, correction and retention outcomes. Preserve all assets, custody and admission controls. Evaluate DeepSeek Harness against Aider on identical genuine tasks only after a free, authorized model/backend and bounded comparison are available. Do not repeat failed runs without a causal correction. The earlier draft PR #30 remains unmerged; it does not stop main's existing proxy workflow.
+
 ## Owner directive — unified intelligence loop implemented — 2026-12-21
 
 The isolated native-intelligence-loop branch now composes existing Vincent components through one controller path. This is a bounded integration of existing code, not authorization to run native training or continue model campaigns.
