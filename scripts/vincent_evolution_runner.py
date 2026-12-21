@@ -144,7 +144,7 @@ class Store:
 
     @staticmethod
     def _expected_blob_sha(raw):
-        return hashlib.sha1(("blob "+str(len(raw))+"\\0").encode()+raw).hexdigest()
+        return hashlib.sha1(("blob "+str(len(raw))+"\0").encode()+raw).hexdigest()
 
     @classmethod
     def _retryable(cls,exc):
