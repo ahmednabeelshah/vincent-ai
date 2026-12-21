@@ -643,3 +643,26 @@ The current safe next direction is route-aware exact-range planning, bounded pri
 - Single lightweight smoke before full corrected five-task comparison, with actual 7B inference+edit tests and controlled failing structured candidate followed by real model correction. Gate requires independent verification and actual inference/tool execution; no model comparison if smoke fails. If gate passes, serial three-model exact-digest matrix only, original four held on capacity/quality. No unchanged reruns. Preserve native 15-minute repair workflow (not modified or interrupted), Qwen480 BF16, neural banks, checkpoints, datasets and all production gates. No paid compute, GPU, broad permissions, private assets or production.
 
 - Corrected campaign workflow [50716270347](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50716270347) observed IN_PROGRESS at source `5933dce3631999dc5c84349de680ec2886f12ec9`. Do NOT submit again. Inspect `adapter-smoke-result` exact receipt and test logs; comparison matrix automatically runs only if actual smoke gate passes, then inspect `corrected-seven-model-result-*`. No model selection or genuine draft PR claimed. Native 15-minute workflow untouched.
+
+
+## Latest coding and native handoff — 2026-12-21
+
+### Coding adapter
+
+- Baseline repair is at `research/coding-adapter-repair-20261221@5933dce3631999dc5c84349de680ec2886f12ec9`. Run [50716270347](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50716270347) smoke passed. Its 7B artifact 17403253701 (SHA-256 `68a4fc21cb338ddd9a8552acf866ddb6633a8bdd49cec0e2fd95cc44df5f77a3`) records 3/5 tasks passed on each route, identical task trees, actual Ollama requests, and independent verification for passing edits. Average decode rate on the three passing cases: 3.42 tok/s Aider, 3.60 tok/s structured route. This remains fixture-only evidence.
+- The two failure causes are distinguishable by stage, but exact raw diagnostics were omitted: security case failed diff-check in Aider and independent tests in structured editing; reasoning case failed independent tests after both repair attempts on both routes. No exact assertion text or whitespace line can be reconstructed. The adapter preflight/context/schema defects were reproduced and smoke-tested already; do not misclassify these task failures as missing inference.
+- Isolated diagnostics follow-up: `research/coding-diagnostic-receipts-20261221@8c1f390ec0127cf3ecf8d939698fb95f8e23e740` adds sanitized failure signatures/categories and two regression tests, plus a focused CPU-only GitHub Actions workflow. The workflow run has not been observed yet. The model matrix 50716270347 was still at 14B in progress and DeepSeek queued on the last status read; reconcile before scheduling any new model run.
+- Real Vincent repository task, full candidate comparison, verified draft PR, final model selection and controller integration remain unproven. Do not publish or merge. Existing model benchmark fixture success is not a real Vincent task success.
+
+### Native persistence and evidence
+
+- Ambiguous API 502 incident: run 50714713222 had already persisted experiment 2,047 before the client saw HTTP 502. Do not rerun it. Repair commit `d316de95fdcf56f4fbd1e13ec1db465b7a8a06b5` passed 13 evolution + 1 feedback contract test in run 50716064110; cycle skipped.
+- Later public proxy run 50718086911 completed 12 trials. Authoritative state branch blob SHA is `3c9070d3f4246b3d465e746582b32445d01baf0f`; total 2,070, accepted 8, optimizer steps 40,546,800, examples seen 41,519,923,200. Issue #17 agrees. These are proxy figures only.
+- Native remains 39/64 with 8/32 pairs both-correct; no checkpoint promoted and no measurable native gain established. No training/checkpoint operation was run by this repair. Keep private checkpoint custody and production state unchanged.
+
+### Next steps
+
+1. Observe terminal state and exact artifacts for the already-running 14B and queued DeepSeek jobs; no duplicate submissions.
+2. Obtain terminal CI for the diagnostic receipt follow-up and fix any regression it catches.
+3. Design a tightly scoped genuine Vincent repository task using explicitly allowed editable paths, isolated branch, two repair attempts max, independent test command, and reviewable diff. Keep draft PR creation behind human review and do not merge.
+4. Integrate only after both workstreams meet their gates; feature flag disabled by default, human approval required for writes, and native weights/checkpoints untouched.
