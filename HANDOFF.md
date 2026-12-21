@@ -162,6 +162,13 @@ Lessons for the no-clone variant:
 ## Latest state reconciliation — 2026-12-21
 
 - Experiment 2,047 was not lost: run [50714713222](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50714713222) wrote it to the authoritative `research/vincent-public-evolution-state/research_state/public_evolution.json` before the Contents API returned an ambiguous 502. Run [50716064110](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50716064110) verified the recovery/retry code with 13/13 evolution tests and 1/1 feedback contract test; no cycle ran.
-- Read-only reconciliation on 2026-12-21 found the later public state at 2,070 total trials, including run [50718086911](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50718086911) (12 trials, success). The exact current state blob SHA is `3c9070d3f4246b3d465e746582b32445d01baf0f`. Issue [#17](https://github.com/ahmednabeelshah/vincent-ai/issues/17) agrees on run ID, total, 8 accepted proxy candidates, and current native summary.
-- The 2,070 / 8 / optimizer steps 40,546,800 / 41,519,923,200 examples seen values describe public synthetic proxy research. The separate native evaluation is still 39/64, with 8/32 pairs both-correct and no promoted checkpoint. No native learning gain has been established.
+- Read-only reconciliation on 2026-12-21 found the later public state at 2,074 total trials, including run [50719841400](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50719841400) (12 trials, success). The exact current state blob SHA is `b866fcd6892ae9dcfc68d0c36fdb7379dd4f4d6f`. Issue [#17](https://github.com/ahmednabeelshah/vincent-ai/issues/17) agrees on run ID, total, 8 accepted proxy candidates, and current native summary.
+- The 2,074 / 8 / optimizer steps 40,618,800 / 41,593,651,200 examples seen values describe public synthetic proxy research. The separate native evaluation is still 39/64, with 8/32 pairs both-correct and no promoted checkpoint. No native learning gain has been established.
 - Next action: keep native experiments/checkpoints untouched. If adding science diagnostics, do so first in isolated synthetic/proxy contract tests and update evidence only after exact-run verification. The ambiguous-502 fix is already implemented and tested; do not rerun trial 2,047.
+
+
+## Active public cycle — read-only status 2026-12-21
+
+- Latest public state branch commit: `81bdfc746def0e471e7093c9dc6a775e95fc0a79`; state blob: `b866fcd6892ae9dcfc68d0c36fdb7379dd4f4d6f`. Snapshot: 2,074 synthetic trials, 8 accepted proxy candidates, 40,618,800 optimizer steps, 41,593,651,200 example exposures. Issue #17 says campaign not finished.
+- Existing workflow run [50719841400](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50719841400) was observed in progress in the bounded public campaign step. Preserve it. No cancel/rerun or state-branch mutation was made.
+- Native evaluation remains 39/64 with 8/32 pairs both-correct and no promoted checkpoint. The current public synthetic count is not native learning evidence.
