@@ -1,0 +1,1044 @@
+[
+  {
+    "branch": "research/autonomous-controller-20261217",
+    "handoff_blob": "3f6a615be29eb80df2e79b5e5c01ff78e6fa10ff",
+    "characters": 23039,
+    "headings": [
+      "## Permanent GitHub CPU memory profile — 2026-12-16",
+      "## 2026-12-16 — Permanent GitHub-first CPU execution",
+      "## 2026-12-16 — Vercel shared deployment quota repair",
+      "## Permanent Vercel quota and deployment isolation policy — 2026-12-16",
+      "# HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)"
+    ]
+  },
+  {
+    "branch": "research/claude-code-architecture",
+    "handoff_blob": "3f6a615be29eb80df2e79b5e5c01ff78e6fa10ff",
+    "characters": 23039,
+    "headings": [
+      "## Permanent GitHub CPU memory profile — 2026-12-16",
+      "## 2026-12-16 — Permanent GitHub-first CPU execution",
+      "## 2026-12-16 — Vercel shared deployment quota repair",
+      "## Permanent Vercel quota and deployment isolation policy — 2026-12-16",
+      "# HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)"
+    ]
+  },
+  {
+    "branch": "research/checkpoint-github-sync-20261217",
+    "handoff_blob": "4876745e28b90550d7462e5a5159f2236d11735f",
+    "characters": 364212,
+    "headings": [
+      "## Actual V9B training-state recovery PASS — 2026-12-17",
+      "## Actual V9B recovery submitted — 2026-12-17",
+      "## Actual recovery owner-authenticated admission correction",
+      "## Actual recovery exact review complete",
+      "## Actual model training-state recovery preparation — 2026-12-17"
+    ]
+  },
+  {
+    "branch": "research/autonomous-coding-comparative-v1-20261221",
+    "handoff_blob": "ef65b8f7f1443977042a628b53fa1c3f4c08b431",
+    "characters": 105607,
+    "headings": [
+      "# Qwen480 current execution handoff — 2026-12-20 IST",
+      "## Additional execution cycle — 2026-12-20",
+      "### Exact benchmark and independent prefetch isolation",
+      "### Synthetic generation and exact prefix reuse",
+      "### CPU, reproducibility, and lossless codec"
+    ]
+  },
+  {
+    "branch": "research/agentic-self-correction-20261219",
+    "handoff_blob": "e2bdf4c29fd604bd1801c68c457e5a5401f7490d",
+    "characters": 23718,
+    "headings": [
+      "## Permanent GitHub CPU memory profile — 2026-12-16",
+      "## 2026-12-16 — Permanent GitHub-first CPU execution",
+      "## 2026-12-16 — Vercel shared deployment quota repair",
+      "## Permanent Vercel quota and deployment isolation policy — 2026-12-16",
+      "# HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)"
+    ]
+  },
+  {
+    "branch": "research/autonomous-coder-eval-20261221",
+    "handoff_blob": "f6545baf723fe63c3576a9bb527fb6f0cd21f566",
+    "characters": 78220,
+    "headings": [
+      "# Qwen480 current execution handoff — 2026-12-20 IST",
+      "## Additional execution cycle — 2026-12-20",
+      "### Exact benchmark and independent prefetch isolation",
+      "### Synthetic generation and exact prefix reuse",
+      "### CPU, reproducibility, and lossless codec"
+    ]
+  },
+  {
+    "branch": "research/autonomous-coding-engine-v1-20261221",
+    "handoff_blob": "1e5ea149e5d9a4aa261b343041ac8eb15c26cfeb",
+    "characters": 86765,
+    "headings": [
+      "# Qwen480 current execution handoff — 2026-12-20 IST",
+      "## Additional execution cycle — 2026-12-20",
+      "### Exact benchmark and independent prefetch isolation",
+      "### Synthetic generation and exact prefix reuse",
+      "### CPU, reproducibility, and lossless codec"
+    ]
+  },
+  {
+    "branch": "research/adaptive-functional-fusion-20261216",
+    "handoff_blob": "5104bb6e26bb30f70a18cd12f3afed5feb3fee79",
+    "characters": 285118,
+    "headings": [
+      "## 2026-12-16 — Adaptive functional fusion local CPU screening (HOLD)",
+      "## 2026-12-16 • Local learning mechanisms and retention • isolated research only",
+      "## 2026-12-16 • Local CPU research, isolated branch only",
+      "## 2026-12-16 — Vercel shared deployment quota repair",
+      "## Permanent Vercel quota and deployment isolation policy — 2026-12-16"
+    ]
+  },
+  {
+    "branch": "research/continuous-controller-20261219",
+    "handoff_blob": "94a84935a98e439b5960996de5c186c027cfedd5",
+    "characters": 24023,
+    "headings": [
+      "## Continuous autonomous public research — 2026-12-19 IST",
+      "## Permanent GitHub CPU memory profile — 2026-12-16",
+      "## 2026-12-16 — Permanent GitHub-first CPU execution",
+      "## 2026-12-16 — Vercel shared deployment quota repair",
+      "## Permanent Vercel quota and deployment isolation policy — 2026-12-16"
+    ]
+  },
+  {
+    "branch": "research/gemini-connectivity-test",
+    "handoff_blob": "f503fb156315b619edfc652812104e50dfcd1601",
+    "characters": 27471,
+    "headings": [
+      "## Owner directive — initial phase bounded cycles (2026-12-19 IST)",
+      "## Uncapped throughput controller — 2026-12-19 IST",
+      "## Continuous autonomous public research — 2026-12-19 IST",
+      "## Permanent GitHub CPU memory profile — 2026-12-16",
+      "## 2026-12-16 — Permanent GitHub-first CPU execution"
+    ]
+  },
+  {
+    "branch": "research/dataset-admission-hardening-20261220",
+    "handoff_blob": "c9e2fda69d1ae799e3e7b793f7f2a7e7078a3f29",
+    "characters": 176953,
+    "headings": [
+      "# Current native 617M migration handoff — 2026-12-19",
+      "## Verified current state",
+      "## Next execution gates",
+      "## Permanent constraints",
+      "## Final CI and branch-head reconciliation — 2026-12-19"
+    ]
+  },
+  {
+    "branch": "research/codex-adaptive-neural-intelligence",
+    "handoff_blob": "ba34af9c9459ad61eb6f5661a8522780515cc982",
+    "characters": 31391,
+    "headings": [
+      "## Owner directive — initial phase bounded cycles (2026-12-19 IST)",
+      "## Uncapped throughput controller — 2026-12-19 IST",
+      "## Continuous autonomous public research — 2026-12-19 IST",
+      "## Permanent GitHub CPU memory profile — 2026-12-16",
+      "## 2026-12-16 — Permanent GitHub-first CPU execution"
+    ]
+  },
+  {
+    "branch": "research/continuous-evolution-20261219",
+    "handoff_blob": "94a84935a98e439b5960996de5c186c027cfedd5",
+    "characters": 24023,
+    "headings": [
+      "## Continuous autonomous public research — 2026-12-19 IST",
+      "## Permanent GitHub CPU memory profile — 2026-12-16",
+      "## 2026-12-16 — Permanent GitHub-first CPU execution",
+      "## 2026-12-16 — Vercel shared deployment quota repair",
+      "## Permanent Vercel quota and deployment isolation policy — 2026-12-16"
+    ]
+  },
+  {
+    "branch": "research/final-recovery-execution-20261220",
+    "handoff_blob": "cf1c81df8a57e3ec3d1ceef7c334b424600c43b1",
+    "characters": 188824,
+    "headings": [
+      "# Current native 617M migration handoff — 2026-12-19",
+      "## Verified current state",
+      "## Next execution gates",
+      "## Permanent constraints",
+      "## Final CI and branch-head reconciliation — 2026-12-19"
+    ]
+  },
+  {
+    "branch": "research/final-execution-coordination-20261220",
+    "handoff_blob": "e4701927bc73078c2843a9a284cd20339f9d296f",
+    "characters": 186467,
+    "headings": [
+      "# Current native 617M migration handoff — 2026-12-19",
+      "## Verified current state",
+      "## Next execution gates",
+      "## Permanent constraints",
+      "## Final CI and branch-head reconciliation — 2026-12-19"
+    ]
+  },
+  {
+    "branch": "research/cpu-concurrency-20261217",
+    "handoff_blob": "8ff3df400cb5288490b5092279f63595bd7fcf13",
+    "characters": 364642,
+    "headings": [
+      "# Dual-lineage update — authenticated A/B receipts and new experiments",
+      "# Round 8 latest native rehearsal receipt recovered",
+      "## Round 8 continuation from 76a8262 • 17 December 2026",
+      "## Latest Round 8 evidence",
+      "# Round 8 engineering handoff • 17 December 2026"
+    ]
+  },
+  {
+    "branch": "research/gemini-recursive-adaptive-intelligence",
+    "handoff_blob": "1f31aedb6980863eceee06092ea806aa6c61868d",
+    "characters": 5553,
+    "headings": [
+      "# Vincent AI — Recursive Reasoning & Adaptive Compute Handoff (2026-12-19)",
+      "## Verified Commits & GitHub Receipts",
+      "## Executed Validation Summary (Public Synthetic CPU Only — NOT Actual 617M Evidence)",
+      "## Scientific Diagnosis & Next High-Impact Hypothesis",
+      "## Exact Remaining Blockers"
+    ]
+  },
+  {
+    "branch": "research/independent-integration-audit-20261219",
+    "handoff_blob": "551a31e3823c9ffe0ac9b274534ef4dee376d360",
+    "characters": 35814,
+    "headings": [
+      "## Owner directive — initial phase bounded cycles (2026-12-19 IST)",
+      "## Uncapped throughput controller — 2026-12-19 IST",
+      "## Continuous autonomous public research — 2026-12-19 IST",
+      "## Permanent GitHub CPU memory profile — 2026-12-16",
+      "## 2026-12-16 — Permanent GitHub-first CPU execution"
+    ]
+  },
+  {
+    "branch": "research/gemini-cpu-mcp-compat-20261219",
+    "handoff_blob": "740388bd6467f5ef070a23123f0f06112dc88b55",
+    "characters": 57124,
+    "headings": [
+      "## Gemini CPU MCP compatibility — 2026-12-19 IST",
+      "## Owner-directed separate native diagnostic queue — 2026-12-19 IST",
+      "# Separate exact-reviewed native diagnostics from proxy transfer",
+      "## Counterfactual discrimination repair submitted — 2026-12-19 IST",
+      "## Counterfactual discrimination repair — 2026-12-19 IST"
+    ]
+  },
+  {
+    "branch": "research/local-round3-integrated-20261216",
+    "handoff_blob": "49a1043270e333ae189f620133b622d7230116d1",
+    "characters": 328688,
+    "headings": [
+      "## 2026-12-16 — Round 3 actual whole-model feasibility update (local CPU)",
+      "## 2026-12-16 — Round 3 integrated source milestone (local CPU only)",
+      "## 2026-12-16 — Round 2 owner-stopped; completed native results recovered",
+      "## 2026-12-16 — Actual local V9B native research completed; all candidate arms rejected",
+      "## 2026-12-16 — Private checkpoint repository and workflow installation VERIFIED; cost/credential admission pending"
+    ]
+  },
+  {
+    "branch": "research/isolated-custody-authority-20261220",
+    "handoff_blob": "065161eff7f92f8c096358c304e9ff07884f9c91",
+    "characters": 173793,
+    "headings": [
+      "# Current native 617M migration handoff — 2026-12-19",
+      "## Verified current state",
+      "## Next execution gates",
+      "## Permanent constraints",
+      "## Final CI and branch-head reconciliation — 2026-12-19"
+    ]
+  },
+  {
+    "branch": "research/local-adaptive-v9b-20261216",
+    "handoff_blob": "0e0ea9c0e91555701c8beee3b41f277829ce25d6",
+    "characters": 324893,
+    "headings": [
+      "## 2026-12-16 — Actual local V9B native research completed; all candidate arms rejected",
+      "## 2026-12-16 — Private checkpoint repository and workflow installation VERIFIED; cost/credential admission pending",
+      "## 2026-12-16 — Permanent GitHub Releases checkpoint custody implementation; private repository admission pending",
+      "## 2026-12-16 — Stop repeated OAuth reconnections; owner-controlled private transfer prepared",
+      "## 2026-12-16 — Connector grant mismatch independently confirmed; incremental consent implemented"
+    ]
+  },
+  {
+    "branch": "research/local-native-learning-round2-20261216",
+    "handoff_blob": "f53677516ce48dd72c4caf9f7d3e87681bc8a489",
+    "characters": 326114,
+    "headings": [
+      "## 2026-12-16 — Round 2 owner-stopped; completed native results recovered",
+      "## 2026-12-16 — Actual local V9B native research completed; all candidate arms rejected",
+      "## 2026-12-16 — Private checkpoint repository and workflow installation VERIFIED; cost/credential admission pending",
+      "## 2026-12-16 — Permanent GitHub Releases checkpoint custody implementation; private repository admission pending",
+      "## 2026-12-16 — Stop repeated OAuth reconnections; owner-controlled private transfer prepared"
+    ]
+  },
+  {
+    "branch": "research/isolated-custody-runtime-20261220",
+    "handoff_blob": "aac9e1ed8d6104d08ce1a03933a4a944f1887d2b",
+    "characters": 179027,
+    "headings": [
+      "# Current native 617M migration handoff — 2026-12-19",
+      "## Verified current state",
+      "## Next execution gates",
+      "## Permanent constraints",
+      "## Final CI and branch-head reconciliation — 2026-12-19"
+    ]
+  },
+  {
+    "branch": "research/native-617m-migration-20261219",
+    "handoff_blob": "d357e48bb370af78b41f4bf34138f28cc10207a9",
+    "characters": 37363,
+    "headings": [
+      "# Current native 617M migration handoff — 2026-12-19",
+      "## Verified current state",
+      "## Next execution gates",
+      "## Permanent constraints",
+      "## Final CI and branch-head reconciliation — 2026-12-19"
+    ]
+  },
+  {
+    "branch": "research/native-autonomous-bridge-20261219",
+    "handoff_blob": "d5f46bdc7e6eb7766266ae98b620eddbd38bf14e",
+    "characters": 54358,
+    "headings": [
+      "## Counterfactual discrimination repair submitted — 2026-12-19 IST",
+      "## Counterfactual discrimination repair — 2026-12-19 IST",
+      "## Actual supervised learning campaign completed — 2026-12-19 IST",
+      "## Parallel internal evaluation for Claude — 2026-12-19 IST",
+      "## Actual exploratory neural learning completed — 2026-12-19 IST"
+    ]
+  },
+  {
+    "branch": "research/native-adapter-recovery-20261220",
+    "handoff_blob": "845c1d9f816aef3f536d230dd43f657c1d5ccd86",
+    "characters": 162393,
+    "headings": [
+      "# Current native 617M migration handoff — 2026-12-19",
+      "## Verified current state",
+      "## Next execution gates",
+      "## Permanent constraints",
+      "## Final CI and branch-head reconciliation — 2026-12-19"
+    ]
+  },
+  {
+    "branch": "research/muse-cross-system-integration",
+    "handoff_blob": "62d408385d459485cfc5a5e241232c5ec3a6bcab",
+    "characters": 32878,
+    "headings": [
+      "## Owner directive — initial phase bounded cycles (2026-12-19 IST)",
+      "## Uncapped throughput controller — 2026-12-19 IST",
+      "## Continuous autonomous public research — 2026-12-19 IST",
+      "## Permanent GitHub CPU memory profile — 2026-12-16",
+      "## 2026-12-16 — Permanent GitHub-first CPU execution"
+    ]
+  },
+  {
+    "branch": "research/native-adaptive-growth-recovery-20261220",
+    "handoff_blob": "0439e3a8e97d3dc4b54f2707250cd5d7585feebe",
+    "characters": 170264,
+    "headings": [
+      "# Current native 617M migration handoff — 2026-12-19",
+      "## Verified current state",
+      "## Next execution gates",
+      "## Permanent constraints",
+      "## Final CI and branch-head reconciliation — 2026-12-19"
+    ]
+  },
+  {
+    "branch": "research/native-adaptive-growth-20261220",
+    "handoff_blob": "fc5f0a87e5f8cb59d942f493b66e5cc6a107d229",
+    "characters": 124761,
+    "headings": [
+      "# Current native 617M migration handoff — 2026-12-19",
+      "## Verified current state",
+      "## Next execution gates",
+      "## Permanent constraints",
+      "## Final CI and branch-head reconciliation — 2026-12-19"
+    ]
+  },
+  {
+    "branch": "research/local-round4-sustained-20261216",
+    "handoff_blob": "554bb6c8f300e42f053de43900e260160fba959f",
+    "characters": 342462,
+    "headings": [
+      "## 2026-12-16 — Permanent GitHub-first CPU execution",
+      "## 2026-12-16 — Retention-aware reconstruction: existing private custody recovered",
+      "## 2026-12-16 — Round 4 resumed; answer-focused candidate reconstructed, persisted and evaluated",
+      "## 2026-12-16 — Owner stop; Round 4 session recovery (no further experiments)",
+      "## 2026-12-16 — Round 4 complete conventional paired development result"
+    ]
+  },
+  {
+    "branch": "research/local-round5-cooperation-20261216",
+    "handoff_blob": "910b33f113efec4f51727dd1de177db6c3686aa9",
+    "characters": 338460,
+    "headings": [
+      "## 2026-12-16 — Permanent GitHub-first CPU execution",
+      "## 2026-12-16 — Round 5, isolated CPU engineering complete, no scientific promotion",
+      "## 2026-12-16 — Round 4 complete conventional paired development result",
+      "## 2026-12-16 — Round 4 milestone 1 paired development receipt",
+      "## 2026-12-16 — Round 4 sustained actual V9B: conventional milestone 10/10"
+    ]
+  },
+  {
+    "branch": "research/qwen3-coder-480b-streaming-20261219",
+    "handoff_blob": "16a080c1e9289a35a72b9e5d9485bb61e57ec9aa",
+    "characters": 30504,
+    "headings": [
+      "## Qwen3-Coder-480B lossless streaming inference research (2026-12-19, branch research/qwen3-coder-480b-streaming-20261219)",
+      "## Owner directive - initial phase bounded cycles (2026-12-19 IST)",
+      "## Uncapped throughput controller - 2026-12-19 IST",
+      "## Continuous autonomous public research - 2026-12-19 IST",
+      "## Permanent GitHub CPU memory profile - 2026-12-16"
+    ]
+  },
+  {
+    "branch": "research/practical-custody-streaming-20261221",
+    "handoff_blob": "7d83e8dc98822cceebabcd82098bde5cf7586658",
+    "characters": 72910,
+    "headings": [
+      "# Qwen480 current execution handoff — 2026-12-20 IST",
+      "## Additional execution cycle — 2026-12-20",
+      "### Exact benchmark and independent prefetch isolation",
+      "### Synthetic generation and exact prefix reuse",
+      "### CPU, reproducibility, and lossless codec"
+    ]
+  },
+  {
+    "branch": "research/native-representation-diagnostic-20261219",
+    "handoff_blob": "f79c0abae8b6dcf9070b75d920a6ea0e2e24f02a",
+    "characters": 56783,
+    "headings": [
+      "## Verified diagnostic review and deployed queue — 2026-12-19 IST",
+      "## Owner-directed actual-model plateau investigation — 2026-12-19 IST",
+      "## Counterfactual discrimination repair submitted — 2026-12-19 IST",
+      "## Counterfactual discrimination repair — 2026-12-19 IST",
+      "## Actual supervised learning campaign completed — 2026-12-19 IST"
+    ]
+  },
+  {
+    "branch": "research/native-growth-readonly-20261220",
+    "handoff_blob": "661646d756cb8f6df6c5281346da869294e3ec0d",
+    "characters": 39441,
+    "headings": [
+      "# Current native 617M migration handoff — 2026-12-19",
+      "## Verified current state",
+      "## Next execution gates",
+      "## Permanent constraints",
+      "## Final CI and branch-head reconciliation — 2026-12-19"
+    ]
+  },
+  {
+    "branch": "research/qwen4-max-free-20261219",
+    "handoff_blob": "a353a5c760bdc4f1104589caac7ebda474f11cf9",
+    "characters": 29975,
+    "headings": [
+      "## Free router fallback — 2026-12-19 IST",
+      "## Qwen4-Max free-only adviser — 2026-12-19 IST (isolated branch)",
+      "## Owner directive — initial phase bounded cycles (2026-12-19 IST)",
+      "## Uncapped throughput controller — 2026-12-19 IST",
+      "## Continuous autonomous public research — 2026-12-19 IST"
+    ]
+  },
+  {
+    "branch": "research/native-exploratory-queue-20261219",
+    "handoff_blob": "a476cdffe14f8df982a7440f6c31c8c808feca6e",
+    "characters": 58706,
+    "headings": [
+      "## Live native diagnostic queue deployed — 2026-12-19 IST",
+      "## Owner-directed separate native diagnostic queue — 2026-12-19 IST",
+      "# Separate exact-reviewed native diagnostics from proxy transfer",
+      "## Counterfactual discrimination repair submitted — 2026-12-19 IST",
+      "## Counterfactual discrimination repair — 2026-12-19 IST"
+    ]
+  },
+  {
+    "branch": "research/native-gradient-audit-20261220",
+    "handoff_blob": "23ae6359c238f07fd69d46632b2e768e126e792f",
+    "characters": 173941,
+    "headings": [
+      "# Current native 617M migration handoff — 2026-12-19",
+      "## Verified current state",
+      "## Next execution gates",
+      "## Permanent constraints",
+      "## Final CI and branch-head reconciliation — 2026-12-19"
+    ]
+  },
+  {
+    "branch": "research/native-custody-evidence-gate-20261220",
+    "handoff_blob": "59ed9866e29235e427b70ae6c6034a4280bc22c2",
+    "characters": 181937,
+    "headings": [
+      "# Current native 617M migration handoff — 2026-12-19",
+      "## Verified current state",
+      "## Next execution gates",
+      "## Permanent constraints",
+      "## Final CI and branch-head reconciliation — 2026-12-19"
+    ]
+  },
+  {
+    "branch": "research/qwen480-lossless-cache-20261220",
+    "handoff_blob": "24b4c954405ec08d2a572d7954213f3c9b677976",
+    "characters": 50668,
+    "headings": [
+      "# Qwen480 current execution handoff — 2026-12-20 IST",
+      "## Additional execution cycle — 2026-12-20",
+      "### Exact benchmark and independent prefetch isolation",
+      "### Synthetic generation and exact prefix reuse",
+      "### CPU, reproducibility, and lossless codec"
+    ]
+  },
+  {
+    "branch": "research/qwen480-benchmark-guard-20261220",
+    "handoff_blob": "885e3c275bbaa66f15d5e663857a6e3e6009638f",
+    "characters": 63379,
+    "headings": [
+      "# Qwen480 current execution handoff — 2026-12-20 IST",
+      "## Additional execution cycle — 2026-12-20",
+      "### Exact benchmark and independent prefetch isolation",
+      "### Synthetic generation and exact prefix reuse",
+      "### CPU, reproducibility, and lossless codec"
+    ]
+  },
+  {
+    "branch": "research/qwen480-paired-parity-20261220",
+    "handoff_blob": "b0e8f17cb437ea8ace3dc8ae4ac21983a77f87df",
+    "characters": 69133,
+    "headings": [
+      "# Qwen480 current execution handoff — 2026-12-20 IST",
+      "## Additional execution cycle — 2026-12-20",
+      "### Exact benchmark and independent prefetch isolation",
+      "### Synthetic generation and exact prefix reuse",
+      "### CPU, reproducibility, and lossless codec"
+    ]
+  },
+  {
+    "branch": "research/qwen480-full-cache-20261220",
+    "handoff_blob": "8e73e3be8934951c146123f4ece76af70ac100c7",
+    "characters": 66562,
+    "headings": [
+      "# Qwen480 current execution handoff — 2026-12-20 IST",
+      "## Additional execution cycle — 2026-12-20",
+      "### Exact benchmark and independent prefetch isolation",
+      "### Synthetic generation and exact prefix reuse",
+      "### CPU, reproducibility, and lossless codec"
+    ]
+  },
+  {
+    "branch": "research/qwen480-streaming-followup-20261221",
+    "handoff_blob": "8e73e3be8934951c146123f4ece76af70ac100c7",
+    "characters": 66562,
+    "headings": [
+      "# Qwen480 current execution handoff — 2026-12-20 IST",
+      "## Additional execution cycle — 2026-12-20",
+      "### Exact benchmark and independent prefetch isolation",
+      "### Synthetic generation and exact prefix reuse",
+      "### CPU, reproducibility, and lossless codec"
+    ]
+  },
+  {
+    "branch": "research/round4-round5-integration-20261216",
+    "handoff_blob": "a11fbb13ae01f30997898debff7a799879080db2",
+    "characters": 354572,
+    "headings": [
+      "## Round45 training-only CPU submitted — 2026-12-17",
+      "## Round45 training-only continuation — 2026-12-17",
+      "## Round45 repaired CPU job submitted — 2026-12-17",
+      "## Exact CPU contract continuation",
+      "## Public contract bootstrap correction"
+    ]
+  },
+  {
+    "branch": "research/qwen480-timeout-receipts-20261220",
+    "handoff_blob": "55ca3c1625dcdbabcd21f2f03e3924e033a77a43",
+    "characters": 67129,
+    "headings": [
+      "# Qwen480 current execution handoff — 2026-12-20 IST",
+      "## Additional execution cycle — 2026-12-20",
+      "### Exact benchmark and independent prefetch isolation",
+      "### Synthetic generation and exact prefix reuse",
+      "### CPU, reproducibility, and lossless codec"
+    ]
+  },
+  {
+    "branch": "research/qwen480-controller-lease-20261220",
+    "handoff_blob": "c7a90efa4ba38398e8e5921d0b6e06cfaa7e6c3b",
+    "characters": 70743,
+    "headings": [
+      "# Qwen480 current execution handoff — 2026-12-20 IST",
+      "## Additional execution cycle — 2026-12-20",
+      "### Exact benchmark and independent prefetch isolation",
+      "### Synthetic generation and exact prefix reuse",
+      "### CPU, reproducibility, and lossless codec"
+    ]
+  },
+  {
+    "branch": "research/structural-kl-compute-control-20261218",
+    "handoff_blob": "a4b50cc4ceb49808cddf4020e9cf6a6ad39ef486",
+    "characters": 43158,
+    "headings": [
+      "# Phase 1/2/3 Unified Integration Status & Handoff — 2026-12-18",
+      "## Verified Completed Actual 617M Private CPU Runs (DO NOT REPEAT)",
+      "## Latest Verified Public CPU Engineering & Scientific Milestones (2026-12-18)",
+      "## Gates Still HOLD (Do Not Bypass)",
+      "## Integrated engineering repair — 2026-12-18"
+    ]
+  },
+  {
+    "branch": "research/round6-adaptive-intelligence",
+    "handoff_blob": "8c9fd955333a36fa6c4a2dc5dc35094b9798db52",
+    "characters": 355352,
+    "headings": [
+      "## Round 6 handoff • 17 December 2026",
+      "### Verified receipts and decisions",
+      "### Next private action",
+      "## Custody fixture CI and private storage smoke preparation",
+      "## Permanent checkpoint custody candidate — 2026-12-17"
+    ]
+  },
+  {
+    "branch": "research/uncapped-feedback-contracts-20261219",
+    "handoff_blob": "94a84935a98e439b5960996de5c186c027cfedd5",
+    "characters": 24023,
+    "headings": [
+      "## Continuous autonomous public research — 2026-12-19 IST",
+      "## Permanent GitHub CPU memory profile — 2026-12-16",
+      "## 2026-12-16 — Permanent GitHub-first CPU execution",
+      "## 2026-12-16 — Vercel shared deployment quota repair",
+      "## Permanent Vercel quota and deployment isolation policy — 2026-12-16"
+    ]
+  },
+  {
+    "branch": "research/standalone-gpu-20261216",
+    "handoff_blob": "6a253d3e4106ad34269205d25562826f34f0b647",
+    "characters": 248032,
+    "headings": [
+      "## 2026-12-16 — Current controlling GPU execution rule and live V9B receipt",
+      "# Historical handoff records (superseded instructions; retain evidence)",
+      "## 2026-12-16 — Permanent autonomous GPU execution restored; current V9B R1 retry",
+      "## 2026-12-15 UTC — Autonomous GPU Jobs restored, V9B R1 submitted once",
+      "## 2026-12-15 — Interactive GPU-only execution and scoped notebook monitoring"
+    ]
+  },
+  {
+    "branch": "research/single-owner-custody-review-20261220",
+    "handoff_blob": "6ed27f285e9e2df23edcdce5f7ffe1e9c1674f47",
+    "characters": 69325,
+    "headings": [
+      "# Qwen480 current execution handoff — 2026-12-20 IST",
+      "## Additional execution cycle — 2026-12-20",
+      "### Exact benchmark and independent prefetch isolation",
+      "### Synthetic generation and exact prefix reuse",
+      "### CPU, reproducibility, and lossless codec"
+    ]
+  },
+  {
+    "branch": "research/unified-bank-revision-20261218",
+    "handoff_blob": "1397a44c0c0932231c7447aa0af7b914e2694c57",
+    "characters": 29811,
+    "headings": [
+      "## Supplementary Unified bank revision study • 18 December 2026",
+      "## Reviewed supplementary learning acquisition — 2026-12-17",
+      "# PRIMARY OWNERSHIP — owner clarification, 2026-12-17",
+      "## Supplementary Unified results • 17 December 2026",
+      "# ACTIVE — coordinated major research protocol, owner directive 17 December 2026"
+    ]
+  },
+  {
+    "branch": "research/round8-advanced-neural-engineering",
+    "handoff_blob": "87ebe65c05712a4778f5559bca947a4a7e1602b1",
+    "characters": 369192,
+    "headings": [
+      "# Live isolated A/B overlap verified; terminal actual A/B efficiency evidence",
+      "# Actual A native-stream parity recovered; independent CPU group migration",
+      "## Round 8 • Actual Vincent A parity complete and reconciled",
+      "## Round 8 A parity submitted • 17 December 2026",
+      "# Dual-lineage update — authenticated A/B receipts and new experiments"
+    ]
+  },
+  {
+    "branch": "research/round7-deep-neural-intelligence",
+    "handoff_blob": "5b828d907bbc319ae677bd07cd8fc151401688ce",
+    "characters": 400955,
+    "headings": [
+      "# Live parallel A actual single-addition diagnostic RUNNING",
+      "# A mastery terminal; actual Round 8 parity recovered",
+      "# A repeated-exposure mastery actual RUNNING; B capacity localized",
+      "# Actual A three-arm numeric binding RUNNING; B terminal reconciled",
+      "# A actual binding three-arm diagnostic staged; no private overlap"
+    ]
+  },
+  {
+    "branch": "research/unified-full-state-custody-20261218",
+    "handoff_blob": "18a6c76e31d61e4807f0c5d3c8f320806ef64831",
+    "characters": 28875,
+    "headings": [
+      "## Full-state custody + native qualification supplementary handoff — 2026-12-18",
+      "## Reviewed supplementary learning acquisition — 2026-12-17",
+      "# PRIMARY OWNERSHIP — owner clarification, 2026-12-17",
+      "## Supplementary Unified results • 17 December 2026",
+      "# ACTIVE — coordinated major research protocol, owner directive 17 December 2026"
+    ]
+  },
+  {
+    "branch": "research/unified-dynamic-memory-20261218",
+    "handoff_blob": "d5aa85edb572cac6c38b2d66946106670e1371b5",
+    "characters": 27099,
+    "headings": [
+      "## Reviewed supplementary learning acquisition — 2026-12-17",
+      "# PRIMARY OWNERSHIP — owner clarification, 2026-12-17",
+      "## Supplementary Unified results • 17 December 2026",
+      "# ACTIVE — coordinated major research protocol, owner directive 17 December 2026",
+      "# LLM coding-agent qualification — 17 December 2026"
+    ]
+  },
+  {
+    "branch": "research/unified-learning-acquisition-20261217",
+    "handoff_blob": "23cb6c30bf9c96a2d31d6409ff4075b423c640d5",
+    "characters": 21694,
+    "headings": [
+      "# ACTIVE — coordinated major research protocol, owner directive 17 December 2026",
+      "# LLM coding-agent qualification — 17 December 2026",
+      "# Five-minute bounded experiment execution — 17 December 2026",
+      "# Active Vincent Unified handoff",
+      "# Actual B parity PASS; live parallel B single-addition diagnostic RUNNING"
+    ]
+  },
+  {
+    "branch": "research/unified-experiment-queue-20261217",
+    "handoff_blob": "3f6a615be29eb80df2e79b5e5c01ff78e6fa10ff",
+    "characters": 23039,
+    "headings": [
+      "## Permanent GitHub CPU memory profile — 2026-12-16",
+      "## 2026-12-16 — Permanent GitHub-first CPU execution",
+      "## 2026-12-16 — Vercel shared deployment quota repair",
+      "## Permanent Vercel quota and deployment isolation policy — 2026-12-16",
+      "# HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)"
+    ]
+  },
+  {
+    "branch": "research/unified-history-memory-20261218",
+    "handoff_blob": "d5aa85edb572cac6c38b2d66946106670e1371b5",
+    "characters": 27099,
+    "headings": [
+      "## Reviewed supplementary learning acquisition — 2026-12-17",
+      "# PRIMARY OWNERSHIP — owner clarification, 2026-12-17",
+      "## Supplementary Unified results • 17 December 2026",
+      "# ACTIVE — coordinated major research protocol, owner directive 17 December 2026",
+      "# LLM coding-agent qualification — 17 December 2026"
+    ]
+  },
+  {
+    "branch": "research/unified-controller-20261217",
+    "handoff_blob": "3f6a615be29eb80df2e79b5e5c01ff78e6fa10ff",
+    "characters": 23039,
+    "headings": [
+      "## Permanent GitHub CPU memory profile — 2026-12-16",
+      "## 2026-12-16 — Permanent GitHub-first CPU execution",
+      "## 2026-12-16 — Vercel shared deployment quota repair",
+      "## Permanent Vercel quota and deployment isolation policy — 2026-12-16",
+      "# HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)"
+    ]
+  },
+  {
+    "branch": "research/unified-moment-pipeline-20261218",
+    "handoff_blob": "e48a1f0c14e5626133a4b61b543475fe03d3ba3b",
+    "characters": 28818,
+    "headings": [
+      "## Supplementary Unified optimizer work • 18 December 2026",
+      "## Reviewed supplementary learning acquisition — 2026-12-17",
+      "# PRIMARY OWNERSHIP — owner clarification, 2026-12-17",
+      "## Supplementary Unified results • 17 December 2026",
+      "# ACTIVE — coordinated major research protocol, owner directive 17 December 2026"
+    ]
+  },
+  {
+    "branch": "research/unified-native-latent-20261218",
+    "handoff_blob": "d5aa85edb572cac6c38b2d66946106670e1371b5",
+    "characters": 27099,
+    "headings": [
+      "## Reviewed supplementary learning acquisition — 2026-12-17",
+      "# PRIMARY OWNERSHIP — owner clarification, 2026-12-17",
+      "## Supplementary Unified results • 17 December 2026",
+      "# ACTIVE — coordinated major research protocol, owner directive 17 December 2026",
+      "# LLM coding-agent qualification — 17 December 2026"
+    ]
+  },
+  {
+    "branch": "research/unified-tiered-gradients-20261218",
+    "handoff_blob": "3ce28fff91211e170b92a1ec5fdf61deb40f59de",
+    "characters": 29336,
+    "headings": [
+      "## Supplementary Unified partial gradient storage • 18 December 2026",
+      "## Reviewed supplementary learning acquisition — 2026-12-17",
+      "# PRIMARY OWNERSHIP — owner clarification, 2026-12-17",
+      "## Supplementary Unified results • 17 December 2026",
+      "# ACTIVE — coordinated major research protocol, owner directive 17 December 2026"
+    ]
+  },
+  {
+    "branch": "research/vincent-autonomous-scientist",
+    "handoff_blob": "e54930125636095bff01b3994888817a60d9e752",
+    "characters": 7250,
+    "headings": [
+      "# Vincent Autonomous Scientist Phase 3 — Current Execution Handoff (2026-12-18)",
+      "## Previously completed (do not repeat)",
+      "## Changes in this isolated branch",
+      "## Qualification remains HOLD",
+      "## Verified terminal follow-up — 2026-12-18"
+    ]
+  },
+  {
+    "branch": "research/vincent-b-full-network",
+    "handoff_blob": "2c1bbc7954055bb11f5eec51e3948f599cd5593b",
+    "characters": 14245,
+    "headings": [
+      "# Actual B parity PASS; live parallel B single-addition diagnostic RUNNING",
+      "# B process-isolated actual parity submitted",
+      "# B restoration capacity HOLD localized; process-isolated repair staged; A active",
+      "# B actual terminal HOLD; scoped recovery staged; A active",
+      "# B blockwise optimizer research staged (public only)"
+    ]
+  },
+  {
+    "branch": "research/vincent-c-complete-models",
+    "handoff_blob": "c182c5dbe269c0ddb0c804591775cbeda416a021",
+    "characters": 29776,
+    "headings": [
+      "# Vincent C — permanent quality-first optimization gate (17 December 2026)",
+      "# Vincent C — first full-weight composition fixture PASS (17 December 2026)",
+      "# Vincent C — complete-source research (17 December 2026)",
+      "## Verified historical scope",
+      "## Initial engineering and next research"
+    ]
+  },
+  {
+    "branch": "research/v9b-r3-intelligence-20261216",
+    "handoff_blob": "b5b0c7dce206e5ddf6cda920738c56932ec3f1ea",
+    "characters": 278417,
+    "headings": [
+      "## 2026-12-16 — Vercel shared deployment quota repair",
+      "## Permanent Vercel quota and deployment isolation policy — 2026-12-16",
+      "## 2026-12-16 — CPU-first training optimization policy and local reference probes",
+      "## Permanent CPU-first training throughput and quality policy — 2026-12-16",
+      "## 2026-12-16 — Fully accelerated CPU notebook admitted and submitted"
+    ]
+  },
+  {
+    "branch": "research/v9b-stage2-adaptive-fusion-20261216",
+    "handoff_blob": "7eb3b98d1ca3c4ddf1c71ce0d025df848a43704d",
+    "characters": 286103,
+    "headings": [
+      "## 2026-12-16 — Stage 2 adaptive fusion, isolated CPU screen",
+      "## 2026-12-16 • Local learning mechanisms and retention • isolated research only",
+      "## 2026-12-16 • Local CPU research, isolated branch only",
+      "## 2026-12-16 — Vercel shared deployment quota repair",
+      "## Permanent Vercel quota and deployment isolation policy — 2026-12-16"
+    ]
+  },
+  {
+    "branch": "research/vincent-central-task-controller-20261219",
+    "handoff_blob": "27b884c1886d931c1144a3d2a29645c9d2c174b0",
+    "characters": 45064,
+    "headings": [
+      "## Vincent Central Task Controller — final integration status (2026-12-19 IST)",
+      "### Credential rotation",
+      "### Deployed Task Controller Worker",
+      "### CI and external verification",
+      "### Auth0 integration"
+    ]
+  },
+  {
+    "branch": "research/v9b-r1-20261215",
+    "handoff_blob": "0388f268d6caa531173d6ab920e664cf27859774",
+    "characters": 249819,
+    "headings": [
+      "## 2026-12-16 — Current controlling GPU execution rule and live V9B receipt",
+      "# Historical handoff records (superseded instructions; retain evidence)",
+      "## 2026-12-16 — Owner switches future GPU research to standalone-v1",
+      "## 2026-12-16 — Permanent autonomous GPU execution restored; current V9B R1 retry",
+      "## 2026-12-15 UTC — Autonomous GPU Jobs restored, V9B R1 submitted once"
+    ]
+  },
+  {
+    "branch": "research/vincent-intelligence-factory",
+    "handoff_blob": "a2b68219e86d85c41cf1e3b98bc8f9af50d79424",
+    "characters": 3258,
+    "headings": [
+      "# Vincent Intelligence Factory (Phase 1) — Active Handoff (2026-12-18)",
+      "## Verified Completed Milestones",
+      "## Exact Next Executable Task",
+      "## Phase 1 follow-up (2026-12-18)",
+      "## Verified Phase 1 engineering gate"
+    ]
+  },
+  {
+    "branch": "research/vincent-research-intelligence",
+    "handoff_blob": "5ac7f2bec4f3f7f4fe8afe33f18fadb730e4ce87",
+    "characters": 1014,
+    "headings": [
+      "# Vincent Research Intelligence (Phase 2) — Active Handoff (2026-12-18)",
+      "## Verified Completed Milestones",
+      "## Exact Next Executable Task"
+    ]
+  },
+  {
+    "branch": "research/vincent-mcp-controller",
+    "handoff_blob": "3f6a615be29eb80df2e79b5e5c01ff78e6fa10ff",
+    "characters": 23039,
+    "headings": [
+      "## Permanent GitHub CPU memory profile — 2026-12-16",
+      "## 2026-12-16 — Permanent GitHub-first CPU execution",
+      "## 2026-12-16 — Vercel shared deployment quota repair",
+      "## Permanent Vercel quota and deployment isolation policy — 2026-12-16",
+      "# HANDOFF: Vincent AI parallel R&D (resume guide for any agent, e.g. Codex)"
+    ]
+  },
+  {
+    "branch": "research/vincent-integrated-intelligence",
+    "handoff_blob": "376e09c66cb70870ef0356801bea0e22d00d62eb",
+    "characters": 39513,
+    "headings": [
+      "# Phase 1/2/3 Unified Integration Status & Handoff — 2026-12-18",
+      "## Verified Completed Actual 617M Private CPU Runs (DO NOT REPEAT)",
+      "## Latest Verified Public CPU Engineering & Scientific Milestones (2026-12-18)",
+      "## Gates Still HOLD (Do Not Bypass)",
+      "## Integrated engineering repair — 2026-12-18"
+    ]
+  },
+  {
+    "branch": "research/vincent-five-free-cpu-lanes-20261219",
+    "handoff_blob": "8ff3df400cb5288490b5092279f63595bd7fcf13",
+    "characters": 364642,
+    "headings": [
+      "# Dual-lineage update — authenticated A/B receipts and new experiments",
+      "# Round 8 latest native rehearsal receipt recovered",
+      "## Round 8 continuation from 76a8262 • 17 December 2026",
+      "## Latest Round 8 evidence",
+      "# Round 8 engineering handoff • 17 December 2026"
+    ]
+  },
+  {
+    "branch": "research/vincent-public-evolution-state",
+    "handoff_blob": "94a84935a98e439b5960996de5c186c027cfedd5",
+    "characters": 24023,
+    "headings": [
+      "## Continuous autonomous public research — 2026-12-19 IST",
+      "## Permanent GitHub CPU memory profile — 2026-12-16",
+      "## 2026-12-16 — Permanent GitHub-first CPU execution",
+      "## 2026-12-16 — Vercel shared deployment quota repair",
+      "## Permanent Vercel quota and deployment isolation policy — 2026-12-16"
+    ]
+  },
+  {
+    "branch": "research/vincent-learning-core-20261219",
+    "handoff_blob": "1313910d8137e83a673d5db7f43a34ba994f0996",
+    "characters": 49937,
+    "headings": [
+      "## Actual exploratory neural learning completed — 2026-12-19 IST",
+      "## Actual exploratory control receipt and bounded continuation — 2026-12-19 IST",
+      "## Owner-directed actual learning pilot — 2026-12-19 IST",
+      "## Native operational admission and portable campaign recovery",
+      "## Native autonomous execution qualifications — 2026-12-19 IST"
+    ]
+  },
+  {
+    "branch": "research/vincent-internal-evaluation",
+    "handoff_blob": "885a213044af3bd3aaf4b7ada5bc095ca60c28a2",
+    "characters": 50984,
+    "headings": [
+      "## Parallel internal evaluation for Claude — 2026-12-19 IST",
+      "## Actual exploratory neural learning completed — 2026-12-19 IST",
+      "## Actual exploratory control receipt and bounded continuation — 2026-12-19 IST",
+      "## Owner-directed actual learning pilot — 2026-12-19 IST",
+      "## Native operational admission and portable campaign recovery"
+    ]
+  },
+  {
+    "branch": "research/vincent-supervised-learning",
+    "handoff_blob": "d5f46bdc7e6eb7766266ae98b620eddbd38bf14e",
+    "characters": 54358,
+    "headings": [
+      "## Counterfactual discrimination repair submitted — 2026-12-19 IST",
+      "## Counterfactual discrimination repair — 2026-12-19 IST",
+      "## Actual supervised learning campaign completed — 2026-12-19 IST",
+      "## Parallel internal evaluation for Claude — 2026-12-19 IST",
+      "## Actual exploratory neural learning completed — 2026-12-19 IST"
+    ]
+  },
+  {
+    "branch": "research/vincent-research-v2",
+    "handoff_blob": "a4b50cc4ceb49808cddf4020e9cf6a6ad39ef486",
+    "characters": 43158,
+    "headings": [
+      "# Phase 1/2/3 Unified Integration Status & Handoff — 2026-12-18",
+      "## Verified Completed Actual 617M Private CPU Runs (DO NOT REPEAT)",
+      "## Latest Verified Public CPU Engineering & Scientific Milestones (2026-12-18)",
+      "## Gates Still HOLD (Do Not Bypass)",
+      "## Integrated engineering repair — 2026-12-18"
+    ]
+  },
+  {
+    "branch": "research/vincent-unified-native-codex-20261219",
+    "handoff_blob": "1313910d8137e83a673d5db7f43a34ba994f0996",
+    "characters": 49937,
+    "headings": [
+      "## Actual exploratory neural learning completed — 2026-12-19 IST",
+      "## Actual exploratory control receipt and bounded continuation — 2026-12-19 IST",
+      "## Owner-directed actual learning pilot — 2026-12-19 IST",
+      "## Native operational admission and portable campaign recovery",
+      "## Native autonomous execution qualifications — 2026-12-19 IST"
+    ]
+  },
+  {
+    "branch": "research/vincent-unified-intelligence-20261219",
+    "handoff_blob": "f503fb156315b619edfc652812104e50dfcd1601",
+    "characters": 27471,
+    "headings": [
+      "## Owner directive — initial phase bounded cycles (2026-12-19 IST)",
+      "## Uncapped throughput controller — 2026-12-19 IST",
+      "## Continuous autonomous public research — 2026-12-19 IST",
+      "## Permanent GitHub CPU memory profile — 2026-12-16",
+      "## 2026-12-16 — Permanent GitHub-first CPU execution"
+    ]
+  },
+  {
+    "branch": "research/vincent-unified",
+    "handoff_blob": "d5aa85edb572cac6c38b2d66946106670e1371b5",
+    "characters": 27099,
+    "headings": [
+      "## Reviewed supplementary learning acquisition — 2026-12-17",
+      "# PRIMARY OWNERSHIP — owner clarification, 2026-12-17",
+      "## Supplementary Unified results • 17 December 2026",
+      "# ACTIVE — coordinated major research protocol, owner directive 17 December 2026",
+      "# LLM coding-agent qualification — 17 December 2026"
+    ]
+  },
+  {
+    "branch": "research/vincent-unified-autonomous-lab",
+    "handoff_blob": "1313910d8137e83a673d5db7f43a34ba994f0996",
+    "characters": 49937,
+    "headings": [
+      "## Actual exploratory neural learning completed — 2026-12-19 IST",
+      "## Actual exploratory control receipt and bounded continuation — 2026-12-19 IST",
+      "## Owner-directed actual learning pilot — 2026-12-19 IST",
+      "## Native operational admission and portable campaign recovery",
+      "## Native autonomous execution qualifications — 2026-12-19 IST"
+    ]
+  },
+  {
+    "branch": "research/vincent-unified-native-20261219",
+    "handoff_blob": "1313910d8137e83a673d5db7f43a34ba994f0996",
+    "characters": 49937,
+    "headings": [
+      "## Actual exploratory neural learning completed — 2026-12-19 IST",
+      "## Actual exploratory control receipt and bounded continuation — 2026-12-19 IST",
+      "## Owner-directed actual learning pilot — 2026-12-19 IST",
+      "## Native operational admission and portable campaign recovery",
+      "## Native autonomous execution qualifications — 2026-12-19 IST"
+    ]
+  }
+]

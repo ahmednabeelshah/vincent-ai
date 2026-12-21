@@ -1,0 +1,285 @@
+[
+  {
+    "id": "weight-ptq",
+    "mechanism": "Weight-only PTQ / mixed precision",
+    "aliases": "GGUF Q4/Q5/IQ2, GPTQ, AWQ, AQLM, QuIP#",
+    "sources": [
+      "https://arxiv.org/abs/2401.06118",
+      "https://arxiv.org/abs/2402.04396",
+      "https://github.com/ggml-org/llama.cpp"
+    ],
+    "licensing": "llama.cpp/ik_llama.cpp implementations; AQLM/QuIP research code; exact code+weights licenses must be verified before import",
+    "compatibility": "GGUF CPU known for Qwen 7B; extreme formats require matching kernel/architecture",
+    "historical": "7B Q4 4.68 GB, 14B Q4 8.99 GB; 30B Q2 11.259 GB marginal, quality unestablished",
+    "measurement": "Measure bytes/weight, same task pass rate, decode and TTFT; ideal BF16 to Q4 4x weight reduction before metadata",
+    "decision": "HOLD extreme until paired noninferiority and headroom"
+  },
+  {
+    "id": "native-low-bit",
+    "mechanism": "Quantization-aware native ternary training",
+    "aliases": "BitNet b1.58, binary/ternary",
+    "sources": [
+      "https://github.com/microsoft/BitNet",
+      "https://huggingface.co/microsoft/bitnet-b1.58-2B-4T-bf16"
+    ],
+    "licensing": "MIT model card; verify pinned runtime license",
+    "compatibility": "CPU kernels supporting native trained ternary weights, not arbitrary BF16 models",
+    "historical": "No native Vincent parity/quality result",
+    "measurement": "Ideal ternary storage 1.585 bits/weight; 2B model not frontier-grade evidence",
+    "decision": "research only"
+  },
+  {
+    "id": "lossless-codec",
+    "mechanism": "Lossless storage compression",
+    "aliases": "block zlib, zstd, entropy codecs",
+    "sources": [
+      "https://github.com/facebook/zstd",
+      "https://docs.python.org/3/library/zlib.html"
+    ],
+    "licensing": "zstd BSD/GPL choice; verify pinned license",
+    "compatibility": "CPU block compression; no quality loss if exact hashes",
+    "historical": "50573416960 8192 synthetic BF16 bytes ->6586; pretrained compression unknown",
+    "measurement": "Measure compressed size and decode+I/O walltime; no claimed actual savings",
+    "decision": "reuse prior synthetic, only actual public small tensor sample distinct"
+  },
+  {
+    "id": "mmap-offload",
+    "mechanism": "Demand paging / disk tensor mapping",
+    "aliases": "GGUF mmap, safetensors, Accelerate disk offload",
+    "sources": [
+      "https://huggingface.co/docs/accelerate/main/en/package_reference/big_modeling",
+      "https://github.com/safetensors/safetensors",
+      "https://github.com/ggml-org/llama.cpp"
+    ],
+    "licensing": "Accelerate Apache-2.0; exact runtime/model licenses pending pins",
+    "compatibility": "CPU address space must permit mapping; file residency != virtual memory",
+    "historical": "Qwen480 disk cache 13.6% slower despite bytes -30.4%; 13 GiB RLIMIT_AS disallows whole >13 GiB mappings",
+    "measurement": "measure fault counts, cold/warm read traffic, RSS, end-to-end; no offload speed guarantee",
+    "decision": "HOLD large mmap under current admission"
+  },
+  {
+    "id": "expert-cache",
+    "mechanism": "Expert residency and prediction",
+    "aliases": "MoE-Infinity, LRU/LFU, popularity/conditional prefetch",
+    "sources": [
+      "https://arxiv.org/abs/2401.14361",
+      "https://github.com/ggml-org/llama.cpp/blob/master/docs/moe-cache.md"
+    ],
+    "licensing": "MoE-Infinity paper and implementation require pinned license read; llama.cpp upstream",
+    "compatibility": "MoE-Infinity host-to-GPU results not CPU-only evidence; routing trace required",
+    "historical": "Qwen480 shared RAM one-layer -15% elapsed; prefetch toy 1.39x equal bytes",
+    "measurement": "Bound misses via active bytes * (1-hit ratio); count wasted reads and prediction precision",
+    "decision": "reuse prior cache, trace-driven sizing next"
+  },
+  {
+    "id": "expert-union",
+    "mechanism": "Multiple-token expert union / block target verification",
+    "aliases": "grouped reads, exact selective experts",
+    "sources": [
+      "https://arxiv.org/abs/2211.17192",
+      "https://github.com/ggml-org/llama.cpp"
+    ],
+    "licensing": "upstream license pin pending; Vincent own exact block code",
+    "compatibility": "Need causal verification, preserve accumulation/KV, enough accepted proposals",
+    "historical": "50570450533 144->33 tensor reads; 50571855787 synthetic 1.87MB->0.53MB combined",
+    "measurement": "measure logical+physical bytes/accepted token; not independent speedup multiplier",
+    "decision": "no duplicate Qwen480 synthetic"
+  },
+  {
+    "id": "sparse-activation",
+    "mechanism": "Native conditional activation + structured sparsity",
+    "aliases": "MoE, PowerInfer-2 neuron clusters, pruning",
+    "sources": [
+      "https://arxiv.org/abs/2406.06282",
+      "https://modelscope.cn/models/qwen/qwen3-coder-next"
+    ],
+    "licensing": "PowerInfer MIT repo; exact v2 code/model rights not yet verified",
+    "compatibility": "needs learned sparse activations, matching kernel; 80B total still storage",
+    "historical": "PowerInfer-2 smartphone paper 47B 11.68 t/s, hardware and sparse model confounded; Qwen480 baseline slow",
+    "measurement": "active weight traffic and quality; no unstructured-pruning assumption",
+    "decision": "separate sparse-model probe only after compatibility"
+  },
+  {
+    "id": "speculation",
+    "mechanism": "Draft-and-target verification",
+    "aliases": "small draft, EAGLE, Medusa, MTP, ngram/prompt lookup",
+    "sources": [
+      "https://arxiv.org/abs/2211.17192",
+      "https://github.com/SafeAILab/EAGLE"
+    ],
+    "licensing": "EAGLE repo and model/draft weights require pinned license; existing Vincent prompt lookup",
+    "compatibility": "draft cost plus target verification must be < serial; MTP model-specific heads",
+    "historical": "50570014483 synthetic exact adaptive 1-8 tokens, no actual acceptance",
+    "measurement": "speedup=(accepted tokens)/(draft+verify time relative target); record rejection and parity",
+    "decision": "real resident baseline only after campaign"
+  },
+  {
+    "id": "kv-precision",
+    "mechanism": "KV-cache precision and allocation",
+    "aliases": "KIVI, cache quantization, paged attention",
+    "sources": [
+      "https://arxiv.org/abs/2402.02750",
+      "https://proceedings.mlr.press/v235/liu24bz.html"
+    ],
+    "licensing": "paper; exact CPU implementation and license pin needed",
+    "compatibility": "2-bit KV is lossy; architecture-dependent hybrid/recurrent states",
+    "historical": "Qwen480 cross-run V cache mismatch unresolved; preserve BF16",
+    "measurement": "KV bytes=2L*T*Hkv*D*bytes where standard attention; test parity or quality",
+    "decision": "new candidate quant only, never Qwen480"
+  },
+  {
+    "id": "prefix-cache",
+    "mechanism": "Exact reusable prefix/context retrieval",
+    "aliases": "prefix cache, AST localization, RAG, incremental context",
+    "sources": [
+      "https://github.com/OpenAutoCoder/Agentless",
+      "https://arxiv.org/abs/2407.01489"
+    ],
+    "licensing": "Agentless implementation license pin pending; Vincent existing",
+    "compatibility": "tokenizer/template/revision/config prefix identity",
+    "historical": "Qwen480 PrefixKVCache in-process exact synthetic; staged Aider prefill reduction but not real fix",
+    "measurement": "prefill token and time per task, cache hits, no leaked context or stale tests",
+    "decision": "prioritize source localization"
+  },
+  {
+    "id": "cpu-kernels",
+    "mechanism": "CPU SIMD and compiler acceleration",
+    "aliases": "AVX2, AVX512, VNNI, AMX, NEON, GEMM, ggml, ik_llama.cpp",
+    "sources": [
+      "https://github.com/ikawrakow/ik_llama.cpp",
+      "https://github.com/ggml-org/llama.cpp"
+    ],
+    "licensing": "fork/runtime exact rev license and build flags need verification",
+    "compatibility": "measure flags; no unsupported ISA or accelerator",
+    "historical": "external 30B on 14-core Xeon 22.49 t/s short; four-core Vincent 7B 5.08 t/s historical",
+    "measurement": "same weight, context and tasks on pinned builds; CPU bandwidth and tokens/s",
+    "decision": "after active campaign"
+  },
+  {
+    "id": "io-pipeline",
+    "mechanism": "Asynchronous read/compute overlap",
+    "aliases": "pread, range coalescing, queue depth, predictive prefetch",
+    "sources": [
+      "https://powerinfer.ai/v2/",
+      "https://github.com/ggml-org/llama.cpp/blob/master/docs/moe-cache.md"
+    ],
+    "licensing": "implementation rights pin pending",
+    "compatibility": "CPU page faults may serialize; bandwidth bound unchanged",
+    "historical": "50573037490 1.39x synthetic same bytes injected 2ms",
+    "measurement": "bytes, queue waits, overlap, p95 and stray reads",
+    "decision": "reuse prior experiment"
+  },
+  {
+    "id": "distributed",
+    "mechanism": "Distributed model splitting",
+    "aliases": "llama.cpp RPC, pipeline/tensor parallel",
+    "sources": [
+      "https://github.com/ggml-org/llama.cpp/blob/master/tools/rpc/README.md"
+    ],
+    "licensing": "upstream exact build license pin needed",
+    "compatibility": "trusted private authorized CPU nodes only; RPC unsafe on open networks",
+    "historical": "no authorized stable joined nodes; 4CPU host ephemeral",
+    "measurement": "communication bytes/token and measured link latency; do not pool unrelated quotas",
+    "decision": "HOLD authorization/topology"
+  },
+  {
+    "id": "task-routing",
+    "mechanism": "Adaptive task decomposition and model cooperation",
+    "aliases": "Agentless localization, SWE-agent, sequential specialist escalation",
+    "sources": [
+      "https://arxiv.org/abs/2405.15793",
+      "https://arxiv.org/abs/2407.01489"
+    ],
+    "licensing": "SWE-agent MIT; Agentless license pin pending",
+    "compatibility": "small expert local model plus bounded larger fallback, deterministic tools",
+    "historical": "prior three simple fixtures 3/3 7B+Aider, genuine failures; seven-model 7B adapter failures",
+    "measurement": "success per CPU-second and repair, no unsupported consensus gain",
+    "decision": "first architecture candidate"
+  },
+  {
+    "id": "test-time",
+    "mechanism": "Adaptive test-time search with real verifier",
+    "aliases": "candidate branching, best-of-N, calibrated stopping",
+    "sources": [
+      "https://arxiv.org/abs/2408.03314",
+      "https://arxiv.org/abs/2504.01005",
+      "https://arxiv.org/abs/2604.16529"
+    ],
+    "licensing": "papers; no code import without license",
+    "compatibility": "same total time/token budgets, independent hidden tests",
+    "historical": "Gemini matched compute naive recursive -4.82pp, false confidence 87.9–92.8%",
+    "measurement": "test success/time and independent repair; stop on exhausted budget",
+    "decision": "no naive repeated loops"
+  },
+  {
+    "id": "structured-edit",
+    "mechanism": "Constrained decoding + independent verification",
+    "aliases": "Ollama JSON schema, Aider, AST edits, tool schema, grammar/deterministic tools/semantic validation",
+    "sources": [
+      "https://ollama.com/blog/structured-outputs",
+      "https://github.com/SWE-agent/SWE-agent",
+      "https://github.com/ollama/ollama/blob/main/docs/capabilities/structured-outputs.mdx"
+    ],
+    "licensing": "SWE-agent MIT; Ollama/Aider exact pinned licenses verify",
+    "compatibility": "schema-capable runtime; distinguish no request vs malformed envelope vs invalid edit",
+    "historical": "50711848844 7B Aider zero requests/0 tests; whole file KeyError 10 calls; raw shape unavailable",
+    "measurement": "component contracts then actual controlled model test; no code execution during parser",
+    "decision": "implement component"
+  },
+  {
+    "id": "native-learning",
+    "mechanism": "Functional transfer and continual learning",
+    "aliases": "distillation, replay, adapters, EWC, task arithmetic, mergekit",
+    "sources": [
+      "https://github.com/arcee-ai/mergekit",
+      "https://arxiv.org/abs/2305.14314"
+    ],
+    "licensing": "mergekit repository license and each source weight/dataset rights required",
+    "compatibility": "same tokenizer/architecture for weight merging, verified native custody/data rights",
+    "historical": "all-row imitation suppressed new ops; 21 composition candidates lost prior skills, native 617M separate lineage",
+    "measurement": "retention, OOD, matched compute and exact restoration; no external weight merge",
+    "decision": "HOLD native training"
+  },
+  {
+    "id": "recovery",
+    "mechanism": "Durable execution and custody",
+    "aliases": "CAS, SQLite WAL, hash journal, fencing, idempotency",
+    "sources": [
+      "https://www.sqlite.org/wal.html",
+      "https://www.sqlite.org/fileformat.html"
+    ],
+    "licensing": "SQLite public domain; native code is Vincent",
+    "compatibility": "local filesystem WAL not remote shared network storage; durable CAS/fence required",
+    "historical": "805041278090763/127971778297397 4KiB isolated cross-job fixture only HOLD_CUSTODY",
+    "measurement": "interrupt/restart checksum, duplicated lease rejection, actual private permissions separate",
+    "decision": "reuse existing controller; no promotion"
+  },
+  {
+    "id": "benchmark",
+    "mechanism": "Task benchmark and independent evaluation",
+    "aliases": "SWE-bench Verified, held-out repository tasks, execution checks",
+    "sources": [
+      "https://github.com/SWE-bench/SWE-bench",
+      "https://arxiv.org/abs/2405.15793"
+    ],
+    "licensing": "benchmark license and fixture rights verify",
+    "compatibility": "same issue set, time and hardware; no benchmark leakage",
+    "historical": "synthetics not genuine PR; 50709338470 no accepted security stage",
+    "measurement": "pass@1, success within target, peak memory, tool/repair, independent draft PR",
+    "decision": "after campaign"
+  },
+  {
+    "id": "hybrid-state",
+    "mechanism": "Alternative attention/state architectures",
+    "aliases": "GQA, sliding windows, linear/recurrent hybrid",
+    "sources": [
+      "https://huggingface.co/Qwen/Qwen3-Coder-Next-GGUF",
+      "https://github.com/QwenLM/Qwen3-Coder"
+    ],
+    "licensing": "exact model card and license file pending",
+    "compatibility": "runtime architecture support; KV formula differs for recurrent states",
+    "historical": "80B Next Q4 51.74GB; 3B active doesn't equal 3B weight storage",
+    "measurement": "measure actual state sizes and cold/warm prompt processing",
+    "decision": "HOLD large mapped weights"
+  }
+]
