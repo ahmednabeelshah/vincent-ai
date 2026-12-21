@@ -70,3 +70,53 @@ def retrieve_context(root, objective, editable_files=(), max_files=8, max_bytes=
         if size<=12000 and used+size<=max_bytes and len(selected)<max_files:
             selected.append((rel,content)); used+=size
     return selected
+
+
+def retrieve_aider_context(root, objective, editable_files=(), max_bytes=4096):
+    """Budget only read-only snapshots; Aider supplies editable source separately.
+
+    Task-specific editing already has the whole target file. Large handoffs are
+    deliberately excerpted; the orchestrator, not the model, enforces the rules.
+    """
+    if not isinstance(max_bytes, int) or max_bytes < 1024 or max_bytes > 16000:
+        raise ValueError("read-only context budget must be 1024–16000 bytes")
+    root = Path(root).resolve()
+    result = []
+    remaining = max_bytes
+    def add(rel, body, allowance):
+        nonlocal remaining
+        encoded = _redact(body).encode("utf-8")
+        limit = min(allowance, remaining)
+        if limit <= 0:
+            return
+        excerpt = encoded[:limit].decode("utf-8", errors="ignore")
+        if excerpt:
+            result.append((rel, excerpt))
+            remaining -= len(excerpt.encode("utf-8"))
+    # Include concise project rules first, then head/tail excerpts of the
+    # long canonical operating instructions and current handoff.
+    for rel, allowance in (
+        ("docs/autonomous_coding/AGENT_CONTEXT.md", 1024),
+        ("AGENTS.md", 1024),
+        ("HANDOFF.md", 1024),
+    ):
+        path = root / rel
+        if rel in editable_files or not path.is_file() or any(
+            (root.joinpath(*Path(rel).parts[:i])).is_symlink()
+            for i in range(1, len(Path(rel).parts) + 1)
+        ):
+            continue
+        body = path.read_text(encoding="utf-8")
+        if len(body.encode("utf-8")) > allowance and rel != "docs/autonomous_coding/AGENT_CONTEXT.md":
+            half = allowance // 2 - 40
+            raw = body.encode("utf-8")
+            body = raw[:half].decode("utf-8", errors="ignore") + "\n[... excerpt ...]\n" + raw[-half:].decode("utf-8", errors="ignore")
+        add(rel, body, allowance)
+    # Use only remaining space for directly relevant retrieval. Do not repeat
+    # editable files or mandatory snapshots or fill a targeted task with unrelated docs.
+    if not editable_files and remaining:
+        existing = {rel for rel, _ in result}
+        for rel, body in retrieve_context(root, objective, (), max_bytes=max_bytes):
+            if rel not in existing and remaining:
+                add(rel, body, remaining)
+    return result

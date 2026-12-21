@@ -89,3 +89,44 @@ def test_persistent_memory_redacts_credentials(tmp_path):
     context = mem.recent_context()
     assert secret not in context
     assert "[REDACTED]" in context
+
+
+def test_timeout_diagnostics_preserve_partial_evidence_without_argv_or_transcript(tmp_path):
+    import subprocess
+    import json
+    from vincent.autonomous_coding.diagnostics import observed_run
+    diagnostics = []
+    hidden = "private-prompt-or-transcript"
+    def timeout(*args):
+        raise subprocess.TimeoutExpired(["aider", hidden], 42, output=b"context window exceeded",
+                                        stderr=hidden.encode())
+    with pytest.raises(CodingError, match="aider timed out after 42 seconds"):
+        observed_run(timeout, ["aider", hidden], tmp_path, 42, {}, diagnostics, "aider", 1)
+    item = diagnostics[0]
+    assert item["stage"] == "aider" and item["status"] == "timeout"
+    assert item["timeout_seconds"] == 42
+    assert item["stdout_bytes"] > 0 and item["stderr_bytes"] == len(hidden)
+    assert "context_limit" in item["signals"]
+    assert hidden not in json.dumps(diagnostics)
+
+
+def test_aider_rejects_out_of_scope_changes():
+    from vincent.autonomous_coding.engine import _require_allowed_changes
+    _require_allowed_changes(["src/a.py"], ["src/a.py"])
+    with pytest.raises(CodingError, match="outside editable allowlist"):
+        _require_allowed_changes(["src/a.py", "src/b.py"], ["src/a.py"])
+
+
+def test_targeted_context_is_bounded_and_never_duplicates_editable_source(tmp_path):
+    from vincent.autonomous_coding.context import retrieve_aider_context
+    (tmp_path / "docs/autonomous_coding").mkdir(parents=True)
+    (tmp_path / "docs/autonomous_coding/AGENT_CONTEXT.md").write_text("Keep native assets protected.")
+    (tmp_path / "AGENTS.md").write_text("Authoritative " + "A" * 30000 + " latest policy")
+    (tmp_path / "HANDOFF.md").write_text("Prior results " + "B" * 30000 + " latest result")
+    (tmp_path / "engine.py").write_text("def engine(): pass")
+    (tmp_path / "other.py").write_text("engine implementation " * 1000)
+    result = dict(retrieve_aider_context(tmp_path, "engine", ("engine.py",), 4096))
+    assert set(result) == {"AGENTS.md", "HANDOFF.md", "docs/autonomous_coding/AGENT_CONTEXT.md"}
+    assert sum(len(body.encode("utf-8")) for body in result.values()) <= 4096
+    assert "latest policy" in result["AGENTS.md"]
+    assert "latest result" in result["HANDOFF.md"]
