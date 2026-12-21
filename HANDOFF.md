@@ -1,3 +1,7 @@
+## Native adapter activation coordination — 2026-12-21 IST
+
+Documentation-only branch `research/native-adapter-admission-20261221` based on verified repaired controller head `0566293b385e7e26808186929463714bf8066dd8`. Read [activation and admission packet](docs/research_intelligence/NATIVE_ADAPTER_ACTIVATION_PACKET_20261221.md) before proceeding. It identifies a scoped, owner-generated synthetic data candidate for review (not admitted), pins existing generator sources, separates Claude's objective-correction study from adaptive-weight evaluation, and records missing provider custody, signing, data and execution evidence. No signed approval, new compute, persistent update, main merge or provider change. Prior handoff remains intact below; its original repair-branch designation refers to its historical workstream.
+
 ## Adaptive Neural Weight Controller repair — 2026-12-21 IST
 
 Current isolated research branch: `research/neural-adapter-weight-controller-20261221`. Do not merge/deploy or interrupt Claude. Existing controller, native parent, 27 banks, 56 blocks and 29 dataset registrations are preserved. Coding-engine and Qwen480 research remain independent.
