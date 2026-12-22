@@ -79,3 +79,11 @@ def test_fails_closed_outside_the_private_job(monkeypatch):
     assert payload["status"].startswith("NATIVE_PROGRESSIVE_A10G_CAMPAIGN_V1_HOLD") and res["actual_model"] is False
     assert res["remote_bytes_written"] == 0 and payload["quality_claim_allowed"] is False and payload["promotion_allowed"] is False
     assert payload["execution_device"] == "cuda" and res["stage"] == "SOURCE"
+
+
+def test_campaign_results_travel_inside_quality_gate_result():
+    """The bounded run report keeps quality_gate.result only; a sibling key would be silently lost."""
+    src = NB.read_text()
+    exit_line = src[src.index('dbutils.notebook.exit(json.dumps('):]
+    assert '"quality_gate":{"status":status,"result":metrics}}' in exit_line
+    assert 'metrics.pop("report"' not in src

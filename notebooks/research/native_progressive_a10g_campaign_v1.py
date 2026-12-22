@@ -157,7 +157,7 @@ except Exception as exc:
     metrics["error_type"]=type(exc).__name__
 metrics["elapsed_s"]=round(time.monotonic()-start,3)
 metrics["peak_rss_bytes"]=max(metrics.get("peak_rss_bytes",0),resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*1024)
-report=metrics.pop("report",{})
+# the flat campaign report stays inside result: the bounded run report keeps quality_gate.result only (shown there as quality_gate.metrics)
 metrics.pop("receipt",None)
 dbutils.notebook.exit(json.dumps({"status":status,"execution_device":"cuda","quality_claim_allowed":False,
-    "promotion_allowed":False,"quality_gate":{"status":status,"result":metrics,"report":report}},sort_keys=True,allow_nan=False))
+    "promotion_allowed":False,"quality_gate":{"status":status,"result":metrics}},sort_keys=True,allow_nan=False))
