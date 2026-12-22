@@ -25,7 +25,7 @@ def never_repeat(chain: Sequence[Dict[str, Any]]) -> List[str]:
     banned = set()
     for scope in ("standin", "native"):
         for mech, recs in by_mechanism(chain, scope).items():
-            recs = [r for r in recs if not r.get("baseline")]   # a baseline measurement is not a tested hypothesis
+            recs = [r for r in recs if not (r.get("baseline") or r.get("infrastructure"))]   # baselines and provider failures are not tested hypotheses
             if any(r.get("never_repeat") for r in recs):
                 banned.add(mech)
                 continue
@@ -101,7 +101,7 @@ def priorities(chain: Sequence[Dict[str, Any]], catalog: Dict[str, Dict[str, Any
 
 def stagnation(chain: Sequence[Dict[str, Any]], window: int = 3) -> Dict[str, Any]:
     """Stagnant when the last `window` completed native experiments produced no SUPPORTED verdict. Fewer than `window` completed ones: not stagnant, not enough data."""
-    done = [r for r in chain if r["scope"] == "native" and not r.get("baseline")
+    done = [r for r in chain if r["scope"] == "native" and not (r.get("baseline") or r.get("infrastructure"))
             and r["verdict"] in ("SUPPORTED", "NOT_SUPPORTED", "INCONCLUSIVE", "FAILED_GATE")]
     last = done[-window:]
     stagnant = len(last) == window and not any(r["verdict"] == "SUPPORTED" for r in last)
