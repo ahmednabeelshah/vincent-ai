@@ -1,0 +1,24 @@
+name: temp rule prepend
+on:
+  push:
+    branches: [research/native-learning-control-20261221]
+    paths: ['.github/workflows/temp-rule.yml']
+permissions:
+  contents: write
+jobs:
+  prepend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/native-learning-control-20261221
+      - run: |
+          cat CLAUDE.md AGENTS.md > "$RUNNER_TEMP/agents"
+          cp "$RUNNER_TEMP/agents" AGENTS.md
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add AGENTS.md
+          git commit -m 'AGENTS.md: permanent communication and token-efficiency rule' -m 'Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+          Claude-Session: https://claude.ai/code/session_01SQpfB7xj84xEBYQyXBivbW'
+          git push origin HEAD:research/native-learning-control-20261221
