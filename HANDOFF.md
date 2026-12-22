@@ -2,6 +2,21 @@
 
 Owner directive: Vincent is intended for affordable CPU-only personal and commercial operation. All agents must read and apply the controlling CPU-first policy at the top of latest main AGENTS.md before working on any branch. Optimize verified task quality and retention against actual latency, RAM, throughput, concurrency, energy and total cost, not coefficient count. Preserve the existing 617M semantic-coefficient reference architecture, 27 neural banks, 56 expansion blocks, checkpoints and Qwen480 research. Reuse ongoing Claude work and existing adapter weighting, learning, custody, verification and self-correction components; investigate reversible selective activation and other CPU-efficient alternatives under matched evaluation rather than restarting or deleting assets. Free research infrastructure is not a commercial hosting entitlement. Production serving requires separate lawful licenses, capacity, security, cost and release admission. This is documentation only: no training, deployment, runtime, checkpoint or provider configuration change.
 
+## Parent read only access verified, A10G deadline defect fixed (Claude, branch research/native-learning-control-20261221, 2026-12-22)
+
+The owner ran the parent vault setup. Verified on free CPU: run 260360581324006 (job 846181438003585, commit 5f9e55dcbea348dd9d6b87f7a3bef00ff61aa61e, review CI 51102638283), NATIVE_PARENT_VAULT_VERIFY_V1_COMPLETE.
+
+* Training identity on workspace.default.vincent_parent_readonly: one grant, READ VOLUME. No WRITE VOLUME, ALL PRIVILEGES or MANAGE, no inherited grant row, not the owner. Creating a new file there was refused (errno 13).
+* The copy holds exactly 16 files, passes the pinned inventory and matches the original inventory.
+* The full model loaded from the copy (617,426,443 semantic coefficients, 27 peer banks, 56 expansion blocks), restored the step 2 state saved by run 209819753350983 (the state binds the parent parameter digest) and trained to step 4: weights, optimizer moments, losses and generator states identical, same parameter digest as before.
+* Limit: the original vincent_checkpoints volume stays writable by this identity because other workloads write there. Enforcement covers what training reads. Candidate volume ownership was not re-checked.
+
+This supersedes "read only access to the parent is NOT enforced yet" below.
+
+**A10G defect fixed (that source never executed).** The notebook gave the training child the same deadline as the timeout that kills it, and the guard raised at that deadline before the campaign's own deadline check. A long run would have ended without a final resume state, report or parent readback. The campaign now stops 900 s earlier (finish_reserve_s); the hard limit is unchanged. Commit 5cbed5028a7ece37d09ffff6a6894d8ba53d43c9, notebook sha256 83026a2aaa5eef647a5f6b42185538880c90ffc13f7467c6d77c83da07e39e5f. Whether 900 s is enough on GPU is not measured.
+
+**GPU not retried.** reviewed_gpu_workloads reports provider_capacity_verified false. A submission needs a fresh review digest for the new source.
+
 ## Permanent custody hardening: dedicated candidate volume, resumable state, cross-job continuity (Claude, branch research/native-learning-control-20261221, 2026-12-22)
 
 Free Databricks CPU only (research-cpu-v1). No paid compute, no GPU, no production change. The owner's CUSTODY_AUTHORIZED.json marker was only read.
