@@ -1,0 +1,48 @@
+name: temp deadline fix
+on:
+  push:
+    branches: [research/native-learning-control-20261221]
+    paths: ['.github/workflows/temp-fix.yml']
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/native-learning-control-20261221
+      - run: |
+          cat > "$RUNNER_TEMP/fix.py" <<'PYEOF'
+          import pathlib
+          def rep(f, a, b):
+              p = pathlib.Path(f)
+              s = p.read_text()
+              assert s.count(a) == 1, (f, a)
+              p.write_text(s.replace(a, b))
+          nb = "notebooks/research/native_progressive_a10g_campaign_v1.py"
+          rep(nb, 'device="cuda",deadline=deadline,log=log,', 'device="cuda",deadline=deadline-float(cfg["finish_reserve_s"]),log=log,')
+          rep(nb, '"gen_tasks": 64,', '"finish_reserve_s": 900, "gen_tasks": 64,')
+          t = pathlib.Path("tests/test_learning_control_campaign_notebook.py")
+          t.write_text(t.read_text() + """
+
+          def test_the_campaign_stops_itself_before_the_job_is_killed():
+              src = NB.read_text()
+              child = _child(src)
+              assert _line(src, "CFG=")["finish_reserve_s"] >= 600
+              assert 'deadline=deadline-float(cfg["finish_reserve_s"])' in child
+              assert 'require(time.monotonic()<deadline,"deadline")' in child and "timeout=max(1,deadline-time.monotonic())" in src      # hard limit stays
+          """)
+          PYEOF
+          python3 "$RUNNER_TEMP/fix.py"
+          sha256sum -c <<'SUMS'
+          83026a2aaa5eef647a5f6b42185538880c90ffc13f7467c6d77c83da07e39e5f  notebooks/research/native_progressive_a10g_campaign_v1.py
+          f0ec322e81ca9ca55f6ba61b53ea4d4aad0393d76765597aa8f6d3119dfc0718  tests/test_learning_control_campaign_notebook.py
+          SUMS
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add notebooks/research/native_progressive_a10g_campaign_v1.py tests/test_learning_control_campaign_notebook.py
+          git commit -m 'A10G campaign: stop and save before the job timeout kills it' -m 'Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+          Claude-Session: https://claude.ai/code/session_01SQpfB7xj84xEBYQyXBivbW'
+          git push origin HEAD:research/native-learning-control-20261221
