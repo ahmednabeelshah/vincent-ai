@@ -1,7 +1,8 @@
 """Cumulative native learning on free CPU: a chain of jobs on one model, optimizer and set of random streams; each job appends one learning curve point.
 
-Pre registration: docs/research_intelligence/NATIVE_CUMULATIVE_CPU_PREREG_20261222.md. The arm is the campaign's copy and derive weighting with true response
-rehearsal; there is no control arm, so improvements are measured against the untrained parent and earlier points, never attributed to the mechanism.
+Pre registration: docs/research_intelligence/NATIVE_CUMULATIVE_CPU_PREREG_20261222.md. The treatment arm (cdr) is the campaign's copy and derive weighting
+with true response rehearsal; the control arm is plain trace cross entropy with the same seed, batches, rotations and schedule. Each (arm, seed) is its own
+chain directory. Order and stop rules across chains: chain_plan.py.
 A job loads the newest state (or measures the parent), trains up to segment_steps, saves, evaluates on held out sets, appends the point and saves again.
 A job that died before its evaluation leaves a trained state without a point; the next job evaluates it first. The parent is only read."""
 from __future__ import annotations
@@ -21,6 +22,7 @@ from . import mechanisms as M
 from . import resume as R
 
 ARM = "cdr"
+ARMS = ("cdr", "control")
 CHAIN_DIR = "cumulative_cpu_v1"
 CAMPAIGN_ID = "native-progressive-a10g-v1"                   # the custodian marker authorizes candidates for this campaign
 MARKER_NAMESPACE = "native_progressive_candidates_v1"
@@ -28,12 +30,19 @@ DEDICATED_VOLUME = Path("/Volumes/workspace/default/vincent_candidates")
 SCIENCE = ("seed", "n_train", "max_len", "bs", "micro_bs", "lr", "rehearse_n", "horizon", "n_tf")
 CFG = {"seed": 0, "n_train": 4096, "max_len": 192, "bs": 4, "micro_bs": 4, "lr": 5e-4, "rehearse_n": 2, "horizon": 1500, "n_tf": 64,
        "segment_steps": 250, "save_every": 50}
-RETENTION_SLACK, CONTENT_GAIN, EXACT_GAIN, LETTER_GAIN, STALL_GAIN = 0.10, 0.03, 0.05, 0.10, 0.01
+RETENTION_SLACK, CONTENT_GAIN, EXACT_GAIN, LETTER_GAIN, STALL_GAIN, REGRESSION_DROP = 0.10, 0.03, 0.05, 0.10, 0.01, 0.03
+
+
+def chain_dir(arm: str, seed: int) -> str:
+    """The first chain keeps its original directory; every other chain has its own, so no chain can load another's state."""
+    if arm not in ARMS:
+        raise ValueError("arm")
+    return CHAIN_DIR if (arm, seed) == (ARM, 0) else f"{CHAIN_DIR}_{arm}_s{int(seed)}"
 
 
 def chain_config_sha256(cfg: Dict[str, Any]) -> str:
     doc = {k: cfg[k] for k in SCIENCE}
-    doc.update(arm=ARM, weights={str(k): v for k, v in CP.WEIGHTS.items()})
+    doc.update(arm=cfg.get("arm", ARM), weights={str(k): v for k, v in CP.WEIGHTS.items()})
     return "cumulative-" + hashlib.sha256(json.dumps(doc, sort_keys=True).encode()).hexdigest()
 
 
@@ -46,8 +55,9 @@ def judge(curve: List[Dict[str, float]], horizon: int) -> Dict[str, int]:
     letter = bool(trained) and last["letter_gold"] - p0["letter_gold"] >= LETTER_GAIN and kept
     stall = (len(trained) >= 3 and all(trained[-i]["content_acc"] - trained[-i - 1]["content_acc"] < STALL_GAIN for i in (1, 2))
              and not (exact or letter))
-    return {"retention_kept": int(kept), "cumulative_improved": int(cumulative), "exact_improved": int(exact), "letter_improved": int(letter), "stalled": int(stall),
-            "horizon_reached": int(last["step"] >= horizon), "stop": int(stall or last["step"] >= horizon)}
+    regressed = bool(trained) and (max(p["content_acc"] for p in curve[:-1]) - last["content_acc"] > REGRESSION_DROP or not kept)
+    return {"regressed": int(regressed), "retention_kept": int(kept), "cumulative_improved": int(cumulative), "exact_improved": int(exact), "letter_improved": int(letter), "stalled": int(stall),
+            "horizon_reached": int(last["step"] >= horizon), "stop": int(stall or regressed or last["step"] >= horizon)}
 
 
 def flat(curve: List[Dict[str, float]], keep: int = 5) -> Dict[str, float]:
@@ -61,7 +71,10 @@ def flat(curve: List[Dict[str, float]], keep: int = 5) -> Dict[str, float]:
 
 def segment(model, tok, cfg: Dict[str, Any], root: Path, marker_root: Path, protected: Optional[Path], *, deadline: Optional[float],
             clock: Callable[[], float] = time.monotonic, finish_reserve_s: float = 0.0, campaign_id: str = CAMPAIGN_ID,
-            guard: Optional[Callable[[], None]] = None, log: Callable[[str], None] = lambda s: None) -> Dict[str, Any]:
+            guard: Optional[Callable[[], None]] = None, log: Callable[[str], None] = lambda s: None, expect_step: Optional[int] = None) -> Dict[str, Any]:
+    arm = cfg.get("arm", ARM)
+    if arm not in ARMS:
+        raise ValueError("arm")
     if not CP.candidate_allowed(marker_root, campaign_id):
         raise PermissionError("custody marker missing or not for this campaign")
     marker = R.file_sha256(Path(marker_root) / CP.MARKER)
@@ -76,8 +89,10 @@ def segment(model, tok, cfg: Dict[str, Any], root: Path, marker_root: Path, prot
     frozen = CP.fingerprint(model)
     identity = {"campaign_id": campaign_id, "config_sha256": chain_config_sha256(cfg), "parent_params_sha256": R.params_sha256(model)}
     found = R.latest_state(root, identity)                    # raises if this chain holds states of another configuration or parent
+    if expect_step is not None and (found[0]["step"] if found else 0) != expect_step:
+        raise ValueError("chain is not at the previously verified step")
     CP.set_stage(model, "full")
-    tr = CP.make_trainer(model, tok, cfg, ARM, enc, letter, d["pool"], bs, int(cfg["micro_bs"]))
+    tr = CP.make_trainer(model, tok, cfg, arm, enc, letter, d["pool"], bs, int(cfg["micro_bs"]))
     view = D.CpuMetricView(model)
     step, curve, losses = 0, [], []
 
@@ -90,7 +105,7 @@ def segment(model, tok, cfg: Dict[str, Any], root: Path, marker_root: Path, prot
         log(f"point {len(curve) - 1} {m}")
 
     def save() -> None:
-        R.save_state(root, model, tr, {"arm": ARM, "step": step, "curve": curve, "losses": losses[-20:]}, identity, protected=protected, keep=2)
+        R.save_state(root, model, tr, {"arm": arm, "step": step, "curve": curve, "losses": losses[-20:]}, identity, protected=protected, keep=2)
 
     if found is None:
         measure()                                            # point 0: the untrained parent
@@ -106,7 +121,8 @@ def segment(model, tok, cfg: Dict[str, Any], root: Path, marker_root: Path, prot
         late = 1
     start_step, t0 = step, clock()
     if not judge(curve, horizon)["stop"]:
-        target = min(horizon, step + int(cfg["segment_steps"]))
+        size = int(cfg["segment_steps"])
+        target = min(horizon, (step // size + 1) * size)     # step milestones are shared by every chain, so arms are compared at equal exposure
         while step < target and (deadline is None or clock() < deadline - finish_reserve_s):
             if guard is not None:
                 guard()
@@ -126,7 +142,7 @@ def segment(model, tok, cfg: Dict[str, Any], root: Path, marker_root: Path, prot
         point = curve[-1]
         if point["content_acc"] > best and point["ret_ce"] <= curve[0]["ret_ce"] + RETENTION_SLACK:
             try:
-                CP.save_candidate(model, root, campaign_id, ARM, step, {"kind": "trained_candidate", "chain": CHAIN_DIR, "content_acc": point["content_acc"]},
+                CP.save_candidate(model, root, campaign_id, arm, step, {"kind": "trained_candidate", "chain": root.name, "content_acc": point["content_acc"]},
                                   marker_root=marker_root, protected=protected)
                 candidate = 1
             except FileExistsError:
@@ -143,9 +159,11 @@ STAGES = ("ADMISSION", "PARENT_VAULT", "INVENTORY", "LOAD", "CHAIN", "PARENT_REA
 
 
 def child_main(argv) -> None:
-    """argv: scratch directory, monotonic deadline, finish reserve seconds. Writes receipt.json there (actual parent, private job only)."""
+    """argv: scratch, monotonic deadline, finish reserve seconds, arm, seed, expected resume step. Writes receipt.json there (actual parent, private job only)."""
     scratch, deadline, reserve = Path(argv[0]), float(argv[1]), float(argv[2])
-    status: Dict[str, Any] = {"status": "HOLD", "stage": "ADMISSION", "actual_model": 0, "parent_unchanged": None, "promotion_allowed": 0}
+    arm, seed, expect = argv[3], int(argv[4]), int(argv[5])
+    status: Dict[str, Any] = {"status": "HOLD", "stage": "ADMISSION", "actual_model": 0, "parent_unchanged": None, "promotion_allowed": 0,
+                              "seed": seed, "control_arm": int(arm == "control"), "expected_step": expect}
 
     def save():
         tmp = scratch / "receipt.tmp"
@@ -201,8 +219,8 @@ def child_main(argv) -> None:
             status["last_point"] = message[:2000]
             save()
 
-        status.update(segment(M.ControlLM(model, ()), tok, CFG, base / CHAIN_DIR, VOLUME / MARKER_NAMESPACE, VOLUME, deadline=deadline,
-                              finish_reserve_s=reserve, guard=guard, log=log))
+        status.update(segment(M.ControlLM(model, ()), tok, dict(CFG, arm=arm, seed=seed), base / chain_dir(arm, seed), VOLUME / MARKER_NAMESPACE, VOLUME,
+                              deadline=deadline, finish_reserve_s=reserve, guard=guard, log=log, expect_step=expect))
         status["status"] = "COMPLETE"
         status["stage"] = "DONE"
     except BaseException as exc:

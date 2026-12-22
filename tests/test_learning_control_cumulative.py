@@ -6,6 +6,7 @@ import pytest
 import torch
 
 from vincent.learning_control import campaign as CP
+from vincent.learning_control import chain_plan as PL
 from vincent.learning_control import cumulative as CU
 from vincent.learning_control import mechanisms as M
 from vincent.learning_control import resume as R
@@ -66,6 +67,7 @@ def test_two_jobs_equal_one_longer_job(tmp_path):
     split = run(root, ro)
     ro2, root2 = volumes(tmp_path / "b")
     one = run(root2, ro2, cfg={**CFG, "segment_steps": 4})
+    assert one["step"] == 4 and one["p1_step"] == 4
     assert split["p2_tf_ce"] == one["p1_tf_ce"] and split["p2_train_loss"] == one["p1_train_loss"]
 
 
@@ -74,8 +76,8 @@ def test_a_job_that_died_is_evaluated_by_the_next(tmp_path):
     with pytest.raises(Crash):
         run(root, ro, crash_at=2)                                                     # step 1 is saved, no point for it
     res = run(root, ro)
-    assert res["evaluated_late"] == 1 and res["resumed_from_step"] == 1 and res["step"] == 3
-    assert res["points"] == 2 and res["p1_step"] == 1 and res["p2_step"] == 3
+    assert res["evaluated_late"] == 1 and res["resumed_from_step"] == 1 and res["step"] == 2      # finishes to the shared milestone
+    assert res["points"] == 2 and res["p1_step"] == 1 and res["p2_step"] == 2
 
 
 def test_deadline_reserve_stops_training_and_still_reports(tmp_path):
@@ -93,6 +95,80 @@ def test_refuses_without_marker_inside_parent_or_with_another_configuration(tmp_
     run(root, ro)
     with pytest.raises(ValueError):
         run(root, ro, cfg={**CFG, "lr": 1e-3})
+
+
+def test_control_chain_is_separate_and_matched(tmp_path):
+    ro, root = volumes(tmp_path)
+    treat = run(root, ro)
+    cfg = {**CFG, "arm": "control"}
+    with pytest.raises(ValueError):
+        run(root, ro, cfg=cfg)                                                        # another arm never loads this chain's state
+    other = root.parent / CU.chain_dir("control", CFG["seed"])
+    control = run(other, ro, cfg=cfg)
+    assert other != root and control["step"] == treat["step"] and control["p0_tf_ce"] == treat["p0_tf_ce"]
+    assert CU.chain_dir("cdr", 0) == CU.CHAIN_DIR and CU.chain_dir("cdr", 1) != CU.CHAIN_DIR
+
+
+def test_first_chain_identity_is_unchanged():
+    assert CU.chain_config_sha256(CU.CFG) == "cumulative-f22988ffe6f2e2fe6a2f7798ea2281ff15ac949189a08b79a3f6118eb7e7787e"
+    assert CU.chain_config_sha256(dict(CU.CFG, arm="cdr", seed=0)) == CU.chain_config_sha256(CU.CFG)
+
+
+def test_job_refuses_a_state_that_is_not_the_verified_one(tmp_path):
+    ro, root = volumes(tmp_path)
+    with pytest.raises(ValueError):
+        run(root, ro, expect_step=2)                                                  # state lost: never silently restart
+    run(root, ro, expect_step=0)
+    with pytest.raises(ValueError):
+        run(root, ro, expect_step=0)
+    assert run(root, ro, expect_step=2)["step"] == 4
+
+
+def record(arm, seed, start, curve, **extra):
+    m = {k: 1 for k in PL.INTEGRITY}
+    m.update(resumed_from_step=start, step=curve[-1][0], steps_this_job=curve[-1][0] - start, stop=0, stalled=0)
+    for i, (step, content, ce) in enumerate(curve):
+        m.update({f"p{i}_step": step, f"p{i}_content_acc": content, f"p{i}_ret_ce": ce, **{f"p{i}_{k}": 0.5 for k in
+                                                                                          ("copy_acc", "derive_acc", "letter_gold", "full_exact", "template_acc", "tf_ce")}})
+    m.update(extra)
+    return {"arm": arm, "seed": seed, "run_id": 1, "status": "X_COMPLETE", "quota": False, "metrics": m}
+
+
+P0 = (0, 0.0, 5.0)
+
+
+def test_planner_order_and_stops():
+    assert PL.schedule()[:6] == [("cdr", 0, 250), ("control", 0, 250), ("cdr", 0, 500), ("control", 0, 500), ("cdr", 1, 250), ("control", 1, 250)]
+    assert len(PL.schedule()) == len(set(PL.schedule())) == 24
+    assert PL.next_action([])["arm"] == "cdr"
+    a = record("cdr", 0, 0, [P0, (250, 0.2, 4.0)])
+    assert PL.next_action([a]) == {"action": "run", "arm": "control", "seed": 0, "expect_step": 0, "milestone": 250}
+    b = record("control", 0, 0, [P0, (250, 0.15, 4.0)])
+    assert PL.next_action([a, b]) == {"action": "run", "arm": "cdr", "seed": 0, "expect_step": 250, "milestone": 500}
+    short = record("cdr", 0, 0, [P0, (240, 0.2, 4.0)])
+    assert PL.next_action([short]) == {"action": "run", "arm": "cdr", "seed": 0, "expect_step": 240, "milestone": 250}
+    drop = record("cdr", 0, 250, [P0, (250, 0.2, 4.0), (500, 0.1, 4.0)])
+    assert PL.next_action([a, b, drop])["reason"] == "regression"
+    assert PL.next_action([record("cdr", 0, 0, [P0, (250, 0.2, 6.0)])])["reason"] == "regression"      # retention lost
+    for bad in ({"parent_unchanged": 0}, {"source_verified": 0}, {"resumed_from_step": 100}):
+        assert PL.next_action([a, b, record("cdr", 0, 250, [P0, (250, 0.2, 4.0), (500, 0.3, 4.0)], **bad)])["reason"] == "integrity"
+    rewritten = record("cdr", 0, 250, [P0, (250, 0.25, 4.0), (500, 0.3, 4.0)])
+    assert PL.next_action([a, b, rewritten])["problems"] == ["history_changed"]
+    assert PL.next_action([dict(a, quota=True)])["reason"] == "quota"
+    assert PL.next_action([dict(a, status="X_HOLD_LOAD")])["reason"] == "integrity"
+    stall = record("cdr", 0, 0, [P0, (250, 0.2, 4.0)], stalled=1, stop=1)
+    assert PL.next_action([stall, b])["seed"] == 1                                  # the stalled pair stops, the next seed runs
+
+
+def test_comparison_needs_both_seeds():
+    rows = [record("cdr", 0, 0, [P0, (250, 0.30, 4.0)]), record("control", 0, 0, [P0, (250, 0.20, 4.0)])]
+    one = PL.compare(rows)
+    assert one["replicated"] == 0 and one["observed"] == 1 and one["mechanism_supported"] == 0 and one["seeds"][0]["content_acc"] == 0.1
+    rows += [record("cdr", 1, 0, [P0, (250, 0.26, 4.0)]), record("control", 1, 0, [P0, (250, 0.20, 4.0)])]
+    assert PL.compare(rows)["mechanism_supported"] == 1
+    rows[-1] = record("control", 1, 0, [P0, (250, 0.27, 4.0)])
+    assert PL.compare(rows)["mechanism_supported"] == 0
+    assert PL.compare([]) == {"seeds": {}, "replicated": 0}
 
 
 def point(step, content, letter, ce=1.0, exact=0.0):
