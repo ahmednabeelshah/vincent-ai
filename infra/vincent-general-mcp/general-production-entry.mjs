@@ -1,3 +1,6 @@
+import {createOpenCPUAdmission} from './opencode-cpu-admission.mjs';
+import {authorityConfigured,createOpenCPUEvidence} from './opencode-cpu-evidence.mjs';
+import {reviewedProfile} from './research-runtime.mjs';
 import {permitCpuMutation} from './cpu-group-runtime.mjs';
 import {standalone} from './standalone.mjs';
 import {handleBridge} from './interactive-notebook-bridge.mjs';
@@ -30,7 +33,28 @@ const researchFactory=env=>{
  return {api,journal,inspect:inspectReadiness,parallel:{group,shared},registered:()=>stub.researchIds(),
   arm:id=>stub.armResearch(id),poll:id=>stub.researchStatus(id)};
 };
-const existingWorker=createWorker({standaloneFactory:standalone,researchFactory,reviewedFactory,nativeFactory:env=>createNativeRuntime(env,{journal:coordinatedJournal(env)}),connectionProbe,monitor:monitorRun,monitorReady:monitorConfigured,standingFactory:(env,opts)=>createStandingRuntime(env,{...opts,journalFactory:coordinatedJournal}),runtimeFactory:(env,opts)=>createProductionRuntime(env,{...opts,journalFactory:coordinatedJournal})});
+const openCPUAdmission=createOpenCPUAdmission({
+ runtimeFactory:env=>({...researchFactory(env),verify:reviewedProfile}),
+ observe:createOpenCPUEvidence({
+  apiFactory:makeGeneralDatabricksTransport,
+  leaseFactory:env=>{
+   const local=sharedJournal(env),shared=env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary');
+   return {local:()=>local.current(),shared:()=>shared.generalCoordinationStatus(),group:()=>local.cpuView()};
+  },
+ }),
+});
+const openCPU={
+ configured:env=>authorityConfigured(env)&&openCPUAdmission.configured(env),
+ async call(env,args,authorized){
+  const result=await openCPUAdmission.call(env,args,authorized);
+  if(result.status==='SUBMITTED'){
+   try{return {...result,monitor_armed:await sharedJournal(env).armResearch(result.run_id)};}
+   catch{return {...result,monitor_armed:false};}
+  }
+  return result;
+ },
+};
+const existingWorker=createWorker({openCPU,standaloneFactory:standalone,researchFactory,reviewedFactory,nativeFactory:env=>createNativeRuntime(env,{journal:coordinatedJournal(env)}),connectionProbe,monitor:monitorRun,monitorReady:monitorConfigured,standingFactory:(env,opts)=>createStandingRuntime(env,{...opts,journalFactory:coordinatedJournal}),runtimeFactory:(env,opts)=>createProductionRuntime(env,{...opts,journalFactory:coordinatedJournal})});
 
 export {VincentGeneralReadinessEvidence} from './general-readiness-evidence.mjs';
 

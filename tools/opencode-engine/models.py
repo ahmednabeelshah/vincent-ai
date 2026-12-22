@@ -1,0 +1,31 @@
+"""Free-only discovery for the installed OpenCode Zen provider."""
+import json
+import urllib.request
+
+PRIMARY = "opencode/deepseek-v4.1-flash-free"
+CANDIDATES = (PRIMARY, "opencode/mimo-v2.6-flash-free", "opencode/nemotron-3.5-lightning-free")
+CATALOG = "https://opencode.ai/zen/v1/models"
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def discover():
+    opener = urllib.request.build_opener(NoRedirect)
+    with opener.open(CATALOG, timeout=12) as response:
+        doc = json.loads(response.read(2_000_001))
+    entries = {row["id"]: row for row in doc["data"]}
+    result = []
+    for model in CANDIDATES:
+        row = entries.get(model.split("/", 1)[1], {})
+        cost = row.get("cost", {}).get("text", {})
+        if (row.get("owned_by") == "opencode" and row.get("type") == "chat"
+                and row.get("capabilities", {}).get("tools", {}).get("supported") is True
+                and cost.get("input", {}).get("price") == 0
+                and cost.get("output", {}).get("price") == 0
+                and all(price == 0 for price in cost.get("input", {}).get("cache", {}).values())
+                and (model != PRIMARY or row.get("canonical_id") == "deepseek/deepseek-v4.1-flash-1214")):
+            result.append(model)
+    return result

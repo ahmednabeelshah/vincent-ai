@@ -1,0 +1,52 @@
+name: Vincent OpenCode engineering contracts
+on:
+  push:
+    branches: [research/opencode-autonomous-engine-20261223]
+    paths:
+      - 'tools/opencode-engine/**'
+      - 'infra/vincent-general-mcp/**'
+      - '.github/workflows/vincent-opencode-engine.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vincent-opencode-engine-contracts
+  cancel-in-progress: false
+jobs:
+  contracts:
+    if: github.repository == 'ahmednabeelshah/vincent-ai' && github.ref == 'refs/heads/research/opencode-autonomous-engine-20261223'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+      - name: Queue, recovery, patch isolation and matched evidence fixtures
+        run: python3 -m unittest discover -s tools/opencode-engine -v
+      - name: Existing lease, checkpoint and admission security regressions
+        run: |
+          node --import ./infra/vincent-general-mcp/node-cloudflare.test-helper.js --test infra/vincent-general-mcp/*.test.mjs
+      - name: Check staged source and deployment setting
+        run: |
+          node --check infra/vincent-general-mcp/general-production-entry.mjs
+          node --check tools/opencode-engine/plugin/policy.mjs
+          python3 -c 'import json; assert json.load(open("vercel.json"))["git"]["deploymentEnabled"] is False'
+  receipt:
+    needs: contracts
+    if: always() && needs.contracts.result != 'skipped'
+    permissions:
+      issues: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Post offline contract receipt to issue 19
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.contracts.result }}
+        run: |
+          printf 'workflow: Vincent OpenCode engineering contracts\nrun_id: %s\nattempt: %s\nsha: %s\nref: %s\ncontracts: %s\nscope: offline fixtures and protected admission security regressions; actual_model: false\n' \
+            "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" "$RESULT" |
+            gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body-file -

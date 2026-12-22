@@ -1,0 +1,6 @@
+{
+  "name": "vincent-free-research",
+  "private": true,
+  "type": "module",
+  "exports": {"./server": "./policy.mjs"}
+}

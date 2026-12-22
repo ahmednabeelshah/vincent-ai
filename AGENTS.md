@@ -1,3 +1,7 @@
+## OpenCode research engine candidate
+
+Use [the OpenCode research engine runbook](docs/OPENCODE_RESEARCH_ENGINE.md) on this isolated branch. Run bounded public tests through GitHub Actions. Use the existing GitHub controller and read-only Vincent MCP access. Keep private Databricks admission on HOLD until the exact workload and all six independent attestations pass. Preserve active research, neural assets and immutable checkpoints.
+
 ## Round 8 engineering • research/round8-advanced-neural-engineering
 
 Read latest main AGENTS.md and this branch's HANDOFF.md before work. [Round 8 evidence](docs/research/round8/README.md) and [the integration guide](docs/research/round8/integration.md) govern new CPU entry points. Normal ChatGPT High coordinates scientific changes. Codex implements engineering. Keep main, other research branches, production, immutable releases, historical failures, grading and sealed panels intact.

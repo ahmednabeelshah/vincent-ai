@@ -1,0 +1,24 @@
+name: Vincent OpenCode public benchmark
+on:
+  push:
+    branches: [research/opencode-autonomous-engine-20261223]
+    paths: ['.github/workflows/vincent-opencode-benchmark.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vincent-opencode-public-model-benchmark
+  cancel-in-progress: false
+jobs:
+  comparison:
+    if: github.repository == 'ahmednabeelshah/vincent-ai' && github.ref == 'refs/heads/research/opencode-autonomous-engine-20261223'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify official CLI and run bounded public fixtures
+        run: |
+          python3 tools/opencode-engine/install.py --prefix "$RUNNER_TEMP/opencode"
+          python3 tools/opencode-engine/benchmark.py "$RUNNER_TEMP/opencode/current/opencode" --roles

@@ -1,3 +1,4 @@
+import {OPEN_CPU_SCOPE} from './opencode-cpu-admission.mjs';
 import {cpuResearchContract,cpuResearchPolicy,executeCPUResearch} from './cpu-research-runtime.mjs';
 import {definition as standaloneDefinition} from './standalone.mjs';
 import {researchContract,researchPolicy,executeResearch,reconcileResearch,normalizeResearchEnvelope} from './research-runtime.mjs';
@@ -63,7 +64,8 @@ export function makeAuthenticator(fetcher=runtimeFetch,now=Date.now){
       if(p.sub!==cfg.subject)return rejected('SUBJECT');
       if(!cfg.ids.includes(p.azp??p.client_id)||
          (p.azp!==undefined&&p.client_id!==undefined&&p.azp!==p.client_id))return rejected('CLIENT');
-      if(cfg.openCodeID&&(p.azp??p.client_id)===cfg.openCodeID&&scope!==SCOPE)return rejected('OPENCODE_SCOPE');
+      if(scope===OPEN_CPU_SCOPE&&(!cfg.openCodeID||(p.azp??p.client_id)!==cfg.openCodeID))return rejected('OPENCODE_CPU_CLIENT');
+      if(cfg.openCodeID&&(p.azp??p.client_id)===cfg.openCodeID&&![SCOPE,OPEN_CPU_SCOPE].includes(scope))return rejected('OPENCODE_SCOPE');
       if(!(p.aud===cfg.resource||Array.isArray(p.aud)&&p.aud.every(x=>typeof x==='string')&&p.aud.includes(cfg.resource)))return rejected('AUDIENCE');
       if(!Number.isSafeInteger(p.exp)||p.exp<=t||!Number.isSafeInteger(p.iat)||p.iat>t||p.iat>=p.exp||
          (p.nbf!==undefined&&(!Number.isSafeInteger(p.nbf)||p.nbf>t)))return rejected('TIME');
@@ -168,7 +170,7 @@ import {verifyPreflight} from './general-preflight-registration.mjs';
 import {statusDefinition} from './general-native-runtime.mjs';
 import {reviewedDefinitions} from './reviewed-gpu-workload-runtime.mjs';
 const preflightDefinition={name:'vincent_general_verify_preflight',description:'Verify protected GPU preflight registration and historical bounded storage evidence without starting compute.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}};
-export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeReadAPI,runtimeFactory=null,connectionProbe=null,standingFactory=null,nativeFactory=null,monitor=null,monitorReady=null,standaloneFactory=null,researchFactory=null,reviewedFactory=null}={}){
+export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeReadAPI,runtimeFactory=null,connectionProbe=null,standingFactory=null,nativeFactory=null,monitor=null,monitorReady=null,standaloneFactory=null,researchFactory=null,reviewedFactory=null,openCPU=null}={}){
  return {async fetch(req,env){
   const u=new URL(req.url),cfg=config(env);
   const valid=!!cfg&&cfg.resource===RESOURCE&&u.origin===new URL(RESOURCE).origin;
@@ -207,7 +209,13 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
   if(cfg.openCodeID){try{const p=parse(req.headers.get('Authorization').slice(7).split('.')[1]);openCode=(p.azp??p.client_id)===cfg.openCodeID;}catch{return error(rid,-32600,'Invalid token');}}
   if(openCode){
    const tools=connectionProbe?[{name:'vincent_general_connection_probe',description:'Verify scoped Databricks OAuth and registered run read access; no compute.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}}]:[];
+   const cpuAuthorized=!!openCPU?.configured(env)&&await authenticate(req.headers.get('Authorization'),cfg,OPEN_CPU_SCOPE);
+   if(cpuAuthorized)tools.push({name:'vincent_opencode_cpu',description:'Prepare or submit the exact owner-pinned CPU workload after fresh safety checks.',inputSchema:{type:'object',properties:{action:{enum:['prepare','submit']},request_id:{type:'string',pattern:'^[a-f0-9]{32}$'}},required:['action','request_id'],additionalProperties:false}});
    if(m.method==='tools/list')return result(rid,{tools});
+   if(m.method==='tools/call'&&m.params?.name==='vincent_opencode_cpu'){
+    if(!cpuAuthorized)return result(rid,content({status:'DENIED'}));
+    return result(rid,content(await openCPU.call(env,m.params.arguments,true)));
+   }
    if(m.method!=='tools/call'||m.params?.name!=='vincent_general_connection_probe'||!connectionProbe||!exact(m.params?.arguments??{},[]))return error(rid,-32602,'OpenCode read-only tool or arguments denied');
    try{return result(rid,content(await connectionProbe(env)));}catch{return result(rid,{isError:true,content:[{type:'text',text:'Databricks connection probe failed'}]});}
   }
