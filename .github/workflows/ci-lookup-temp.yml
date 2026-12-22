@@ -1,0 +1,33 @@
+name: ci lookup temp
+on:
+  push:
+    branches: [research/native-learning-control-20261221]
+    paths: ['docs/_ci_lookup.md']
+permissions:
+  contents: read
+  actions: read
+  issues: write
+jobs:
+  lookup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Find the reviewed research run for the campaign commit and post it
+        run: |
+          SHA=987b957475ccb048af5e93f7383a3bfbe9a5da0c
+          for i in $(seq 1 20); do
+            gh run list --repo "$GITHUB_REPOSITORY" --workflow vincent-reviewed-research.yml --commit "$SHA" --json databaseId,conclusion,status,event,headSha,workflowName > runs.json || true
+            if python3 -c "import json,sys; r=json.load(open('runs.json')); sys.exit(0 if any(x['status']=='completed' for x in r) else 1)"; then break; fi
+            sleep 30
+          done
+          python3 - <<'PY'
+          import json
+          r = json.load(open('runs.json'))
+          lines = ['workflow: ci lookup (read only)', 'commit: 987b957475ccb048af5e93f7383a3bfbe9a5da0c', 'runs of vincent-reviewed-research.yml for this exact commit: %d' % len(r)]
+          for x in r:
+              lines.append('run_id: %s event: %s status: %s conclusion: %s headSha: %s' % (x['databaseId'], x['event'], x['status'], x['conclusion'], x['headSha']))
+          open('body.md', 'w').write('\n'.join(lines) + '\n')
+          PY
+          gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body-file body.md
