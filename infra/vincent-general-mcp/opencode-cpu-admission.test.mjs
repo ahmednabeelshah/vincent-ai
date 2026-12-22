@@ -1,3 +1,4 @@
+import './node-cloudflare.test-helper.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpenCPUAdmission,parseOpenCPUPlan,evidenceOK,REQUIRED} from './opencode-cpu-admission.mjs';

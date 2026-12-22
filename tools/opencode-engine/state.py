@@ -45,6 +45,8 @@ def validate_plan(spec):
                 or type(task.get("priority", 0)) is not int or not -100 <= task.get("priority", 0) <= 100
                 or not isinstance(task["prompt"], str) or not 1 <= len(task["prompt"]) <= 6000):
             raise ValueError("Invalid task or dependency order")
+        if "expand" in task and (type(task["expand"]) is not bool or task["role"] != "plan"):
+            raise ValueError("Only a planning task may request graph expansion")
         if task["role"] == "verify" and not deps:
             raise ValueError("Verification needs an independent input task")
         seen.add(name)
@@ -96,13 +98,30 @@ class State:
         with self.transaction():
             if self.db.execute("INSERT OR IGNORE INTO plans VALUES (?,?,?)",
                                (plan, commit, canonical(spec))).rowcount:
-                for task in spec["tasks"]:
-                    self.db.execute("""INSERT INTO tasks(plan,id,spec,role,priority)
-                                    VALUES (?,?,?,?,?)""",
-                                    (plan, task["id"], canonical(task), task["role"], task.get("priority", 0)))
-                    self.db.executemany("INSERT INTO dependencies VALUES (?,?,?)",
-                                        [(plan, task["id"], dep) for dep in task.get("needs", [])])
+                self.insert_tasks(plan, spec["tasks"])
         return plan
+
+    def insert_tasks(self, plan, tasks):
+        for task in tasks:
+            self.db.execute("""INSERT INTO tasks(plan,id,spec,role,priority)
+                            VALUES (?,?,?,?,?)""",
+                            (plan, task["id"], canonical(task), task["role"], task.get("priority", 0)))
+            self.db.executemany("INSERT INTO dependencies VALUES (?,?,?)",
+                                [(plan, task["id"], dep) for dep in task.get("needs", [])])
+
+    def expansion(self, task, children):
+        validate_plan({"tasks": children})
+        spec = json.loads(task["spec"])
+        if (spec.get("expand") is not True or len(children) > 8
+                or any("expand" in child or not set(child.get("paths", [])) <= set(spec.get("paths", []))
+                       for child in children)):
+            raise ValueError("Generated work exceeds the authorized planning scope")
+        prefix = task["id"] + "-"
+        if len(prefix) + max(len(c["id"]) for c in children) > 64:
+            raise ValueError("Expanded task identifiers exceed budget")
+        return [child | {"id": prefix + child["id"],
+                        "needs": [task["id"], *(prefix + dep for dep in child.get("needs", []))]}
+                for child in children]
 
     def claim(self, now=None):
         now = int(time.time()) if now is None else now
@@ -124,7 +143,8 @@ class State:
                 AND (SELECT count(*) FROM tasks WHERE status='running')<2
                 AND NOT EXISTS (SELECT 1 FROM dependencies d JOIN tasks parent
                     ON parent.plan=d.plan AND parent.id=d.need WHERE d.plan=t.plan AND d.task=t.id
-                    AND parent.status<>'done') ORDER BY t.priority DESC,t.rowid LIMIT 1""", (now,)).fetchone()
+                    AND parent.status<>'done') ORDER BY t.priority DESC,
+                (SELECT count(*) FROM dependencies d WHERE d.plan=t.plan AND d.need=t.id) DESC,t.rowid LIMIT 1""", (now,)).fetchone()
             if task is None:
                 return None
             task = dict(task)
@@ -142,17 +162,26 @@ class State:
         return self.db.execute("UPDATE attempts SET model=? WHERE token=? AND status='running'",
                                (model, task["token"])).rowcount == 1
 
-    def finish(self, task, status, result, session=None, delay=0):
+    def finish(self, task, status, result, session=None, delay=0, children=None):
         now = int(time.time())
         next_status = "queued" if status == "retry" and task["attempts"] < 3 else status
         if next_status == "retry":
             next_status = "failed"
+        expanded = self.expansion(task, children) if children is not None else []
         with self.transaction():
             changed = self.db.execute("""UPDATE tasks SET status=?,result=?,available=?,deadline=NULL,token=NULL
                 WHERE plan=? AND id=? AND token=? AND status='running' AND deadline>?""",
                 (next_status, canonical(result), now + delay, task["plan"], task["id"], task["token"], now))
             if changed.rowcount != 1:
                 return False
+            if expanded:
+                count = self.db.execute("SELECT count(*) FROM tasks WHERE plan=?", (task["plan"],)).fetchone()[0]
+                if count + len(expanded) > 24:
+                    raise ValueError("Plan expansion exceeds total task budget")
+                existing = {row[0] for row in self.db.execute("SELECT id FROM tasks WHERE plan=?", (task["plan"],))}
+                if any(child["id"] in existing for child in expanded):
+                    raise ValueError("Generated task identifier already exists")
+                self.insert_tasks(task["plan"], expanded)
             self.db.execute("UPDATE attempts SET status=?,result=?,session=? WHERE token=?",
                             (status, canonical(result), session, task["token"]))
             return True
@@ -197,5 +226,7 @@ class State:
 
     def handoff(self):
         return [dict(row) for row in self.db.execute("""SELECT t.plan,t.id,t.role,p.commit_sha,
-            t.status,t.attempts,t.available,t.result FROM tasks t JOIN plans p ON p.id=t.plan
+            t.status,t.attempts,t.available,t.result,
+            (SELECT session FROM attempts a WHERE a.plan=t.plan AND a.task=t.id ORDER BY number DESC LIMIT 1) AS session
+            FROM tasks t JOIN plans p ON p.id=t.plan
             ORDER BY t.plan,t.rowid""")]

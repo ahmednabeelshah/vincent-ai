@@ -42,6 +42,22 @@ class EngineTests(unittest.TestCase):
         self.assertTrue(self.state.finish(task2, "done", {"summary": "complete"}))
         self.assertEqual(reopened.claim()["id"], "review")
 
+    def test_planner_expands_bounded_scoped_graph_atomically(self):
+        self.state.add("a" * 40, {"tasks": [
+            {"id": "plan", "role": "plan", "prompt": "Decompose", "paths": ["a.py"], "expand": True},
+        ]})
+        task = self.state.claim()
+        children = [
+            {"id": "inspect", "role": "research", "prompt": "Inspect", "paths": ["a.py"]},
+            {"id": "review", "role": "verify", "prompt": "Check", "needs": ["inspect"]},
+        ]
+        with self.assertRaises(ValueError):
+            self.state.finish(task, "done", {}, children=[children[0] | {"paths": ["b.py"]}])
+        self.assertEqual(len(self.state.handoff()), 1)
+        self.assertTrue(self.state.finish(task, "done", {}, children=children))
+        self.assertEqual(self.state.claim()["id"], "plan-inspect")
+        self.assertIsNone(self.state.claim())
+
     def test_failure_blocks_dependents_and_leaves_other_work(self):
         self.state.add("a" * 40, {"tasks": [
             {"id": "a", "role": "plan", "prompt": "plan"},

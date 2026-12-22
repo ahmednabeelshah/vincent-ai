@@ -10,7 +10,7 @@ Use `python3 tools/opencode-engine/interactive.py` from the branch for the opt-i
 
 ## Durable operations
 
-Add a JSON task graph with `engine.py add --public-source plan.json` from an isolated `research/` branch. The graph pins the current commit and rejects forward references. For example:
+Add a JSON task graph with `engine.py add --public-source plan.json` from an isolated `research/` branch. The graph pins the current commit and rejects forward references. Set `"expand":true` on a planning task to allow the model to add up to eight scoped child tasks. Insertions and task completion use the same transaction. For example:
 
 ```json
 {
@@ -22,9 +22,9 @@ Add a JSON task graph with `engine.py add --public-source plan.json` from an iso
 }
 ```
 
-`engine.py work` drains ready tasks. `engine.py work --watch` waits for eligible work. Two workers can claim independent tasks against the same local journal. Run the worker from the same checkout on restart. SQLite persists immutable graph identity, outcomes, attempt limits, leases and quarantine state across session loss. Workers reconstruct context from the exact commit, dependency outputs, negative outcomes and cited memories. Owner-visible `handoff` emits structured progress, errors, session IDs through attempt results where recorded, patch proposals and resumable state. `remember TOPIC receipt.json` links a bounded finding to GitHub evidence. A memory entry is operator-supplied and retains its outcome label.
+`engine.py work` drains ready tasks. `engine.py work --watch` waits for eligible work. Two workers can claim independent tasks against the same local journal. Run the worker from the same checkout on restart. SQLite persists immutable graph identity, outcomes, attempt limits, leases and quarantine state across session loss. Workers reconstruct context from the exact commit, dependency outputs, negative outcomes and cited memories. Owner-visible `handoff` emits structured progress, errors, session IDs where recorded, patch proposals and resumable state. `remember TOPIC receipt.json` links a bounded finding to GitHub evidence. A memory entry is operator-supplied and retains its outcome label.
 
-Coding and debugging roles generate up to two alternatives. A disposable Git index checks each diff against the exact base and declared file scope, preserving the original working tree and index. Invalid or repeated proposals are rejected. A dependent verification task runs in a fresh OpenCode session. Accepted patch shapes remain review proposals. Use reviewed GitHub Actions for executable regression on an isolated candidate. This branch does not install an automatic patch publisher or a second scheduler. Configuration preserves existing GitHub-first orchestration and handles only public context in the OpenCode worker.
+Coding and debugging roles generate up to two alternatives. A disposable Git index and object directory check each diff against the exact base and declared file scope, preserving the original working tree and index. Invalid or repeated proposals are rejected. A dependent verification task runs in a fresh OpenCode session. Accepted patch shapes remain review proposals. Use reviewed GitHub Actions for executable regression on an isolated candidate. This branch does not install an automatic patch publisher or a second scheduler. Configuration preserves existing GitHub-first orchestration and handles only public context in the OpenCode worker.
 
 `engine.py register protocol.json` pins the experiment and criteria. `engine.py assess EXPERIMENT observations.json` rejects stale or mismatched designs, incomplete controls, duplicated observations, integrity failures and regressions. Passing rules are a recommendation pending independent evidence review. The scientific skill describes the Vincent neural designs and stopping rules. No actual-model weights or data are included. Continuation contracts bind the next session to an immutable parent manifest, protocol and monotonic bounded updates. They produce a review decision only.
 

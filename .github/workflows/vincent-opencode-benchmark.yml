@@ -21,4 +21,9 @@ jobs:
       - name: Verify official CLI and run bounded public fixtures
         run: |
           python3 tools/opencode-engine/install.py --prefix "$RUNNER_TEMP/opencode"
-          python3 tools/opencode-engine/benchmark.py "$RUNNER_TEMP/opencode/current/opencode" --roles
+          python3 tools/opencode-engine/benchmark.py "$RUNNER_TEMP/opencode/current/opencode" --roles | tee "$RUNNER_TEMP/comparison.json"
+          {
+            printf '## Public OpenCode benchmark\n\n```json\n'
+            cat "$RUNNER_TEMP/comparison.json"
+            printf '```\n'
+          } >> "$GITHUB_STEP_SUMMARY"

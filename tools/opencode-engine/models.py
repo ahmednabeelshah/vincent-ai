@@ -14,8 +14,14 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def discover():
     opener = urllib.request.build_opener(NoRedirect)
-    with opener.open(CATALOG, timeout=12) as response:
-        doc = json.loads(response.read(2_000_001))
+    request = urllib.request.Request(CATALOG, headers={
+        "Accept": "application/json", "User-Agent": "Vincent-OpenCode/2.6.7",
+    })
+    with opener.open(request, timeout=12) as response:
+        payload = response.read(2_000_001)
+    if len(payload) > 2_000_000:
+        raise ValueError("OpenCode catalog exceeds size budget")
+    doc = json.loads(payload)
     entries = {row["id"]: row for row in doc["data"]}
     result = []
     for model in CANDIDATES:

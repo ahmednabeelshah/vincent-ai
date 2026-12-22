@@ -47,7 +47,11 @@ def accepted(name, raw, required):
 
 
 def compare(binary, roles=False):
-    candidates = discover()
+    try:
+        candidates = discover()
+    except (OSError, ValueError) as exc:
+        return {"status": "HOLD_CATALOG_UNAVAILABLE", "reason": getattr(exc, "code", type(exc).__name__),
+                "rows": []}
     if PRIMARY not in candidates:
         return {"status": "HOLD_PRIMARY_PRICE_OR_AVAILABILITY", "rows": []}
     pairs = []
