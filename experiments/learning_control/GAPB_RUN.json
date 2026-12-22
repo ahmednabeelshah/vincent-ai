@@ -1,0 +1,15 @@
+{
+ "schema": 1,
+ "compute": "github-actions-cpu",
+ "name": "gapB",
+ "purpose": "Pre-registered gap study round B on the stand-in testbed: milder format weighting, copy, derive and answer token weighting with shuffled nulls, bank contribution controls, long horizon runs and a continual retention protocol. Same code for every job; no job is repeated.",
+ "prereg": "docs/research_intelligence/LEARNING_CONTROL_GAPB_PREREG_20261222.md",
+ "decision_rule": "vincent/learning_control/gapb_aggregate.py (fixed before any run)",
+ "cells": [
+  {"protocol": "native160", "seeds": [0, 1, 2, 3, 4], "arms": ["control", "W5", "W5shuf", "C", "Cshuf", "D", "Dshuf", "A", "Ashuf", "nobank", "bankre", "bankperm"]},
+  {"protocol": "long", "seeds": [0, 1, 2], "arms": ["control", "W5", "W5shuf", "K", "Kshuf", "nobank", "bankperm"]},
+  {"protocol": "continual160", "seeds": [0, 1, 2, 3, 4], "arms": ["control", "R1", "R1null", "R4", "R4null"]}
+ ],
+ "reused": "nothing: the native160 and long controls are rerun with the round B code (determinism check against gap_gapA.json)",
+ "scope": "stand-in testbed with frozen random int8 banks; a result here never claims native 617M model intelligence or real bank usefulness; choice_aux, W (weight 0.2) and R (full batch rehearsal) are not arms"
+}
