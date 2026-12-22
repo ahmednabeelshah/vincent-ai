@@ -1,0 +1,87 @@
+{
+ "bank_inclusion": {
+  "est_cost_s": 7200,
+  "family": "bank_function",
+  "targets": [
+   "content_acc"
+  ]
+ },
+ "bank_ownership_modular": {
+  "est_cost_s": 21600,
+  "family": "modular_training",
+  "targets": [
+   "generated_exact",
+   "retention_content_acc"
+  ]
+ },
+ "causal_task_family": {
+  "est_cost_s": 10800,
+  "family": "benchmark_breadth",
+  "targets": [
+   "generated_exact"
+  ]
+ },
+ "copy_derive_weight_plus_rehearsal": {
+  "est_cost_s": 16200,
+  "family": "token_weighting",
+  "targets": [
+   "copy_number_acc",
+   "derived_number_acc"
+  ]
+ },
+ "copy_weight3": {
+  "est_cost_s": 14400,
+  "family": "token_weighting",
+  "part_of": "copy_derive_weight_plus_rehearsal",
+  "targets": [
+   "copy_number_acc"
+  ]
+ },
+ "derive_weight3": {
+  "est_cost_s": 14400,
+  "family": "token_weighting",
+  "part_of": "copy_derive_weight_plus_rehearsal",
+  "targets": [
+   "derived_number_acc"
+  ]
+ },
+ "lookup_curriculum_long": {
+  "est_cost_s": 21600,
+  "family": "curriculum",
+  "targets": [
+   "letter_acc_given_gold"
+  ]
+ },
+ "native_lr_schedule": {
+  "est_cost_s": 10800,
+  "family": "optimization",
+  "targets": [
+   "token_acc",
+   "derived_number_acc"
+  ]
+ },
+ "scope_top2_vs_full": {
+  "est_cost_s": 14400,
+  "family": "plasticity_scope",
+  "targets": [
+   "derived_number_acc",
+   "generated_exact"
+  ]
+ },
+ "true_rehearsal_R4": {
+  "est_cost_s": 14400,
+  "family": "rehearsal",
+  "part_of": "copy_derive_weight_plus_rehearsal",
+  "targets": [
+   "retention_content_acc"
+  ]
+ },
+ "verified_curriculum_generator": {
+  "est_cost_s": 14400,
+  "family": "curriculum",
+  "targets": [
+   "letter_acc_given_gold",
+   "generated_exact"
+  ]
+ }
+}
