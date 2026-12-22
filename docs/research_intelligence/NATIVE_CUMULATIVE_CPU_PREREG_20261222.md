@@ -19,3 +19,15 @@
 | horizon, stop | 1500 steps reached |
 
 **Limits.** No control arm, one seed: a gain can be attributed to training exposure on this chain, not to the weighting or rehearsal. Generation on v2 tasks is not run (too slow on CPU). Nothing is promoted.
+
+## Amendment 1: matched control, second seed, stop rules (written before any segment result was read)
+
+**Matched control.** A second chain per seed with plain trace cross entropy: no copy or derive weights, no rehearsal. Same seed, training programs, batch order, rotations, schedule, step milestones and held out sets. Directory `cumulative_cpu_v1_control_s<seed>`. There is still no shuffled null.
+
+**Order, one job at a time.** Round r: seed 0 treatment then control to step 250r. From round 2 on, seed 1 treatment then control to step 250(r-1). A chain that misses its milestone is continued before anything else.
+
+**Regression (new stop).** In any chain, the newest point has content_acc more than 0.03 below the best earlier point of that chain, or ret_ce above parent + 0.10. Regression, an integrity failure or a quota denial stops all automatic submission. No retries.
+
+**Integrity, checked after every job.** Run and report COMPLETE; source verified; parent read from the read only copy and unchanged; frozen buffers and marker unchanged; resumed from exactly the previously verified step; earlier points reported identically.
+
+**Comparison.** Only at common milestones of a seed: treatment minus control. "Mechanism supported" needs both seeds: mean content_acc difference at least 0.03 and positive in each, template_acc difference at least -0.03, ret_ce difference at most +0.10. With one seed it is reported as observed and not replicated. No significance claim.
