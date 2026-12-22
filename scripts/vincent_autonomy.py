@@ -21,6 +21,7 @@ from urllib.request import Request, build_opener
 from scripts import vincent_controller as C
 from scripts import vincent_native_feedback as F
 from scripts import vincent_campaign as V3
+from scripts import vincent_model_coder as V4
 
 BRANCH = "research/native-learning-control-20261221"
 LANE_C = {
@@ -336,6 +337,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--publish", action="store_true")
     p.add_argument("--legacy-proxy-gate", action="store_true")
+    p.add_argument("--model-proposal", default="/tmp/vincent-model-proposal.json")
     args = p.parse_args()
     if os.environ.get("GITHUB_REPOSITORY") != C.REPO:
         raise SystemExit("unexpected repository")
@@ -351,6 +353,17 @@ def main():
         return
     cfg = json.loads(Path(".github/vincent-research-queue.json").read_text())
     result = snapshot(api, cfg)
+    if args.publish:
+        prior = V4.prior_receipt(api)
+        if prior is None:
+            try:
+                candidate = json.loads(Path(args.model_proposal).read_text())
+                if V4.validate_receipt(candidate):
+                    prior = candidate
+            except (OSError, ValueError, TypeError):
+                pass
+        if prior is not None:
+            result["model_coding"] = prior
     print(json.dumps(result, indent=2, sort_keys=True))
     if args.publish:
         # Existing owned issue and idempotent single-write publisher, no new cron.
