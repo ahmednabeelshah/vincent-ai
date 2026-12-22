@@ -99,3 +99,11 @@ def test_candidates_use_the_dedicated_volume_and_training_requires_custody():
     assert 'root=volume/CAMPAIGN_ID' in child and "marker_root.mkdir" not in child
     assert cfg["require_parent_vault"] is True and cfg["parent_vault"] != cfg["candidate_volume"] and "vincent_checkpoints" not in cfg["parent_vault"]
     assert "restore_expanded_checkpoint(source/PARENT)" in child and "VOLUME/PARENT" not in child
+
+
+def test_the_campaign_stops_itself_before_the_job_is_killed():
+    src = NB.read_text()
+    child = _child(src)
+    assert _line(src, "CFG=")["finish_reserve_s"] >= 600
+    assert 'deadline=deadline-float(cfg["finish_reserve_s"])' in child
+    assert 'require(time.monotonic()<deadline,"deadline")' in child and "timeout=max(1,deadline-time.monotonic())" in src      # hard limit stays

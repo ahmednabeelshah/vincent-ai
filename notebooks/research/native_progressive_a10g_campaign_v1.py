@@ -96,7 +96,7 @@ try:
     status["candidate_volume_mounted"]=volume.is_dir()
     if volume.is_dir():
         root.mkdir(exist_ok=True)
-    res=CP.run_campaign(model,tok,cfg,device="cuda",deadline=deadline,log=log,custody_root=root,marker_root=marker_root,protected=VOLUME,
+    res=CP.run_campaign(model,tok,cfg,device="cuda",deadline=deadline-float(cfg["finish_reserve_s"]),log=log,custody_root=root,marker_root=marker_root,protected=VOLUME,
                         campaign_id=CAMPAIGN_ID,guard=guard)
     status["trained_models_in_inventory"]=len(CP.trained_candidates(root,CAMPAIGN_ID)) if root.is_dir() else 0
     status["receipt"]=res
@@ -126,7 +126,7 @@ finally:
     save()
 '''
 BUDGET_SECONDS=16200
-CFG={"bs": 8, "candidate_volume": "/Volumes/workspace/default/vincent_candidates", "custody_namespace": "native_progressive_candidates_v1", "gen_tasks": 64, "host_free_gib": 2, "lr": 0.0005, "max_len": 192, "max_mem_fraction": 0.85, "micro_bs": 8, "parent_vault": "/Volumes/workspace/default/vincent_parent_readonly", "require_parent_vault": True, "micro_bs_options": [8, 4, 2, 1], "milestones": [100, 250, 500, 1000], "min_free_gib": 18, "min_horizon": 500, "n_tf": 64, "n_train": 4096, "parity_batch": 2, "rehearse_n": 2, "require_custody": True, "resume_every": 100, "seed": 0, "switch": 250}
+CFG={"bs": 8, "candidate_volume": "/Volumes/workspace/default/vincent_candidates", "custody_namespace": "native_progressive_candidates_v1", "finish_reserve_s": 900, "gen_tasks": 64, "host_free_gib": 2, "lr": 0.0005, "max_len": 192, "max_mem_fraction": 0.85, "micro_bs": 8, "parent_vault": "/Volumes/workspace/default/vincent_parent_readonly", "require_parent_vault": True, "micro_bs_options": [8, 4, 2, 1], "milestones": [100, 250, 500, 1000], "min_free_gib": 18, "min_horizon": 500, "n_tf": 64, "n_train": 4096, "parity_batch": 2, "rehearse_n": 2, "require_custody": True, "resume_every": 100, "seed": 0, "switch": 250}
 start=time.monotonic()
 status="NATIVE_PROGRESSIVE_A10G_CAMPAIGN_V1_HOLD"
 metrics={"actual_model":False,"remote_bytes_written":0,"promotion_allowed":False,"quality_claim_allowed":False,"stage":"SOURCE"}
