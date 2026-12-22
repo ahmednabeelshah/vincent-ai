@@ -1,7 +1,7 @@
 name: Vincent autonomous research controller
 on:
   push:
-    branches: [research/unified-controller-20261217, research/unified-autonomy-v2-20261222, research/autonomy-v3-campaigns-20261222, research/autonomy-v4-model-coding-20261222, main]
+    branches: [research/unified-controller-20261217, research/unified-autonomy-v2-20261222, research/autonomy-v3-campaigns-20261222, research/autonomy-v4-model-coding-20261222, research/autonomy-v4-immediate-publish-20261222, main]
     paths:
       - '.github/workflows/vincent-autonomous-controller.yml'
       - '.github/vincent-research-queue.json'
@@ -19,7 +19,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: vincent-public-controller-${{ github.event_name == 'push' && github.ref || 'scheduled' }}
+  group: vincent-public-controller-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   contracts:
@@ -48,7 +48,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 -m scripts.vincent_autonomy
   scan:
-    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    needs: contracts
+    if: always() && github.ref == 'refs/heads/main' && ((github.event_name == 'push' && needs.contracts.result == 'success') || ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.contracts.result == 'skipped'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
