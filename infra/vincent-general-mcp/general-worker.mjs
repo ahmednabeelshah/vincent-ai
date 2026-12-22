@@ -17,11 +17,14 @@ const bad=()=>{throw Error('Invalid request');};
 function config(env){
   const resource=env.MCP_PUBLIC_URL,issuer=env.AUTH0_ISSUER,subject=env.AUTH0_ALLOWED_SUB;
   const ids=[env.AUTH0_CLIENT_ID,env.AUTH0_CLAUDE_CLIENT_ID].filter(Boolean);
+  // Optional distinct public client; malformed or duplicate values never expand access.
+  const candidate=env.AUTH0_OPENCODE_CLIENT_ID;
+  const openCodeID=typeof candidate==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(candidate)&&!ids.includes(candidate)?candidate:null;
   if(!/^https:\/\/[a-z0-9.-]+\/mcp$/.test(resource||'')||
      !/^https:\/\/[a-z0-9.-]+\/$/.test(issuer||'')||
      typeof subject!=='string'||!subject||subject.length>512||
      !ids.length||ids.some(x=>typeof x!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(x)))return null;
-  return {resource,issuer,subject,ids};
+  return {resource,issuer,subject,ids:openCodeID?[...ids,openCodeID]:ids,openCodeID};
 }
 async function readBounded(body,max){
   const reader=body?.getReader();if(!reader)bad();
@@ -60,6 +63,7 @@ export function makeAuthenticator(fetcher=runtimeFetch,now=Date.now){
       if(p.sub!==cfg.subject)return rejected('SUBJECT');
       if(!cfg.ids.includes(p.azp??p.client_id)||
          (p.azp!==undefined&&p.client_id!==undefined&&p.azp!==p.client_id))return rejected('CLIENT');
+      if(cfg.openCodeID&&(p.azp??p.client_id)===cfg.openCodeID&&scope!==SCOPE)return rejected('OPENCODE_SCOPE');
       if(!(p.aud===cfg.resource||Array.isArray(p.aud)&&p.aud.every(x=>typeof x==='string')&&p.aud.includes(cfg.resource)))return rejected('AUDIENCE');
       if(!Number.isSafeInteger(p.exp)||p.exp<=t||!Number.isSafeInteger(p.iat)||p.iat>t||p.iat>=p.exp||
          (p.nbf!==undefined&&(!Number.isSafeInteger(p.nbf)||p.nbf>t)))return rejected('TIME');
@@ -198,6 +202,15 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
    return result(rid,{protocolVersion:PROTOCOLS.includes(m.params.protocolVersion)?m.params.protocolVersion:PROTOCOLS[0],capabilities:{tools:{}},serverInfo:{name:'vincent-general-mcp',version:'0.2.0'}});
   }
   if(m.method==='ping')return result(rid,{});
+  // An authenticated OpenCode principal cannot reach any existing execution or export path.
+  let openCode=false;
+  if(cfg.openCodeID){try{const p=parse(req.headers.get('Authorization').slice(7).split('.')[1]);openCode=(p.azp??p.client_id)===cfg.openCodeID;}catch{return error(rid,-32600,'Invalid token');}}
+  if(openCode){
+   const tools=connectionProbe?[{name:'vincent_general_connection_probe',description:'Verify scoped Databricks OAuth and registered run read access; no compute.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}}]:[];
+   if(m.method==='tools/list')return result(rid,{tools});
+   if(m.method!=='tools/call'||m.params?.name!=='vincent_general_connection_probe'||!connectionProbe||!exact(m.params?.arguments??{},[]))return error(rid,-32602,'OpenCode read-only tool or arguments denied');
+   try{return result(rid,content(await connectionProbe(env)));}catch{return result(rid,{isError:true,content:[{type:'text',text:'Databricks connection probe failed'}]});}
+  }
   const opts={verifyExecuteScope:async header=>authenticate(header,cfg,EXEC)};
   const standingMode=env.VINCENT_GENERAL_AUTHORIZATION_MODE==='owner-standing-v1';
   const runtime=standingMode?null:runtimeFactory?.(env,opts)??null;
