@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 const sha=s=>createHash('sha256').update(s,'utf8').digest('hex');
 export const baseline='d28b07b541bf7a96127a767b5040dfd82627d07911c23c3368cda881626ab34b';
-export const expected='4cf9e2737140a3f0ea566e0f710f67a8cf90c746fc7469e2792d972da640d024';
+export const expected='5b11a62cbdad60cd5fb1deaa9afefc15e06c73df3bb94a9061cf75f034f80e27';
 export const changes=[
   [
     "  const ids=[env.AUTH0_CLIENT_ID,env.AUTH0_CLAUDE_CLIENT_ID].filter(Boolean);",
