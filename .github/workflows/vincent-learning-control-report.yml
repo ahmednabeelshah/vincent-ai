@@ -12,6 +12,9 @@ on:
       - 'vincent/learning_control/native_job.py'
       - 'tests/test_learning_control_report.py'
       - 'tests/test_learning_control_v31_notebooks.py'
+      - 'tests/test_learning_control_probe2_survival.py'
+      - 'tests/fixtures/**'
+      - 'docs/research_intelligence/LEARNING_CONTROL_REPORT_SCHEMA_V2.json'
       - 'notebooks/research/cpu_native_learning_control_v31.py'
       - 'notebooks/research/cpu_learning_control_report_probe.py'
       - '.github/workflows/vincent-learning-control-report.yml'
@@ -46,7 +49,7 @@ jobs:
           python -m pip install --only-binary=:all: 'pytest==9.2.0'
           python -m pip check
       - name: Reporting completeness, unchanged training implementation, existing learning control tests
-        run: python -m pytest tests/test_learning_control_report.py tests/test_learning_control_native_job.py tests/test_learning_control_lowmem.py -q
+        run: python -m pytest tests/test_learning_control_report.py tests/test_learning_control_probe2_survival.py tests/test_learning_control_native_job.py tests/test_learning_control_lowmem.py -q
       - name: Notebook pins and probe shape (when the v3.1 notebooks exist)
         run: |
           if [ -f tests/test_learning_control_v31_notebooks.py ]; then python -m pytest tests/test_learning_control_v31_notebooks.py -q; else echo 'no notebook test yet'; fi
