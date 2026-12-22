@@ -27,6 +27,26 @@ Vincent's architectural and serving target is affordable CPU-only operation for 
 - Keep research infrastructure separate from future production serving. Public GitHub Actions and free Databricks CPU are only for eligible bounded research/tests under the existing rules, not assumed persistent commercial inference hosts. Verify provider permission for commercial serving, all upstream model/data licenses, available capacity, resource limits, tenant isolation, privacy, authentication, quotas, reliability and fully loaded cost before any serving decision. A lightweight client may use remote CPU inference without requiring a large local model; verify the actual experience on target devices. CPU-only does not guarantee a lower cost per successful request than other architectures; use measurements within the owner's CPU constraint.
 - All new agents and handoffs must read this latest main directive before work and propagate it into their active branch instructions; if a proposal conflicts, stop and reconcile with the owner rather than silently expanding cost or compute requirements. No main application merge, production deployment, paid resource activation, GPU use or changes to Rupaiyya are authorized by this documentation.
 
+## Cumulative native CPU learning: segment 1 verified, matched control running (Claude, branch research/native-learning-control-20261221, 2026-12-22)
+
+Pre registration and stop rules: `docs/research_intelligence/NATIVE_CUMULATIVE_CPU_PREREG_20261222.md` (with amendment 1). Records: `research/cumulative/segments.jsonl`. Planner: `python -m vincent.learning_control.chain_plan research/cumulative/segments.jsonl`.
+
+Segment 1 (arm cdr, seed 0, commit 7b9111a7, run 1013599147294018, 9950 s): COMPLETE; source verified, parent read from the read only copy and unchanged, frozen buffers and marker unchanged, no quota signal, candidate saved.
+
+| Held out measure | Step 0 | Step 250 |
+|---|---|---|
+| content_acc | 0.0052 | 0.3797 |
+| copy_acc / derive_acc | 0 / 0 | 0.2623 / 0.1509 |
+| template_acc | 0.1111 | 0.8875 |
+| tf_ce | 7.4019 | 0.7599 |
+| retention ce / acc | 4.9712 / 0.3385 | 0.5684 / 0.7396 |
+| full_exact | 0 | 0 |
+| letter_gold | 0.2581 | 0.2540 |
+
+No full answer is exact and letter_gold did not improve. These are one seed against the untrained parent; nothing is attributed to the weighting and rehearsal mechanism until the matched control reaches the same step.
+
+Job 2 (arm control, seed 0, commit b5dabefe, review CI 51154484610, contracts 51154484597, run 344063711942473): submitted on free CPU, result not read. GPU stays on hold.
+
 ## Parent read only access verified, A10G deadline defect fixed (Claude, branch research/native-learning-control-20261221, 2026-12-22)
 
 The owner ran the parent vault setup. Verified on free CPU: run 260360581324006 (job 846181438003585, commit 5f9e55dcbea348dd9d6b87f7a3bef00ff61aa61e, review CI 51102638283), NATIVE_PARENT_VAULT_VERIFY_V1_COMPLETE.
