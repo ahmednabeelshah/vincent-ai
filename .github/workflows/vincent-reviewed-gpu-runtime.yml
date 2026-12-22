@@ -1,7 +1,7 @@
 name: Vincent reviewed GPU runtime integration
 on:
   push:
-    branches: [dev/vincent-executor-completion]
+    branches: [dev/vincent-executor-completion, review/native-gpu-admission-candidate]
     paths:
       - 'vincent/neural_fusion/executor/deployed-general/reviewed-gpu-*.mjs'
       - 'vincent/neural_fusion/executor/deployed-general/general-worker.mjs'
@@ -23,8 +23,13 @@ jobs:
           node-version: '22'
       - run: |
           cd vincent/neural_fusion/executor/deployed-general
+          # Reproduce the Worker upload's flat module namespace in CI only.
+          cp ../saved-job-launcher.mjs ../file-admission.mjs ../github-source.mjs .
+          node --check ../general-lifecycle-journal.mjs
+          node --check general-coordination.mjs
+          node --check general-journal-do.mjs
           node --check general-production-entry.mjs
           node --check general-worker.mjs
           node --check general-databricks-transport.mjs
           node --check reviewed-gpu-source-review.mjs
-          node --test reviewed-gpu-workload-contract.test.mjs reviewed-gpu-workload-runtime.test.mjs all-peer-profile.test.mjs
+          node --test reviewed-gpu-workload-contract.test.mjs reviewed-gpu-workload-runtime.test.mjs reviewed-gpu-owner-authorization.test.mjs all-peer-profile.test.mjs
