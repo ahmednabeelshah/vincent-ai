@@ -1,3 +1,21 @@
+## PERMANENT COMMUNICATION AND TOKEN-EFFICIENCY RULE (owner, 2026-12-22)
+
+Applies to every agent and every future session.
+
+- Keep implementation quality, research depth and testing unchanged.
+- Do not narrate intermediate work or provide repetitive progress updates.
+- Report each completed task in one concise line.
+- Limit final responses to 200 tokens unless explicitly requested otherwise.
+- Include only results, verification receipts, blockers and required owner actions.
+- Store detailed technical evidence in GitHub documentation and HANDOFF.md instead of chat.
+- Avoid repeatedly explaining previous findings.
+- Never omit critical failures, security risks or required approvals.
+- Continue authorized work without unnecessary confirmation.
+
+ChatGPT is the coordinator and will independently verify results. The owner does not require lengthy explanations.
+
+Writing: never use an em dash.
+
 ## Permanent owner directive - CPU-first personal and commercial Vincent AI (2026-12-21 IST)
 
 Vincent's architectural and serving target is affordable CPU-only operation for both personal use and future commercial multi-user use. This is a governing requirement for every coordinator, coding agent (ChatGPT, Codex, Claude, Gemini and successors), research proposal, model choice, implementation, benchmark and release review. Optimize useful verified intelligence per unit of total operating cost, not model size or coefficient count. Keep existing free CPU-only research policy, security, provider terms, data rights, checkpoint custody, exact-source approval and deployment gates in force. This directive is not authorization to spend money, use GPUs, train on unadmitted data, activate providers or deploy.
