@@ -1,0 +1,36 @@
+name: Vincent native A10G device-port contracts
+on:
+  push:
+    branches: [research/a10g-native-progressive-20261222]
+    paths:
+      - 'vincent/learning_control/device_runtime.py'
+      - 'tests/test_learning_control_device_runtime.py'
+      - '.github/workflows/vincent-a10g-device-contracts.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Public CPU dependencies and deployment isolation
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip install --only-binary=:all: 'pytest==9.2.0'
+          python -m pip check
+      - name: Device boundary, exact CPU reference and read-only metric contracts
+        run: python -m pytest tests/test_learning_control_device_runtime.py -q
