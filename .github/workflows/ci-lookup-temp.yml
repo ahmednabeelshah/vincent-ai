@@ -1,0 +1,31 @@
+name: ci-lookup-temp
+on:
+  push:
+    branches: [research/native-learning-control-20261221]
+    paths:
+      - '.github/workflows/ci-lookup-temp.yml'
+permissions:
+  actions: read
+  contents: read
+  issues: write
+jobs:
+  lookup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Wait for the reviewed research run and post its id
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "workflow: ci lookup (read only)"
+            sha=ab1246680c04ba90301478493b5b713541a3d2d4
+            echo "commit: $sha"
+            for i in $(seq 1 36); do
+              out=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&per_page=30" --jq '.workflow_runs[] | "run_id: \(.id) path: \(.path) status: \(.status) conclusion: \(.conclusion)"')
+              if echo "$out" | grep -q "vincent-reviewed-research.yml status: completed"; then break; fi
+              sleep 10
+            done
+            echo "$out"
+          } > body.md
+          gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body-file body.md
