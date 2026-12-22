@@ -1,8 +1,8 @@
 import './node-cloudflare.test-helper.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createOpenCPUEvidence,evidencePlanIdentity} from './opencode-cpu-evidence.mjs';
-import {evidenceOK} from './opencode-cpu-admission.mjs';
+const {createOpenCPUEvidence,evidencePlanIdentity}=await import('./opencode-cpu-evidence.mjs');
+const {evidenceOK}=await import('./opencode-cpu-admission.mjs');
 import {digestHex} from './file-admission.mjs';
 
 const now=1797959000;

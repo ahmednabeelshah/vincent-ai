@@ -137,13 +137,23 @@ def invoke(binary, directory, model, prompt, role=None, baseline=False, timeout=
         raise ValueError("OpenCode result exceeds budget")
     text, errors, tokens, session = parse_events(raw)
     error = "provider_error" if errors or child.returncode else None
+    provider_status = next((event["status"] for event in errors
+                            if type(event.get("status")) is int and 100 <= event["status"] <= 599), None)
     error_text = " ".join(str(event.get("message", "")) for event in errors).lower()
-    if error and re.search(r"\b429\b|rate.limit|too many requests", error_text):
+    if error and provider_status is None:
+        status_match = re.search(r"\b(401|402|403|404|429|500|502|503|504)\b", error_text)
+        if status_match:
+            provider_status = int(status_match.group(1))
+    if error and provider_status in (401, 402, 403):
+        error = "provider_access_denied"
+    if error and ("not found" in error_text or provider_status == 404):
+        error = "provider_or_model_unavailable"
+    if error and (provider_status == 429 or re.search(r"rate.limit|too many requests", error_text)):
         error = "rate_limit"
     rss_path = directory / "max-rss.txt"
     rss = rss_path.read_text().splitlines()[-1] if rss_path.exists() else ""
     return text, {"session": session, "tokens": tokens, "error": error,
-                  "elapsed_s": round(time.monotonic() - start, 3),
+                  "provider_http_status": provider_status, "elapsed_s": round(time.monotonic() - start, 3),
                   "peak_rss_kib": int(rss) if rss.isdigit() else None}
 
 
@@ -192,7 +202,7 @@ def work(state, repo, binary, directory):
         if not candidates:
             state.finish(task, "retry", {"error": "no_verified_free_model"}, delay=180)
             return True
-        failed_models = {p["model"] for p in summary if p["failure"] in {"provider_error", "rate_limit", "interrupted"}}
+        failed_models = {p["model"] for p in summary if p["failure"] in {"provider_error", "provider_access_denied", "provider_or_model_unavailable", "rate_limit", "interrupted"}}
         model = next((m for m in candidates if m not in failed_models), candidates[0])
         if not state.route(task, model):
             return True

@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Verify official CLI and run bounded public fixtures
+      - name: Verify official CLI and record bounded public fixture outcomes
         run: |
           python3 tools/opencode-engine/install.py --prefix "$RUNNER_TEMP/opencode"
           python3 tools/opencode-engine/benchmark.py "$RUNNER_TEMP/opencode/current/opencode" --roles | tee "$RUNNER_TEMP/comparison.json"

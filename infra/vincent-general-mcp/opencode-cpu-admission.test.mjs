@@ -1,9 +1,9 @@
 import './node-cloudflare.test-helper.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createOpenCPUAdmission,parseOpenCPUPlan,evidenceOK,REQUIRED} from './opencode-cpu-admission.mjs';
+const {createOpenCPUAdmission,parseOpenCPUPlan,evidenceOK,REQUIRED}=await import('./opencode-cpu-admission.mjs');
 import {A10_RUNNER} from './general-native-a10-contract.mjs';
-import {cpuSettings} from './cpu-research-runtime.mjs';
+const {cpuSettings}=await import('./cpu-research-runtime.mjs');
 import {digestHex} from './file-admission.mjs';
 const now=1700000000, h='a'.repeat(64), commit='b'.repeat(40);
 const request={workload_id:'research-cpu-v1',request_id:h.slice(0,32),timeout_seconds:0,parameters:{action:'submit',commit,path:'notebooks/research/cpu_test.py',ci_run:123,digest:h}};

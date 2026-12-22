@@ -6,7 +6,8 @@ import time
 import unittest
 
 from experiment import adjudicate, continuation, register
-from runner import check_patch, parse_events, public_context
+from notebook import render
+from runner import check_patch, git, parse_events, public_context
 from state import State
 from vincent_profile import profile
 
@@ -95,6 +96,15 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(subprocess.check_output(["git", "-C", str(repo), "status", "--porcelain"]), b"")
         with self.assertRaises(ValueError):
             check_patch(repo, "HEAD", good, ["b.py"])
+        commit = git(repo, "rev-parse", "HEAD").decode().strip()
+        spec = {"driver": "a.py", "protocol": "c" * 64, "parent_path": "/Volumes/c/s/parent/base",
+                "parent_manifest": "b" * 64, "output_checkpoint": "/Volumes/c/s/output/next",
+                "start_step": 0, "end_step": 4, "deadline_seconds": 30}
+        source = render(repo, commit, spec)
+        self.assertTrue(source.startswith("# Databricks notebook source\n"))
+        compile(source, "<notebook fixture>", "exec")
+        with self.assertRaises(ValueError):
+            render(repo, commit, spec | {"output_checkpoint": "/Volumes/c/s/parent/other"})
 
     def test_profile_and_cli_usage_events(self):
         config = profile(automated=True)

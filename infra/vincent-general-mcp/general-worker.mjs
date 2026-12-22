@@ -209,11 +209,17 @@ export function createWorker({authenticate=makeAuthenticator(),apiFactory=makeRe
   if(cfg.openCodeID){try{const p=parse(req.headers.get('Authorization').slice(7).split('.')[1]);openCode=(p.azp??p.client_id)===cfg.openCodeID;}catch{return error(rid,-32600,'Invalid token');}}
   if(openCode){
    const tools=connectionProbe?[{name:'vincent_general_connection_probe',description:'Verify scoped Databricks OAuth and registered run read access; no compute.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}}]:[];
-   const cpuAuthorized=!!openCPU?.configured(env)&&await authenticate(req.headers.get('Authorization'),cfg,OPEN_CPU_SCOPE);
-   if(cpuAuthorized)tools.push({name:'vincent_opencode_cpu',description:'Prepare or submit the exact owner-pinned CPU workload after fresh safety checks.',inputSchema:{type:'object',properties:{action:{enum:['prepare','submit']},request_id:{type:'string',pattern:'^[a-f0-9]{32}$'}},required:['action','request_id'],additionalProperties:false}});
+   const cpuEnabled=!!openCPU?.configured(env),cpuStatusEnabled=!!openCPU?.statusConfigured?.(env);
+   const cpuAuthorized=(cpuEnabled||cpuStatusEnabled)&&await authenticate(req.headers.get('Authorization'),cfg,OPEN_CPU_SCOPE);
+   if(cpuEnabled&&cpuAuthorized)tools.push({name:'vincent_opencode_cpu',description:'Prepare or submit the exact owner-pinned CPU workload after fresh safety checks.',inputSchema:{type:'object',properties:{action:{enum:['prepare','submit']},request_id:{type:'string',pattern:'^[a-f0-9]{32}$'}},required:['action','request_id'],additionalProperties:false}});
+   if(cpuStatusEnabled&&cpuAuthorized)tools.push({name:'vincent_opencode_cpu_status',description:'Read the exact registered CPU run and verified checkpoint receipt.',inputSchema:{type:'object',properties:{request_id:{type:'string',pattern:'^[a-f0-9]{32}$'},run_id:{type:'integer',minimum:1}},required:['request_id','run_id'],additionalProperties:false},annotations:{readOnlyHint:true}});
    if(m.method==='tools/list')return result(rid,{tools});
+   if(m.method==='tools/call'&&m.params?.name==='vincent_opencode_cpu_status'){
+    if(!cpuStatusEnabled||!cpuAuthorized)return result(rid,content({status:'DENIED'}));
+    return result(rid,content(await openCPU.status(env,m.params.arguments,true)));
+   }
    if(m.method==='tools/call'&&m.params?.name==='vincent_opencode_cpu'){
-    if(!cpuAuthorized)return result(rid,content({status:'DENIED'}));
+    if(!cpuEnabled||!cpuAuthorized)return result(rid,content({status:'DENIED'}));
     return result(rid,content(await openCPU.call(env,m.params.arguments,true)));
    }
    if(m.method!=='tools/call'||m.params?.name!=='vincent_general_connection_probe'||!connectionProbe||!exact(m.params?.arguments??{},[]))return error(rid,-32602,'OpenCode read-only tool or arguments denied');

@@ -2,7 +2,7 @@ import './node-cloudflare.test-helper.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign} from 'node:crypto';
-import {createWorker,makeAuthenticator} from './general-worker.mjs';
+const {createWorker,makeAuthenticator}=await import('./general-worker.mjs');
 const resource='https://vincent-general-mcp.shahnabeel9210.workers.dev/mcp';
 const issuer='https://example.auth0.com/';
 const env={MCP_PUBLIC_URL:resource,AUTH0_ISSUER:issuer,AUTH0_ALLOWED_SUB:'owner',AUTH0_CLIENT_ID:'chatgpt',AUTH0_CLAUDE_CLIENT_ID:'claude',AUTH0_OPENCODE_CLIENT_ID:'opencode'};

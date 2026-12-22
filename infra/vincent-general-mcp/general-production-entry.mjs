@@ -1,4 +1,5 @@
-import {createOpenCPUAdmission} from './opencode-cpu-admission.mjs';
+import {createOpenCPUStatus} from './opencode-cpu-status.mjs';
+import {createOpenCPUAdmission,parseOpenCPUPlan} from './opencode-cpu-admission.mjs';
 import {authorityConfigured,createOpenCPUEvidence} from './opencode-cpu-evidence.mjs';
 import {reviewedProfile} from './research-runtime.mjs';
 import {permitCpuMutation} from './cpu-group-runtime.mjs';
@@ -44,10 +45,12 @@ const openCPUAdmission=createOpenCPUAdmission({
  }),
 });
 const openCPU={
+ statusConfigured:env=>authorityConfigured(env)&&!!parseOpenCPUPlan(env,undefined,{allowExpired:true}),
+ status:createOpenCPUStatus({apiFactory:makeGeneralDatabricksTransport,journalFactory:sharedJournal}),
  configured:env=>authorityConfigured(env)&&openCPUAdmission.configured(env),
  async call(env,args,authorized){
   const result=await openCPUAdmission.call(env,args,authorized);
-  if(result.status==='SUBMITTED'){
+  if(['SUBMITTED','HOLD_MONITOR'].includes(result.status)&&Number.isSafeInteger(result.run_id)){
    try{return {...result,monitor_armed:await sharedJournal(env).armResearch(result.run_id)};}
    catch{return {...result,monitor_armed:false};}
   }

@@ -9,7 +9,7 @@ const exact=(x,keys)=>!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x
 const volume=x=>typeof x==='string'&&/^\/Volumes\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+$/.test(x);
 const nowSeconds=()=>Math.floor(Date.now()/1000);
 // Owner-controlled, exact, single workload. No paths or notebook parameters from the caller.
-export function parseOpenCPUPlan(env,now=nowSeconds()){
+export function parseOpenCPUPlan(env,now=nowSeconds(),{allowExpired=false}={}){
  try{
   if(env.VINCENT_OPENCODE_CPU_ENABLED!=='true'||!cpuResearchPolicy(env))return null;
   const p=JSON.parse(env.VINCENT_OPENCODE_CPU_PLAN);
@@ -17,7 +17,7 @@ export function parseOpenCPUPlan(env,now=nowSeconds()){
     !validCPURequest(p.request)||p.request.parameters.action!=='submit'||!hex(p.source_sha256,64)||
     p.runner!==A10_RUNNER||!volume(p.parent_checkpoint)||!volume(p.output_checkpoint)||
     p.parent_checkpoint.split('/').slice(0,5).join('/')===p.output_checkpoint.split('/').slice(0,5).join('/')||
-    !hex(p.parent_manifest_sha256,64)||!Number.isSafeInteger(p.expires)||p.expires<=now||p.expires>now+86400||
+    !hex(p.parent_manifest_sha256,64)||!Number.isSafeInteger(p.expires)||p.expires<=(allowExpired?now-30*86400:now)||p.expires>now+86400||
     !exact(p.receipts,REQUIRED)||!REQUIRED.every(k=>hex(p.receipts[k],64)))return null;
   return p;
  }catch{return null;}

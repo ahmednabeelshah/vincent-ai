@@ -22,7 +22,7 @@ export function authorityConfigured(env){
  return typeof env.VINCENT_OPENCODE_CPU_EVIDENCE?.fetch==='function';
 }
 
-async function boundedJSON(response){
+export async function readOpenCPUEvidenceJSON(response){
  if(!response.ok||!response.body)throw Error('Protected evidence unavailable');
  const reader=response.body.getReader();
  const decoder=new TextDecoder('utf-8',{fatal:true});
@@ -103,7 +103,7 @@ export function createOpenCPUEvidence({apiFactory,leaseFactory,verify=reviewedPr
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify({schema:'vincent-opencode-cpu-evidence-v1',phase,challenge,identity,plan:p}),
    }));
-  const proof=await boundedJSON(response);
+  const proof=await readOpenCPUEvidenceJSON(response);
   const now=clock();
   if(!exact(proof,['schema','phase','challenge','identity','observed_at','receipts','live'])||
     proof.schema!=='vincent-opencode-cpu-evidence-v1'||proof.phase!==phase||
