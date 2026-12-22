@@ -19,6 +19,10 @@ on:
       - 'tests/test_learning_control_bank_job.py'
       - 'tests/test_learning_control_bank_notebook.py'
       - 'tests/test_learning_control_gapb.py'
+      - 'tests/test_learning_control_campaign.py'
+      - 'tests/test_learning_control_campaign_notebook.py'
+      - 'tests/test_learning_control_device_runtime.py'
+      - 'notebooks/research/native_progressive_a10g_campaign_v1.py'
       - 'notebooks/research/cpu_native_bank_contribution_v1.py'
       - '.github/workflows/vincent-learning-control-contracts.yml'
   workflow_dispatch:
@@ -52,7 +56,7 @@ jobs:
           python -m pip install --only-binary=:all: 'pytest==9.2.0'
           python -m pip check
       - name: Learning control and learning core tests
-        run: python -m pytest tests/test_learning_control.py tests/test_learning_control_stage2.py tests/test_learning_control_combine.py tests/test_learning_control_native_job.py tests/test_learning_control_scope.py tests/test_learning_control_lowmem.py tests/test_learning_core.py tests/test_learning_control_bank_job.py tests/test_learning_control_bank_notebook.py tests/test_learning_control_gapb.py -q
+        run: python -m pytest tests/test_learning_control.py tests/test_learning_control_stage2.py tests/test_learning_control_combine.py tests/test_learning_control_native_job.py tests/test_learning_control_scope.py tests/test_learning_control_lowmem.py tests/test_learning_core.py tests/test_learning_control_bank_job.py tests/test_learning_control_bank_notebook.py tests/test_learning_control_gapb.py tests/test_learning_control_campaign.py tests/test_learning_control_campaign_notebook.py tests/test_learning_control_device_runtime.py -q
   receipt:
     needs: contracts
     if: always()
