@@ -1,0 +1,44 @@
+name: docs-temp
+on:
+  push:
+    branches: [research/native-learning-control-20261221]
+    paths: ['.github/workflows/docs-temp.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Insert the verified results into AGENTS.md and HANDOFF.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rid=""
+          for i in $(seq 1 30); do
+            rid=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=96494f5374c2378fae2b2fe93a7d000dea579d86&per_page=30" --jq '[.workflow_runs[] | select(.path==".github/workflows/vincent-reviewed-research.yml" and .status=="completed" and .conclusion=="success")][0].id // empty')
+            if [ -n "$rid" ]; then break; fi
+            sleep 10
+          done
+          export RID="${rid:-not confirmed}"
+          python3 - <<'PY'
+          import os, pathlib
+          add = pathlib.Path('docs/_custody_insert.md').read_text()
+          assert add.count('{REVIEW_RUN}') == 1 and '\u2014' not in add
+          add = add.replace('{REVIEW_RUN}', os.environ['RID'])
+          marker = '## Progressive native A10G campaign submitted, provider quota denied, research ledger delivered (2026-12-22)'
+          for name in ('AGENTS.md', 'HANDOFF.md'):
+              p = pathlib.Path(name)
+              s = p.read_text()
+              assert s.count(marker) == 1 and 'Candidate checkpoint custody verified on free CPU' not in s
+              p.write_text(s.replace(marker, add.rstrip('\n') + '\n\n' + marker))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q docs/_custody_insert.md
+          git add AGENTS.md HANDOFF.md
+          git commit -m "Docs: candidate custody verified on free CPU, campaign report fix, ledger ingestion" -m "Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+          Claude-Session: https://claude.ai/code/session_01SQpfB7xj84xEBYQyXBivbW"
+          git push
