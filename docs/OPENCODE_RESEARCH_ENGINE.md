@@ -57,6 +57,8 @@ The paired synthetic benchmark uses exact OpenCode v2.6.7, same model and no mut
 
 ### Verified history and benchmark outcomes
 
+- Final implementation `70944d88a93dd439964bb47ddee57427e04ffe12` passed eight Python and 97 Node contracts in [engineering CI](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51148041615). The [pinned reviewed-research workflow](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51148041939) passed 12 frozen Python, 15 executor and 97 MCP tests on the same SHA. [Issue #19 bot receipt](https://github.com/ahmednabeelshah/vincent-ai/issues/19#issuecomment-7964495034).
+
 - Initial [engineering CI](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51146357139) passed six Python tests and 96 Node tests. [Issue #19 bot receipt](https://github.com/ahmednabeelshah/vincent-ai/issues/19#issuecomment-7964250030).
 - Follow-up [engineering CI](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51146907147) passed seven Python tests and 96 Node tests. [Issue #19 bot receipt](https://github.com/ahmednabeelshah/vincent-ai/issues/19#issuecomment-7964333129).
 - Initial [benchmark](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51146357032) stopped on an HTTP 403 from the catalog with the default urllib identity. With an explicit client identity and JSON accept header, [the follow-up benchmark](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51146907041) reached OpenCode and stopped after the first provider error. The first standard-arm request lasted 1.426 s and peak CLI RSS was 365,004 KiB. No token usage or paired result was returned.
