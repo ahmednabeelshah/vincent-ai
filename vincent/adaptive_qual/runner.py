@@ -10,6 +10,7 @@ bounded Databricks run_status sanitization.
 """
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 import math
@@ -109,8 +110,9 @@ def _num(v, nd: int = 6):
     return round(f, nd)
 
 
-def _split_sha256(tasks: Sequence[Dict]) -> str:
-    payload = json.dumps(list(tasks), sort_keys=True, separators=(",", ":")).encode("utf-8")
+def _split_sha256(tasks: Sequence) -> str:
+    norm = [dataclasses.asdict(t) if dataclasses.is_dataclass(t) and not isinstance(t, type) else t for t in tasks]
+    payload = json.dumps(norm, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(payload).hexdigest()
 
 

@@ -24,8 +24,8 @@ from vincent.learning_control import mechanisms as M
 from vincent.learning_control import native_job as NJ
 from vincent.learning_control import report as RP
 from vincent.neural_fusion.expanded_fusion import PeerBlockBank
-from vincent.neural_fusion.vincent_native.architecture import HeterogeneousPeerBranch, VincentNativeLM
-from vincent.neural_fusion.vincent_native.tokenizer import VincentNeutralTokenizer
+from vincent.neural_fusion.vincent_native.architecture import CHECKPOINT_SCHEMA, HeterogeneousPeerBranch, VincentNativeLM
+from vincent.learning_core.run_arm import get_tokenizer
 
 ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOK = ROOT / "notebooks/research/cpu_native_adaptive_weight_qual_v1.py"
@@ -34,41 +34,37 @@ NOTEBOOK = ROOT / "notebooks/research/cpu_native_adaptive_weight_qual_v1.py"
 def _make_real_expanded_model(*, seed: int = 7, use_int8: bool = True, nonzero_gains: bool = True):
     """Build a small real VincentNativeLM with PeerBlockBanks and HeterogeneousPeerBranches."""
     torch.manual_seed(seed)
+    tok = get_tokenizer()
     d_model = 24
-    vocab = 777
     spec_a = {"repo": "peer/a", "revision": "r1", "kind": "matrix_proj", "in_dim": d_model, "mid_dim": 16, "out_dim": d_model}
     spec_b = {"repo": "peer/b", "revision": "r1", "kind": "swiglu_expert", "in_dim": d_model, "mid_dim": 16, "out_dim": d_model}
-    model = VincentNativeLM(
-        vocab_size=vocab,
-        d_model=d_model,
-        num_layers=3,
-        num_heads=4,
-        kv_latent_dim=12,
-        layer_peer_specs=[[spec_a, spec_b], [spec_a, spec_b], [spec_a, spec_b]],
-        max_seq_len=192,
-        use_int8_peer_weights=use_int8,
-    )
-    gen = torch.Generator().manual_seed(seed + 100)
+    cfg = {
+        "schema": CHECKPOINT_SCHEMA,
+        "architecture": "VincentNativeLM",
+        "source_backbone": None,
+        "external_model_routing": False,
+        "vocab_size": tok.vocab_size,
+        "d_model": d_model,
+        "num_layers": 3,
+        "num_heads": 4,
+        "kv_latent_dim": 12,
+        "layer_peer_specs": [[spec_a, spec_b], [spec_a, spec_b], [spec_a, spec_b]],
+        "max_seq_len": 192,
+        "use_int8_peer_weights": use_int8,
+    }
+    model = VincentNativeLM(cfg)
     for li, layer in enumerate(model.layers):
         for pi in range(len(layer.peers)):
             base = layer.peers[pi]
-            b1 = HeterogeneousPeerBranch(
-                {**base.spec, "kind": "matrix_proj", "in_dim": d_model, "mid_dim": 16, "out_dim": d_model},
-                d_model,
-                use_int8=use_int8,
-            )
-            b2 = HeterogeneousPeerBranch(
-                {**base.spec, "kind": "matrix_proj", "in_dim": d_model, "mid_dim": 16, "out_dim": d_model},
-                d_model,
-                use_int8=use_int8,
-            )
+            src_spec = spec_a if pi == 0 else spec_b
+            b1 = HeterogeneousPeerBranch(dict(src_spec), d_model, use_int8=use_int8)
+            b2 = HeterogeneousPeerBranch(dict(src_spec), d_model, use_int8=use_int8)
             bank = PeerBlockBank(base, [b1, b2])
             if nonzero_gains:
                 with torch.no_grad():
                     # Mimic real v9b non-zero gain regime (some ~0.001, some ~0.10).
                     bank.gains.copy_(torch.tensor([0.0008 + 0.0002 * li, 0.09 + 0.01 * pi], dtype=torch.float32))
             layer.peers[pi] = bank
-    tok = VincentNeutralTokenizer()
     return model, tok
 
 
