@@ -20,6 +20,7 @@ from urllib.request import Request, build_opener
 
 from scripts import vincent_controller as C
 from scripts import vincent_native_feedback as F
+from scripts import vincent_campaign as V3
 
 BRANCH = "research/native-learning-control-20261221"
 LANE_C = {
@@ -327,6 +328,7 @@ def snapshot(api, cfg, *, feedback=feedback_read, now_ms=None):
         "lane_c_review": lane, "decision": decision,
         "private_connection_health": "NOT_ATTESTED_BY_PUBLIC_RUNNER",
     }
+    public["campaign_supervisor"] = V3.snapshot(public["autonomy"])
     return public
 
 
