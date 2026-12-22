@@ -1,0 +1,31 @@
+name: gap docs apply temp
+on:
+  push:
+    branches: [research/native-learning-control-20261221]
+    paths: ['docs/_gap_insert.md']
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Insert section into AGENTS.md and HANDOFF.md
+        run: |
+          python - <<'PY'
+          ins = open('docs/_gap_insert.md').read()
+          marker = '## Learning control v3.1 RESULT: completed'
+          for n in ('AGENTS.md', 'HANDOFF.md'):
+              t = open(n).read()
+              assert t.count(marker) == 1 and 'Learning control gap study' not in t, n
+              i = t.index(marker)
+              open(n, 'w').write(t[:i] + ins + t[i:])
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add AGENTS.md HANDOFF.md
+          printf '%s\n' 'Record gap study diagnosis and result in AGENTS.md and HANDOFF.md' '' 'Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>' 'Claude-Session: https://claude.ai/code/session_01SQpfB7xj84xEBYQyXBivbW' > msg.txt
+          git commit -F msg.txt
+          git push origin "HEAD:${GITHUB_REF_NAME}"
