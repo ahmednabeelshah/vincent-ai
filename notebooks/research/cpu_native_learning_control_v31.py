@@ -132,7 +132,7 @@ try:
         if not f.is_file() or f.is_symlink() or not f.resolve().is_relative_to(root):
             raise ValueError("source path")
         b=f.read_bytes()
-        if hashlib.sha1(b"blob "+str(len(b)).encode()+bytes((0,)),usedforsecurity=False).hexdigest()!=pin:
+        if hashlib.sha1(b"blob "+str(len(b)).encode()+bytes((0,))+b,usedforsecurity=False).hexdigest()!=pin:
             raise ValueError("source binding")
     metrics["source_pins_verified"]=len(PINS)
     deadline=start+BUDGET_SECONDS
