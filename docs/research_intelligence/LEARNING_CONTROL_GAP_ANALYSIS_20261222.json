@@ -1,0 +1,81 @@
+{
+ "class_share": {
+  "letter": 0.0312,
+  "number_copy": 0.129,
+  "number_derived": 0.1274,
+  "template": 0.7125
+ },
+ "content_tokens_per_example_mean": 9.22,
+ "format_only_token_accuracy": 0.7125,
+ "native_throughput": {
+  "examples_per_second": 0.186,
+  "examples_seen_per_arm": 640,
+  "seconds_for_48000_examples": 258000
+ },
+ "predicted_exact_if_content_accuracy_equals": {
+  "0.17": 0.000383,
+  "0.3": 0.002346,
+  "0.5": 0.015111,
+  "0.7": 0.073156,
+  "0.9": 0.346297,
+  "0.97": 0.615634
+ },
+ "reconstruction": {
+  "note": "the repo tokenizer scores one task fewer than the run (a task at the max_len boundary); the longest programs are dropped by the length filter in both",
+  "observed_hits": 60,
+  "rows": 236,
+  "task_difference": 1,
+  "tasks_scored": 59,
+  "within_one_task": true
+ },
+ "required_content_accuracy_for_exact": {
+  "0.01": 0.4508,
+  "0.1": 0.7406,
+  "0.5": 0.9452
+ },
+ "response_tokens_per_example": 32.068,
+ "states": {
+  "control": {
+   "content_accuracy_lower_bound": 0.1673,
+   "letter_given_gold": {
+    "acc": 0.2458,
+    "p_vs_chance_0.25": 0.9401,
+    "rows": 236,
+    "wilson95": [
+     0.1952,
+     0.3045
+    ]
+   },
+   "margin_over_format_only": 0.0481,
+   "token_accuracy": 0.7606
+  },
+  "repair": {
+   "content_accuracy_lower_bound": 0.0428,
+   "letter_given_gold": {
+    "acc": 0.2625,
+    "p_vs_chance_0.25": 0.6522,
+    "rows": 236,
+    "wilson95": [
+     0.2107,
+     0.3223
+    ]
+   },
+   "margin_over_format_only": 0.0123,
+   "token_accuracy": 0.7248
+  },
+  "step0": {
+   "content_accuracy_lower_bound": 0.0,
+   "letter_given_gold": {
+    "acc": 0.2417,
+    "p_vs_chance_0.25": 0.8217,
+    "rows": 236,
+    "wilson95": [
+     0.1913,
+     0.3
+    ]
+   },
+   "margin_over_format_only": -0.6345,
+   "token_accuracy": 0.078
+  }
+ }
+}
