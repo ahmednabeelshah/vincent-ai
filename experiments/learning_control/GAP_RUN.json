@@ -1,0 +1,48 @@
+{
+ "schema": 1,
+ "compute": "github-actions-cpu",
+ "name": "gapA",
+ "purpose": "Pre-registered gap study, stand-in testbed: native160 protocol (9 arms x 5 seeds) and the long horizon control curve (3 seeds). Same code for every job; no job is repeated.",
+ "prereg": "docs/research_intelligence/LEARNING_CONTROL_GAP_PREREG_20261222.md",
+ "decision_rule": "vincent/learning_control/gap_aggregate.py (fixed before any run)",
+ "cells": [
+  {
+   "protocol": "native160",
+   "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "arms": [
+    "control",
+    "W",
+    "Wshuf",
+    "S",
+    "Snoise",
+    "K",
+    "Kshuf",
+    "R",
+    "Rshuf"
+   ]
+  },
+  {
+   "protocol": "long",
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "arms": [
+    "control"
+   ]
+  }
+ ],
+ "stop_conditions": [
+  "any arm failing its tests",
+  "non-finite loss",
+  "program overlap between training and evaluation sets"
+ ],
+ "scope": "stand-in testbed; a result here never claims native 617M model intelligence; choice_aux is not an arm"
+}
