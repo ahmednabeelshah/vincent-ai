@@ -122,10 +122,20 @@ def test_baselines_are_not_hypotheses(tmp_path):
     assert rank.stagnation(chain)["completed_native"] == 0 and rank.stagnation(chain)["stagnant"] is False
 
 
+def test_infrastructure_failure_is_not_a_result(tmp_path):
+    chain = ledger.load(fresh(tmp_path, [rec("p", scope="native", mech="m", verdict="PENDING"),
+                                         rec("f", scope="native", mech="m", verdict="FAILED_GATE", infrastructure=True)]))
+    assert rank.never_repeat(chain) == []
+    assert rank.stagnation(chain)["completed_native"] == 0
+    cat = {"m": {"family": "f", "targets": ["b"], "est_cost_s": 10}}
+    assert [c["mechanism"] for c in rank.priorities(chain, cat)] == ["m"]   # no longer pending, eligible to run again
+
+
 def test_seed_ledger_is_valid_and_matches_documented_facts():
     chain = ledger.load(SEED / "ledger.jsonl")
     ids = {r["id"]: r for r in chain}
     assert ids["native_campaign_v1"]["verdict"] == "PENDING"
+    assert ids["native_campaign_v1_attempt1"]["infrastructure"] is True
     assert ids["native_v31_letter"]["baseline"] is True and ids["native_v31_letter"]["value"] == 0.246
     assert rank.stagnation(chain)["stagnant"] is False and rank.stagnation(chain)["completed_native"] == 1
     assert "plain_trace_ce" not in rank.never_repeat(chain)
