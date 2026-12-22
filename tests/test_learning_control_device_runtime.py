@@ -56,7 +56,7 @@ def test_no_invalid_objective_or_public_gpu(monkeypatch):
 
 
 def test_nonfinite_gradient_aborts_before_update(monkeypatch):
-    model, enc, _ = fixture()
+    model, enc, tasks = fixture()
     trainer = D.DeviceLowMemTrainer(model, enc, bs=2, micro_bs=2)
     before = [p.detach().clone() for p in model.parameters()]
     def broken(self, tasks, rots):
@@ -65,6 +65,6 @@ def test_nonfinite_gradient_aborts_before_update(monkeypatch):
         return 1.0
     monkeypatch.setattr(LM.LowMemTrainer, "_backward", broken)
     with pytest.raises(FloatingPointError):
-        trainer.step(tasks, 3) if False else trainer.step(traces.generate(2, 5), 3)
+        trainer.step(tasks[:2], 3)
     assert trainer.step_count == 0
     assert all(torch.equal(p, old) for p, old in zip(model.parameters(), before))
