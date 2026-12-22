@@ -1,3 +1,12 @@
+## Native 617M Adaptive Neural Weighting Qualification v2 (Schema V2) — 2026-12-22 IST
+
+**Branch:** `research/antigravity-native-learning` | **Exact Source Commit:** `9d183ed96f22c8b4408ccb04595ca958ef2dbed5`  
+**Notebook:** `notebooks/research/cpu_native_adaptive_weight_qual_v2.py` (fresh unconsumed source; `v1` preserved untouched — **do NOT launch v1**)  
+**SHA-256:** `b407c2101779b0d4e72743cffc93095d99b4cbc1960cf6f4c2b3ca966a493873` | **Computed `review_digest`:** `17e75a6a49109fafc095f4d5785d364d9d544e1ece5333b7408ae6f2a97ae442` (`request_id`: `17e75a6a49109fafc095f4d5785d364d`)  
+**CI (`SUCCESS`):** [50971106469](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50971106469) (`Vincent reviewed research`) | [50971106488](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50971106488) (`Antigravity adaptive weight qualification CPU`, 6/6 tests in `1.449s`, peak RSS `408,884 KiB`, `torch 2.11.0+cpu`, `399/399` Schema V2 paths survive `RP.bounded_view()`, `0` `trace`/`token` keys, `83/83` canonical Claude V2 paths intact, 72/72 pins).  
+**Calibrated budget (from real `v3.1` run `353650053456587`):** `steps=100` x `3` arms (`300` total), `BUDGET_SECONDS=12600` (`10,930 s` conservative), `final_eval_reserve_seconds=1800`, `<=4.69 GiB` peak RSS projected, proposed lane `D` (`memory_bytes=6442450944`, `scratch_bytes=67108864`, `read_only_parent=true`, `job_local_scratch=true`, `persistent_writes=false`, `threads=4`, `tasks=1`).  
+**Status:** `READY_FOR_MCP_REVIEW_AND_LANE_D_ENROLLMENT`. **Zero training submitted.** Receipt: `docs/research_intelligence/receipts/adaptive-weight-qual-v2-20261222.json`. Schema: `docs/research_intelligence/ADAPTIVE_QUAL_REPORT_SCHEMA_V2.json`.
+
 ## Native 617M Adaptive Neural Weighting Qualification v1 handoff — 2026-12-22 IST
 
 **Branch:** `research/antigravity-native-learning` (recovered from `02cae0d`; `main` untouched at `2d4f4a6`).  
