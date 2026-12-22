@@ -25,6 +25,10 @@ on:
       - 'tests/test_research_ledger.py'
       - 'tests/test_research_ledger_ingest.py'
       - 'tests/test_learning_control_custody_check.py'
+      - 'tests/test_learning_control_resume.py'
+      - 'notebooks/owner/parent_vault_owner_setup.py'
+      - 'notebooks/research/cpu_native_continuity_write_v1.py'
+      - 'notebooks/research/cpu_native_continuity_resume_v1.py'
       - 'notebooks/research/cpu_native_custody_write_v1.py'
       - 'notebooks/research/cpu_native_custody_restore_v1.py'
       - 'vincent/research_ledger/**'
@@ -41,7 +45,7 @@ concurrency:
 jobs:
   contracts:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       VINCENT_CPU_PROFILE: github-public
       CUDA_VISIBLE_DEVICES: ''
@@ -63,7 +67,7 @@ jobs:
           python -m pip install --only-binary=:all: 'pytest==9.2.0'
           python -m pip check
       - name: Learning control and learning core tests
-        run: python -m pytest tests/test_learning_control.py tests/test_learning_control_stage2.py tests/test_learning_control_combine.py tests/test_learning_control_native_job.py tests/test_learning_control_scope.py tests/test_learning_control_lowmem.py tests/test_learning_core.py tests/test_learning_control_bank_job.py tests/test_learning_control_bank_notebook.py tests/test_learning_control_gapb.py tests/test_learning_control_campaign.py tests/test_learning_control_campaign_notebook.py tests/test_learning_control_device_runtime.py tests/test_research_ledger.py tests/test_research_ledger_ingest.py tests/test_learning_control_custody_check.py -q
+        run: python -m pytest tests/test_learning_control.py tests/test_learning_control_stage2.py tests/test_learning_control_combine.py tests/test_learning_control_native_job.py tests/test_learning_control_scope.py tests/test_learning_control_lowmem.py tests/test_learning_core.py tests/test_learning_control_bank_job.py tests/test_learning_control_bank_notebook.py tests/test_learning_control_gapb.py tests/test_learning_control_campaign.py tests/test_learning_control_campaign_notebook.py tests/test_learning_control_device_runtime.py tests/test_research_ledger.py tests/test_research_ledger_ingest.py tests/test_learning_control_custody_check.py tests/test_learning_control_resume.py -q
   receipt:
     needs: contracts
     if: always()
