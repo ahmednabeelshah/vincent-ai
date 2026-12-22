@@ -13,3 +13,11 @@ Read-only verified run 353650053456587 / job 212562168185174 is RUNNING for Clau
 
 ## Live registry observation
 At inspection cap=5, 4 historical entries, distinct lineages A, B. No newly qualified sources enrolled. Use fresh protected settings read rather than treating this snapshot as writable authority.
+
+## Verified execution receipt
+
+- Implementation commit: `dbc2899b7fc0e0ca5dfecdf68efa6c4d0845ed6c`.
+- GitHub free CPU contracts: [50950321114](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50950321114), job 157287807903: **12 passed, 0 failed**, including the five-concurrent-lane and legacy-drain contracts.
+- Reviewed research: [50950320974](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50950320974), success.
+- Coordination: [issue 19 comment](https://github.com/ahmednabeelshah/vincent-ai/issues/19#issuecomment-7933880899).
+- Status: source-level enrollment repair verified; no live registry changes or execution authorization. Existing serial run remains protected. Antigravity's updated report/source pins and fresh review are required before enrollment.
