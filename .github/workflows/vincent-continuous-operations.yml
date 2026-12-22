@@ -1,0 +1,20 @@
+name: Vincent protected continuous operations contracts
+on:
+  push:
+    branches: [research/continuous-operations-v5-20261222]
+    paths:
+      - 'infra/vincent-general-mcp/**'
+      - '.github/workflows/vincent-continuous-operations.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: |
+          node --version
+          node --check infra/vincent-general-mcp/general-journal-do.mjs
+          node --check infra/vincent-general-mcp/native-autonomous-schedule.mjs
+          node --test infra/vincent-general-mcp/continuous-operations.test.mjs
