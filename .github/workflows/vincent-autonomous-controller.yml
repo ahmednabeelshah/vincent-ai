@@ -1,7 +1,7 @@
 name: Vincent autonomous research controller
 on:
   push:
-    branches: [research/unified-controller-20261217, research/unified-autonomy-v2-20261222, research/autonomy-v3-campaigns-20261222, main]
+    branches: [research/unified-controller-20261217, research/unified-autonomy-v2-20261222, research/autonomy-v3-campaigns-20261222, research/autonomy-v4-model-coding-20261222, main]
     paths:
       - '.github/workflows/vincent-autonomous-controller.yml'
       - '.github/vincent-research-queue.json'
@@ -11,6 +11,8 @@ on:
       - 'tests/test_vincent_autonomy.py'
       - 'scripts/vincent_campaign.py'
       - 'tests/test_vincent_campaign.py'
+      - 'scripts/vincent_model_coder.py'
+      - 'tests/test_vincent_model_coder.py'
   schedule:
     - cron: '2-59/5 * * * *'
   workflow_dispatch:
@@ -39,6 +41,7 @@ jobs:
           python3 -m unittest discover -s tests -p test_vincent_controller.py -v
           python3 -m unittest discover -s tests -p test_vincent_autonomy.py -v
           python3 -m unittest discover -s tests -p test_vincent_campaign.py -v
+          python3 -m unittest discover -s tests -p test_vincent_model_coder.py -v
           python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
       - name: Read-only live evidence preview
         env:
@@ -47,7 +50,7 @@ jobs:
   scan:
     if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 20
     permissions:
       contents: read
       actions: read
@@ -60,6 +63,24 @@ jobs:
           submodules: false
       - name: Verify deployment isolation
         run: python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+      - name: Inspect prior model coding receipt
+        id: model_task
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -m scripts.vincent_model_coder --prepare
+      - name: Install public CPU inference dependencies
+        if: steps.model_task.outputs.needed == 'true'
+        continue-on-error: true
+        run: |
+          python3 -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+          python3 -m pip install transformers==4.51.3 accelerate==1.6.0
+      - name: Generate one review-only code proposal on CPU
+        if: steps.model_task.outputs.needed == 'true'
+        env:
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+          CUDA_VISIBLE_DEVICES: ''
+        run: python3 -m scripts.vincent_model_coder --generate
       - name: Scan major milestones and update queue only on change
         env:
           GITHUB_TOKEN: ${{ github.token }}
