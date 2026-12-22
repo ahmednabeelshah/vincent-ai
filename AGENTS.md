@@ -1,3 +1,15 @@
+## Permanent owner directive — progressive intelligence research gates (2026-12-22 IST)
+
+Owner-approved workflow: CPU → A10G → RTX PRO 6000 → independent validation. Minimize time to reliable intelligence evidence, not merely training loss or runtime. This supplements the tiered research compute directive below.
+
+1. CPU: qualify mechanisms with small synthetic tests, debugging, numerical parity and matched controls.
+2. A10G: validate promising mechanisms on actual native weights with small adapter runs (initial planning range 100–500 optimizer steps, not a mandatory cap).
+3. A10G: advance qualified mechanisms to the existing 73,586,059 trainable parameters when justified by native evidence and measured resource admission.
+4. RTX PRO 6000: reserve full 617,426,443 semantic-coefficient experiments for promising mechanisms requiring full-weight optimization; first qualify reversible trainability of persistent coefficients and memory/device parity.
+5. Independently validate held-out reasoning, generated-answer accuracy, retention and CPU serving efficiency against intact parent and matched simpler controls before promotion.
+
+Preregister intermediate evaluations, scientifically justified early-stop/futility criteria and resource budgets; avoid tuning on final held-out tests. Reject ineffective mechanisms early; do not infer intelligence from lower training loss alone. Parallelize independent eligible experiments with isolated state, no duplicates or interference. Preserve existing research and immutable checkpoints. Step ranges are planning defaults, not artificial throughput caps. Free-only research, exact-source admission, separate submission authorization, data rights, checkpoint custody and CPU-only production serving remain unchanged. No runtime changes, GPU submissions or deployment authorized by this documentation.
+
 ## Permanent owner directive — tiered research compute (2026-12-22 IST)
 
 Owner's latest instruction supersedes prior CPU-only research hardware selection, but NOT the CPU-only personal/commercial serving target. All chats and agents must read this latest main directive before planning or execution and propagate it into active branch handoffs.
