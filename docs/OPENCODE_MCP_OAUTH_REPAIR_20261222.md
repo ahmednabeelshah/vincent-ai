@@ -11,6 +11,16 @@ Status: BLOCKED on authenticated Auth0 administrator session and exact current W
 Auth0 dashboard was signed out. Create a separate Native/public application named Vincent OpenCode, token endpoint auth method None, authorization code + S256 PKCE only (refresh only if required); exact allowed callback `http://127.0.0.1:19876/callback`. Enable only the owner authentication connection, retain API RBAC and existing owner subject; no new privileged grants. Verify existing Auth0 resource parameter compatibility for the exact MCP API audience, do not change tenant-wide settings blindly. No client secret. The client ID is public but keep it in local config and Worker binding instead of publishing credentials. Do not change existing clients. After provisioning, record only the public client ID privately for deployment.
 
 ## Termux Debian commands (only AFTER client provisioning and tested Worker admission)
+From the cloned Vincent repository, after deployment verification, run:
+```sh
+git fetch origin infra/opencode-oauth-pkce-20261222
+git show FETCH_HEAD:scripts/configure_opencode_v2.py | python3 -
+opencode mcp logout vincent
+opencode mcp auth vincent
+opencode mcp list
+```
+Helper prompts for the public ID, updates only the existing Vincent server, makes a private backup and fails closed for non-JSON/ambiguous config. If it stops, manually apply the snippet below; don't overwrite the whole configuration.
+
 Use the v2 schema (snake_case keys, mcp.servers), as documented in https://opencode.ai/docs/mcp-servers/. Edit the existing global config without overwriting other settings. In the existing `mcp.servers.vincent` object add:
 ```json
 "oauth": {
