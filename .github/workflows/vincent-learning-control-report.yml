@@ -1,0 +1,75 @@
+name: Vincent learning control report completeness
+# Free GitHub CPU only. Verifies the v3.1 reporting mechanism (flat numeric report with every accuracy, exact reproduction, token, retention and
+# per arm comparison metric), that the successful low memory training implementation is byte for byte unchanged, and (once present) the v3.1
+# notebook source pins. Random stand-in weights, no private data, no secrets, no Databricks, no GPU. A green run never means a native-model result.
+on:
+  push:
+    branches: [research/native-learning-control-20261221]
+    paths:
+      - 'vincent/learning_control/report.py'
+      - 'vincent/learning_control/lowmem.py'
+      - 'vincent/learning_control/control.py'
+      - 'vincent/learning_control/native_job.py'
+      - 'tests/test_learning_control_report.py'
+      - 'tests/test_learning_control_v31_notebooks.py'
+      - 'notebooks/research/cpu_native_learning_control_v31.py'
+      - 'notebooks/research/cpu_learning_control_report_probe.py'
+      - '.github/workflows/vincent-learning-control-report.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vincent-learning-control-report-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      VINCENT_CPU_PROFILE: github-public
+      CUDA_VISIBLE_DEVICES: ''
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned CPU dependencies
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip install --only-binary=:all: 'pytest==9.2.0'
+          python -m pip check
+      - name: Reporting completeness, unchanged training implementation, existing learning control tests
+        run: python -m pytest tests/test_learning_control_report.py tests/test_learning_control_native_job.py tests/test_learning_control_lowmem.py -q
+      - name: Notebook pins and probe shape (when the v3.1 notebooks exist)
+        run: |
+          if [ -f tests/test_learning_control_v31_notebooks.py ]; then python -m pytest tests/test_learning_control_v31_notebooks.py -q; else echo 'no notebook test yet'; fi
+  receipt:
+    needs: [tests]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      issues: write
+    steps:
+      - name: Post receipt to the receipt issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTS: ${{ needs.tests.result }}
+        run: |
+          {
+            echo "workflow: $GITHUB_WORKFLOW"
+            echo "run_id: $GITHUB_RUN_ID"
+            echo "attempt: $GITHUB_RUN_ATTEMPT"
+            echo "sha: $GITHUB_SHA"
+            echo "ref: $GITHUB_REF"
+            echo "tests: $TESTS"
+            echo "scope: v3.1 reporting completeness on random stand-in weights; actual_model: false"
+          } > body.md
+          gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body-file body.md
