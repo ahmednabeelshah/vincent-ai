@@ -1,0 +1,59 @@
+name: temp docs apply
+on:
+  push:
+    branches: [research/native-learning-control-20261221]
+    paths: ['.github/workflows/temp-docs.yml']
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/native-learning-control-20261221
+      - name: Apply, verify, commit
+        run: |
+          cat > "$RUNNER_TEMP/section.md" <<'MDEOF'
+          ## Matched control at step 250 (seed 0) verified; treatment segment to step 500 running (Claude, branch research/native-learning-control-20261221, 2026-12-22)
+
+          Job 2 (arm control, seed 0, commit b5dabefe, run 344063711942473, 7851 s): COMPLETE; source verified, parent unchanged, frozen buffers and marker unchanged, no quota signal, no regression.
+
+          | Held out, step 250, seed 0 | cdr | control | cdr minus control |
+          |---|---|---|---|
+          | content_acc | 0.3797 | 0.3703 | +0.0094 |
+          | copy_acc | 0.2623 | 0.2746 | -0.0123 |
+          | derive_acc | 0.1509 | 0.1164 | +0.0345 |
+          | template_acc | 0.8875 | 0.9557 | -0.0682 |
+          | format_exact (teacher forced) | 0 | 0.5847 | -0.5847 |
+          | tf_ce | 0.7599 | 0.6084 | +0.1515 |
+          | retention ce | 0.5684 | 3.3686 | -2.8002 |
+          | full_exact | 0 | 0 | 0 |
+          | letter_gold | 0.2540 | 0.2500 | +0.0040 |
+
+          At this step the registered criterion is not met for seed 0 (content gain below 0.03, template loss beyond 0.03). Retention is much better with the treatment, which is the arm that rehearses. Not final: one seed, one step.
+
+          Job 3 (arm cdr, seed 0, step 250 to 500, commit 10a1c31c, review CI 51193351576, contracts 51193351933, run 267702463179527): submitted on free CPU, result not read. GPU stays on hold.
+
+          MDEOF
+          cat > "$RUNNER_TEMP/apply.py" <<'PYEOF'
+          import pathlib, sys
+          s = pathlib.Path(sys.argv[1]).read_text()
+          h = "## Cumulative native CPU learning: segment 1 verified, matched control running"
+          for f in ("AGENTS.md", "HANDOFF.md"):
+              p = pathlib.Path(f); t = p.read_text()
+              assert t.count("\n" + h) == 1
+              p.write_text(t.replace("\n" + h, "\n" + s + h, 1))
+          PYEOF
+          python3 "$RUNNER_TEMP/apply.py" "$RUNNER_TEMP/section.md"
+          sha256sum -c <<'SUMS'
+          e85900b2670447794a3d15dfc59ebeb2412745745747c7ba0c3e0801b1f7a22b11e  AGENTS.md
+          766b8aeb114b53c36df0b5d26fb21b35d24830d0a5c97ed9ce97bcd265022c36  HANDOFF.md
+          SUMS
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add AGENTS.md HANDOFF.md
+          git commit -m 'Record verified control at step 250 and job 3 submission' -m 'Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+          Claude-Session: https://claude.ai/code/session_01SQpfB7xj84xEBYQyXBivbW'
+          git push origin HEAD:research/native-learning-control-20261221
