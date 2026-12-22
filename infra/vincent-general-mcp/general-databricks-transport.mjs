@@ -8,7 +8,7 @@ import {reviewedSettings,exactReviewedSettings,timeoutRetry,TIMEOUT_RETRY_JOB,TI
 import {loadReviewedRegistry,submissionAuthority} from './reviewed-gpu-workload-runtime.mjs';
 // Secondary-only Databricks transport for the reviewed general job controller.
 // No public HTTP dispatch. Never call submit except through the signed-manifest,
-// evidence and shared-journal controller. No generic API proxy, retries or redirects.
+// evidence and shared-journal controller. No generic API proxy, mutation retries or redirects. Bounded read recovery only.
 const HOST='https://dbc-4f65fcb3-c7e8.cloud.databricks.com';
 const EXECUTOR='15e99066-240e-4337-9ba3-c3bfdc164ed7';
 const RUNNER='25bdd244-46f5-4d44-a661-d040d7624235';
@@ -55,23 +55,54 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
  const cid=env.VINCENT_GENERAL_EXEC_CLIENT_ID,secret=env.VINCENT_GENERAL_EXEC_CLIENT_SECRET;
  if(cid!==EXECUTOR||!token(secret)||secret.length>2048)fail();
  let access,expiry=0;
+ async function request(url,options){
+  try{return await fetcher(url,options);}catch{const e=Error('Databricks transport unavailable');e.transportUnavailable=true;throw e;}
+ }
  async function accessToken(){
   if(access&&clock()<expiry)return access;
-  const r=await fetcher(HOST+'/oidc/v1/token',{method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
+  const r=await request(HOST+'/oidc/v1/token',{method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
     headers:{Authorization:'Basic '+btoa(cid+':'+secret),'Content-Type':'application/x-www-form-urlencoded'},
     body:'grant_type=client_credentials&scope=jobs'});
   const x=await bounded(r,65536);
   if(!token(x.access_token)||String(x.token_type).toLowerCase()!=='bearer'||!Number.isFinite(x.expires_in)||x.expires_in<=0||x.expires_in>86400||(x.scope!==undefined&&x.scope!=='jobs'))fail();
   access=x.access_token;expiry=clock()+Math.max(0,Math.floor(x.expires_in)-60);return access;
  }
+ // Only these private call sites select endpoint. GET recovery never repeats a
+ // job creation, submission, update, cancel or other mutation. A 401 from a
+ // previously acquired token renews with the same jobs-scoped M2M grant once.
+ async function providerCall(path,params,body,max){
+  const read=body===undefined||body===null;
+  const url=HOST+'/api/2.2/jobs/'+path+(params?'?'+new URLSearchParams(params):'');
+  let refreshed=false;
+  for(let attempt=0;attempt<(read?3:1);attempt++){
+   let used=null;
+   try{
+    used=await accessToken();
+    const headers={Authorization:'Bearer '+used,Accept:'application/json',...(!read?{'Content-Type':'application/json'}:{})};
+    return await bounded(await request(url,{method:read?'GET':'POST',headers,...(!read?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(15000)}),max);
+   }catch(e){
+    if(!read||attempt===2)throw e;
+    if(e.httpStatus===401&&used&&!refreshed){
+     refreshed=true;
+     if(access===used){access=undefined;expiry=0;}
+     continue;
+    }
+    // Never retry permission failures, quotas, malformed provider replies
+    // or a failed credential grant. Only transient availability is recoverable.
+    if(e.transportUnavailable===true||[408,425,500,502,503,504].includes(e.httpStatus)){
+     await new Promise(resolve=>setTimeout(resolve,250*2**attempt));
+     continue;
+    }
+    throw e;
+   }
+  }
+  fail();
+ }
  async function call(endpoint,params,body){
-  // Only private methods below select endpoint; tool inputs never select an API path.
-  const h={Authorization:'Bearer '+await accessToken(),Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})};
-  return bounded(await fetcher(HOST+'/api/2.2/jobs/runs/'+endpoint+(params?'?'+new URLSearchParams(params):''),{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(15000)}),6*1024*1024);
+  return providerCall('runs/'+endpoint,params,body,6*1024*1024);
  }
  async function jobCall(endpoint,params,body){
-  const h={Authorization:'Bearer '+await accessToken(),Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})};
-  return bounded(await fetcher(HOST+'/api/2.2/jobs/'+endpoint+(params?'?'+new URLSearchParams(params):''),{method:body?'POST':'GET',headers:h,...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(15000)}),1048576);
+  return providerCall(endpoint,params,body,1048576);
  }
  async function findA10(kind='a10'){
   const {name:A10_NAME}=nativeProfile(kind);
@@ -348,7 +379,7 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
   },
   async getSavedJob(jobId){
    if(jobId!==721781345840708)fail();
-   return bounded(await fetcher(HOST+'/api/2.2/jobs/get?job_id='+jobId,{headers:{Authorization:'Bearer '+await accessToken()},redirect:'error',signal:AbortSignal.timeout(15000)}),262144);
+   return providerCall('get',{job_id:String(jobId)},null,262144);
   },
   async getRun(run_id){if(!id(run_id))fail();const r=await call('get',{run_id:String(run_id)});if(r.run_id!==run_id)fail();return r;},
   async getOutput(run_id){if(!id(run_id))fail();return call('get-output',{run_id:String(run_id)});},
