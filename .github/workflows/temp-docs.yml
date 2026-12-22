@@ -1,0 +1,59 @@
+name: temp docs apply
+on:
+  push:
+    branches: [research/native-learning-control-20261221]
+    paths: ['.github/workflows/temp-docs.yml']
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/native-learning-control-20261221
+      - name: Apply, verify, commit
+        run: |
+          cat > "$RUNNER_TEMP/section.md" <<'MDEOF'
+          ## Cumulative native CPU learning: segment 1 verified, matched control running (Claude, branch research/native-learning-control-20261221, 2026-12-22)
+
+          Pre registration and stop rules: `docs/research_intelligence/NATIVE_CUMULATIVE_CPU_PREREG_20261222.md` (with amendment 1). Records: `research/cumulative/segments.jsonl`. Planner: `python -m vincent.learning_control.chain_plan research/cumulative/segments.jsonl`.
+
+          Segment 1 (arm cdr, seed 0, commit 7b9111a7, run 1013599147294018, 9950 s): COMPLETE; source verified, parent read from the read only copy and unchanged, frozen buffers and marker unchanged, no quota signal, candidate saved.
+
+          | Held out measure | Step 0 | Step 250 |
+          |---|---|---|
+          | content_acc | 0.0052 | 0.3797 |
+          | copy_acc / derive_acc | 0 / 0 | 0.2623 / 0.1509 |
+          | template_acc | 0.1111 | 0.8875 |
+          | tf_ce | 7.4019 | 0.7599 |
+          | retention ce / acc | 4.9712 / 0.3385 | 0.5684 / 0.7396 |
+          | full_exact | 0 | 0 |
+          | letter_gold | 0.2581 | 0.2540 |
+
+          No full answer is exact and letter_gold did not improve. These are one seed against the untrained parent; nothing is attributed to the weighting and rehearsal mechanism until the matched control reaches the same step.
+
+          Job 2 (arm control, seed 0, commit b5dabefe, review CI 51154484610, contracts 51154484597, run 344063711942473): submitted on free CPU, result not read. GPU stays on hold.
+
+          MDEOF
+          cat > "$RUNNER_TEMP/apply.py" <<'PYEOF'
+          import pathlib, sys
+          s = pathlib.Path(sys.argv[1]).read_text()
+          h = "## Parent read only access verified, A10G deadline defect fixed"
+          for f in ("AGENTS.md", "HANDOFF.md"):
+              p = pathlib.Path(f); t = p.read_text()
+              assert t.count("\n" + h) == 1
+              p.write_text(t.replace("\n" + h, "\n" + s + h, 1))
+          PYEOF
+          python3 "$RUNNER_TEMP/apply.py" "$RUNNER_TEMP/section.md"
+          sha256sum -c <<'SUMS'
+          a6a93b8d3b50c025439502291fea9d5574ef81711bcc5806636f4b11d6c9e490  AGENTS.md
+          39a107a0b217bf83841be9dee9f5e0b42f78ac00487b78e6767af125e95b1d46  HANDOFF.md
+          SUMS
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add AGENTS.md HANDOFF.md
+          git commit -m 'Record verified cumulative segment 1 and control submission' -m 'Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+          Claude-Session: https://claude.ai/code/session_01SQpfB7xj84xEBYQyXBivbW'
+          git push origin HEAD:research/native-learning-control-20261221
