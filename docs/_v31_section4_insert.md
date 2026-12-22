@@ -1,0 +1,10 @@
+## Learning control v3.1 RESULT: completed, 83 of 83 metrics, trace fit up, no generation or repair gain (Claude, branch research/native-learning-control-20261221, 2026-12-22, newest)
+
+- One owner authorized free CPU submission, no retries: commit aebb27049df513694f2f67a9a906482c29cacd74, digest 63265235c4a9582cfaadd23f4159b4197411680873561512fc5ba5c63db09a73, CI 50941141096. Job 212562168185174, run 353650053456587: TERMINATED/SUCCESS, 8,878 s wall of 13,500 s, no GPU, no paid compute.
+- Reporting: 83 of 83 required paths arrived (100 percent), missing_after_bounded empty, deltas recompute. Evidence: tests/fixtures/learning_control_v31_observed.json, tests/test_learning_control_v31_results.py, docs/research_intelligence/LEARNING_CONTROL_V31_RESULT_20261222.md.
+- Results (seed 0, 160 steps per arm): dev reasoning token accuracy 0.078 (step0) to 0.761 (control) and 0.725 (repair); dev loss 7.64 to 0.73 and 0.88. Exact generation 0 in every state (dev and retention). Answer letter accuracy 0.242 to 0.246 and 0.263 (15, 15, 16 of 60 tasks): no meaningful change. Retention loss 5.82 to 4.11 and 4.04, retention token accuracy 0.212 to 0.238, retention exact 2 of 98 to 0 of 98. Repair minus control: dev token accuracy -0.036, dev loss +0.151, letter acc +0.017 (one task), retention loss -0.062.
+- Conclusion: both arms learn the trace format, there is no evidence of generation or answer gain, and the repair arm is not shown to beat the control. One seed. quality_claim_allowed=false, promotion_allowed=false remain.
+- Resources: peak RSS 4.69 GiB (min available 3.32 GiB of 15.28), 320 optimizer steps, median step 21.5 s, parent unchanged, checkpoint writes 0.
+- Antigravity qualification (read only): review_file digest equals their 01e4b3c6... ; cpu_prepare for 2d1b3f0c returned HOLD_READINESS active=1 while this run was live and READY (compute_submitted false) after it ended. Not submitted; needs a separate owner authorization naming request_id 01e4b3c6a9b9497bcac3117b909ed7e2.
+- Not done and not claimed: more seeds, a generation metric without teacher forcing, any promotion.
+
