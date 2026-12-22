@@ -1,0 +1,166 @@
+name: temp chain apply
+on:
+  push:
+    branches: [research/native-learning-control-20261221]
+    paths: ['.github/workflows/temp-apply.yml']
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/native-learning-control-20261221
+      - name: Apply, verify, commit
+        run: |
+          cat > "$RUNNER_TEMP/apply.py" <<'PYEOF'
+          import pathlib
+          def rep(f, a, b):
+              p = pathlib.Path(f); s = p.read_text()
+              assert s.count(a) == 1, (f, a, s.count(a))
+              p.write_text(s.replace(a, b))
+          m = "vincent/learning_control/cumulative.py"
+          rep(m, '''Pre registration: docs/research_intelligence/NATIVE_CUMULATIVE_CPU_PREREG_20261222.md. The arm is the campaign's copy and derive weighting with true response
+          rehearsal; there is no control arm, so improvements are measured against the untrained parent and earlier points, never attributed to the mechanism.''',
+          '''Pre registration: docs/research_intelligence/NATIVE_CUMULATIVE_CPU_PREREG_20261222.md. The treatment arm (cdr) is the campaign's copy and derive weighting
+          with true response rehearsal; the control arm is plain trace cross entropy with the same seed, batches, rotations and schedule. Each (arm, seed) is its own
+          chain directory. Order and stop rules across chains: chain_plan.py.''')
+          rep(m, 'ARM = "cdr"\nCHAIN_DIR = "cumulative_cpu_v1"\n', 'ARM = "cdr"\nARMS = ("cdr", "control")\nCHAIN_DIR = "cumulative_cpu_v1"\n')
+          rep(m, "RETENTION_SLACK, CONTENT_GAIN, EXACT_GAIN, LETTER_GAIN, STALL_GAIN = 0.10, 0.03, 0.05, 0.10, 0.01\n",
+          '''RETENTION_SLACK, CONTENT_GAIN, EXACT_GAIN, LETTER_GAIN, STALL_GAIN, REGRESSION_DROP = 0.10, 0.03, 0.05, 0.10, 0.01, 0.03
+
+
+          def chain_dir(arm: str, seed: int) -> str:
+              """The first chain keeps its original directory; every other chain has its own, so no chain can load another's state."""
+              if arm not in ARMS:
+                  raise ValueError("arm")
+              return CHAIN_DIR if (arm, seed) == (ARM, 0) else f"{CHAIN_DIR}_{arm}_s{int(seed)}"
+          ''')
+          rep(m, 'doc.update(arm=ARM, weights=', 'doc.update(arm=cfg.get("arm", ARM), weights=')
+          rep(m, '''    return {"retention_kept": int(kept),''', '''    regressed = bool(trained) and (max(p["content_acc"] for p in curve[:-1]) - last["content_acc"] > REGRESSION_DROP or not kept)
+              return {"regressed": int(regressed), "retention_kept": int(kept),''')
+          rep(m, '"stop": int(stall or last["step"] >= horizon)}', '"stop": int(stall or regressed or last["step"] >= horizon)}')
+          rep(m, '''            guard: Optional[Callable[[], None]] = None, log: Callable[[str], None] = lambda s: None) -> Dict[str, Any]:
+              if not''', '''            guard: Optional[Callable[[], None]] = None, log: Callable[[str], None] = lambda s: None, expect_step: Optional[int] = None) -> Dict[str, Any]:
+              arm = cfg.get("arm", ARM)
+              if arm not in ARMS:
+                  raise ValueError("arm")
+              if not''')
+          rep(m, '''    found = R.latest_state(root, identity)                    # raises if this chain holds states of another configuration or parent
+          ''', '''    found = R.latest_state(root, identity)                    # raises if this chain holds states of another configuration or parent
+              if expect_step is not None and (found[0]["step"] if found else 0) != expect_step:
+                  raise ValueError("chain is not at the previously verified step")
+          ''')
+          rep(m, 'tr = CP.make_trainer(model, tok, cfg, ARM, enc,', 'tr = CP.make_trainer(model, tok, cfg, arm, enc,')
+          rep(m, 'R.save_state(root, model, tr, {"arm": ARM,', 'R.save_state(root, model, tr, {"arm": arm,')
+          rep(m, '''        target = min(horizon, step + int(cfg["segment_steps"]))''', '''        size = int(cfg["segment_steps"])
+                  target = min(horizon, (step // size + 1) * size)     # step milestones are shared by every chain, so arms are compared at equal exposure''')
+          rep(m, 'CP.save_candidate(model, root, campaign_id, ARM, step, {"kind": "trained_candidate", "chain": CHAIN_DIR,',
+                 'CP.save_candidate(model, root, campaign_id, arm, step, {"kind": "trained_candidate", "chain": root.name,')
+          rep(m, '"""argv: scratch directory, monotonic deadline, finish reserve seconds. Writes', '"""argv: scratch, monotonic deadline, finish reserve seconds, arm, seed, expected resume step. Writes')
+          rep(m, '''    scratch, deadline, reserve = Path(argv[0]), float(argv[1]), float(argv[2])
+          ''', '''    scratch, deadline, reserve = Path(argv[0]), float(argv[1]), float(argv[2])
+              arm, seed, expect = argv[3], int(argv[4]), int(argv[5])
+          ''')
+          rep(m, '"parent_unchanged": None, "promotion_allowed": 0}', '"parent_unchanged": None, "promotion_allowed": 0,\n                              "seed": seed, "control_arm": int(arm == "control"), "expected_step": expect}')
+          rep(m, '''        status.update(segment(M.ControlLM(model, ()), tok, CFG, base / CHAIN_DIR, VOLUME / MARKER_NAMESPACE, VOLUME, deadline=deadline,
+                                        finish_reserve_s=reserve, guard=guard, log=log))''', '''        status.update(segment(M.ControlLM(model, ()), tok, dict(CFG, arm=arm, seed=seed), base / chain_dir(arm, seed), VOLUME / MARKER_NAMESPACE, VOLUME,
+                                        deadline=deadline, finish_reserve_s=reserve, guard=guard, log=log, expect_step=expect))''')
+
+          t = "tests/test_learning_control_cumulative.py"
+          rep(t, "from vincent.learning_control import campaign as CP\n", "from vincent.learning_control import campaign as CP\nfrom vincent.learning_control import chain_plan as PL\n")
+          rep(t, '''    assert split["p2_tf_ce"] == one["p1_tf_ce"] and split["p2_train_loss"] == one["p1_train_loss"]''',
+          '''    assert one["step"] == 4 and one["p1_step"] == 4
+              assert split["p2_tf_ce"] == one["p1_tf_ce"] and split["p2_train_loss"] == one["p1_train_loss"]''')
+          rep(t, 'and res["step"] == 3\n', 'and res["step"] == 2      # finishes to the shared milestone\n')
+          rep(t, 'res["p1_step"] == 1 and res["p2_step"] == 3', 'res["p1_step"] == 1 and res["p2_step"] == 2')
+          rep(t, '''def point(step, content''', '''def test_control_chain_is_separate_and_matched(tmp_path):
+              ro, root = volumes(tmp_path)
+              treat = run(root, ro)
+              cfg = {**CFG, "arm": "control"}
+              with pytest.raises(ValueError):
+                  run(root, ro, cfg=cfg)                                                        # another arm never loads this chain's state
+              other = root.parent / CU.chain_dir("control", CFG["seed"])
+              control = run(other, ro, cfg=cfg)
+              assert other != root and control["step"] == treat["step"] and control["p0_tf_ce"] == treat["p0_tf_ce"]
+              assert CU.chain_dir("cdr", 0) == CU.CHAIN_DIR and CU.chain_dir("cdr", 1) != CU.CHAIN_DIR
+
+
+          def test_first_chain_identity_is_unchanged():
+              assert CU.chain_config_sha256(CU.CFG) == "cumulative-f22988ffe6f2e2fe6a2f7798ea2281ff15ac949189a08b79a3f6118eb7e7787e"
+              assert CU.chain_config_sha256(dict(CU.CFG, arm="cdr", seed=0)) == CU.chain_config_sha256(CU.CFG)
+
+
+          def test_job_refuses_a_state_that_is_not_the_verified_one(tmp_path):
+              ro, root = volumes(tmp_path)
+              with pytest.raises(ValueError):
+                  run(root, ro, expect_step=2)                                                  # state lost: never silently restart
+              run(root, ro, expect_step=0)
+              with pytest.raises(ValueError):
+                  run(root, ro, expect_step=0)
+              assert run(root, ro, expect_step=2)["step"] == 4
+
+
+          def record(arm, seed, start, curve, **extra):
+              m = {k: 1 for k in PL.INTEGRITY}
+              m.update(resumed_from_step=start, step=curve[-1][0], steps_this_job=curve[-1][0] - start, stop=0, stalled=0)
+              for i, (step, content, ce) in enumerate(curve):
+                  m.update({f"p{i}_step": step, f"p{i}_content_acc": content, f"p{i}_ret_ce": ce, **{f"p{i}_{k}": 0.5 for k in
+                                                                                                    ("copy_acc", "derive_acc", "letter_gold", "full_exact", "template_acc", "tf_ce")}})
+              m.update(extra)
+              return {"arm": arm, "seed": seed, "run_id": 1, "status": "X_COMPLETE", "quota": False, "metrics": m}
+
+
+          P0 = (0, 0.0, 5.0)
+
+
+          def test_planner_order_and_stops():
+              assert PL.schedule()[:6] == [("cdr", 0, 250), ("control", 0, 250), ("cdr", 0, 500), ("control", 0, 500), ("cdr", 1, 250), ("control", 1, 250)]
+              assert len(PL.schedule()) == len(set(PL.schedule())) == 24
+              assert PL.next_action([])["arm"] == "cdr"
+              a = record("cdr", 0, 0, [P0, (250, 0.2, 4.0)])
+              assert PL.next_action([a]) == {"action": "run", "arm": "control", "seed": 0, "expect_step": 0, "milestone": 250}
+              b = record("control", 0, 0, [P0, (250, 0.15, 4.0)])
+              assert PL.next_action([a, b]) == {"action": "run", "arm": "cdr", "seed": 0, "expect_step": 250, "milestone": 500}
+              short = record("cdr", 0, 0, [P0, (240, 0.2, 4.0)])
+              assert PL.next_action([short]) == {"action": "run", "arm": "cdr", "seed": 0, "expect_step": 240, "milestone": 250}
+              drop = record("cdr", 0, 250, [P0, (250, 0.2, 4.0), (500, 0.1, 4.0)])
+              assert PL.next_action([a, b, drop])["reason"] == "regression"
+              assert PL.next_action([record("cdr", 0, 0, [P0, (250, 0.2, 6.0)])])["reason"] == "regression"      # retention lost
+              for bad in ({"parent_unchanged": 0}, {"source_verified": 0}, {"resumed_from_step": 100}):
+                  assert PL.next_action([a, b, record("cdr", 0, 250, [P0, (250, 0.2, 4.0), (500, 0.3, 4.0)], **bad)])["reason"] == "integrity"
+              rewritten = record("cdr", 0, 250, [P0, (250, 0.25, 4.0), (500, 0.3, 4.0)])
+              assert PL.next_action([a, b, rewritten])["problems"] == ["history_changed"]
+              assert PL.next_action([dict(a, quota=True)])["reason"] == "quota"
+              assert PL.next_action([dict(a, status="X_HOLD_LOAD")])["reason"] == "integrity"
+              stall = record("cdr", 0, 0, [P0, (250, 0.2, 4.0)], stalled=1, stop=1)
+              assert PL.next_action([stall, b])["seed"] == 1                                  # the stalled pair stops, the next seed runs
+
+
+          def test_comparison_needs_both_seeds():
+              rows = [record("cdr", 0, 0, [P0, (250, 0.30, 4.0)]), record("control", 0, 0, [P0, (250, 0.20, 4.0)])]
+              one = PL.compare(rows)
+              assert one["replicated"] == 0 and one["observed"] == 1 and one["mechanism_supported"] == 0 and one["seeds"][0]["content_acc"] == 0.1
+              rows += [record("cdr", 1, 0, [P0, (250, 0.26, 4.0)]), record("control", 1, 0, [P0, (250, 0.20, 4.0)])]
+              assert PL.compare(rows)["mechanism_supported"] == 1
+              rows[-1] = record("control", 1, 0, [P0, (250, 0.27, 4.0)])
+              assert PL.compare(rows)["mechanism_supported"] == 0
+              assert PL.compare([]) == {"seeds": {}, "replicated": 0}
+
+
+          def point(step, content''')
+          PYEOF
+          python3 "$RUNNER_TEMP/apply.py"
+          sha256sum -c <<'SUMS'
+          90fb3c72661402b5b21f54e1056494438f8c9fa72f3896d57a9e8af2e1cd75c9  vincent/learning_control/cumulative.py
+          6eb763de9de98d5a94a9446fefdb65dad44108fdd7a0086ecf8bd3b50ac97782  tests/test_learning_control_cumulative.py
+          7d25d2a7d740862c2bcbad77261ca9404b6bcfd808a88f8be846f2dc68ea8aa0  vincent/learning_control/chain_plan.py
+          SUMS
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add vincent/learning_control/cumulative.py tests/test_learning_control_cumulative.py
+          git commit -m 'Cumulative chain: matched control, second seed, resume verification' -m 'Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+          Claude-Session: https://claude.ai/code/session_01SQpfB7xj84xEBYQyXBivbW'
+          git push origin HEAD:research/native-learning-control-20261221
