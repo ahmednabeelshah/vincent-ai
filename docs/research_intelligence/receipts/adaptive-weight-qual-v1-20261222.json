@@ -1,0 +1,107 @@
+{
+  "schema": "adaptive-weight-qual-preparation-receipt-v1",
+  "date_ist": "2026-12-22",
+  "status": "HOLD_PENDING_MCP_CPU_PREPARE_AND_PROBE",
+  "submitted": false,
+  "databricks_submissions": 0,
+  "gpu_used": false,
+  "paid_compute": false,
+  "main_modified": false,
+  "parent_checkpoint_modified": false,
+  "branch": "research/antigravity-native-learning",
+  "recovered_base_commits": {
+    "antigravity_implementation": "ef57ee6baf6ae6a408e6d6a0bc190a978a771ae4",
+    "antigravity_evidence": "297d1ef",
+    "antigravity_docs": "02cae0d",
+    "antigravity_prior_cpu_ci": 50872839729,
+    "claude_branch": "research/native-learning-control-20261221",
+    "claude_v31_commit": "c7cee584883f494155daed219d1e21bcf678a3e9",
+    "claude_report_probe_commit": "0b20740b1d031dfe755be679b5a9f84405fa6d77"
+  },
+  "notebook": {
+    "path": "notebooks/research/cpu_native_adaptive_weight_qual_v1.py",
+    "commit": "2d1b3f0c782f8807cefbe9350368b378d2b0e7de",
+    "sha256": "71e7e7f6130a3216b14a36da03e9fdbde1b06b6c94cc037b3ff9df6684888010",
+    "review_digest_computed": "01e4b3c6a9b9497bcac3117b909ed7e2ddfdb1ab0d842d96161b5e2807365efb",
+    "request_id_computed": "01e4b3c6a9b9497bcac3117b909ed7e2",
+    "pinned_files_count": 72,
+    "claude_exact_blob_pins": {
+      "vincent/learning_control/lowmem.py": "2baf2212fc7fc91b8bc940b75d37bd22830c6802",
+      "vincent/learning_control/control.py": "e8042cffc231cff12db0e8d120c383bff114aa04",
+      "vincent/learning_control/native_job.py": "88f4776e0c72158aff412876da321f3bc5e85fe1",
+      "vincent/learning_control/report.py": "2691e85ecceefef5d8da571885f17a145919cb99"
+    }
+  },
+  "ci": {
+    "reviewed_research_run_id": 50941722200,
+    "reviewed_research_conclusion": "success",
+    "adaptive_qual_cpu_run_id": 50941722185,
+    "adaptive_qual_cpu_conclusion": "success",
+    "runner": "ubuntu-24.04",
+    "cpus": 4,
+    "mem_total_mib": 15982,
+    "cpu_profile": "github-public",
+    "torch_version": "2.11.0+cpu",
+    "tests_passed": 6,
+    "tests_elapsed_s": 1.782,
+    "peak_rss_kib": 411180,
+    "actual_model": false,
+    "scope": "PUBLIC_SYNTHETIC_CPU_ONLY_REAL_CLASSES_INT8"
+  },
+  "parent_checkpoint_readonly": {
+    "volume_path": "dbfs:/Volumes/workspace/default/vincent_checkpoints/native_sampled_recovery_v9b/",
+    "checkpoint_manifest_sha256": "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661",
+    "parent_manifest_sha256": "4d1c42f8588a07aae6a9daf76b6fc5af245c93dc97d5e0b32f0867a8bd6178dd",
+    "d_model": 128,
+    "num_layers": 3,
+    "peer_banks": 27,
+    "expansion_blocks": 56,
+    "semantic_coefficients": 617426443,
+    "full_parameters": 73586059,
+    "persistent_coefficients": 543840384,
+    "gains_count": 56,
+    "gains_zero_count": 0,
+    "gains_lt_0p01_count": 27,
+    "gains_abs_min": 0.000567191222216934,
+    "gains_abs_median": 0.1052997037768364,
+    "gains_abs_max": 0.13481850922107697,
+    "external_datasets_admitted": 0,
+    "retained_quarantined_datasets": 29
+  },
+  "experiment_design": {
+    "trainable_params_per_arm_on_617m": 7168,
+    "arms": [
+      "step0",
+      "wc_orig",
+      "wc_unbounded",
+      "native_matched"
+    ],
+    "dataset_source": "vincent.learning_control.traces (execution-verified in-repo generator, disjoint from native_diagnostic_v2 64 tasks) + vincent.learning_core.tasks retention",
+    "n_train": 1600,
+    "dev_tasks": 64,
+    "test_tasks": 64,
+    "retention_n": 100,
+    "steps_per_arm": 120,
+    "bs": 4,
+    "micro_bs": 4,
+    "lr": 0.001,
+    "choice_aux": 0.5,
+    "budget_seconds": 7200,
+    "start_free_gib": 5,
+    "step_free_gib": 1,
+    "zero_gain_prior": 0.0,
+    "pilot_thresholds": {
+      "min_exact_gain_vs_orig": 0.03,
+      "min_exact_gain_vs_native": 0.03,
+      "min_token_acc_gain_vs_orig": 0.02,
+      "max_ce_delta_vs_orig": -0.05,
+      "min_retention_ratio_vs_step0": 0.98,
+      "max_retention_ce_increase_vs_step0": 0.15
+    }
+  },
+  "remaining_external_gates": [
+    "Invoke vincent_general_review_file and read-only vincent_general_cpu_prepare via authorized Vincent General MCP client (not connected in this VM) for commit 2d1b3f0c782f8807cefbe9350368b378d2b0e7de, path notebooks/research/cpu_native_adaptive_weight_qual_v1.py, ci_run 50941722200, digest 01e4b3c6a9b9497bcac3117b909ed7e2ddfdb1ab0d842d96161b5e2807365efb.",
+    "Verify Claude's synthetic no-model reporting probe (commit 0b20740b1d031dfe755be679b5a9f84405fa6d77, digest 9e971d9e4366502c3c95a03b7ab267c4eed2817b6edd8f597f9eff0f013c1f64, CI 50936438288) on Databricks bounded run_status output before relying on bounded accuracy fields.",
+    "Explicit fresh owner authorization naming request_id 01e4b3c6a9b9497bcac3117b909ed7e2."
+  ]
+}

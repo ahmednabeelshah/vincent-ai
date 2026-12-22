@@ -1,3 +1,14 @@
+## Native 617M Adaptive Neural Weighting Qualification v1 — 2026-12-22 IST
+
+Branch: `research/antigravity-native-learning` (recovered from `02cae0d`; `main` untouched at `2d4f4a6`). Integrates Claude's byte-identical `vincent/learning_control/{__init__,control,lowmem,mechanisms,native_job,report,traces}.py` and `experiments/native_diagnostic_v2/*` from `research/native-learning-control-20261221` while preserving `vincent/neural_fusion/expanded_fusion.py` (`PeerBlockBank.attach_weight_controller`).
+
+- **Exact reviewed commit:** `2d1b3f0c782f8807cefbe9350368b378d2b0e7de`
+- **Notebook:** `notebooks/research/cpu_native_adaptive_weight_qual_v1.py` (72 exact git blob SHA-1 pins, SHA-256 `71e7e7f6130a3216b14a36da03e9fdbde1b06b6c94cc037b3ff9df6684888010`)
+- **Computed `review_digest` (`file-admission.mjs`, `dependencies=[]`):** `01e4b3c6a9b9497bcac3117b909ed7e2ddfdb1ab0d842d96161b5e2807365efb` (`request_id`: `01e4b3c6a9b9497bcac3117b909ed7e2`)
+- **Experiment-specific CI (`SUCCESS`):** `Vincent reviewed research` [50941722200](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50941722200) (integrity + 12/12 frozen feature checks); `Antigravity adaptive weight qualification CPU` [50941722185](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/50941722185) (`ubuntu-24.04`, 4 vCPU, 15,982 MiB RAM, `torch==2.11.0+cpu`, 6/6 tests in `1.782s`, peak RSS `411,180 KiB`, real `VincentNativeLM`+`PeerBlockBank`+`int8` non-zero `lowmem.py` gradient parity across all 3 arms, 6.0x step-0 Jacobian scale, exact 7,168-param matching on 617M, disjoint splits, flat depth-2 reporting, 72/72 pins).
+- **Real read-only `v9b` facts:** `d_model=128`, `num_layers=3`, `27` banks, `56` blocks (`zero_count=0`, `lt_0.01=27`, abs min `0.000567`, median `0.1053`, max `0.1348`), `external_datasets_admitted=0` (29 quarantined). Uses `zero_gain_prior=0.0` (exact step-0 parent parity) and in-repo execution-verified `traces.py` + `learning_core/tasks.py`.
+- **Status: `HOLD` (no training submitted).** Remaining external gates: (1) live `vincent_general_review_file` + read-only `vincent_general_cpu_prepare` via authorized Vincent General MCP client (not mounted in this VM), (2) Claude's reporting probe (`0b20740b`, digest `9e971d9e...`, CI `50936438288`) execution verification on bounded `run_status`, (3) explicit owner authorization naming `request_id 01e4b3c6a9b9497bcac3117b909ed7e2`. Receipt: `docs/research_intelligence/receipts/adaptive-weight-qual-v1-20261222.json`.
+
 ## Native Learning Bottleneck Investigation — 2026-12-21 IST
 
 Isolated research branch: `research/antigravity-native-learning` (based on `research/neural-adapter-weight-controller-20261221` `0566293`). Preserves all existing neural components, parent weights, 27 banks, 56 blocks, 29 quarantined datasets, Claude's v3 branch (`research/native-learning-control-20261221`), both rejected SGCA branches, `main`, and production. Honors the permanent CPU-first owner directive below.
