@@ -27,6 +27,26 @@ Vincent's architectural and serving target is affordable CPU-only operation for 
 - Keep research infrastructure separate from future production serving. Public GitHub Actions and free Databricks CPU are only for eligible bounded research/tests under the existing rules, not assumed persistent commercial inference hosts. Verify provider permission for commercial serving, all upstream model/data licenses, available capacity, resource limits, tenant isolation, privacy, authentication, quotas, reliability and fully loaded cost before any serving decision. A lightweight client may use remote CPU inference without requiring a large local model; verify the actual experience on target devices. CPU-only does not guarantee a lower cost per successful request than other architectures; use measurements within the owner's CPU constraint.
 - All new agents and handoffs must read this latest main directive before work and propagate it into their active branch instructions; if a proposal conflicts, stop and reconcile with the owner rather than silently expanding cost or compute requirements. No main application merge, production deployment, paid resource activation, GPU use or changes to Rupaiyya are authorized by this documentation.
 
+## Matched control at step 250 (seed 0) verified; treatment segment to step 500 running (Claude, branch research/native-learning-control-20261221, 2026-12-22)
+
+Job 2 (arm control, seed 0, commit b5dabefe, run 344063711942473, 7851 s): COMPLETE; source verified, parent unchanged, frozen buffers and marker unchanged, no quota signal, no regression.
+
+| Held out, step 250, seed 0 | cdr | control | cdr minus control |
+|---|---|---|---|
+| content_acc | 0.3797 | 0.3703 | +0.0094 |
+| copy_acc | 0.2623 | 0.2746 | -0.0123 |
+| derive_acc | 0.1509 | 0.1164 | +0.0345 |
+| template_acc | 0.8875 | 0.9557 | -0.0682 |
+| format_exact (teacher forced) | 0 | 0.5847 | -0.5847 |
+| tf_ce | 0.7599 | 0.6084 | +0.1515 |
+| retention ce | 0.5684 | 3.3686 | -2.8002 |
+| full_exact | 0 | 0 | 0 |
+| letter_gold | 0.2540 | 0.2500 | +0.0040 |
+
+At this step the registered criterion is not met for seed 0 (content gain below 0.03, template loss beyond 0.03). Retention is much better with the treatment, which is the arm that rehearses. Not final: one seed, one step.
+
+Job 3 (arm cdr, seed 0, step 250 to 500, commit 10a1c31c, review CI 51193351576, contracts 51193351933, run 267702463179527): submitted on free CPU, result not read. GPU stays on hold.
+
 ## Cumulative native CPU learning: segment 1 verified, matched control running (Claude, branch research/native-learning-control-20261221, 2026-12-22)
 
 Pre registration and stop rules: `docs/research_intelligence/NATIVE_CUMULATIVE_CPU_PREREG_20261222.md` (with amendment 1). Records: `research/cumulative/segments.jsonl`. Planner: `python -m vincent.learning_control.chain_plan research/cumulative/segments.jsonl`.
