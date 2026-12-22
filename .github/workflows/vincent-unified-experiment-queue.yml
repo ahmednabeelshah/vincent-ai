@@ -50,11 +50,19 @@ jobs:
           persist-credentials: false
           lfs: false
           submodules: false
-      - run: |
+      - name: Check evidence-based legacy campaign gate
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        id: legacy_gate
+        run: python3 -m scripts.vincent_autonomy --legacy-proxy-gate
+      - name: Prepare public CPU environment
+        if: steps.legacy_gate.outputs.allowed == 'true'
+        run: |
           python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
           python3 -m venv /tmp/vincent-public
           /tmp/vincent-public/bin/pip install --disable-pip-version-check numpy==2.2.6
       - name: Run bounded adaptive neural campaign, save every completed trial
+        if: steps.legacy_gate.outputs.allowed == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: /tmp/vincent-public/bin/python -m scripts.vincent_evolution_runner
