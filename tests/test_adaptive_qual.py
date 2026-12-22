@@ -231,24 +231,85 @@ class TestAdaptiveQual(unittest.TestCase):
 
         rep = AR.summarize_qual(receipt)
         self.assertEqual(AR.missing_qual(rep), [])
+        self.assertEqual(AR.missing_after_bounded_qual(rep), [])
+        self.assertEqual(rep["learning_report"]["version"], 2)
         self.assertEqual(rep["learning_report"]["complete"], 1)
+        self.assertEqual(rep["learning_report"]["bounded_complete"], 1)
+        self.assertEqual(rep["learning_report"]["required"], len(AR.required_qual_paths()))
         RP.check_shape(rep, max_depth=2)
+
+        # Verify Claude's canonical V2 report.py contract is intact (83 required paths).
+        self.assertEqual(len(RP.required_paths()), 83)
+
+        # Every single required path must match the committed schema JSON and contain zero trace/token substrings.
+        schema = json.loads((ROOT / "docs/research_intelligence/ADAPTIVE_QUAL_REPORT_SCHEMA_V2.json").read_text())
+        self.assertEqual(schema["required_paths"], AR.required_qual_paths())
+        for blk_name, blk in rep.items():
+            self.assertNotIn("trace", blk_name)
+            self.assertNotIn("token", blk_name)
+            for k in blk:
+                self.assertNotIn("trace", k, f"forbidden substring in {blk_name}.{k}")
+                self.assertNotIn("token", k, f"forbidden substring in {blk_name}.{k}")
+
+        # Verify every split-specific and flat delta recomputes from its two states within 1e-3.
+        for suffix, a_name, b_name in AR.DELTA_PAIRS:
+            a_st, b_st = rep["learning_" + a_name], rep["learning_" + b_name]
+            flat_name = suffix if suffix.startswith("vs_step0_") else f"delta_{suffix}"
+            for k in AR.DELTA_KEYS:
+                self.assertLess(abs(rep[flat_name][k] - (a_st[k] - b_st[k])), 1e-3, f"{flat_name}.{k}")
+            for src, dst in AR.SPLIT_DEV_DELTA:
+                self.assertLess(abs(rep[f"dev_delta_{suffix}"][dst] - (a_st[f"dev_{src}"] - b_st[f"dev_{src}"])), 1e-3)
+                self.assertLess(abs(rep[f"test_delta_{suffix}"][dst] - (a_st[f"test_{src}"] - b_st[f"test_{src}"])), 1e-3)
+            for src, dst in AR.SPLIT_RET_DELTA:
+                self.assertLess(abs(rep[f"retention_delta_{suffix}"][dst] - (a_st[src] - b_st[src])), 1e-3)
+
+        # Simulate the full notebook quality_gate.result envelope through Claude's bounded_view model.
+        envelope = {
+            "actual_model": False,
+            "optimizer_steps": 0,
+            "remote_bytes_written": 0,
+            "checkpoint_writes": 0,
+            "promotion_allowed": False,
+            "quality_claim_allowed": False,
+            "target_params": receipt["target_params"],
+            "parent_gains": receipt["parent_gains"],
+            "dataset_meta": receipt["dataset_meta"],
+            "report_complete": int(not AR.missing_qual(rep)),
+            "report_bounded_complete": int(not AR.missing_after_bounded_qual(rep)),
+            "report_missing_bounded_count": len(AR.missing_after_bounded_qual(rep)),
+            **rep,
+        }
+        seen = RP.bounded_view(envelope)
+        for path in AR.required_qual_paths():
+            a, b = path.split(".")
+            self.assertIsInstance(seen[a][b], (int, float), f"dropped in bounded envelope: {path}")
+            self.assertNotIsInstance(seen[a][b], bool, f"bool instead of number: {path}")
+        self.assertEqual(seen["report_bounded_complete"], 1)
+        self.assertEqual(seen["report_missing_bounded_count"], 0)
+
         # Ensure JSON strict serialization (no NaN/Inf).
         encoded = json.dumps(rep, sort_keys=True, allow_nan=False)
         self.assertIn("teacher_forced_accuracy", encoded)
-        self.assertIn("test_exact", encoded)
-        self.assertIn("retention_exact", encoded)
+        self.assertIn("dev_delta_unb_vs_orig", encoded)
+        self.assertIn("test_delta_unb_vs_orig", encoded)
+        self.assertIn("retention_delta_unb_vs_orig", encoded)
 
     def test_notebook_header_pins_and_fail_closed(self):
-        self.assertTrue(NOTEBOOK.is_file(), f"missing {NOTEBOOK}")
-        data = NOTEBOOK.read_bytes()
+        # Historical v1 notebook must stay preserved byte-for-byte.
+        v1_sha = hashlib.sha256(NOTEBOOK.read_bytes()).hexdigest()
+        self.assertEqual(v1_sha, "71e7e7f6130a3216b14a36da03e9fdbde1b06b6c94cc037b3ff9df6684888010")
+
+        v2 = ROOT / "notebooks/research/cpu_native_adaptive_weight_qual_v2.py"
+        self.assertTrue(v2.is_file(), f"missing {v2}")
+        data = v2.read_bytes()
         self.assertTrue(data.startswith(b"# Databricks notebook source\n"))
         text = data.decode("utf-8")
-        compile(data, str(NOTEBOOK), "exec")
+        compile(data, str(v2), "exec")
 
-        # Every pinned blob SHA-1 in the notebook must match the exact repo file bytes.
+        # Every pinned blob SHA-1 in the v2 notebook must match the exact repo file bytes.
         pins_line = next(line for line in text.splitlines() if line.startswith("PINS="))
         pins = ast.literal_eval(pins_line.split("=", 1)[1])
+        self.assertEqual(len(pins), 72)
         self.assertIn("vincent/learning_control/lowmem.py", pins)
         self.assertIn("vincent/learning_control/report.py", pins)
         self.assertIn("vincent/adaptive_qual/controller.py", pins)
@@ -259,8 +320,11 @@ class TestAdaptiveQual(unittest.TestCase):
             self.assertTrue(p.is_file(), f"pinned file missing: {rel}")
             self.assertEqual(_git_blob_sha1(p), expected, f"pin mismatch: {rel}")
 
-        # Must fail closed under GITHUB_ACTIONS=true (never touch private weights in CI).
+        # Must fail closed under GITHUB_ACTIONS=true, emit bounded completeness, and use calibrated budget.
         self.assertIn('os.getenv("GITHUB_ACTIONS")=="true"', text)
+        self.assertIn("adaptive-weight-qual-v2", text)
+        self.assertIn("report_bounded_complete", text)
+        self.assertIn("BUDGET_SECONDS=12600", text)
         self.assertIn("checkpoint_writes", text)
         self.assertIn("remote_bytes_written", text)
 

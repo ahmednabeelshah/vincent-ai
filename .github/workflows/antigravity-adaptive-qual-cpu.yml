@@ -7,6 +7,9 @@ on:
       - 'vincent/learning_control/**'
       - 'experiments/native_diagnostic_v2/**'
       - 'notebooks/research/cpu_native_adaptive_weight_qual_v1.py'
+      - 'notebooks/research/cpu_native_adaptive_weight_qual_v2.py'
+      - 'docs/research_intelligence/ADAPTIVE_QUAL_REPORT_SCHEMA_V2.json'
+      - 'docs/research_intelligence/LEARNING_CONTROL_REPORT_SCHEMA_V2.json'
       - 'tests/test_adaptive_qual.py'
       - '.github/workflows/antigravity-adaptive-qual-cpu.yml'
 permissions:
@@ -45,10 +48,24 @@ jobs:
           PY
           nproc
           free -m
-      - name: Run adaptive qualification and lowmem compatibility tests
+      - name: Run adaptive qualification, lowmem parity, and Schema V2 bounded-survival tests
         run: |
           /usr/bin/time -v python -m unittest discover -s tests -p 'test_adaptive_qual.py' -v
-      - name: Verify pinned notebook syntax and SHA256
+      - name: Verify v2 notebook syntax, SHA256, and file-admission review digest
         run: |
           sha256sum notebooks/research/cpu_native_adaptive_weight_qual_v1.py
-          python -m py_compile notebooks/research/cpu_native_adaptive_weight_qual_v1.py
+          sha256sum notebooks/research/cpu_native_adaptive_weight_qual_v2.py
+          python -m py_compile notebooks/research/cpu_native_adaptive_weight_qual_v2.py
+          COMMIT="${GITHUB_SHA}" node -e '
+            const fs = require("fs");
+            const crypto = require("crypto");
+            const path = "notebooks/research/cpu_native_adaptive_weight_qual_v2.py";
+            const bytes = fs.readFileSync(path);
+            const sha = crypto.createHash("sha256").update(bytes).digest("hex");
+            const ordered = [{repository:"ahmednabeelshah/vincent-ai", commit:process.env.COMMIT, path, kind:"python", sha256:sha}];
+            const digest = crypto.createHash("sha256").update(JSON.stringify(ordered)).digest("hex");
+            console.log("commit:", process.env.COMMIT);
+            console.log("source_sha256:", sha);
+            console.log("review_digest:", digest);
+            console.log("request_id:", digest.slice(0, 32));
+          '

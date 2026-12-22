@@ -25,8 +25,25 @@ ARM_ONLY_KEYS = ("train_loss_first", "train_loss_last", "step_seconds_median", "
 DELTA_KEYS = ("trace_response_ce", "trace_token_acc", "trace_exact", "trace_letter_acc", "trace_letter_ce", "retention_response_ce", "retention_token_acc",
               "retention_exact")
 # alias dictionaries reuse key names that earlier bounded reports are known to have kept (loss, questions, teacher_forced_accuracy, *_exact)
-ALIAS_KEYS = ("loss", "questions", "teacher_forced_accuracy", "answer_exact", "generated_exact")
-RETENTION_ALIAS_KEYS = ("loss", "questions", "teacher_forced_accuracy", "generated_exact")
+ALIAS_KEYS = ("loss", "questions", "teacher_forced_accuracy", "answer_exact", "generated_exact", "accuracy", "exact", "acc", "mean_nll", "correct", "hits")
+RETENTION_ALIAS_KEYS = ("loss", "questions", "teacher_forced_accuracy", "generated_exact", "accuracy", "exact")
+# The bounded run report of the probe run 1033367392754187 dropped every key whose name contains "trace" or "token" (so trace_exact, trace_token_acc and
+# retention_token_acc never arrived), turned strings into nulls and cut lists at 40 items, and nulled values nested 5 or more levels deep. It kept the key
+# names below. The alias dictionaries therefore carry EVERY metric under these proven names:
+#   dev_<state>        loss = trace response CE, questions = trace examples, teacher_forced_accuracy and accuracy = trace token accuracy (reasoning),
+#                      exact = trace exact generation rate, acc = answer letter accuracy given the gold trace, mean_nll = letter CE given the gold trace,
+#                      generated_exact and correct = tasks exact on all rotations, answer_exact = letter correct count, hits = tasks
+#   retention_<state>  loss = retention CE, questions = tasks, teacher_forced_accuracy and accuracy = retention token accuracy, exact = retention exact
+#                      rate, generated_exact = tasks exact
+#   dev_delta, dev_vs_step0_control, dev_vs_step0_choice_aux: loss, accuracy, exact, acc, mean_nll (arm minus reference)
+#   retention_delta, retention_vs_step0_control, retention_vs_step0_choice_aux: loss, accuracy, exact
+DEV_DELTA = (("trace_response_ce", "loss"), ("trace_token_acc", "accuracy"), ("trace_exact", "exact"), ("trace_letter_acc", "acc"), ("trace_letter_ce", "mean_nll"))
+RET_DELTA = (("retention_response_ce", "loss"), ("retention_token_acc", "accuracy"), ("retention_exact", "exact"))
+DEV_DELTA_NAMES = ("dev_delta", "dev_vs_step0_control", "dev_vs_step0_choice_aux")
+RET_DELTA_NAMES = ("retention_delta", "retention_vs_step0_control", "retention_vs_step0_choice_aux")
+FORBIDDEN_NAME_PARTS = ("trace", "token")
+BOUNDED_MAX_LIST = 40
+BOUNDED_MAX_DEPTH = 5
 
 
 @torch.no_grad()
@@ -74,12 +91,14 @@ def state_metrics(block: Dict) -> Dict[str, float]:
 
 def _alias(m: Dict) -> Dict[str, float]:
     return {"loss": m["trace_response_ce"], "questions": m["trace_examples"], "teacher_forced_accuracy": m["trace_token_acc"],
-            "answer_exact": int(round(m["trace_letter_acc"] * m["trace_tasks"])), "generated_exact": m["trace_tasks_exact_all_rotations"]}
+            "answer_exact": int(round(m["trace_letter_acc"] * m["trace_tasks"])), "generated_exact": m["trace_tasks_exact_all_rotations"],
+            "accuracy": m["trace_token_acc"], "exact": m["trace_exact"], "acc": m["trace_letter_acc"], "mean_nll": m["trace_letter_ce"],
+            "correct": m["trace_tasks_exact_all_rotations"], "hits": m["trace_tasks"]}
 
 
 def _alias_ret(m: Dict) -> Dict[str, float]:
     return {"loss": m["retention_response_ce"], "questions": m["retention_tasks"], "teacher_forced_accuracy": m["retention_token_acc"],
-            "generated_exact": int(round(m["retention_exact"] * m["retention_tasks"]))}
+            "generated_exact": int(round(m["retention_exact"] * m["retention_tasks"])), "accuracy": m["retention_token_acc"], "exact": m["retention_exact"]}
 
 
 def _diff(a: Dict, b: Dict) -> Dict[str, float]:
@@ -110,7 +129,16 @@ def summarize(receipt: Dict) -> Dict[str, Dict]:
     for arm in ARMS:
         if arm in states and "step0" in states:
             out["learning_vs_step0_" + arm] = _diff(states[arm], states["step0"])         # arm minus untrained parent
-    out["learning_report"] = {"version": 1, "states": len(states), "complete": int(not missing(out))}
+    pairs = []
+    if "control" in states and "choice_aux" in states:
+        pairs.append(("delta", "choice_aux", "control"))
+    for arm in ARMS:
+        if arm in states and "step0" in states:
+            pairs.append(("vs_step0_" + arm, arm, "step0"))
+    for suffix, a, b in pairs:
+        out["dev_" + suffix] = {new: _num(states[a][old] - states[b][old]) for old, new in DEV_DELTA}
+        out["retention_" + suffix] = {new: _num(states[a][old] - states[b][old]) for old, new in RET_DELTA}
+    out["learning_report"] = {"version": 2, "states": len(states), "complete": int(not missing(out))}
     return out
 
 
@@ -136,6 +164,12 @@ def missing(report: Dict) -> List[str]:
         for k in DELTA_KEYS:
             if not isinstance(b, dict) or k not in b:
                 gone.append("%s.%s" % (name, k))
+    for names, pairs in ((DEV_DELTA_NAMES, DEV_DELTA), (RET_DELTA_NAMES, RET_DELTA)):
+        for name in names:
+            b = report.get(name)
+            for _, k in pairs:
+                if not isinstance(b, dict) or k not in b:
+                    gone.append("%s.%s" % (name, k))
     return gone
 
 
@@ -149,3 +183,45 @@ def check_shape(report: Dict, max_depth: int = 2) -> None:
                 continue
             if not isinstance(v, (int, float)) or (isinstance(v, float) and not math.isfinite(v)):
                 raise ValueError("report value: %s.%s" % (name, k))
+
+
+def bounded_view(obj, level: int = 0):
+    """Model of the bounded run report, calibrated on the probe run 1033367392754187 (tests/fixtures hold what was sent and what came back): drops keys
+    whose name contains trace or token, drops string values (null inside lists), cuts lists at 40 items, nulls values nested BOUNDED_MAX_DEPTH or more
+    levels below the metrics dictionary. Used to prove that every required metric survives."""
+    out = {}
+    for k, v in obj.items():
+        if any(p in k for p in FORBIDDEN_NAME_PARTS) or isinstance(v, str):
+            continue
+        if isinstance(v, dict):
+            out[k] = None if level >= BOUNDED_MAX_DEPTH else bounded_view(v, level + 1)
+        elif isinstance(v, list):
+            out[k] = [None if isinstance(x, str) else bounded_view(x, level + 1) if isinstance(x, dict) else x for x in v[:BOUNDED_MAX_LIST]]
+        else:
+            out[k] = None if level >= BOUNDED_MAX_DEPTH else v
+    return out
+
+
+def required_paths() -> List[str]:
+    """Every metric the owner asked for, by the names that survive the bounded report: reasoning accuracy, exact generation, token accuracy, retention
+    accuracy and the per arm comparisons."""
+    paths = []
+    for s in STATES:
+        paths += ["dev_%s.%s" % (s, k) for k in ALIAS_KEYS] + ["retention_%s.%s" % (s, k) for k in RETENTION_ALIAS_KEYS]
+    for arm in ARMS:
+        paths += ["learning_%s.%s" % (arm, k) for k in ARM_ONLY_KEYS]
+    for names, pairs in ((DEV_DELTA_NAMES, DEV_DELTA), (RET_DELTA_NAMES, RET_DELTA)):
+        paths += ["%s.%s" % (n, new) for n in names for _, new in pairs]
+    return paths
+
+
+def missing_after_bounded(report: Dict) -> List[str]:
+    """Required paths absent (or null) after the report went through bounded_view. Empty means every required metric survives."""
+    seen = bounded_view(report)
+    gone = []
+    for path in required_paths():
+        a, b = path.split(".")
+        blk = seen.get(a)
+        if not isinstance(blk, dict) or not isinstance(blk.get(b), (int, float)):
+            gone.append(path)
+    return gone

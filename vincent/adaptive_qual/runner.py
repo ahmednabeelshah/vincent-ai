@@ -30,9 +30,11 @@ from vincent.learning_control import traces
 from . import controller as AC
 
 STATES: Tuple[str, ...] = ("step0", "wc_orig", "wc_unbounded", "native_matched")
+# All metric keys intentionally avoid "trace" and "token" substrings so every required
+# scalar survives the bounded Databricks run_status sanitizer (see LEARNING_CONTROL_REPORT_SCHEMA_V2.json).
 STATE_KEYS: Tuple[str, ...] = (
     "dev_response_ce",
-    "dev_token_acc",
+    "dev_tok_acc",
     "dev_exact",
     "dev_letter_acc",
     "dev_letter_ce",
@@ -40,7 +42,7 @@ STATE_KEYS: Tuple[str, ...] = (
     "dev_tasks",
     "dev_tasks_exact_all_rotations",
     "test_response_ce",
-    "test_token_acc",
+    "test_tok_acc",
     "test_exact",
     "test_letter_acc",
     "test_letter_ce",
@@ -48,7 +50,7 @@ STATE_KEYS: Tuple[str, ...] = (
     "test_tasks",
     "test_tasks_exact_all_rotations",
     "retention_response_ce",
-    "retention_token_acc",
+    "retention_tok_acc",
     "retention_exact",
     "retention_tasks",
     "eval_ms_per_example",
@@ -70,25 +72,58 @@ ARM_ONLY_KEYS: Tuple[str, ...] = (
 )
 DELTA_KEYS: Tuple[str, ...] = (
     "dev_response_ce",
-    "dev_token_acc",
+    "dev_tok_acc",
     "dev_exact",
     "dev_letter_acc",
+    "dev_letter_ce",
     "test_response_ce",
-    "test_token_acc",
+    "test_tok_acc",
     "test_exact",
     "test_letter_acc",
+    "test_letter_ce",
     "retention_response_ce",
-    "retention_token_acc",
+    "retention_tok_acc",
     "retention_exact",
 )
-DEV_ALIAS_KEYS: Tuple[str, ...] = ("loss", "questions", "teacher_forced_accuracy", "answer_exact", "generated_exact")
-RET_ALIAS_KEYS: Tuple[str, ...] = ("loss", "questions", "teacher_forced_accuracy", "generated_exact")
+# Verified surviving alias keys matching Claude's LEARNING_CONTROL_REPORT_SCHEMA_V2.json
+DEV_ALIAS_KEYS: Tuple[str, ...] = RP.ALIAS_KEYS
+RET_ALIAS_KEYS: Tuple[str, ...] = RP.RETENTION_ALIAS_KEYS
+SPLIT_DEV_DELTA: Tuple[Tuple[str, str], ...] = (
+    ("response_ce", "loss"),
+    ("tok_acc", "accuracy"),
+    ("exact", "exact"),
+    ("letter_acc", "acc"),
+    ("letter_ce", "mean_nll"),
+)
+SPLIT_RET_DELTA: Tuple[Tuple[str, str], ...] = (
+    ("retention_response_ce", "loss"),
+    ("retention_tok_acc", "accuracy"),
+    ("retention_exact", "exact"),
+)
+DELTA_PAIRS: Tuple[Tuple[str, str, str], ...] = (
+    ("unb_vs_orig", "wc_unbounded", "wc_orig"),
+    ("unb_vs_native", "wc_unbounded", "native_matched"),
+    ("orig_vs_native", "wc_orig", "native_matched"),
+    ("vs_step0_wc_orig", "wc_orig", "step0"),
+    ("vs_step0_wc_unbounded", "wc_unbounded", "step0"),
+    ("vs_step0_native_matched", "native_matched", "step0"),
+)
+QUAL_GATE_KEYS: Tuple[str, ...] = (
+    "pass_unb_vs_orig_exact",
+    "pass_unb_vs_native_exact",
+    "pass_unb_vs_orig_tok_acc",
+    "pass_unb_vs_orig_ce",
+    "pass_retention_floor",
+    "pass_live_grad_flow",
+    "param_count_matched",
+    "retention_ratio_unb_vs_step0",
+)
 
 # Single-seed pilot thresholds (descriptive only; multi-seed CIs required for quality_claim_allowed).
 PILOT_THRESHOLDS: Dict[str, float] = {
     "min_exact_gain_vs_orig": 0.03,
     "min_exact_gain_vs_native": 0.03,
-    "min_token_acc_gain_vs_orig": 0.02,
+    "min_tok_acc_gain_vs_orig": 0.02,
     "max_ce_delta_vs_orig": -0.05,
     "min_retention_ratio_vs_step0": 0.98,
     "max_retention_ce_increase_vs_step0": 0.15,
@@ -217,7 +252,7 @@ def _flatten_state(ev: Dict, arm_meta: Optional[Dict] = None) -> Dict:
     t_per = t.get("per_task_exact") or []
     out: Dict = {
         "dev_response_ce": _num(d["response_ce"]),
-        "dev_token_acc": _num(d["response_token_acc"]),
+        "dev_tok_acc": _num(d["response_token_acc"]),
         "dev_exact": _num(d["trace_exact"]),
         "dev_letter_acc": _num(d["letter_acc_given_gold_trace"]),
         "dev_letter_ce": _num(d["letter_ce_given_gold_trace"]),
@@ -225,7 +260,7 @@ def _flatten_state(ev: Dict, arm_meta: Optional[Dict] = None) -> Dict:
         "dev_tasks": len(d_per),
         "dev_tasks_exact_all_rotations": int(sum(1 for v in d_per if v >= 1.0 - 1e-12)),
         "test_response_ce": _num(t["response_ce"]),
-        "test_token_acc": _num(t["response_token_acc"]),
+        "test_tok_acc": _num(t["response_token_acc"]),
         "test_exact": _num(t["trace_exact"]),
         "test_letter_acc": _num(t["letter_acc_given_gold_trace"]),
         "test_letter_ce": _num(t["letter_ce_given_gold_trace"]),
@@ -233,7 +268,7 @@ def _flatten_state(ev: Dict, arm_meta: Optional[Dict] = None) -> Dict:
         "test_tasks": len(t_per),
         "test_tasks_exact_all_rotations": int(sum(1 for v in t_per if v >= 1.0 - 1e-12)),
         "retention_response_ce": _num(r["response_ce"]),
-        "retention_token_acc": _num(r["response_token_acc"]),
+        "retention_tok_acc": _num(r["response_token_acc"]),
         "retention_exact": _num(r["response_exact"]),
         "retention_tasks": int(r["tasks"]),
         "eval_ms_per_example": _num(ev["eval_ms_per_example"], 3),
@@ -260,9 +295,15 @@ def _dev_alias(m: Dict, prefix: str) -> Dict:
     return {
         "loss": m[f"{prefix}_response_ce"],
         "questions": m[f"{prefix}_examples"],
-        "teacher_forced_accuracy": m[f"{prefix}_token_acc"],
+        "teacher_forced_accuracy": m[f"{prefix}_tok_acc"],
+        "accuracy": m[f"{prefix}_tok_acc"],
+        "exact": m[f"{prefix}_exact"],
+        "acc": m[f"{prefix}_letter_acc"],
+        "mean_nll": m[f"{prefix}_letter_ce"],
         "answer_exact": int(round(m[f"{prefix}_letter_acc"] * m[f"{prefix}_tasks"])),
         "generated_exact": m[f"{prefix}_tasks_exact_all_rotations"],
+        "correct": m[f"{prefix}_tasks_exact_all_rotations"],
+        "hits": m[f"{prefix}_tasks"],
     }
 
 
@@ -270,7 +311,9 @@ def _ret_alias(m: Dict) -> Dict:
     return {
         "loss": m["retention_response_ce"],
         "questions": m["retention_tasks"],
-        "teacher_forced_accuracy": m["retention_token_acc"],
+        "teacher_forced_accuracy": m["retention_tok_acc"],
+        "accuracy": m["retention_tok_acc"],
+        "exact": m["retention_exact"],
         "generated_exact": int(round(m["retention_exact"] * m["retention_tasks"])),
     }
 
@@ -280,7 +323,11 @@ def _diff(a: Dict, b: Dict) -> Dict:
 
 
 def summarize_qual(receipt: Dict) -> Dict[str, Dict]:
-    """Build shallow (depth <= 2) flat numeric/bool report matching Claude's v3.1 alias scheme."""
+    """Build shallow (depth <= 2) flat numeric/bool report matching Claude's verified Schema V2.
+
+    Every required metric and comparison delta avoids "trace" and "token" substrings so 100%
+    survives Databricks bounded run_status sanitization (RP.bounded_view).
+    """
     out: Dict[str, Dict] = {}
     states: Dict[str, Dict] = {}
 
@@ -297,24 +344,29 @@ def summarize_qual(receipt: Dict) -> Dict[str, Dict]:
         out["test_" + name] = _dev_alias(m, "test")
         out["retention_" + name] = _ret_alias(m)
 
-    if "wc_unbounded" in states and "wc_orig" in states:
-        out["delta_unb_vs_orig"] = _diff(states["wc_unbounded"], states["wc_orig"])
-    if "wc_unbounded" in states and "native_matched" in states:
-        out["delta_unb_vs_native"] = _diff(states["wc_unbounded"], states["native_matched"])
-    if "wc_orig" in states and "native_matched" in states:
-        out["delta_orig_vs_native"] = _diff(states["wc_orig"], states["native_matched"])
-    for arm in AC.ARMS:
-        if arm in states and "step0" in states:
-            out["vs_step0_" + arm] = _diff(states[arm], states["step0"])
+    for suffix, a_name, b_name in DELTA_PAIRS:
+        if a_name in states and b_name in states:
+            a_st, b_st = states[a_name], states[b_name]
+            flat_name = suffix if suffix.startswith("vs_step0_") else f"delta_{suffix}"
+            out[flat_name] = _diff(a_st, b_st)
+            out[f"dev_delta_{suffix}"] = {
+                dst: _num(a_st[f"dev_{src}"] - b_st[f"dev_{src}"]) for src, dst in SPLIT_DEV_DELTA
+            }
+            out[f"test_delta_{suffix}"] = {
+                dst: _num(a_st[f"test_{src}"] - b_st[f"test_{src}"]) for src, dst in SPLIT_DEV_DELTA
+            }
+            out[f"retention_delta_{suffix}"] = {
+                dst: _num(a_st[src] - b_st[src]) for src, dst in SPLIT_RET_DELTA
+            }
 
     # Acceptance gate flags (pilot descriptive only; never promotion).
     if all(k in states for k in STATES):
         s0, wo, wu, nm = states["step0"], states["wc_orig"], states["wc_unbounded"], states["native_matched"]
-        ret_ratio = wu["retention_token_acc"] / max(s0["retention_token_acc"], 1e-8)
+        ret_ratio = wu["retention_tok_acc"] / max(s0["retention_tok_acc"], 1e-8)
         out["qual_gates"] = {
             "pass_unb_vs_orig_exact": int(wu["test_exact"] - wo["test_exact"] >= PILOT_THRESHOLDS["min_exact_gain_vs_orig"]),
             "pass_unb_vs_native_exact": int(wu["test_exact"] - nm["test_exact"] >= PILOT_THRESHOLDS["min_exact_gain_vs_native"]),
-            "pass_unb_vs_orig_token_acc": int(wu["test_token_acc"] - wo["test_token_acc"] >= PILOT_THRESHOLDS["min_token_acc_gain_vs_orig"]),
+            "pass_unb_vs_orig_tok_acc": int(wu["test_tok_acc"] - wo["test_tok_acc"] >= PILOT_THRESHOLDS["min_tok_acc_gain_vs_orig"]),
             "pass_unb_vs_orig_ce": int(wu["test_response_ce"] - wo["test_response_ce"] <= PILOT_THRESHOLDS["max_ce_delta_vs_orig"]),
             "pass_retention_floor": int(
                 ret_ratio >= PILOT_THRESHOLDS["min_retention_ratio_vs_step0"]
@@ -337,57 +389,59 @@ def summarize_qual(receipt: Dict) -> Dict[str, Dict]:
             "external_datasets_admitted": int(dm["external_datasets_admitted"]),
         }
 
+    miss_all = missing_qual(out)
+    miss_bnd = missing_after_bounded_qual(out)
     out["learning_report"] = {
         "version": 2,
         "states": len(states),
-        "complete": int(not missing_qual(out)),
+        "required": len(required_qual_paths()),
+        "complete": int(not miss_all),
+        "bounded_complete": int(not miss_bnd),
     }
     RP.check_shape(out, max_depth=2)
     return out
 
 
+def required_qual_paths() -> List[str]:
+    """Every required numeric metric path that must exist and survive bounded_view sanitization."""
+    paths: List[str] = []
+    for s in STATES:
+        paths += [f"learning_{s}.{k}" for k in STATE_KEYS]
+        if s in AC.ARMS:
+            paths += [f"learning_{s}.{k}" for k in ARM_ONLY_KEYS]
+        paths += [f"dev_{s}.{k}" for k in DEV_ALIAS_KEYS]
+        paths += [f"test_{s}.{k}" for k in DEV_ALIAS_KEYS]
+        paths += [f"retention_{s}.{k}" for k in RET_ALIAS_KEYS]
+    for suffix, _, _ in DELTA_PAIRS:
+        flat_name = suffix if suffix.startswith("vs_step0_") else f"delta_{suffix}"
+        paths += [f"{flat_name}.{k}" for k in DELTA_KEYS]
+        paths += [f"dev_delta_{suffix}.{dst}" for _, dst in SPLIT_DEV_DELTA]
+        paths += [f"test_delta_{suffix}.{dst}" for _, dst in SPLIT_DEV_DELTA]
+        paths += [f"retention_delta_{suffix}.{dst}" for _, dst in SPLIT_RET_DELTA]
+    paths += [f"qual_gates.{k}" for k in QUAL_GATE_KEYS]
+    return paths
+
+
 def missing_qual(report: Dict) -> List[str]:
     """Return every required key path missing from a qualification report."""
     gone: List[str] = []
-    for s in STATES:
-        blk = report.get("learning_" + s)
-        for k in STATE_KEYS:
-            if not isinstance(blk, dict) or k not in blk:
-                gone.append(f"learning_{s}.{k}")
-        if s in AC.ARMS:
-            for k in ARM_ONLY_KEYS:
-                if not isinstance(blk, dict) or k not in blk:
-                    gone.append(f"learning_{s}.{k}")
-        for pre, keys in (("dev_", DEV_ALIAS_KEYS), ("test_", DEV_ALIAS_KEYS), ("retention_", RET_ALIAS_KEYS)):
-            b = report.get(pre + s)
-            for k in keys:
-                if not isinstance(b, dict) or k not in b:
-                    gone.append(f"{pre}{s}.{k}")
-    for name in (
-        "delta_unb_vs_orig",
-        "delta_unb_vs_native",
-        "delta_orig_vs_native",
-        "vs_step0_wc_orig",
-        "vs_step0_wc_unbounded",
-        "vs_step0_native_matched",
-    ):
-        b = report.get(name)
-        for k in DELTA_KEYS:
-            if not isinstance(b, dict) or k not in b:
-                gone.append(f"{name}.{k}")
-    qg = report.get("qual_gates")
-    for k in (
-        "pass_unb_vs_orig_exact",
-        "pass_unb_vs_native_exact",
-        "pass_unb_vs_orig_token_acc",
-        "pass_unb_vs_orig_ce",
-        "pass_retention_floor",
-        "pass_live_grad_flow",
-        "param_count_matched",
-        "retention_ratio_unb_vs_step0",
-    ):
-        if not isinstance(qg, dict) or k not in qg:
-            gone.append(f"qual_gates.{k}")
+    for path in required_qual_paths():
+        a, b = path.split(".")
+        blk = report.get(a)
+        if not isinstance(blk, dict) or b not in blk:
+            gone.append(path)
+    return gone
+
+
+def missing_after_bounded_qual(report: Dict) -> List[str]:
+    """Return every required path absent or null after Claude's verified RP.bounded_view model."""
+    seen = RP.bounded_view(report)
+    gone: List[str] = []
+    for path in required_qual_paths():
+        a, b = path.split(".")
+        blk = seen.get(a)
+        if not isinstance(blk, dict) or not isinstance(blk.get(b), (int, float)):
+            gone.append(path)
     return gone
 
 
@@ -436,7 +490,7 @@ def run_qual(
 
     wrapped = M.ControlLM(model, ())
     receipt: Dict = {
-        "protocol": "adaptive-weight-qual-v1",
+        "protocol": "adaptive-weight-qual-v2",
         "seed": seed,
         "steps": int(cfg["steps"]),
         "bs": int(cfg["bs"]),
