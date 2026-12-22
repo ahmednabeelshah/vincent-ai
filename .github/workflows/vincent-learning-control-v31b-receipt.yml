@@ -1,0 +1,60 @@
+name: Vincent learning control v31b receipt
+
+on:
+  push:
+    branches:
+      - research/native-learning-control-20261221
+    paths:
+      - .github/workflows/vincent-learning-control-v31b-receipt.yml
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+jobs:
+  receipt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Wait for the runs of the v3.1 rename commits and post a receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time, urllib.request
+          repo = os.environ['GITHUB_REPOSITORY']
+          tok = os.environ['GH_TOKEN']
+          shas = ['0d5f70c0500c01bc39e006aa3585d5c13c844aa7', 'aebb27049df513694f2f67a9a906482c29cacd74', '467a16b39407328583ddd3506f0b59fc01a7c4ac']
+          def call(path, data=None):
+              req = urllib.request.Request('https://api.github.com' + path, data=data, headers={'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json'})
+              return json.load(urllib.request.urlopen(req))
+          me = os.environ['GITHUB_RUN_ID']
+          def gather():
+              out = {}
+              for sha in shas:
+                  out[sha] = [r for r in call('/repos/%s/actions/runs?head_sha=%s&per_page=50' % (repo, sha))['workflow_runs'] if str(r['id']) != me]
+              return out
+          deadline = time.time() + 33 * 60
+          while True:
+              runs = gather()
+              pending = [r for rs in runs.values() for r in rs if r['status'] != 'completed']
+              if not pending or time.time() > deadline:
+                  break
+              time.sleep(45)
+          lines = ['Receipt lookup for the v3.1 report rename commits (read only, no compute, no Databricks). Still pending at the time of writing: %d' % len(pending), '']
+          for sha in shas:
+              lines.append('commit ' + sha)
+              if not runs[sha]:
+                  lines.append('  no workflow runs found for this head_sha')
+              for r in sorted(runs[sha], key=lambda x: x['id']):
+                  lines.append('- run %d | %s | event %s | status %s | conclusion %s | actor %s | created %s' % (r['id'], r['name'], r['event'], r['status'], r['conclusion'], r['actor']['login'], r['created_at']))
+                  for j in call('/repos/%s/actions/runs/%d/jobs' % (repo, r['id']))['jobs']:
+                      lines.append('  - job %d %s: %s' % (j['id'], j['name'], j['conclusion']))
+                      for s in j['steps']:
+                          if s['conclusion'] not in ('success', 'skipped'):
+                              lines.append('    - step %s: %s' % (s['name'], s['conclusion']))
+          body = chr(10).join(lines)
+          print(body)
+          call('/repos/%s/issues/19/comments' % repo, json.dumps({'body': body}).encode())
+          PY
