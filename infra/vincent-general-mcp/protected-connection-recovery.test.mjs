@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeGeneralDatabricksTransport,validSubmitPayload} from './general-databricks-transport.mjs';
+import {registerHooks} from 'node:module';
+// Only Cloudflare's runtime base classes are stubbed; the actual production
+// transport and all authorization dependencies are imported unchanged.
+registerHooks({resolve(specifier,context,next){
+ if(specifier==='cloudflare:workers')return {shortCircuit:true,url:'data:text/javascript,export class WorkflowEntrypoint {}; export class DurableObject {}; export class WorkerEntrypoint {};'};
+ return next(specifier,context);
+}});
+const {makeGeneralDatabricksTransport,validSubmitPayload}=await import('./general-databricks-transport.mjs');
 
 const env={VINCENT_GENERAL_EXEC_CLIENT_ID:'15e99066-240e-4337-9ba3-c3bfdc164ed7',VINCENT_GENERAL_EXEC_CLIENT_SECRET:'fixture-only',VINCENT_GENERAL_EXECUTION_ENABLED:'true'};
 const clock=()=>1000;
