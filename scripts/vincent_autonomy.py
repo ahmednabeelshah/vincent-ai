@@ -341,7 +341,7 @@ def main():
     args = p.parse_args()
     if os.environ.get("GITHUB_REPOSITORY") != C.REPO:
         raise SystemExit("unexpected repository")
-    if args.publish and (os.environ.get("GITHUB_REF") != "refs/heads/main" or os.environ.get("GITHUB_EVENT_NAME") not in ("schedule", "workflow_dispatch")):
+    if args.publish and (os.environ.get("GITHUB_REF") != "refs/heads/main" or os.environ.get("GITHUB_EVENT_NAME") not in ("schedule", "workflow_dispatch", "push")):
         raise SystemExit("publication restricted to existing scheduler")
     api = RetryingGitHub(os.environ.get("GITHUB_TOKEN"))
     if args.legacy_proxy_gate:
