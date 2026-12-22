@@ -138,6 +138,8 @@ class State:
                     ON d.plan=b.plan AND d.need=b.id)
                 UPDATE tasks SET status='blocked' WHERE status='queued'
                     AND (plan,id) IN (SELECT plan,id FROM blocked)""")
+            if not self.available("*"):
+                return None
             task = self.db.execute("""SELECT t.*,p.commit_sha FROM tasks t JOIN plans p ON p.id=t.plan
                 WHERE t.status='queued' AND t.available<=?
                 AND (SELECT count(*) FROM tasks WHERE status='running')<2

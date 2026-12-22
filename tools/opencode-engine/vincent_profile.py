@@ -13,7 +13,7 @@ ROLES = {
 }
 
 
-def profile(automated=False):
+def profile(automated=False, allowed=CANDIDATES):
     permissions = [{"action": "*", "resource": "*", "effect": "deny"}]
     if not automated:
         permissions.extend({"action": name, "resource": "*", "effect": "allow"}
@@ -27,7 +27,7 @@ def profile(automated=False):
         "automations": False,
         "compaction": {"auto": True, "background": False, "keep": {"tokens": 4000}},
         "plugins": [{"package": str(ROOT / "plugin"),
-                     "options": {"models": list(CANDIDATES), "automated": automated}}],
+                     "options": {"models": list(allowed), "automated": automated}}],
         "skills": [str(ROOT / "skills")],
         "policies": [
             {"action": "provider.use", "resource": "*", "effect": "deny"},

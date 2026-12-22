@@ -8,6 +8,8 @@ import tempfile
 import time
 from pathlib import Path
 
+from math import ceil
+
 from models import CANDIDATES, discover
 from state import canonical, digest, safe_path
 from vincent_profile import ROLES, profile
@@ -104,7 +106,7 @@ def invoke(binary, directory, model, prompt, role=None, baseline=False, timeout=
         env[f"XDG_{suffix}_HOME"] = str(directory / suffix.lower())
     config_dir = directory / "config" / "opencode"
     config_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
-    config = profile(automated=True)
+    config = profile(automated=True, allowed=(model,))
     if baseline:
         config.pop("default_agent")
         config.pop("agents")
@@ -136,6 +138,8 @@ def invoke(binary, directory, model, prompt, role=None, baseline=False, timeout=
     if len(raw) > MAX_BYTES:
         raise ValueError("OpenCode result exceeds budget")
     text, errors, tokens, session = parse_events(raw)
+    retry_after = max((ceil(event["retryAfterMs"] / 1000) for event in errors
+                       if type(event.get("retryAfterMs")) is int and 0 <= event["retryAfterMs"] < 2**53), default=0)
     error = "provider_error" if errors or child.returncode else None
     provider_status = next((event["status"] for event in errors
                             if type(event.get("status")) is int and 100 <= event["status"] <= 599), None)
@@ -153,7 +157,7 @@ def invoke(binary, directory, model, prompt, role=None, baseline=False, timeout=
     rss_path = directory / "max-rss.txt"
     rss = rss_path.read_text().splitlines()[-1] if rss_path.exists() else ""
     return text, {"session": session, "tokens": tokens, "error": error,
-                  "provider_http_status": provider_status, "elapsed_s": round(time.monotonic() - start, 3),
+                  "retry_after_s": retry_after or None, "provider_http_status": provider_status, "elapsed_s": round(time.monotonic() - start, 3),
                   "peak_rss_kib": int(rss) if rss.isdigit() else None}
 
 
@@ -215,8 +219,9 @@ def work(state, repo, binary, directory):
             text, metrics = invoke(binary, Path(run_dir), model, prompt, task["role"])
         session = metrics.pop("session")
         if metrics["error"]:
-            delay = 120 if metrics["error"] == "rate_limit" else 20
-            state.cooldown(model, delay)
+            limited = metrics["error"] == "rate_limit"
+            delay = max(120 if limited else 20, metrics["retry_after_s"] or 0)
+            state.cooldown("*" if limited else model, delay)
             state.finish(task, "retry", metrics | {"model": model}, session, delay=delay)
             return True
         answer = json.loads(text.removeprefix("```json\n").removesuffix("\n```"))

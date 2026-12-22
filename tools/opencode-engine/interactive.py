@@ -13,7 +13,8 @@ from vincent_profile import ROOT, profile
 
 
 def main():
-    if PRIMARY not in discover():
+    allowed = discover()
+    if PRIMARY not in allowed:
         raise SystemExit("Primary model unavailable at verified zero price")
     candidate = ROOT / "opencode"
     binary = str(candidate) if candidate.is_file() else shutil.which("opencode")
@@ -22,7 +23,7 @@ def main():
     os.umask(0o077)
     with tempfile.TemporaryDirectory(prefix="vincent-profile-") as directory:
         config = Path(directory) / "opencode.json"
-        config.write_text(json.dumps(profile(), indent=2))
+        config.write_text(json.dumps(profile(allowed=allowed), indent=2))
         env = os.environ | {"OPENCODE_CONFIG": str(config)}
         raise SystemExit(subprocess.call([binary, "--standalone", *sys.argv[1:]], env=env))
 

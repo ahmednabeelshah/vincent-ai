@@ -10,7 +10,10 @@ export default {
     };
     await ctx.model.transform(editor => {
       for (const model of editor.list()) {
-        if (!allowed.has(model.providerID + '/' + model.id)) editor.remove(model.providerID, model.id);
+        const free = model.cost.length > 0 && model.cost.every(tier =>
+          [tier.input, tier.output, tier.cache?.read, tier.cache?.write].every(price => price === 0)
+        );
+        if (!free || !allowed.has(model.providerID + '/' + model.id)) editor.remove(model.providerID, model.id);
       }
     });
     await ctx.session.hook('experimental.model.resolve', requireFree);

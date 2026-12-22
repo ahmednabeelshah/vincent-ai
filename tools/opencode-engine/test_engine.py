@@ -72,6 +72,12 @@ class EngineTests(unittest.TestCase):
         self.assertEqual([r["status"] for r in self.state.handoff()],
                          ["failed", "blocked", "blocked", "running"])
 
+    def test_provider_budget_hold_preserves_queued_attempts(self):
+        self.state.add("a" * 40, {"tasks": [{"id": "a", "role": "plan", "prompt": "plan"}]})
+        self.state.cooldown("*", 120)
+        self.assertIsNone(self.state.claim())
+        self.assertEqual(self.state.handoff()[0]["attempts"], 0)
+
     def test_recall_preserves_negative_evidence(self):
         receipt = {"source": "https://github.com/org/repo/actions/runs/1",
                    "outcome": "rejected", "finding": "Routing control matched candidate"}
