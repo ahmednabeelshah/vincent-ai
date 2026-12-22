@@ -1,0 +1,23 @@
+name: CPU lane enrollment contracts
+on:
+  push:
+    branches: [research/cpu-lane-enrollment-20261222]
+    paths:
+      - 'infra/vincent-general-mcp/cpu-lane-enrollment*.mjs'
+      - '.github/workflows/cpu-lane-enrollment.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - run: |
+          node --version
+          node -e "if(require('./vercel.json').git.deploymentEnabled!==false)process.exit(1)"
+          node --test infra/vincent-general-mcp/cpu-lane-enrollment.test.mjs infra/vincent-general-mcp/cpu-group-runtime.test.mjs
