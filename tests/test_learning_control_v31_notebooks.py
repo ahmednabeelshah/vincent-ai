@@ -75,7 +75,7 @@ def test_probe_emits_exactly_the_synthetic_complete_report_and_touches_nothing(m
     payload, _ = _run(PROBE, monkeypatch)
     res = payload["quality_gate"]["result"]
     assert payload["status"] == "NATIVE_LEARNING_CONTROL_REPORT_PROBE_COMPLETE" and res == build_payload()
-    assert R.missing(res) == [] and res["learning_report"] == {"version": 1, "states": 3, "complete": 1}
+    assert R.missing(res) == [] and R.missing_after_bounded(res) == [] and res["learning_report"] == {"version": 2, "states": 3, "complete": 1}
     assert res["actual_model"] is False and res["optimizer_steps"] == 0 and payload["quality_claim_allowed"] is False
-    names = list(res["probe_names"].values())
+    names = list(res["probe_names"].values()) + list(res["probe_names2"].values())
     assert len(set(names)) == len(names)

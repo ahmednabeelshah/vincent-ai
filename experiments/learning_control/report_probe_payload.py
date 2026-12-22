@@ -1,4 +1,5 @@
-"""Synthetic payload of the learning control report probe notebook (no model, no data, sentinel numbers only).
+"""Synthetic payload of the learning control report probe notebook (no model, no data, sentinel numbers only). Probe 2: the v3.1 report shape with
+the renamed keys (see report.py) plus name candidates.
 
 The v3 native run lost its accuracy metrics inside the bounded run_status report. The probe emits (a) the exact v3.1 report shape with synthetic sentinel
 values, produced by the real report.summarize, and (b) candidate shapes (names, depths, list lengths, value types) so that one short free CPU job shows
@@ -33,6 +34,10 @@ def build_payload() -> Dict:
                         "token_acc_gain": 0.1017, "exact": 0.1018, "generated_exact": 0.1019, "answer_exact": 0.1021, "teacher_forced_accuracy": 0.1022,
                         "letter_acc_given_gold_trace": 0.1023, "response_exact": 0.1024, "hits": 7, "correct": 8, "mean_nll": 0.1025, "loss": 0.1026,
                         "forced_choice_mean": 0.1027, "response_ce_delta": 0.1028, "trace_token_acc": 0.1029}
+    # names not yet proven to survive: learns the exact rule of the bounded report (probe 1 showed that names containing trace or token are dropped)
+    p["probe_names2"] = {"reasoning_accuracy": 0.2011, "exact_generation": 0.2012, "letter_accuracy": 0.2013, "letter_acc": 0.2014, "retention_accuracy": 0.2015,
+                         "tok_acc": 0.2016, "tokens": 0.2017, "trace": 0.2018, "traces": 0.2019, "exact_rate": 0.2021, "token_count": 0.2022,
+                         "response_acc": 0.2023, "per_task_exact": 0.2024, "gain": 0.2025, "delta": 0.2026, "ce": 0.2027, "nll": 0.2028}
     d: Dict = {}
     cur = d
     for depth in range(1, 9):

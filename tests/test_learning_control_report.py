@@ -51,7 +51,7 @@ def test_complete_report_has_every_metric_flat_numeric_and_json_safe(receipt):
     rep = R.summarize(receipt)
     assert R.missing(rep) == []
     R.check_shape(rep)
-    assert rep["learning_report"] == {"version": 1, "states": 3, "complete": 1}
+    assert rep["learning_report"] == {"version": 2, "states": 3, "complete": 1}
     json.dumps(rep, allow_nan=False)
     for s in R.STATES:
         blk = rep["learning_" + s]
@@ -165,3 +165,45 @@ def test_exact_generation_equals_teacher_forced_exact_reproduction(setup):
     tf = N.trace_eval(model, enc, tasks, rotations=(0,))
     assert tf["per_task_exact"] == generated and 0.0 < sum(generated) < len(generated)
     assert tf["trace_exact"] == pytest.approx(sum(generated) / len(generated), abs=1e-4)
+
+
+FIX = ROOT / "tests" / "fixtures"
+
+
+def test_bounded_view_model_reproduces_the_observed_probe_run_exactly():
+    """Calibration: what probe run 1033367392754187 was sent and what its bounded report returned."""
+    sent = json.loads((FIX / "learning_control_probe1_sent.json").read_text())
+    seen = json.loads((FIX / "learning_control_probe1_observed.json").read_text())
+    assert R.bounded_view(sent) == seen
+
+
+def test_probe1_report_shape_was_incomplete_and_the_old_names_are_the_dropped_ones():
+    sent = json.loads((FIX / "learning_control_probe1_sent.json").read_text())
+    gone = R.missing_after_bounded(sent)
+    assert gone and any(p.startswith("dev_delta") for p in gone)
+    seen = R.bounded_view(sent)
+    assert "trace_exact" not in seen["learning_control"] and "retention_token_acc" not in seen["learning_control"]
+    assert seen["learning_control"]["retention_exact"] == 0.05011 and seen["dev_control"]["teacher_forced_accuracy"] == 0.4111
+
+
+def test_every_required_metric_survives_the_bounded_report(receipt):
+    rep = R.summarize(receipt)
+    assert R.missing(rep) == [] and R.missing_after_bounded(rep) == []
+    for path in R.required_paths():
+        assert not any(part in path for part in R.FORBIDDEN_NAME_PARTS), path
+    seen = R.bounded_view(rep)
+    assert seen["dev_delta"]["exact"] == rep["dev_delta"]["exact"] and seen["retention_vs_step0_choice_aux"]["accuracy"] == rep["retention_vs_step0_choice_aux"]["accuracy"]
+    # alias values equal the underlying metrics
+    for s in R.STATES:
+        d, r, l = rep["dev_" + s], rep["retention_" + s], rep["learning_" + s]
+        assert d["accuracy"] == l["trace_token_acc"] and d["exact"] == l["trace_exact"] and d["acc"] == l["trace_letter_acc"] and d["mean_nll"] == l["trace_letter_ce"]
+        assert r["accuracy"] == l["retention_token_acc"] and r["exact"] == l["retention_exact"]
+    p = N.paired_summary(receipt)
+    assert rep["dev_delta"]["exact"] == pytest.approx(p["trace_exact_gain"], abs=2e-4) and rep["dev_delta"]["accuracy"] == pytest.approx(p["token_acc_gain"], abs=2e-4)
+    assert rep["dev_delta"]["loss"] == pytest.approx(p["response_ce_delta"], abs=2e-4)
+
+
+def test_truncated_receipt_is_flagged_after_the_bounded_report_too(receipt):
+    cut = {"step0": receipt["step0"], "arms": {"control": receipt["arms"]["control"]}, "status": "TRUNCATED"}
+    rep = R.summarize(cut)
+    assert R.missing_after_bounded(rep) and rep["learning_report"]["complete"] == 0
