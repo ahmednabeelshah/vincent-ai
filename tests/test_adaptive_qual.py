@@ -31,6 +31,19 @@ ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOK = ROOT / "notebooks/research/cpu_native_adaptive_weight_qual_v1.py"
 
 
+def _fill_nonzero_branch(branch: HeterogeneousPeerBranch, seed: int) -> None:
+    """Populate realistic non-zero int8 (or fp32) peer tensors so block(x) != 0."""
+    gen = torch.Generator(device="cpu").manual_seed(seed)
+    with torch.no_grad():
+        for name, buf in list(branch.named_buffers()):
+            if name.endswith("_q") and buf.dtype == torch.int8:
+                buf.copy_(torch.randint(-64, 65, buf.shape, generator=gen, dtype=torch.int8))
+            elif name.endswith("_scale"):
+                buf.fill_(0.02)
+            elif buf.dtype == torch.float32 and name in ("weight", "gate", "up", "down", "norm_weight"):
+                buf.copy_(torch.randn(buf.shape, generator=gen) * 0.05)
+
+
 def _make_real_expanded_model(*, seed: int = 7, use_int8: bool = True, nonzero_gains: bool = True):
     """Build a small real VincentNativeLM with PeerBlockBanks and HeterogeneousPeerBranches."""
     torch.manual_seed(seed)
@@ -61,9 +74,12 @@ def _make_real_expanded_model(*, seed: int = 7, use_int8: bool = True, nonzero_g
     for li, layer in enumerate(model.layers):
         for pi in range(len(layer.peers)):
             base = layer.peers[pi]
+            _fill_nonzero_branch(base, seed * 1000 + li * 100 + pi * 10)
             src_spec = layer_specs[li][pi]
             b1 = HeterogeneousPeerBranch(dict(src_spec), d_model, use_int8=use_int8)
             b2 = HeterogeneousPeerBranch(dict(src_spec), d_model, use_int8=use_int8)
+            _fill_nonzero_branch(b1, seed * 1000 + li * 100 + pi * 10 + 1)
+            _fill_nonzero_branch(b2, seed * 1000 + li * 100 + pi * 10 + 2)
             bank = PeerBlockBank(base, [b1, b2])
             if nonzero_gains:
                 with torch.no_grad():
@@ -125,15 +141,18 @@ class TestAdaptiveQual(unittest.TestCase):
 
                 out_off = w_off(x, labels=y)
                 out_lm = w_lm(x, labels=y)
-                self.assertLess(float((out_off["loss"] - out_lm["loss"]).abs()), 1e-6)
+                self.assertLess(float((out_off["loss"] - out_lm["loss"]).detach().abs().item()), 1e-6)
 
                 out_off["loss"].backward()
                 out_lm["loss"].backward()
+                total_grad_norm = 0.0
                 for po, pl in zip(h_off.params, h_lm.params):
                     self.assertIsNotNone(po.grad)
                     self.assertIsNotNone(pl.grad)
-                    diff = float((po.grad - pl.grad).abs().max())
+                    total_grad_norm += float(po.grad.detach().float().norm().item())
+                    diff = float((po.grad - pl.grad).detach().abs().max().item())
                     self.assertLess(diff, 1e-5, f"lowmem grad mismatch on {arm}: {diff}")
+                self.assertGreater(total_grad_norm, 0.0, f"expected non-zero gradients on {arm}")
             finally:
                 LM.disable(model_lm)
                 h_off.uninstall()
