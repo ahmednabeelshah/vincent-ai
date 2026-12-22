@@ -1,0 +1,152 @@
+name: Vincent learning control gap study
+# Pre-registered gap study on the stand-in testbed (3 layer core, frozen random int8 peers): corrective mechanisms with matched null controls.
+# The matrix comes from the committed manifest experiments/learning_control/GAP_RUN.json, so every run is pinned to a commit. Free GitHub Actions CPU only,
+# one thread per job. No private weights, no secrets, no Databricks, no GPU, no deployment. Results are testbed mechanics evidence, never a native-model claim.
+on:
+  push:
+    branches: [research/native-learning-control-20261221]
+    paths:
+      - 'experiments/learning_control/GAP_RUN.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vincent-learning-control-gap-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  VINCENT_CPU_PROFILE: github-public
+  CUDA_VISIBLE_DEVICES: ''
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned CPU dependencies
+        run: |
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+          python -m pip install --only-binary=:all: 'pytest==9.2.0'
+      - name: Gap contracts and unchanged v3 training implementation
+        run: python -m pytest tests/test_learning_control_gap.py tests/test_learning_control_native_job.py tests/test_learning_control_lowmem.py -q
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: m
+        run: |
+          python - <<'PY'
+          import json, os
+          run = json.load(open('experiments/learning_control/GAP_RUN.json'))
+          assert run['schema'] == 1 and run['compute'] == 'github-actions-cpu', run
+          include = []
+          for cell in run['cells']:
+              for arm in cell['arms']:
+                  assert arm != 'choice_aux'
+                  for seed in cell['seeds']:
+                      include.append({'arm': arm, 'seed': seed, 'protocol': cell['protocol']})
+          assert 0 < len(include) <= 90, len(include)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              print('matrix=' + json.dumps({'include': include}), file=f)
+          print(len(include), 'jobs')
+          PY
+  arm:
+    needs: [contracts, plan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned CPU dependencies
+        run: |
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+      - name: Run arm
+        run: python -m vincent.learning_control.gap --arm '${{ matrix.arm }}' --seed '${{ matrix.seed }}' --protocol '${{ matrix.protocol }}' --out 'results/${{ matrix.protocol }}-${{ matrix.arm }}-s${{ matrix.seed }}.json'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gap-${{ matrix.protocol }}-${{ matrix.arm }}-s${{ matrix.seed }}
+          path: results/*.json
+          retention-days: 30
+  report:
+    needs: [plan, arm]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: gap-*
+          path: results
+          merge-multiple: true
+      - name: Aggregate, commit slim results, post receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARM_RESULT: ${{ needs.arm.result }}
+        run: |
+          NAME=$(python -c "import json; print(json.load(open('experiments/learning_control/GAP_RUN.json'))['name'])")
+          python - <<PY
+          import json, glob
+          recs = [json.load(open(f)) for f in sorted(glob.glob('results/*.json'))]
+          keys = [(r['protocol'], r['arm'], r['seed']) for r in recs]
+          assert len(keys) == len(set(keys)), 'duplicate record'
+          import os
+          os.makedirs('experiments/learning_control/results', exist_ok=True)
+          json.dump(recs, open('experiments/learning_control/results/gap_$NAME.json', 'w'), sort_keys=True)
+          print(len(recs), 'records')
+          PY
+          python -m vincent.learning_control.gap_aggregate results > summary.json 2> table.md || echo "aggregate failed" > table.md
+          {
+            echo "workflow: $GITHUB_WORKFLOW"
+            echo "run_id: $GITHUB_RUN_ID"
+            echo "attempt: $GITHUB_RUN_ATTEMPT"
+            echo "sha: $GITHUB_SHA"
+            echo "ref: $GITHUB_REF"
+            echo "arms_job: $ARM_RESULT"
+            echo "scope: stand-in testbed (3 layer core, frozen random int8 peers); actual_model: false; free GitHub Actions CPU; preregistered decision rule"
+            echo
+            cat table.md
+          } > body.md
+          head -c 60000 body.md > body_cut.md
+          gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body-file body_cut.md
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "experiments/learning_control/results/gap_$NAME.json"
+          printf '%s\n' "Record gap study $NAME results (free CPU, stand-in testbed)" '' 'Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>' 'Claude-Session: https://claude.ai/code/session_01SQpfB7xj84xEBYQyXBivbW' > msg.txt
+          git commit -F msg.txt
+          for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break || sleep 5; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: summary
+          path: |
+            summary.json
+            table.md
