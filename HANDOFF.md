@@ -2,6 +2,35 @@
 
 Owner directive: Vincent is intended for affordable CPU-only personal and commercial operation. All agents must read and apply the controlling CPU-first policy at the top of latest main AGENTS.md before working on any branch. Optimize verified task quality and retention against actual latency, RAM, throughput, concurrency, energy and total cost, not coefficient count. Preserve the existing 617M semantic-coefficient reference architecture, 27 neural banks, 56 expansion blocks, checkpoints and Qwen480 research. Reuse ongoing Claude work and existing adapter weighting, learning, custody, verification and self-correction components; investigate reversible selective activation and other CPU-efficient alternatives under matched evaluation rather than restarting or deleting assets. Free research infrastructure is not a commercial hosting entitlement. Production serving requires separate lawful licenses, capacity, security, cost and release admission. This is documentation only: no training, deployment, runtime, checkpoint or provider configuration change.
 
+## Permanent custody hardening: dedicated candidate volume, resumable state, cross-job continuity (Claude, branch research/native-learning-control-20261221, 2026-12-22)
+
+Free Databricks CPU only (research-cpu-v1). No paid compute, no GPU, no production change. The owner's CUSTODY_AUTHORIZED.json marker was only read.
+
+**Permission probe** (run 793543231804680, commit ab1246680c04ba90301478493b5b713541a3d2d4, review CI 51090622725), NATIVE_CUSTODY_PERMISSIONS_V1_COMPLETE:
+
+* Research CPU and A10G jobs run as the same service principal (25bdd244-46f5-4d44-a661-d040d7624235, A10_RUNNER in the controller source). This corrects the earlier "writer identity is inferred" item below.
+* It holds READ VOLUME and WRITE VOLUME on vincent_checkpoints by direct volume grant, and does not own it. **Read only access to the parent is therefore NOT enforced yet.**
+* It created workspace.default.vincent_candidates (it did not exist before) and owns it. No file was written by the probe.
+
+**What changed in code.**
+
+* Candidates and resume states go to vincent_candidates. The custodian marker is still read from the parent volume. Writes inside the parent volume are refused in code.
+* vincent/learning_control/resume.py: trainable tensors, AdamW moments and step counts, torch (and CUDA) RNG state, every Python generator the trainer consumes, and campaign progress. The manifest is written last, so a torn write is ignored. The newest two states are kept. Another configuration or parent is refused.
+* vincent/learning_control/parent_vault.py: training reads a parent copy it cannot write (workspace.default.vincent_parent_readonly), proven by a refused test write. The A10G source requires it and stops at PARENT_VAULT until the owner creates it: docs/CHECKPOINT_CUSTODY_OWNER_STEPS.md.
+* Trained model inventory (campaign.trained_candidates) admits only meta kind trained_candidate under a campaign arm, so custody probes, continuity probes and resume states are never counted.
+
+**Continuity on the actual parent** (617,426,443 semantic coefficients, 27 peer banks, 56 expansion blocks), two separate jobs, null arm (uses every generator):
+
+* Job 1: run 209819753350983 (commit 1b0f7e72b41b7ac3015e765027f4720bc2b30f40, review CI 51095061152), NATIVE_CONTINUITY_WRITE_V1_COMPLETE. Saved the state after step 2 (adapter stage), trained steps 3 and 4 (all trainable parameters), saved the reference state (883,227,882 bytes).
+* Job 2: run 66114424652814 (commit 70a52126b9bd79adfcc67667dc4a3d1735a88250, review CI 51095135397), NATIVE_CONTINUITY_RESUME_V1_COMPLETE. Fresh parent, restored step 2, trained steps 3 and 4: 0 model tensors differ, 0 optimizer moment tensors differ, loss difference 0, generator states equal, same parameter digest.
+* Both: 16 pinned parent files unchanged, inventory counted 0 trained models, the earlier custody probe present on disk and not counted.
+
+Offline contracts run 51095135271 success on 70a52126 (stand-in only). The interrupted campaign (crash at three points, and deadline) resumes to the same result as an uninterrupted one there.
+
+**Not verified.** Bit exact resume on GPU (CUDA kernels may not be deterministic). Resume of a whole multi arm campaign on the actual parent. Save time at A10G speed, which the horizon estimate does not include. No trained candidate exists.
+
+**For anyone submitting the A10G campaign:** the source changed, so earlier review digests do not match; take a fresh review_file and prepare. Do not retry GPU training until capacity is verified.
+
 ## Candidate checkpoint custody verified on free CPU, campaign report fix, ledger ingestion (Claude, branch research/native-learning-control-20261221, 2026-12-22)
 
 Custody on free Databricks CPU (research-cpu-v1; no paid compute, no GPU, no optimizer steps). The owner's existing CUSTODY_AUTHORIZED.json marker was reused read only and is unchanged.
