@@ -26,6 +26,8 @@ on:
       - 'tests/test_research_ledger_ingest.py'
       - 'tests/test_learning_control_custody_check.py'
       - 'tests/test_learning_control_resume.py'
+      - 'tests/test_learning_control_cumulative.py'
+      - 'notebooks/research/cpu_native_cumulative_v1.py'
       - 'notebooks/owner/parent_vault_owner_setup.py'
       - 'notebooks/research/cpu_native_vault_verify_v1.py'
       - 'notebooks/research/cpu_native_continuity_write_v1.py'
@@ -68,7 +70,7 @@ jobs:
           python -m pip install --only-binary=:all: 'pytest==9.2.0'
           python -m pip check
       - name: Learning control and learning core tests
-        run: python -m pytest tests/test_learning_control.py tests/test_learning_control_stage2.py tests/test_learning_control_combine.py tests/test_learning_control_native_job.py tests/test_learning_control_scope.py tests/test_learning_control_lowmem.py tests/test_learning_core.py tests/test_learning_control_bank_job.py tests/test_learning_control_bank_notebook.py tests/test_learning_control_gapb.py tests/test_learning_control_campaign.py tests/test_learning_control_campaign_notebook.py tests/test_learning_control_device_runtime.py tests/test_research_ledger.py tests/test_research_ledger_ingest.py tests/test_learning_control_custody_check.py tests/test_learning_control_resume.py -q
+        run: python -m pytest tests/test_learning_control.py tests/test_learning_control_stage2.py tests/test_learning_control_combine.py tests/test_learning_control_native_job.py tests/test_learning_control_scope.py tests/test_learning_control_lowmem.py tests/test_learning_core.py tests/test_learning_control_bank_job.py tests/test_learning_control_bank_notebook.py tests/test_learning_control_gapb.py tests/test_learning_control_campaign.py tests/test_learning_control_campaign_notebook.py tests/test_learning_control_device_runtime.py tests/test_research_ledger.py tests/test_research_ledger_ingest.py tests/test_learning_control_custody_check.py tests/test_learning_control_resume.py tests/test_learning_control_cumulative.py -q
   receipt:
     needs: contracts
     if: always()
