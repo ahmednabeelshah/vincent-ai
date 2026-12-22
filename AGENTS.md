@@ -1,3 +1,21 @@
+## PERMANENT COMMUNICATION AND TOKEN-EFFICIENCY RULE (owner, 2026-12-22)
+
+Applies to every agent and every future session.
+
+- Keep implementation quality, research depth and testing unchanged.
+- Do not narrate intermediate work or provide repetitive progress updates.
+- Report each completed task in one concise line.
+- Limit final responses to 200 tokens unless explicitly requested otherwise.
+- Include only results, verification receipts, blockers and required owner actions.
+- Store detailed technical evidence in GitHub documentation and HANDOFF.md instead of chat.
+- Avoid repeatedly explaining previous findings.
+- Never omit critical failures, security risks or required approvals.
+- Continue authorized work without unnecessary confirmation.
+
+ChatGPT is the coordinator and will independently verify results. The owner does not require lengthy explanations.
+
+Writing: never use an em dash.
+
 ## V4 model-backed coding route — 2026-12-22 IST
 
 Free, CPU-only review-source generation is added to the existing GitHub scheduler. Pinned official public Apache-2.0 Qwen/Qwen2.5-Coder-1.5B-Instruct revision 2e1fd397ee46e1388853d2af2c993145b0f1098a (1,543,714,304 BF16 coefficients, safetensors; local float32 CPU inference only). This is a temporary engineering tool, not a Vincent neural bank, no mandatory native serving dependency, no model API or paid inference. The single initial public task is independent CPU-serving latency comparison, not Claude's existing training campaign. No private model, checkpoint, data, or secrets sent to it. The model gets a fixed public task description and no tools. Generated text is parsed, compiled for syntax, filtered, and retained as a review-only proposal; never executed, committed to active source or automatically deployed. Semantic correctness still requires independent evaluation. Reuse the task fingerprint/receipt in issue #8 to avoid blind repeated inference; closed/malformed queue stops the job. Existing V3 training routing, exact campaign approval and protected executor remain unchanged; no standing policy. No claim of successful live generation until a scheduled/dispatch receipt is observed. Existing 617M, Claude and production untouched.
