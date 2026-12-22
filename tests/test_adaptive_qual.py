@@ -302,6 +302,8 @@ class TestAdaptiveQual(unittest.TestCase):
         v2 = ROOT / "notebooks/research/cpu_native_adaptive_weight_qual_v2.py"
         self.assertTrue(v2.is_file(), f"missing {v2}")
         data = v2.read_bytes()
+        # Freeze the independently reviewed v2 bytes for the admission-only successor.
+        self.assertEqual(hashlib.sha256(data).hexdigest(), "b407c2101779b0d4e72743cffc93095d99b4cbc1960cf6f4c2b3ca966a493873")
         self.assertTrue(data.startswith(b"# Databricks notebook source\n"))
         text = data.decode("utf-8")
         compile(data, str(v2), "exec")
