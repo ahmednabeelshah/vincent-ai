@@ -36,8 +36,13 @@ def _make_real_expanded_model(*, seed: int = 7, use_int8: bool = True, nonzero_g
     torch.manual_seed(seed)
     tok = get_tokenizer()
     d_model = 24
-    spec_a = {"repo": "peer/a", "revision": "r1", "kind": "matrix_proj", "in_dim": d_model, "mid_dim": 16, "out_dim": d_model}
-    spec_b = {"repo": "peer/b", "revision": "r1", "kind": "swiglu_expert", "in_dim": d_model, "mid_dim": 16, "out_dim": d_model}
+    layer_specs = [
+        [
+            {"repo": f"peer/l{li}_a", "revision": "r1", "kind": "matrix_proj", "in_dim": d_model, "mid_dim": 16, "out_dim": d_model},
+            {"repo": f"peer/l{li}_b", "revision": "r1", "kind": "swiglu_expert", "in_dim": d_model, "mid_dim": 16, "out_dim": d_model},
+        ]
+        for li in range(3)
+    ]
     cfg = {
         "schema": CHECKPOINT_SCHEMA,
         "architecture": "VincentNativeLM",
@@ -48,7 +53,7 @@ def _make_real_expanded_model(*, seed: int = 7, use_int8: bool = True, nonzero_g
         "num_layers": 3,
         "num_heads": 4,
         "kv_latent_dim": 12,
-        "layer_peer_specs": [[spec_a, spec_b], [spec_a, spec_b], [spec_a, spec_b]],
+        "layer_peer_specs": layer_specs,
         "max_seq_len": 192,
         "use_int8_peer_weights": use_int8,
     }
@@ -56,7 +61,7 @@ def _make_real_expanded_model(*, seed: int = 7, use_int8: bool = True, nonzero_g
     for li, layer in enumerate(model.layers):
         for pi in range(len(layer.peers)):
             base = layer.peers[pi]
-            src_spec = spec_a if pi == 0 else spec_b
+            src_spec = layer_specs[li][pi]
             b1 = HeterogeneousPeerBranch(dict(src_spec), d_model, use_int8=use_int8)
             b2 = HeterogeneousPeerBranch(dict(src_spec), d_model, use_int8=use_int8)
             bank = PeerBlockBank(base, [b1, b2])
