@@ -17,17 +17,24 @@ jobs:
       - name: Find the reviewed research run for the campaign commit and post it
         run: |
           SHA=987b957475ccb048af5e93f7383a3bfbe9a5da0c
+          echo '{"workflow_runs":[]}' > runs.json
+          : > err.txt
           for i in $(seq 1 20); do
-            gh run list --repo "$GITHUB_REPOSITORY" --workflow vincent-reviewed-research.yml --commit "$SHA" --json databaseId,conclusion,status,event,headSha,workflowName > runs.json || true
-            if python3 -c "import json,sys; r=json.load(open('runs.json')); sys.exit(0 if any(x['status']=='completed' for x in r) else 1)"; then break; fi
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SHA&per_page=50" > runs.json 2> err.txt || true
+            if python3 -c "import json,sys; r=json.load(open('runs.json'))['workflow_runs']; sys.exit(0 if any(x['path'].endswith('vincent-reviewed-research.yml') and x['status']=='completed' for x in r) else 1)" 2>/dev/null; then break; fi
             sleep 30
           done
           python3 - <<'PY'
           import json
-          r = json.load(open('runs.json'))
-          lines = ['workflow: ci lookup (read only)', 'commit: 987b957475ccb048af5e93f7383a3bfbe9a5da0c', 'runs of vincent-reviewed-research.yml for this exact commit: %d' % len(r)]
-          for x in r:
-              lines.append('run_id: %s event: %s status: %s conclusion: %s headSha: %s' % (x['databaseId'], x['event'], x['status'], x['conclusion'], x['headSha']))
+          lines = ['workflow: ci lookup (read only)', 'commit: 987b957475ccb048af5e93f7383a3bfbe9a5da0c']
+          try:
+              r = json.load(open('runs.json'))['workflow_runs']
+              for x in r:
+                  lines.append('run_id: %s path: %s event: %s status: %s conclusion: %s' % (x['id'], x['path'], x['event'], x['status'], x['conclusion']))
+              lines.append('runs found: %d' % len(r))
+          except Exception as exc:
+              lines.append('lookup failed: %s' % type(exc).__name__)
+          lines.append('stderr: ' + open('err.txt').read()[:300].replace('\n', ' '))
           open('body.md', 'w').write('\n'.join(lines) + '\n')
           PY
           gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body-file body.md
