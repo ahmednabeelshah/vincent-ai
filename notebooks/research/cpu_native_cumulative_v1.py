@@ -14,16 +14,19 @@ dbutils.library.restartPython()
 
 import hashlib,json,os,resource,subprocess,sys,tempfile,time
 from pathlib import Path
-SEGMENT=1
+SEGMENT=2
 BUDGET_SECONDS=10800
 RESERVE_SECONDS=1200
-SOURCE_FILES=310
-SOURCE_DIGEST="657536efb0c078c08764ec0835a7affa8b1afea4cb467898cc24bb310b8ecc5e"
+ARM="control"
+SEED=0
+EXPECT_STEP=0
+SOURCE_FILES=311
+SOURCE_DIGEST="6958f48a6f28d06af8dfc3df37efa28eb6202887fc5e1222592b17f3910808b3"
 DIRS=["bridge","experiments/native_diagnostic_v2","experiments/v9b_engine","experiments/v9b_r3","experiments/v9b_round7_complete","experiments/v9b_round7_learning","experiments/v9b_round7_origin","experiments/v9b_round7_origin/legacy","experiments/v9b_round7_pilot","experiments/v9b_round7_revision","experiments/vincent_unified","vincent","vincent/learning_control","vincent/learning_core","vincent/neural_fusion","vincent/neural_fusion/vincent_native"]
 start=time.monotonic()
 name="NATIVE_CUMULATIVE_CPU_V1"
 status=name+"_HOLD"
-metrics={"actual_model":0,"promotion_allowed":0,"stage_code":0,"segment":SEGMENT}
+metrics={"actual_model":0,"promotion_allowed":0,"stage_code":0,"segment":SEGMENT,"seed":SEED,"control_arm":int(ARM=="control"),"expected_step":EXPECT_STEP}
 try:
     if os.getenv("GITHUB_ACTIONS")=="true" or os.getenv("VINCENT_CPU_PROFILE")=="github-public":
         raise ValueError("private job")
@@ -50,7 +53,7 @@ try:
         outcome=None
         try:
             subprocess.run([sys.executable,"-c","import sys;from vincent.learning_control.cumulative import child_main;child_main(sys.argv[1:])",
-                            tmp,str(deadline),str(RESERVE_SECONDS)],cwd=root,env=env,check=True,timeout=max(1,deadline-time.monotonic()),
+                            tmp,str(deadline),str(RESERVE_SECONDS),ARM,str(SEED),str(EXPECT_STEP)],cwd=root,env=env,check=True,timeout=max(1,deadline-time.monotonic()),
                            stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         except (subprocess.TimeoutExpired,subprocess.CalledProcessError) as exc:
             outcome=type(exc).__name__
