@@ -8,9 +8,9 @@ Verified state on 2026-12-22 (free CPU probe, run 793543231804680):
 | `workspace.default.vincent_checkpoints` (parent) | that identity holds `READ VOLUME` and `WRITE VOLUME`, granted on the volume; it does not own it |
 | `workspace.default.vincent_candidates` | created by the probe, owned by the training identity, mounted |
 
-Read only access to the parent is **not enforced until step 1 is done**. Until then the A10G campaign source stops at the `PARENT_VAULT` gate and does not train.
+**Step 1 is done and verified** (run 260360581324006): the training identity holds `READ VOLUME` only on `workspace.default.vincent_parent_readonly`, a test write was refused, and the 16 copied files match the originals. Steps 2 and 3 remain optional.
 
-## 1. Required: create the read only parent copy
+## 1. Done: create the read only parent copy
 
 1. Sign in to the Databricks workspace as yourself.
 2. Import `notebooks/owner/parent_vault_owner_setup.py` from branch `research/native-learning-control-20261221` (Workspace, Import, File).

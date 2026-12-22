@@ -1,0 +1,55 @@
+name: temp docs insert
+on:
+  push:
+    branches: [research/native-learning-control-20261221]
+    paths: ['.github/workflows/temp-docs.yml']
+permissions:
+  contents: write
+jobs:
+  insert:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/native-learning-control-20261221
+      - name: Insert, verify, commit
+        run: |
+          cat > "$RUNNER_TEMP/section.md" <<'MDEOF'
+          ## Parent read only access verified, A10G deadline defect fixed (Claude, branch research/native-learning-control-20261221, 2026-12-22)
+
+          The owner ran the parent vault setup. Verified on free CPU: run 260360581324006 (job 846181438003585, commit 5f9e55dcbea348dd9d6b87f7a3bef00ff61aa61e, review CI 51102638283), NATIVE_PARENT_VAULT_VERIFY_V1_COMPLETE.
+
+          * Training identity on workspace.default.vincent_parent_readonly: one grant, READ VOLUME. No WRITE VOLUME, ALL PRIVILEGES or MANAGE, no inherited grant row, not the owner. Creating a new file there was refused (errno 13).
+          * The copy holds exactly 16 files, passes the pinned inventory and matches the original inventory.
+          * The full model loaded from the copy (617,426,443 semantic coefficients, 27 peer banks, 56 expansion blocks), restored the step 2 state saved by run 209819753350983 (the state binds the parent parameter digest) and trained to step 4: weights, optimizer moments, losses and generator states identical, same parameter digest as before.
+          * Limit: the original vincent_checkpoints volume stays writable by this identity because other workloads write there. Enforcement covers what training reads. Candidate volume ownership was not re-checked.
+
+          This supersedes "read only access to the parent is NOT enforced yet" below.
+
+          **A10G defect fixed (that source never executed).** The notebook gave the training child the same deadline as the timeout that kills it, and the guard raised at that deadline before the campaign's own deadline check. A long run would have ended without a final resume state, report or parent readback. The campaign now stops 900 s earlier (finish_reserve_s); the hard limit is unchanged. Commit 5cbed5028a7ece37d09ffff6a6894d8ba53d43c9, notebook sha256 83026a2aaa5eef647a5f6b42185538880c90ffc13f7467c6d77c83da07e39e5f. Whether 900 s is enough on GPU is not measured.
+
+          **GPU not retried.** reviewed_gpu_workloads reports provider_capacity_verified false. A submission needs a fresh review digest for the new source.
+
+          MDEOF
+          python3 - <<'PYEOF'
+          import os, pathlib
+          sec = pathlib.Path(os.environ["RUNNER_TEMP"], "section.md").read_text()
+          head = "## Permanent custody hardening:"
+          for f in ("AGENTS.md", "HANDOFF.md"):
+              p = pathlib.Path(f)
+              t = p.read_bytes().decode()
+              lines = [l for l in t.split("\n") if l.startswith(head)]
+              assert len(lines) == 1, (f, lines)
+              p.write_bytes(t.replace(lines[0], sec + lines[0], 1).encode())
+          PYEOF
+          sha256sum -c <<'SUMS'
+          84c49922b1504f512b16e59308e7c548f17921299e0c4041efd3118d3b0918fd  AGENTS.md
+          57c7c5f988e4ae121203806cfe0a7fe8bc282b46c05c6d55d330fa1e4a16c723  HANDOFF.md
+          SUMS
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add AGENTS.md HANDOFF.md
+          git commit -m 'Document verified parent read only access and A10G deadline fix' -m 'Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+          Claude-Session: https://claude.ai/code/session_01SQpfB7xj84xEBYQyXBivbW'
+          git push origin HEAD:research/native-learning-control-20261221

@@ -27,6 +27,7 @@ on:
       - 'tests/test_learning_control_custody_check.py'
       - 'tests/test_learning_control_resume.py'
       - 'notebooks/owner/parent_vault_owner_setup.py'
+      - 'notebooks/research/cpu_native_vault_verify_v1.py'
       - 'notebooks/research/cpu_native_continuity_write_v1.py'
       - 'notebooks/research/cpu_native_continuity_resume_v1.py'
       - 'notebooks/research/cpu_native_custody_write_v1.py'
