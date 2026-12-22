@@ -32,6 +32,9 @@ N = [
      {"value": 0.2419, "chance": 0.25, "source": "run 554421616622376 independent terminal receipt (native matched 0.2419, step0 0.2298, parent unchanged)"}),
     ("native_campaign_v1", "native", "copy_derive_weight_plus_rehearsal", "derived_number_acc", "PENDING",
      {"source": "run 1078800397023371 (commit 987b9574)"}),
+    ("native_campaign_v1_attempt1", "native", "copy_derive_weight_plus_rehearsal", "derived_number_acc", "FAILED_GATE",
+     {"infrastructure": True, "note": "run 1078800397023371 ended INTERNAL_ERROR/FAILED with task_execution_ms 0 and provider_quota_denied true; the notebook never executed, no training, no measurement",
+      "source": "run_status 2026-12-22"}),
 ]
 CATALOG = {
     "copy_weight3": {"family": "token_weighting", "targets": ["copy_number_acc"], "est_cost_s": 14400, "part_of": "copy_derive_weight_plus_rehearsal"},
