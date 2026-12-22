@@ -33,7 +33,8 @@ def test_pins_match_the_repository_and_include_every_module_the_campaign_imports
     assert src.startswith("# Databricks notebook source\n")
     pins = _line(src, "PINS=")
     for must in ("vincent/learning_control/campaign.py", "vincent/learning_control/device_runtime.py", "vincent/learning_control/gap.py",
-                 "vincent/learning_control/gapb.py", "vincent/learning_control/scope.py", "vincent/neural_fusion/expanded_fusion.py"):
+                 "vincent/learning_control/gapb.py", "vincent/learning_control/scope.py", "vincent/neural_fusion/expanded_fusion.py",
+                 "vincent/learning_control/resume.py", "vincent/learning_control/parent_vault.py"):
         assert must in pins, must
     for path, pin in pins.items():
         b = (ROOT / path).read_bytes()
@@ -48,7 +49,7 @@ def test_no_cpu_torch_install_and_the_child_compiles_and_never_writes_the_parent
     child = _child(src)
     tree = ast.parse(child)
     assert "write_bytes" not in child and "shutil" not in child and "os.remove" not in child and "unlink" not in child
-    assert "inventory(VOLUME)==before" in child and "admit_a10g" in child and "allow_tf32=False" in child
+    assert "inventory(source)==before" in child and "admit_a10g" in child and "allow_tf32=False" in child
     names = {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
     import vincent.learning_control.campaign as CP
     import vincent.learning_control.device_runtime as D
@@ -87,3 +88,14 @@ def test_campaign_results_travel_inside_quality_gate_result():
     exit_line = src[src.index('dbutils.notebook.exit(json.dumps('):]
     assert '"quality_gate":{"status":status,"result":metrics}}' in exit_line
     assert 'metrics.pop("report"' not in src
+
+
+def test_candidates_use_the_dedicated_volume_and_training_requires_custody():
+    src = NB.read_text()
+    child = _child(src)
+    cfg = _line(src, "CFG=")
+    assert cfg["candidate_volume"] == "/Volumes/workspace/default/vincent_candidates" and cfg["require_custody"] is True and cfg["resume_every"] == 100
+    assert "protected=VOLUME," in child and "marker_root=marker_root" in child and "custody_root=root" in child
+    assert 'root=volume/CAMPAIGN_ID' in child and "marker_root.mkdir" not in child
+    assert cfg["require_parent_vault"] is True and cfg["parent_vault"] != cfg["candidate_volume"] and "vincent_checkpoints" not in cfg["parent_vault"]
+    assert "restore_expanded_checkpoint(source/PARENT)" in child and "VOLUME/PARENT" not in child

@@ -9,8 +9,10 @@ Design (docs/research_intelligence/A10G_PROGRESSIVE_CAMPAIGN_20261222.md): the e
 
 Arms (matched exposure, optimizer, schedule, data): control (plain trace cross entropy), cdr (copy and derive token weights 3 plus true response
 rehearsal) and cdr_null (the same weight multiset shuffled over the response positions plus response swapped rehearsal). choice_aux is never used.
-The parent is restored in memory after every arm and verified after the campaign. Candidate checkpoints are written only into a namespace that an
-authorized custodian created (marker file), never into the parent directory, atomically, and never overwritten.
+The parent is restored in memory after every arm and verified after the campaign. Candidate checkpoints and resume states are written only when an
+authorized custodian's marker names this campaign (the marker may live in a read only location), never inside the protected parent location, atomically,
+and candidates are never overwritten. With resume_every set, a later job continues from the newest intact state: same parameters, optimizer moments,
+random generators, horizon and progress.
 
 CPU contracts run on the stand-in testbed; the device is a parameter, so the same code is exercised without a GPU."""
 from __future__ import annotations
@@ -32,6 +34,7 @@ from . import gap as G
 from . import gapb as B
 from . import lowmem as LM
 from . import mechanisms as M
+from . import resume as R
 from . import scope as S
 
 MILESTONES = (100, 250, 500, 1000)
@@ -217,11 +220,15 @@ def candidate_allowed(root: Optional[Path], campaign_id: str) -> bool:
         return False
 
 
-def save_candidate(model, root: Path, campaign_id: str, arm: str, step: int, meta: Dict[str, Any]) -> Dict[str, Any]:
+def save_candidate(model, root: Path, campaign_id: str, arm: str, step: int, meta: Dict[str, Any], *, marker_root: Optional[Path] = None,
+                   protected: Optional[Path] = None) -> Dict[str, Any]:
     """Atomic, never overwriting: trainable fp32 tensors (safetensors) plus a manifest with the file digest, read back and verified."""
     from safetensors.torch import load_file, save_file
-    if not candidate_allowed(root, campaign_id):
+    if not candidate_allowed(root if marker_root is None else marker_root, campaign_id):
         raise PermissionError("candidate namespace not authorized")
+    R.outside(root, protected)
+    if not Path(root).is_dir() or Path(root).is_symlink():
+        raise PermissionError("candidate root does not exist")
     d = Path(root) / arm / f"step_{int(step):05d}"
     if d.exists():
         raise FileExistsError("candidate exists")
@@ -242,6 +249,21 @@ def save_candidate(model, root: Path, campaign_id: str, arm: str, step: int, met
     if not ok:
         raise ValueError("candidate readback mismatch")
     return {"saved": 1, "bytes": man["bytes"], "readback_equal": 1}
+
+
+def trained_candidates(root: Path, campaign_id: str) -> List[Dict[str, Any]]:
+    """The trained model inventory: allowlisted by arm AND by kind, so custody probes, continuity probes and resume states can never appear."""
+    out: List[Dict[str, Any]] = []
+    for arm in ARMS:
+        for d in sorted((Path(root) / arm).glob("step_*")):
+            try:
+                man = json.loads((d / "manifest.json").read_text())
+                if (man.get("kind") == "trained_candidate" and man.get("campaign_id") == campaign_id and man.get("arm") == arm
+                        and (d / "trainable.safetensors").stat().st_size == man["bytes"]):
+                    out.append({"arm": arm, "step": int(man["step"]), "path": str(d), "sha256": man["sha256"]})
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+    return out
 
 
 # ---------------------------------------------------------------------------------------------- metrics
@@ -308,6 +330,21 @@ def _arm_spec(arm: str, cfg: Dict[str, Any]) -> Dict[str, Any]:
     return {"weighted": True, "null": arm == "cdr_null", "rehearse": int(cfg["rehearse_n"])}
 
 
+def make_trainer(model, tok, cfg: Dict[str, Any], arm: str, plain, enc_letter, pool, bs: int, micro_bs: int) -> "CampaignTrainer":
+    """The one way an arm's trainer is built, so a resumed job and a continuity check construct exactly what the campaign constructs."""
+    spec = _arm_spec(arm, cfg)
+    e = ClassWeightedEncoder(tok, wmap=WEIGHTS, null=spec["null"], seed=cfg["seed"], max_len=cfg["max_len"]) if spec["weighted"] else plain
+    return CampaignTrainer(model, e, rehearse_pool=pool, rehearse_enc=enc_letter, rehearse_n=spec["rehearse"], null_rehearse=spec["null"], lr=cfg["lr"],
+                           bs=bs, micro_bs=micro_bs, seed=cfg["seed"], branch_mode="recompute")
+
+
+def config_sha256(cfg: Dict[str, Any]) -> str:
+    keys = ("seed", "n_train", "bs", "lr", "rehearse_n", "max_len", "milestones", "switch", "min_horizon", "gen_tasks", "n_tf")
+    doc = {k: (list(cfg[k]) if isinstance(cfg.get(k), (list, tuple)) else cfg.get(k)) for k in keys}
+    doc.update(arms=list(ARMS), weights={str(k): v for k, v in WEIGHTS.items()})
+    return hashlib.sha256(json.dumps(doc, sort_keys=True).encode()).hexdigest()
+
+
 def _probe_steps(model, tok, cfg, plain, enc_letter, train, pool, snap, bs: int, micro_bs: int):
     """Three real timed steps per objective (weights plus rehearsal included) at the real batch size; parameters restored afterwards."""
     step_s, peak = 0.0, 0
@@ -334,8 +371,10 @@ def _probe_steps(model, tok, cfg, plain, enc_letter, train, pool, snap, bs: int,
 
 def run_campaign(model, tok, cfg: Dict[str, Any], *, device: str, deadline: Optional[float], clock: Callable[[], float] = time.monotonic,
                  log: Callable[[str], None] = lambda s: None, custody_root: Optional[Path] = None, campaign_id: str = "campaign",
-                 guard: Optional[Callable[[], None]] = None) -> Dict[str, Any]:
-    """model: the parent as a ControlLM-wrapped (or bare) native model on the CPU. Returns a receipt dict; flat_report(receipt) is the numeric report."""
+                 guard: Optional[Callable[[], None]] = None, marker_root: Optional[Path] = None, protected: Optional[Path] = None) -> Dict[str, Any]:
+    """model: the parent as a ControlLM-wrapped (or bare) native model on the CPU. Returns a receipt dict; flat_report(receipt) is the numeric report.
+    custody_root: where candidates and resume states are written. marker_root: where the custodian's marker is read (default custody_root).
+    protected: a location no write may land in."""
     t_start = clock()
     mil = tuple(cfg.get("milestones", MILESTONES))
     switch, min_h = int(cfg.get("switch", SWITCH)), int(cfg.get("min_horizon", MIN_HORIZON))
@@ -350,6 +389,33 @@ def run_campaign(model, tok, cfg: Dict[str, Any], *, device: str, deadline: Opti
     enc_letter = C.ControlEncoder(tok, "digit", "letter", max_len=cfg["max_len"])
     cm = G.ClassMap(enc)
     fp0 = fingerprint(model)
+    # ---- custody and resume state (read only here)
+    marker = custody_root if marker_root is None else marker_root
+    custody = candidate_allowed(marker, campaign_id) and custody_root is not None and Path(custody_root).is_dir()
+    if custody and protected is not None and Path(custody_root).resolve().is_relative_to(Path(protected).resolve()):
+        custody = False
+    sc["custody_authorized"] = int(custody)
+    if cfg.get("require_custody") and not custody:
+        res["stage"] = "CUSTODY"
+        return _finish(res, model, fp0, t_start, clock)
+    resume_every = int(cfg.get("resume_every", 0))
+    identity: Optional[Dict[str, str]] = None
+    tensors = doc = progress = None
+    if resume_every > 0 and custody:
+        identity = {"campaign_id": campaign_id, "config_sha256": config_sha256(cfg), "parent_params_sha256": R.params_sha256(model)}
+        try:
+            found = R.latest_state(custody_root, identity)
+            if found is not None:
+                tensors, doc = R.load_state(found[1])
+                progress = doc["progress"]
+                micro_bs = int(progress["micro_bs"])                  # exact continuity needs the same accumulation
+                sc["resumed_from_sequence"] = found[0]["sequence"]
+                sc["resumed_at_step"] = progress["step"]
+        except (OSError, ValueError, KeyError) as exc:
+            res["stage"] = "RESUME"
+            log(f"resume refused {type(exc).__name__}")
+            return _finish(res, model, fp0, t_start, clock)
+    sc["resume_enabled"] = int(identity is not None)
     # ---- gate 1: host reference of one real step, then the device probe (same weights, same batch, no TF32)
     probe_tasks = train[:int(cfg.get("parity_batch", 2))]
     plain = C.ControlEncoder(tok, "digit", "trace", max_len=cfg["max_len"])
@@ -367,7 +433,7 @@ def run_campaign(model, tok, cfg: Dict[str, Any], *, device: str, deadline: Opti
     snap = _snapshot(model)
     view = D.CpuMetricView(model)
     chosen, step_s, peak = None, 0.0, 0
-    for mb in [int(x) for x in cfg.get("micro_bs_options", [micro_bs])]:
+    for mb in ([micro_bs] if progress is not None else [int(x) for x in cfg.get("micro_bs_options", [micro_bs])]):
         try:
             step_s, peak = _probe_steps(model, tok, cfg, plain, enc_letter, train, pool, snap, bs, mb)
             chosen = mb
@@ -390,43 +456,72 @@ def run_campaign(model, tok, cfg: Dict[str, Any], *, device: str, deadline: Opti
         if peak > cfg.get("max_mem_fraction", 0.85) * total:
             res["stage"] = "MEMORY"
             return _finish(res, model, fp0, t_start, clock)
-    # ---- parent reference (step 0) and its evaluation cost
-    res["stage"] = "STEP0"
-    t0 = clock()
-    m0 = B._measure(view, cm, enc, enc_letter, wide, dev_small, ev_v2[:gen_n], gen=True, steps_done=0, bs=bs, n_tf=n_tf, posthoc=False)
-    res["step0"] = core(m0)
-    eval_s = clock() - t0
-    horizon = choose_horizon(step_s, eval_s, eval_s, (deadline - clock()) if deadline is not None else 1e18, arms=len(ARMS), milestones=mil, min_horizon=min_h)
-    sc.update(eval_seconds=round(eval_s, 2), horizon=horizon, batch=bs, lr=cfg["lr"], n_train=len(train), pool=len(pool))
-    log(f"horizon {horizon} step {step_s:.2f}s eval {eval_s:.1f}s")
+    # ---- parent reference (step 0) and its evaluation cost; a resumed job reuses the recorded reference, horizon and finished work
+    ctl_hist: Dict[int, Dict[str, float]] = {}
+    if progress is None:
+        res["stage"] = "STEP0"
+        t0 = clock()
+        m0 = B._measure(view, cm, enc, enc_letter, wide, dev_small, ev_v2[:gen_n], gen=True, steps_done=0, bs=bs, n_tf=n_tf, posthoc=False)
+        res["step0"] = core(m0)
+        eval_s = clock() - t0
+        horizon = choose_horizon(step_s, eval_s, eval_s, (deadline - clock()) if deadline is not None else 1e18, arms=len(ARMS), milestones=mil,
+                                 min_horizon=min_h)
+        sc.update(eval_seconds=round(eval_s, 2), horizon=horizon)
+    else:
+        res["step0"], res["arms"] = progress["step0"], progress["arms"]
+        horizon = int(progress["horizon"])
+        ctl_hist = {int(k): v for k, v in progress["ctl_hist"].items()}
+        for k, v in progress["scalars"].items():
+            sc.setdefault(k, v)
+        sc["horizon"] = horizon
+    sc.update(batch=bs, lr=cfg["lr"], n_train=len(train), pool=len(pool))
+    log(f"horizon {horizon} step {step_s:.2f}s")
     if horizon <= 0:
         res["stage"] = "BUDGET"
         return _finish(res, model, fp0, t_start, clock)
     res["stage"] = "TRAIN"
-    custody = candidate_allowed(custody_root, campaign_id)
-    sc["custody_authorized"] = int(custody)
-    ctl_hist: Dict[int, Dict[str, float]] = {}
+
+    def checkpoint(arm: str, step: int, losses: List[float], tr) -> None:
+        if identity is None:
+            return
+        state = {"arm": arm, "step": step, "horizon": horizon, "micro_bs": micro_bs, "losses": losses, "arms": res["arms"], "step0": res["step0"],
+                 "ctl_hist": {str(k): v for k, v in ctl_hist.items()}, "scalars": sc}
+        try:
+            R.save_state(custody_root, model, tr, state, identity, protected=protected, keep=int(cfg.get("resume_keep", 2)))
+            sc["resume_saves"] = sc.get("resume_saves", 0) + 1
+        except (OSError, ValueError, PermissionError, ImportError) as exc:
+            sc["resume_errors"] = sc.get("resume_errors", 0) + 1
+            log(f"resume save failed {type(exc).__name__}")
+
     for arm in ARMS:
-        if arm == "cdr_null" and res["arms"].get("cdr", {}).get("futile"):
-            res["arms"][arm] = {"complete": 0, "skipped": 1, "milestones": {}}
+        prior = res["arms"].get(arm)
+        if prior and prior.get("done"):
             continue
-        a = res["arms"][arm] = {"milestones": {}, "complete": 0, "candidates_saved": 0, "futile": 0, "truncated": 0}
+        if arm == "cdr_null" and res["arms"].get("cdr", {}).get("futile"):
+            res["arms"][arm] = {"complete": 0, "skipped": 1, "milestones": {}, "done": 1}
+            continue
         _restore(model, snap)
-        spec = _arm_spec(arm, cfg)
-        e = ClassWeightedEncoder(tok, wmap=WEIGHTS, null=spec["null"], seed=cfg["seed"], max_len=cfg["max_len"]) if spec["weighted"] else plain
         set_stage(model, "full")
-        tr = CampaignTrainer(model, e, rehearse_pool=pool, rehearse_enc=enc_letter, rehearse_n=spec["rehearse"], null_rehearse=spec["null"], lr=cfg["lr"], bs=bs,
-                             micro_bs=micro_bs, seed=cfg["seed"], branch_mode="recompute")
+        tr = make_trainer(model, tok, cfg, arm, plain, enc_letter, pool, bs, micro_bs)
         sc[f"trainable_{arm}_full"] = M.trainable_report(model)["trainable_fp32"]
         sc[f"trainable_{arm}_adapter"] = set_stage(model, "adapter")["trainable_fp32"]
-        t_arm, losses = clock(), []
-        for s in range(horizon):
+        first, losses = 0, []
+        if progress is not None and progress["arm"] == arm and prior:
+            R.apply(model, tr, tensors, doc["trainer"])
+            first, losses = int(progress["step"]), list(progress["losses"])
+            a = res["arms"][arm] = dict(prior, truncated=0)
+        else:
+            a = res["arms"][arm] = {"milestones": {}, "complete": 0, "candidates_saved": 0, "futile": 0, "truncated": 0}
+        set_stage(model, "adapter" if first <= switch else "full")
+        t_arm = clock()
+        for s in range(first, horizon):
             if s == switch:
                 set_stage(model, "full")
             if guard is not None:
                 guard()
             if deadline is not None and clock() > deadline:
                 a["truncated"] = 1
+                checkpoint(arm, s, losses, tr)
                 break
             batch = [train[tr.rng.randrange(len(train))] for _ in range(bs)]
             losses.append(tr.step(batch, horizon))
@@ -446,14 +541,24 @@ def run_campaign(model, tok, cfg: Dict[str, Any], *, device: str, deadline: Opti
                     c = ctl_hist[s + 1]
                     if m["content_acc"] >= c["content_acc"] and m["template_acc"] >= c["template_acc"] - 0.03 and m["ret_ce"] <= c["ret_ce"] + 0.10:
                         try:
-                            save_candidate(model, custody_root, campaign_id, arm, s + 1, {"horizon": horizon, "seed": cfg["seed"], "content_acc": m["content_acc"]})
+                            save_candidate(model, custody_root, campaign_id, arm, s + 1,
+                                           {"kind": "trained_candidate", "horizon": horizon, "seed": cfg["seed"], "content_acc": m["content_acc"]},
+                                           marker_root=marker, protected=protected)
                             a["candidates_saved"] += 1
-                        except (OSError, ValueError, PermissionError, FileExistsError, ImportError):
+                        except FileExistsError:
+                            a["candidate_exists"] = 1       # written by an earlier job that stopped before its next resume state
+                        except (OSError, ValueError, PermissionError, ImportError):
                             a["candidate_error"] = 1
                 if a["futile"]:
                     break
-        a.update(steps_done=len(losses), train_loss_last=round(losses[-1], 4) if losses else 0.0, step_seconds=round((clock() - t_arm) / max(len(losses), 1), 3),
-                 extra_examples=tr.extra_examples, complete=int(len(losses) == horizon and not a["truncated"] and not a["futile"] and str(horizon) in a["milestones"]))
+            if resume_every and (s + 1) < horizon and ((s + 1) % resume_every == 0 or (s + 1) in mil):
+                checkpoint(arm, s + 1, losses, tr)
+        a.update(steps_done=len(losses), train_loss_last=round(losses[-1], 4) if losses else 0.0,
+                 step_seconds=round((clock() - t_arm) / max(len(losses) - first, 1), 3), extra_examples=tr.extra_examples,
+                 complete=int(len(losses) == horizon and not a["truncated"] and not a["futile"] and str(horizon) in a["milestones"]),
+                 done=int(not a["truncated"]))
+        if a["done"]:
+            checkpoint(arm, len(losses), losses, tr)
         del tr
         if a["truncated"]:
             break
