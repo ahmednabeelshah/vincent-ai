@@ -1,20 +1,28 @@
 {
-  "schema": 1,
-  "last_success_at": 0,
   "entries": {
+    "batch:1_715219516282053": {
+      "github_run_id": "51441434510",
+      "key": "batch:1_715219516282053",
+      "kind": "intervention_required",
+      "reserved_at": 1798061042.811343,
+      "status": "dispatching",
+      "text": "Vincent Databricks research controller event: intervention_required.\nBatch/run key: 1_715219516282053\nBatch: 1\nDatabricks run ID: 715219516282053\nattention=1; work_remaining=None\nResult: research/controller/results/1_715219516282053.json\nRead current AGENTS.md, HANDOFF.md and docs/research_intelligence/RESEARCH_CONTROLLER.md. Collect and independently validate the exact result, update the research registry and handoff. Prepare/submit the next registered batch only when work_remaining=1, attention=0, exact source review and owner-push CI pass, Databricks CPU PREPARE is READY, and the exact submission remains authorized. Never resubmit this run, bypass a gate, mutate the parent checkpoint, use GPU/paid compute or invent results. If attention=1 or evidence is missing, diagnose and stop for owner action. Preserve the separate 15-minute frontier system."
+    },
     "test:databricks-claude-trigger-20261223d": {
+      "confirmation_source": "Owner-confirmed successful Claude API-triggered session after weekly usage reset. Session ID was not supplied and is intentionally not fabricated.",
+      "confirmed_at_ist": "2026-12-23 20:02 IST (minute precision; owner-confirmed)",
       "github_run_id": "51356858736",
       "http_status": 200,
       "key": "test:databricks-claude-trigger-20261223d",
       "kind": "controlled_test",
+      "outcome": "Claude detected Databricks run 715219516282053 was still running and exited without submitting a duplicate job.",
       "reserved_at": 1798036330.028882,
-      "status": "fired",
       "session_id": null,
       "session_url": null,
-      "confirmed_at_ist": "2026-12-23 20:02 IST (minute precision; owner-confirmed)",
-      "outcome": "Claude detected Databricks run 715219516282053 was still running and exited without submitting a duplicate job.",
-      "confirmation_source": "Owner-confirmed successful Claude API-triggered session after weekly usage reset. Session ID was not supplied and is intentionally not fabricated.",
+      "status": "fired",
       "text": "CONTROLLED END-TO-END ROUTINE TEST ONLY. Test ID: databricks-claude-trigger-20261223d. Read AGENTS.md, HANDOFF.md and docs/research_intelligence/RESEARCH_CONTROLLER.md on this branch. Do not edit/commit files, submit/cancel Databricks jobs, alter the registry/checkpoints, or start another routine. After actually reading all three, post exactly one comment to GitHub issue #19 containing marker CLAUDE_ROUTINE_E2E_TEST_databricks-claude-trigger-20261223d and state whether all three reads succeeded. If unable to comment, report the blocker in the session."
     }
-  }
+  },
+  "last_success_at": 0,
+  "schema": 1
 }
