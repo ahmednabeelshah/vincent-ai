@@ -1,1 +1,0 @@
-The consumer workflow YAML is parsed in the PR contract job with Ruby Psych. The workflow has no schedule and accepts only explicit workflow_dispatch events.
