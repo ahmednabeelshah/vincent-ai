@@ -381,6 +381,7 @@ def test_build_client_uses_explicit_oauth_m2m(monkeypatch):
         "client_id": "watcher-client-id",
         "client_secret": "do-not-log-secret",
         "auth_type": "oauth-m2m",
+        "scopes": ["jobs:read"],
     }
 
 
