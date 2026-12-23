@@ -27,7 +27,7 @@ import torch
 REPO = "ahmednabeelshah/vincent-checkpoints"
 RELEASE_ID = 484448688
 TAG = "v9b-bea9feceb327-4224272fc253c015191cfbe4"
-BUNDLE_SHA256 = "4224272fc253c015191cfbe4066bd157938ea57f4fb5ed4fe990582cc8207"
+BUNDLE_SHA256 = "4224272fc253c015191cfbe4066bd157938ea57f4fb5ed4fe734990582cc8207"
 ASSETS = {
     "v9b-bundle.json": 3654,
     "v9b-part-000.bin": 209715200,
