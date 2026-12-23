@@ -65,6 +65,8 @@ def validate_result(raw: str, batch: int, run_id: int):
     result = gate.get("result") if isinstance(gate, dict) else None
     if not isinstance(gate, dict) or gate.get("status") != payload["status"] or not isinstance(result, dict) or not RESULT_KEYS.issubset(result):
         raise ValueError("controller quality-gate result schema is incomplete")
+    if result.get("batch") != batch:
+        raise ValueError("controller batch number does not match the pinned run")
     for key in RESULT_KEYS:
         value = result[key]
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
@@ -88,12 +90,17 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, host=None, token=
         raise ValueError("watcher state does not match pinned run")
     result_path = results_dir / f"{batch}_{run_id}.json"
     if result_path.exists():
+        state.update(status="PUBLISHED", result_path=str(result_path))
+        atomic_json(state_path, state)
         return {"status": "PUBLISHED", "path": str(result_path), "deduplicated": True}
     if state.get("status") in ("FAILED", "PUBLISHED"):
         return {"status": state["status"], "deduplicated": True}
     run = api_get(host, token, "/api/2.1/jobs/runs/get", {"run_id": run_id}, opener)
     if run.get("run_id") != run_id or run.get("job_id") != job_id:
         raise ValueError("Databricks run identity mismatch")
+    git_source = run.get("git_source")
+    if isinstance(git_source, dict) and git_source.get("git_commit") and git_source["git_commit"] != config.get("source_commit"):
+        raise ValueError("Databricks source commit mismatch")
     tasks = run.get("tasks")
     if not isinstance(tasks, list) or not any(isinstance(t, dict) and t.get("run_id") == task_run_id for t in tasks):
         raise ValueError("Databricks task identity mismatch")
