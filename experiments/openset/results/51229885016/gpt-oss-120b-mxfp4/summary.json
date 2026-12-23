@@ -1,0 +1,41 @@
+{
+ "gpt-oss-120b-mxfp4": {
+  "agent_n": 0,
+  "agent_pass": 0,
+  "coding_n": 0,
+  "coding_pass": 0,
+  "coding_pass_after_repair": 0,
+  "cpus": [
+   "AMD EPYC 9V74 80-Core Processor"
+  ],
+  "draft_accepted": 0,
+  "draft_generated": 0,
+  "errors": 4,
+  "gen_tps_median": null,
+  "passed_ids": [],
+  "peak_rss_anon_gib_max": 0.34,
+  "problems_skipped": 0,
+  "prompt_tps_median": null,
+  "reasoning_n": 2,
+  "reasoning_pass": 2,
+  "seconds_per_problem_median": null,
+  "server": [
+   {
+    "avx512_vnni": 1,
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "draft_accepted": 0,
+    "draft_generated": 0,
+    "engine": "llama",
+    "load_seconds": 233,
+    "major_faults": 14998267,
+    "model_bytes": 63387346208,
+    "peak_rss_anon_gib": 0.34,
+    "peak_rss_gib": 14.45,
+    "threads_logical": 4
+   }
+  ],
+  "shards": 1,
+  "tool_n": 0,
+  "tool_pass": 0
+ }
+}

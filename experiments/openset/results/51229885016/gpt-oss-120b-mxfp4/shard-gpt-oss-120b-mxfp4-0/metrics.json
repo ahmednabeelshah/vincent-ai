@@ -1,0 +1,49 @@
+{
+ "arm": "gpt-oss-120b-mxfp4",
+ "shard": 0,
+ "shards": 1,
+ "coding": [
+  {
+   "id": "he-0",
+   "error": "TimeoutError"
+  },
+  {
+   "id": "he-10",
+   "error": "TimeoutError"
+  },
+  {
+   "id": "he-103",
+   "error": "TimeoutError"
+  },
+  {
+   "id": "he-104",
+   "error": "TimeoutError"
+  }
+ ],
+ "reasoning": [
+  {
+   "id": "gsm8k-00",
+   "pass": 1,
+   "seconds": 1682.44,
+   "finish": "stop",
+   "prompt_n": 100,
+   "prompt_tps": 0.9131918211106901,
+   "gen_n": 457,
+   "gen_tps": 0.2902213470416467
+  },
+  {
+   "id": "gsm8k-01",
+   "pass": 1,
+   "seconds": 666.83,
+   "finish": "stop",
+   "prompt_n": 65,
+   "prompt_tps": 0.4423202336566841,
+   "gen_n": 136,
+   "gen_tps": 0.2601247278416132
+  }
+ ],
+ "tools": [],
+ "agent": [],
+ "skipped": 0,
+ "elapsed_s": 16752.1
+}
