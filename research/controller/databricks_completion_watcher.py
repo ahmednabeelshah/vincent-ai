@@ -165,7 +165,7 @@ def build_client(host: str, client_id: str, client_secret: str):
     from databricks.sdk import WorkspaceClient
     return WorkspaceClient(
         host=host, client_id=client_id, client_secret=client_secret,
-        auth_type="oauth-m2m",
+        auth_type="oauth-m2m", scopes=["jobs:read"],
     )
 
 
