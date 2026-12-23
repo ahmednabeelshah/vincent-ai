@@ -48,6 +48,38 @@ class BridgeTests(unittest.TestCase):
             m.validate_publication("b" * 40, ["research/controller/results/1_715219516282053.json",
                 "research/controller/WATCHER_STATE.json", "research/controller/ACTIVE_RUN.json"], mismatch)
 
+
+    def test_schema_two_future_run_receipt_is_accepted(self):
+        self.cfg.update(schema=2, task_key="vincent", source_branch="research/cpu-bridge-folding-20261223",
+                        monitor_future_runs=True)
+        self.watcher.update(schema=2, batch=1, task_key="vincent",
+                            source_branch="research/cpu-bridge-folding-20261223")
+        (self.root / "ACTIVE_RUN.json").write_text(json.dumps(self.cfg))
+        (self.root / "WATCHER_STATE.json").write_text(json.dumps(self.watcher))
+        ev = m.validate_event(self.root, 1, self.cfg["run_id"], "b" * 40, self.git)
+        self.assertEqual(ev["task_key"], "vincent")
+        self.assertEqual(ev["source_branch"], "research/cpu-bridge-folding-20261223")
+
+    def test_schema_two_future_run_receipt_rejects_task_or_branch_mismatch(self):
+        self.cfg.update(schema=2, task_key="vincent", source_branch="research/cpu-bridge-folding-20261223",
+                        monitor_future_runs=True)
+        self.watcher.update(schema=2, batch=1, task_key="other",
+                            source_branch="research/cpu-bridge-folding-20261223")
+        (self.root / "ACTIVE_RUN.json").write_text(json.dumps(self.cfg))
+        (self.root / "WATCHER_STATE.json").write_text(json.dumps(self.watcher))
+        with self.assertRaises(ValueError):
+            m.validate_event(self.root, 1, self.cfg["run_id"], "b" * 40, self.git)
+
+    def test_schema_two_requires_future_monitor_policy(self):
+        self.cfg.update(schema=2, task_key="vincent", source_branch="research/cpu-bridge-folding-20261223",
+                        monitor_future_runs=False)
+        self.watcher.update(schema=2, batch=1, task_key="vincent",
+                            source_branch="research/cpu-bridge-folding-20261223")
+        (self.root / "ACTIVE_RUN.json").write_text(json.dumps(self.cfg))
+        (self.root / "WATCHER_STATE.json").write_text(json.dumps(self.watcher))
+        with self.assertRaises(ValueError):
+            m.validate_event(self.root, 1, self.cfg["run_id"], "b" * 40, self.git)
+
     def test_valid_event_binds_run_and_published_blob(self):
         ev = m.validate_event(self.root, 1, self.cfg["run_id"], "b" * 40, self.git)
         self.assertEqual(ev["key"], "1_715219516282053")
