@@ -29,6 +29,7 @@ jobs:
     permissions:
       contents: write
       id-token: write
+      actions: write
     env:
       DATABRICKS_AUTH_TYPE: github-oidc
       DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
@@ -66,3 +67,27 @@ jobs:
               git push origin HEAD:main
             fi
           fi
+
+      - name: Dispatch main-branch result consumer after successful publication
+        if: ${{ success() && inputs.probe_only != true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          result="research/controller/results/1_715219516282053.json"
+          state="research/controller/WATCHER_STATE.json"
+          if [ ! -f "$result" ] || [ ! -f "$state" ]; then
+            echo "No published result to dispatch"
+            exit 0
+          fi
+          published=$(python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); print("yes" if s.get("status")=="PUBLISHED" and s.get("life_cycle_state")=="TERMINATED" and s.get("result_state")=="SUCCESS" else "no")' "$state")
+          if [ "$published" != "yes" ]; then
+            echo "Watcher state is not terminal-success PUBLISHED; consumer not dispatched"
+            exit 0
+          fi
+          batch=$(python3 -c 'import json; print(json.load(open("research/controller/ACTIVE_RUN.json"))["batch"])')
+          run_id=$(python3 -c 'import json; print(json.load(open("research/controller/ACTIVE_RUN.json"))["run_id"])')
+          publication_sha=$(git rev-parse HEAD)
+          gh workflow run vincent-databricks-result-consumer.yml --ref main \
+            -f batch="$batch" -f run_id="$run_id" \
+            -f publication_sha="$publication_sha" -f fire=true
