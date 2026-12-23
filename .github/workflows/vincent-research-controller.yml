@@ -9,6 +9,9 @@ on:
       - 'vincent/learning_control/controller.py'
       - 'tests/test_research_controller.py'
       - 'research/controller/results/**'
+      - 'scripts/claude_routine_trigger.py'
+      - 'tests/test_claude_routine_trigger.py'
+      - '.github/claude-routine-test.json'
       - 'notebooks/research/cpu_research_controller_v1.py'
 permissions:
   contents: write
@@ -34,7 +37,7 @@ jobs:
       - name: Test the controller
         run: |
           python3 -m pip install --quiet --only-binary=:all: 'pytest==9.2.0'
-          python3 -m pytest tests/test_research_controller.py -q -p no:cacheprovider
+          python3 -m pytest tests/test_research_controller.py tests/test_claude_routine_trigger.py -q -p no:cacheprovider
       - name: Ingest batch results
         env:
           GH_TOKEN: ${{ github.token }}
@@ -49,6 +52,30 @@ jobs:
           if python3 -c 'import json,sys; sys.exit(0 if json.load(open("research/controller/STATE.json"))["attention"] else 1)'; then
             gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body "Research controller needs attention: $(cat research/controller/STATE.json)"
           fi
+      - name: Reserve and fire the Claude Code routine (one session per batch)
+        env:
+          CLAUDE_ROUTINE_URL: ${{ secrets.CLAUDE_ROUTINE_URL }}
+          CLAUDE_ROUTINE_TOKEN: ${{ secrets.CLAUDE_ROUTINE_TOKEN }}
+        run: |
+          set -euo pipefail
+          result=$(python3 scripts/claude_routine_trigger.py prepare --root research/controller --event-file "$GITHUB_EVENT_PATH")
+          echo "$result" >> "$GITHUB_STEP_SUMMARY"
+          status=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["status"])' "$result")
+          [ "$status" = RESERVED ] || exit 0
+          key=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["key"])' "$result")
+          git add research/controller/CLAUDE_TRIGGER_STATE.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "controller: reserve Claude routine event"
+          git push -q origin "HEAD:$GITHUB_REF_NAME"
+          set +e
+          python3 scripts/claude_routine_trigger.py dispatch --root research/controller --key "$key"
+          rc=$?
+          set -e
+          git add research/controller/CLAUDE_TRIGGER_STATE.json
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "controller: record Claude routine result"
+            git push -q origin "HEAD:$GITHUB_REF_NAME"
+          fi
+          exit "$rc"
       - name: Name the reviewed research run of the current batch notebook (the ci_run a submitter needs)
         env:
           GH_TOKEN: ${{ github.token }}
