@@ -7,6 +7,7 @@ on:
       - 'scripts/vincent_evolution_runner.py'
       - 'scripts/vincent_native_feedback.py'
       - 'scripts/vincent_autonomy.py'
+      - 'scripts/vincent_native_v9b.py'
       - 'vincent/frontier_autonomy/**'
       - 'tests/test_vincent_native_feedback.py'
       - 'tests/test_vincent_evolution.py'
