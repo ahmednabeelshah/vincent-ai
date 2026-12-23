@@ -15,7 +15,7 @@ def result():
     return json.dumps({"status":"RESEARCH_CONTROLLER_CPU_V1_COMPLETE","execution_device":"cpu",
       "quality_claim_allowed":False,"promotion_allowed":False,
       "quality_gate":{"status":"RESEARCH_CONTROLLER_CPU_V1_COMPLETE","result":{
-       "units_run":2,"records_total":4,"halted":0,"blocked_chain":0,"blocked_noise":0,
+       "batch":1,"units_run":2,"records_total":4,"halted":0,"blocked_chain":0,"blocked_noise":0,
        "noise_verdict":1,"fold_verdict":0,"work_remaining":1}}})
 
 def opener_for(run, output=None):
