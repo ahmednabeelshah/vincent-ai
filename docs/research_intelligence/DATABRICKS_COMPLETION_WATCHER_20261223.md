@@ -23,4 +23,4 @@ The workflow contains a 15-minute cron and workflow_dispatch. GitHub scheduled w
 
 ## Tests and safeguards
 
-`tests/test_databricks_completion_watcher.py` mocks running, successful terminal, failed terminal, identity mismatch, malformed output and missing credentials. CI receipt: GitHub Actions run 51363731405 passed 6 mocked watcher tests and 20 existing controller/trigger tests. The tests do not call Databricks. No paid compute, GPU, Claude request, checkpoint access/write, frontier-system change or 12-hour backup schedule change is part of this watcher.
+`tests/test_databricks_completion_watcher.py` mocks running, successful terminal, failed terminal, identity mismatch, malformed output and missing credentials. CI receipt: GitHub Actions run 51363963408 on commit 9bcfb3a1e9340c91c4e25f880e606529f547ba5a passed 6 mocked watcher tests and 20 existing controller/trigger tests, including the final pinned-batch validation. The Claude trigger step skipped this tests-only change. The tests do not call Databricks. No paid compute, GPU, Claude request, checkpoint access/write, frontier-system change or 12-hour backup schedule change is part of this watcher.
