@@ -88,7 +88,12 @@ jobs:
         if: ${{ success() && inputs.probe_only != true && github.event_name != 'push' }}
         run: |
           set -euo pipefail
-          result_path=$(python3 -c 'import json; c=json.load(open("research/controller/ACTIVE_RUN.json")); print(f"research/controller/results/{c['"'""'""'batch'"'""'""']}_{c['"'""'""'run_id'"'""'""']}.json")')
+          result_path=$(python3 - <<'PY'
+          import json
+          config = json.load(open("research/controller/ACTIVE_RUN.json", encoding="utf-8"))
+          print(f"research/controller/results/{config['batch']}_{config['run_id']}.json")
+          PY
+          )
           state="research/controller/WATCHER_STATE.json"
           active="research/controller/ACTIVE_RUN.json"
           echo "dispatch_candidate=false" >> "$GITHUB_OUTPUT"
@@ -106,7 +111,12 @@ jobs:
           if [ -f "$state" ] && [ -f "$result_path" ]; then
             status=$(python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); print(s.get("status",""))' "$state")
             if [ "$status" = "PUBLISHED" ]; then
-              key=$(python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); print(f"{s['"'""'""'batch'"'""'""']}_{s['"'""'""'run_id'"'""'""']}")' "$state")
+              key=$(python3 - "$state" <<'PY'
+          import json,sys
+          state = json.load(open(sys.argv[1], encoding="utf-8"))
+          print(f"{state['batch']}_{state['run_id']}")
+          PY
+          )
               seen=$(python3 - "$key" <<'PY'
           import json,sys
           try:
@@ -130,9 +140,9 @@ jobs:
           set -euo pipefail
           state="research/controller/WATCHER_STATE.json"
           active="research/controller/ACTIVE_RUN.json"
-          batch=$(python3 -c 'import json; print(json.load(open(sys.argv[1]))["batch"])' "$active")
-          run_id=$(python3 -c 'import json; print(json.load(open(sys.argv[1]))["run_id"])' "$active")
-          status=$(python3 -c 'import json; print(json.load(open(sys.argv[1]))["status"])' "$state")
+          batch=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["batch"])' "$active")
+          run_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_id"])' "$active")
+          status=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$state")
           if [ "$status" != "PUBLISHED" ]; then
             echo "No terminal-success result to dispatch"
             exit 0
