@@ -1,0 +1,20 @@
+```python
+def find_substring(string_list, substring):
+    """
+    Check if the given substring is present in any of the strings in the string_list.
+    
+    Args:
+        string_list (list): List of strings to search within
+        substring (str): The substring to look for
+        
+    Returns:
+        bool: True if substring is found in any string in the list, False otherwise
+    """
+    for string in string_list:
+        if substring in string:
+            return True
+    return False
+
+# Test case
+assert find_substring(["red", "black", "white", "green", "orange"], "ack") == True
+```

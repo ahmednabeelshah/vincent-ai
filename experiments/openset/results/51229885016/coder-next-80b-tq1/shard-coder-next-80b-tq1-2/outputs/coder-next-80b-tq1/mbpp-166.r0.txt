@@ -1,0 +1,24 @@
+```python
+def find_even_pair(arr):
+    """
+    Counts the number of pairs (i, j) where i < j such that arr[i] ^ arr[j] is even.
+    
+    A XOR is even when both numbers have the same parity (both even or both odd).
+    So we count pairs of even numbers and pairs of odd numbers.
+    """
+    evens = 0
+    odds = 0
+    
+    for num in arr:
+        if num % 2 == 0:
+            evens += 1
+        else:
+            odds += 1
+    
+    # Number of pairs from evens: C(evens, 2) = evens * (evens - 1) / 2
+    # Number of pairs from odds: C(odds, 2) = odds * (odds - 1) / 2
+    return evens * (evens - 1) // 2 + odds * (odds - 1) // 2
+
+# Test case
+assert find_even_pair([5, 4, 7, 2, 1]) == 4
+```

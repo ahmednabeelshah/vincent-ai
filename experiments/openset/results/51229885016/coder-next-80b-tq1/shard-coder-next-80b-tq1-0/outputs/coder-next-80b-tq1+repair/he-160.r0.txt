@@ -1,0 +1,79 @@
+```python
+def do_algebra(operator, operand):
+    """
+    Given two lists operator, and operand. The first list has basic algebra operations, and 
+    the second list is a list of integers. Use the two given lists to build the algebric 
+    expression and return the evaluation of this expression.
+
+    The basic algebra operations:
+    Addition ( + ) 
+    Subtraction ( - ) 
+    Multiplication ( * ) 
+    Floor division ( // ) 
+    Exponentiation ( ** ) 
+
+    Example:
+    operator['+', '*', '-']
+    array = [2, 3, 4, 5]
+    result = 2 + 3 * 4 - 5
+    => result = 9
+
+    Note:
+        The length of operator list is equal to the length of operand list minus one.
+        Operand is a list of of non-negative integers.
+        Operator list has at least one operator, and operand list has at least two operands.
+
+    """
+    # Build the expression string
+    expression = str(operand[0])
+    
+    for i in range(len(operator)):
+        expression += f" {operator[i]} {operand[i+1]}"
+    
+    # Replace operators with their corresponding Python operators
+    # We'll evaluate the expression using eval
+    # First, create a mapping from operator symbols to actual operations
+    import operator as op_module
+    
+    # Build the actual expression by replacing string operators with actual operations
+    # We'll use eval with a safe environment
+    try:
+        # Replace the string representation with actual Python operators
+        # For example: "2 + 3 * 4 - 5" becomes "2 + 3 * 4 - 5"
+        # But we need to handle the operators properly
+        
+        # Create a safe environment for eval
+        safe_dict = {
+            '__builtins__': None,
+            'abs': abs,
+            'pow': pow,
+            'math': __import__('math')
+        }
+        
+        # Replace operator symbols with actual Python operators
+        # We'll build the expression using the operand list and operator list
+        # and then evaluate it
+        
+        # Actually, let's build the expression differently
+        # We'll use the operator module to get the actual functions
+        ops = {
+            '+': op_module.add,
+            '-': op_module.sub,
+            '*': op_module.mul,
+            '//': op_module.floordiv,
+            '**': op_module.pow
+        }
+        
+        # Start with the first operand
+        result = operand[0]
+        
+        # Apply each operator and operand in order
+        for i in range(len(operator)):
+            op_func = ops[operator[i]]
+            result = op_func(result, operand[i+1])
+        
+        return result
+        
+    except Exception as e:
+        raise ValueError(f"Error evaluating expression: {e}")
+```

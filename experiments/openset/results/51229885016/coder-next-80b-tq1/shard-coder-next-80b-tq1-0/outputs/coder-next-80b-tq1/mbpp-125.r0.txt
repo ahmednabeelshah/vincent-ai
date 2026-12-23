@@ -1,0 +1,31 @@
+```python
+def find_max_diff_substring(s: str) -> int:
+    """
+    Find the maximum difference between the number of 0s and number of 1s 
+    in any substring of the given binary string.
+    """
+    if not s:
+        return 0
+    
+    max_diff = 0
+    current_diff = 0
+    min_diff_seen = 0
+    
+    for char in s:
+        # Treat 0 as +1 and 1 as -1
+        if char == '0':
+            current_diff += 1
+        else:  # char == '1'
+            current_diff -= 1
+        
+        # Update max_diff using the difference from the minimum seen
+        max_diff = max(max_diff, current_diff - min_diff_seen)
+        
+        # Update the minimum difference seen so far
+        min_diff_seen = min(min_diff_seen, current_diff)
+    
+    return max_diff
+
+# Test case
+assert find_max_diff_substring("11000010001") == 6
+```

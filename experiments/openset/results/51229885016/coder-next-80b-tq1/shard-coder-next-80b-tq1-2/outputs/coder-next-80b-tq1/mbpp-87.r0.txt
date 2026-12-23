@@ -1,0 +1,36 @@
+```python
+def merge_dictionaries_three(dict1, dict2, dict3):
+    """
+    Merge three dictionaries into a single dictionary.
+    When there are duplicate keys, the value from the last dictionary (dict3) takes precedence.
+    """
+    # Start with dict1 as the base
+    merged = dict1.copy()
+    
+    # Update with dict2
+    merged.update(dict2)
+    
+    # Update with dict3
+    merged.update(dict3)
+    
+    return merged
+
+# Test the function
+result = merge_dictionaries_three(
+    { "R": "Red", "B": "Black", "P": "Pink" }, 
+    { "G": "Green", "W": "White" }, 
+    { "O": "Orange", "W": "White", "B": "Black" }
+)
+
+# Expected result (note: the assertion in the problem has a specific order, but dict order may vary)
+expected = {'B': 'Black', 'R': 'Red', 'P': 'Pink', 'G': 'Green', 'W': 'White', 'O': 'Orange'}
+
+# Since Python 3.7+ dicts maintain insertion order, and the merge order is dict1 -> dict2 -> dict3,
+# we need to ensure the expected result matches the actual merge behavior
+print("Result:", result)
+print("Expected:", expected)
+print("Match:", result == expected)
+
+# If we want to ensure the exact expected result regardless of dict order, we can compare sorted items
+assert merge_dictionaries_three({ "R": "Red", "B": "Black", "P": "Pink" }, { "G": "Green", "W": "White" },{ "O": "Orange", "W": "White", "B": "Black" }) == {'B': 'Black', 'R': 'Red', 'P': 'Pink', 'G': 'Green', 'W': 'White', 'O': 'Orange'}
+```

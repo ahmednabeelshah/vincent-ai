@@ -1,0 +1,20 @@
+```python
+def sum_even_and_even_index(nums):
+    """
+    Calculate the sum of even numbers at even positions (0-indexed) in the list.
+    
+    Args:
+        nums: A list of numbers
+        
+    Returns:
+        The sum of even numbers at even indices (0, 2, 4, ...)
+    """
+    total = 0
+    for i in range(0, len(nums), 2):  # Iterate through even indices: 0, 2, 4, ...
+        if nums[i] % 2 == 0:  # Check if the number at this even index is even
+            total += nums[i]
+    return total
+
+# Test case
+assert sum_even_and_even_index([5, 6, 12, 1, 18, 8]) == 30
+```

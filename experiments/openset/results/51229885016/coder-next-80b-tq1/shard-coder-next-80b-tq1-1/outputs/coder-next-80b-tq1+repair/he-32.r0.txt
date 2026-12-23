@@ -1,0 +1,65 @@
+Looking at the problem, I need to implement the `find_zero` function that finds a root of a polynomial. Let me analyze the examples:
+
+1. For `[1, 2]` representing `1 + 2x`, the root is `x = -0.5` (since `1 + 2*(-0.5) = 0`)
+2. For `[-6, 11, -6, 1]` representing `x³ - 6x² + 11x - 6`, the roots are `x = 1, 2, 3`, and the function returns `1.0`
+
+The function should work for polynomials with even number of coefficients (though the examples show 2 and 4 coefficients, which are both even).
+
+I'll implement a robust root-finding algorithm using the bisection method or Newton's method. Given the examples, a simple approach is to use a numerical method that finds a root.
+
+```python
+import math
+
+
+def poly(xs: list, x: float):
+    """
+    Evaluates polynomial with coefficients xs at point x.
+    return xs[0] + xs[1] * x + xs[1] * x^2 + .... xs[n] * x^n
+    """
+    return sum([coeff * math.pow(x, i) for i, coeff in enumerate(xs)])
+
+
+def find_zero(xs: list):
+    """ xs are coefficients of a polynomial.
+    find_zero find x such that poly(x) = 0.
+    find_zero returns only only zero point, even if there are many.
+    Moreover, find_zero only takes list xs having even number of coefficients
+    and largest non zero coefficient as it guarantees
+    a solution.
+    >>> round(find_zero([1, 2]), 2) # f(x) = 1 + 2x
+    -0.5
+    >>> round(find_zero([-6, 11, -6, 1]), 2) # (x - 1) * (x - 2) * (x - 3) = -6 + 11x - 6x^2 + x^3
+    1.0
+    """
+    # Handle linear case directly
+    if len(xs) == 2:
+        if xs[1] == 0:
+            # Constant polynomial (no root unless constant is 0)
+            return 0.0
+        return -xs[0] / xs[1]
+    
+    # For higher degree polynomials, use bisection method
+    # First, try to find a bracket where sign changes
+    
+    # Try to find an interval [a, b] where f(a)*f(b) <= 0
+    a, b = -10.0, 10.0
+    
+    # Expand search range if needed
+    fa = poly(xs, a)
+    fb = poly(xs, b)
+    
+    # If no sign change in initial range, try expanding
+    if fa * fb > 0:
+        # Try to find sign change by expanding search range
+        for range_mult in [1, 2, 5, 10, 20, 50]:
+            a = -10.0 * range_mult
+            b = 10.0 * range_mult
+            fa = poly(xs, a)
+            fb = poly(xs, b)
+            if fa * fb <= 0:
+                break
+    
+    # If still no sign change, try bisection from a reasonable starting point
+    if fa * fb > 0:
+        # Try some known points that might work
+        test_points = [0.0,

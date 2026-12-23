@@ -1,0 +1,37 @@
+```python
+def max_product(nums):
+    if not nums:
+        return 0
+    
+    n = len(nums)
+    if n == 1:
+        return nums[0]
+    
+    # dp[i] stores the maximum product ending at index i
+    dp = [0] * n
+    dp[0] = nums[0]
+    
+    max_product = nums[0]
+    
+    for i in range(1, n):
+        # For each position, we consider two cases:
+        # 1. Start a new subsequence with just nums[i]
+        # 2. Extend previous subsequence ending at some j < i where nums[j] < nums[i]
+        
+        # Case 1: Start new subsequence
+        dp[i] = nums[i]
+        
+        # Case 2: Extend previous subsequences
+        for j in range(i):
+            if nums[j] < nums[i]:
+                # We can extend the subsequence ending at j
+                # The product would be dp[j] * nums[i]
+                dp[i] = max(dp[i], dp[j] * nums[i])
+        
+        max_product = max(max_product, dp[i])
+    
+    return max_product
+
+# Test case
+assert max_product([3, 100, 4, 5, 150, 6]) == 3000
+```

@@ -1,0 +1,35 @@
+```python
+def is_undulating(n):
+    """
+    Check whether a number is undulating or not.
+    A number is undulating if it has at least 3 digits and the digits alternate between two distinct digits.
+    For example: 1212121 is undulating because it alternates between 1 and 2.
+    """
+    s = str(n)
+    if len(s) < 3:
+        return False
+    
+    # Check if digits alternate between two distinct digits
+    first_digit = s[0]
+    second_digit = s[1]
+    
+    # First, ensure the first two digits are different
+    if first_digit == second_digit:
+        return False
+    
+    # Check alternating pattern
+    for i in range(2, len(s)):
+        # Even positions (0-indexed) should match first_digit
+        # Odd positions (0-indexed) should match second_digit
+        if i % 2 == 0:
+            if s[i] != first_digit:
+                return False
+        else:
+            if s[i] != second_digit:
+                return False
+    
+    return True
+
+# Test case
+assert is_undulating(1212121) == True
+```

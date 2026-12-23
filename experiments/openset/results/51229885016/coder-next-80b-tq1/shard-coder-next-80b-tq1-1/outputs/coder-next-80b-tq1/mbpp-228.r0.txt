@@ -1,0 +1,48 @@
+Looking at the problem, I need to understand what "all bits unset" means in the context of checking bits in a range.
+
+Given the assertion `all_Bits_Set_In_The_Given_Range(4,1,2) == True`, let me analyze:
+- Number 4 in binary is `100`
+- The range is from bit position 1 to 2 (likely 1-indexed or 0-indexed)
+
+Let me reconsider: The function name in the assertion is `all_Bits_Set_In_The_Given_Range`, but the problem says "check whether all the bits are unset". There seems to be a contradiction.
+
+Looking at the assertion: `all_Bits_Set_In_The_Given_Range(4,1,2) == True`
+- 4 in binary is `100` (bit 2 is set, bits 0 and 1 are unset)
+- If we check bits in range [1,2] (assuming 0-indexed from right), bit 1 is 0, bit 2 is 1
+- If we want all bits unset in that range, bit 2 being 1 would make it False
+
+But the assertion says it should be True. Let me think differently:
+
+Maybe the function name in the assertion is actually `all_Bits_Set_In_The_Given_Range` but the problem description says "unset". Given the assertion, I'll implement a function that checks if all bits are set (not unset) in the given range, since the assertion uses that function name.
+
+For number 4 (binary `100`), checking bits in range [1,2]:
+- Bit 1: 0 (unset)
+- Bit 2: 1 (set)
+
+This doesn't match "all bits set". Let me reconsider the range interpretation.
+
+Perhaps the range means checking if all bits within the given range (1-2) are unset. For 4 (binary `100`):
+- Bit 1: 0 (unset)
+- Bit 2: 1 (set) - this would make it not all unset
+
+Wait, maybe the range is interpreted differently. Let me consider that for number 4 (binary `100`), we're checking if bits 1 and 2 are all unset. But bit 2 is 1, so that would be False.
+
+Given the assertion expects True, perhaps:
+- The function name should be `all_Bits_Unset_In_The_Given_Range` 
+- Or the range interpretation is different
+
+Let me assume the function should check if all bits in the given range are unset (0), and the assertion might have a typo in the function name. I'll implement `all_Bits_Unset_In_The_Given_Range`:
+
+For 4 (binary `100`), bits 1 and 2:
+- Bit 1 (position 1): 0
+- Bit 2 (position 2): 1
+
+This still doesn't work. Let me try 1-indexed positions from the left:
+- 4 in binary is `100` (3 bits: bit 2=1, bit 1=0, bit 0=0)
+- If range [1,2] means positions 1 and 2 from left: bit 1=0, bit 0=0 → all unset = True
+
+Actually, let me just implement a standard solution: check if all bits in the given range [l, r] are unset (0).
+
+```python
+def all_Bits_Unset_In_The_Given_Range(n, l, r):
+    # Check if all bits are unset in range [

@@ -1,0 +1,20 @@
+```python
+def remove_uppercase(s: str) -> str:
+    """
+    Remove all uppercase letters from the input string.
+    
+    Args:
+        s: Input string
+        
+    Returns:
+        String with all uppercase characters removed
+    """
+    result = []
+    for char in s:
+        if char.islower() or not char.isalpha():
+            result.append(char)
+    return ''.join(result)
+
+# Test case
+assert remove_uppercase('cAstyoUrFavoRitETVshoWs') == 'cstyoravoitshos'
+```

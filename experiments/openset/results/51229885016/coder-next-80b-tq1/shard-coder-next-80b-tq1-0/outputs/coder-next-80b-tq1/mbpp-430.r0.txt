@@ -1,0 +1,36 @@
+Looking at the problem, I need to understand what the function `parabola_directrix(5,3,2)` is supposed to compute and why it would return `-198`.
+
+Given that this is about finding the directrix of a parabola, and we have parameters (5, 3, 2), I need to figure out what these represent. Commonly, a parabola can be defined by:
+- Standard form: `y = ax² + bx + c`
+- Vertex form: `y = a(x - h)² + k` where (h,k) is the vertex
+
+For a parabola in standard form `y = ax² + bx + c`, the vertex is at `x = -b/(2a)`, and the y-coordinate of the vertex is found by substituting this x-value.
+
+The directrix of a parabola depends on whether it opens vertically or horizontally. For a vertical parabola (opening up/down), the directrix is a horizontal line.
+
+However, the test case `parabola_directrix(5,3,2)==-198` suggests that with parameters (5,3,2), the directrix is at y = -198.
+
+Let me think about what these parameters could represent:
+- If (5,3,2) represents coefficients (a,b,c) in `y = ax² + bx + c`, then we have `y = 5x² + 3x + 2`
+- The vertex of this parabola would be at x = -b/(2a) = -3/(2*5) = -3/10
+- The y-coordinate of the vertex would be: y = 5(-3/10)² + 3(-3/10) + 2 = 5(9/100) - 9/10 + 2 = 0.45 - 0.9 + 2 = 1.55
+
+For a parabola y = ax² + bx + c, the focus and directrix can be found using the fact that the distance from any point on the parabola to the focus equals the distance to the directrix.
+
+For a parabola in standard form y = ax² + bx + c, we can rewrite it in vertex form by completing the square:
+y = a(x - h)² + k, where h = -b/(2a), k = c - b²/(4a)
+
+The focal length (distance from vertex to focus/directrix) is 1/(4a) for a parabola y = ax².
+
+Actually, for y = ax², the focus is at (0, 1/(4a)) and directrix is y = -1/(4a).
+
+For a general parabola y = ax² + bx + c, after completing the square:
+y = a(x - h)² + k, where h = -b/(2a), k = c - b²/(4a)
+
+The focus is at (h, k + 1/(4a)) and directrix is y = k - 1/(4a).
+
+So directrix y-coordinate = k - 1/(4a) = (c - b²/(4a)) - 1/(4a) = c - b²/(4a) - 1/(4a)
+
+Let me test this with (5,3,2):
+- a=5, b=3, c=2
+- k = c - b²/(4a) = 2 - 9/(4*5) = 2 - 9/

@@ -1,0 +1,29 @@
+```python
+import math
+
+def multiply_num(numbers):
+    """
+    Multiply all numbers in a list and divide by the length of the list.
+    
+    Args:
+        numbers: A list of numbers
+        
+    Returns:
+        The product of all numbers divided by the length of the list
+    """
+    if not numbers:
+        raise ValueError("List cannot be empty")
+    
+    product = 1
+    for num in numbers:
+        product *= num
+    
+    return product / len(numbers)
+
+# Test the function
+result = multiply_num((8, 2, 3, -1, 7))
+assert math.isclose(result, -67.2, rel_tol=0.001)
+
+# Print the result to verify
+print(f"Result: {result}")
+```

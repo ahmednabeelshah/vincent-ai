@@ -1,0 +1,23 @@
+```python
+def remove_dirty_chars(s1: str, s2: str) -> str:
+    """
+    Remove characters from the first string which are present in the second string.
+    
+    Args:
+        s1: The first input string
+        s2: The second input string containing characters to remove
+        
+    Returns:
+        A new string with characters from s1 that are not in s2
+    """
+    # Create a set of characters to remove for O(1) lookup
+    chars_to_remove = set(s2)
+    
+    # Build result string by filtering out characters present in the set
+    result = ''.join(char for char in s1 if char not in chars_to_remove)
+    
+    return result
+
+# Test case
+assert remove_dirty_chars("probasscurve", "pros") == 'bacuve'
+```

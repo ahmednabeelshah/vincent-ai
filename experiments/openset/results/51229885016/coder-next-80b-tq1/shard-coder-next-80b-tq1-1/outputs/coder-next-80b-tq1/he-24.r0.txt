@@ -1,0 +1,20 @@
+```python
+def largest_divisor(n: int) -> int:
+    """ For a given number n, find the largest number that divides n evenly, smaller than n
+    >>> largest_divisor(15)
+    5
+    """
+    # The largest divisor of n that is smaller than n is n//2 when n is even,
+    # or we need to find the largest proper divisor for odd n.
+    # For any n > 1, the largest proper divisor is at most n//2.
+    # We can iterate from n//2 down to 1 to find the largest divisor.
+    if n <= 1:
+        return 0  # No proper divisor exists for n <= 1
+    
+    # Start from n//2 and go down to 1
+    for i in range(n // 2, 0, -1):
+        if n % i == 0:
+            return i
+    
+    return 0  # This shouldn't happen for n > 1, but included for completeness
+```

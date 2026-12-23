@@ -1,0 +1,31 @@
+```python
+def find_adverb_position(sentence):
+    # Define a list of common adverbs (including adverbs ending in -ly)
+    # Note: This is a simplified list; a real implementation might use a dictionary or POS tagging
+    common_adverbs = [
+        "abnormally", "accidentally", "accomplishedly", "accordingly", "acquiescently",
+        "acquisitively", "acrimoniously", "acrobatically", "actively", "actually",
+        "adaptablely", "adeptly", "admirably", "admissibly", "adversely", "advisedly",
+        "affably", "afterwards", "aggravatingly", "aggressively", "agilely", "agitatedly",
+        "alertly", "allegedly", "alliteratively", "alternatively", "amazingly", "amicably",
+        "amply", "analytically", "anomalously", "anxiously", "apparently", "appreciatively",
+        "appropriately", "arbitrarily", "ardently", "arrogantly", "artfully", "artfully",
+        "aspiringly", "assertively", "assumingly", "astutely", "atomically", "attentively",
+        "audaciously", "automatically", "awkwardly", "baldly", "ballistically", "basely",
+        "begrudgingly", "bellicosely", "benevolently", "benignly", "bently", "biennially",
+        "bitterly", "blatantly", "bleakly", "blindly", "blithely", "boldly", "boorishly",
+        "botchily", "bottomly", "brevely", "briefly", "brightly", "broadly", "bodlessly",
+        "calamously", "calculatedly", "callously", "candidly", "categorically", "causally",
+        "cautiously", "centrally", "ceremonially", "certainly", "charily", "cheerfully",
+        "chemically", "chiefly", "circularly", "clearly", "closely", "coally", "coastally",
+        "cogently", "coldly", "collectly", "colloquially", "colorlessly", "commonly",
+        "comparably", "compassately", "competently", "competitively", "complacently",
+        "completely", "complexly", "compulsively", "conceitedly", "conceptually",
+        "conclusively", "condescendingly", "confidently", "confusingly", "conjecturally",
+        "conjointly", "conjointly", "conscientiously", "consciously", "consequently",
+        "considerably", "considerately", "constantly", "constitutively", "constrainedly",
+        "constructively", "consubstantively", "conventionally", "conversely", "coolly",
+        "cooperatively", "copiously", "correspondingly", "correctly", "correspondingly",
+        "corruptly", "cosmetically", "costively", "counterclockwise", "covalently", "cowardly",
+        "crashingly", "creatively", "credibly", "critically", "crossly", "crucially",
+        "culturally", "cumulatively

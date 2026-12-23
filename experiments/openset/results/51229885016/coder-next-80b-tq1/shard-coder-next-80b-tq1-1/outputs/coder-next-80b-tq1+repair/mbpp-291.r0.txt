@@ -1,0 +1,68 @@
+```python
+def count_no_of_ways(n, k):
+    """
+    Calculate the number of ways to paint n posts with k colors such that
+    at most 2 adjacent posts have the same color.
+    
+    Args:
+        n: Number of posts
+        k: Number of colors
+    
+    Returns:
+        Number of valid painting ways
+    """
+    if n == 0:
+        return 0
+    if n == 1:
+        return k
+    
+    # dp[i][0] = number of ways to paint i posts where last two posts have different colors
+    # dp[i][1] = number of ways to paint i posts where last two posts have same color
+    
+    # For i=2:
+    # - different colors: k * (k-1) ways (first post: k choices, second: k-1 choices)
+    # - same colors: k ways (both posts same color)
+    dp = [[0, 0] for _ in range(n)]
+    dp[0] = [k, k]  # For first post, we consider it as ending with one post
+    
+    # Actually let's reframe: 
+    # Let's define:
+    # same[i] = number of ways to paint i posts where the last two posts have the same color
+    # diff[i] = number of ways to paint i posts where the last two posts have different colors
+    
+    # Base cases:
+    # For 1 post: we can't have two same, so same[1] = 0, diff[1] = k
+    # For 2 posts: same[2] = k (both same), diff[2] = k*(k-1) (different)
+    
+    same = [0] * (n + 1)
+    diff = [0] * (n + 1)
+    
+    same[1] = 0
+    diff[1] = k
+    
+    if n >= 2:
+        same[2] = k
+        diff[2] = k * (k - 1)
+    
+    # Recurrence:
+    # For position i (i >= 3):
+    # - To have last two same: we must have had last two different at i-1, then paint same as previous one
+    #   same[i] = diff[i-1] (only 1 choice for color)
+    # - To have last two different: we can have either same[i-1] or diff[i-1], then choose a different color
+    #   diff[i] = (same[i-1] + diff[i-1]) * (k-1)
+    
+    for i in range(3, n + 1):
+        same[i] = diff[i-1]  # Only 1 way to make same as previous
+        diff[i] = (same[i-1] + diff[i-1]) * (k - 1)  # (k-1) choices for different color
+    
+    return same[n] + diff[n]
+
+# Test case
+assert count_no_of_ways(2, 4) == 16
+
+# Additional test cases to verify correctness
+# For n=2, k=4: 4*4 = 16 total ways (all are valid since at most 2 adjacent can have same color)
+# For n=3, k=2: 
+#   Total ways without restriction: 2^3 = 8
+#   Invalid cases: RRR, GGG (3 same adjacent) - but actually we only restrict at most 2 adjacent same
+#   So RRG, GGR, etc. are valid as long as no

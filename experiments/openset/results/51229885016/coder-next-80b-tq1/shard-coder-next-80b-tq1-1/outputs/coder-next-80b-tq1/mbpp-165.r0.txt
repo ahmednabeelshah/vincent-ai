@@ -1,0 +1,45 @@
+```python
+def count_char_position(s: str) -> int:
+    """
+    Count the number of characters in a string that occur at the same position
+    in the string as in the English alphabet (case insensitive).
+    
+    For example, in "xbcefg":
+    - 'x' is at index 0, 'X' is the 24th letter (index 23 in 0-based alphabet)
+    - 'b' is at index 1, 'B' is the 2nd letter (index 1 in 0-based alphabet) -> match
+    - 'c' is at index 2, 'C' is the 3rd letter (index 2 in 0-based alphabet) -> match
+    - 'e' is at index 4, 'E' is the 5th letter (index 4 in 0-based alphabet) -> match
+    - 'f' is at index 5, 'F' is the 6th letter (index 5 in 0-based alphabet) -> match
+    - 'g' is at index 6, 'G' is the 7th letter (index 6 in 0-based alphabet) -> match
+    
+    Wait, let me recalculate based on the assertion:
+    The assertion says count_char_position("xbcefg") == 2
+    
+    Let's check each character:
+    - 'x' (lowercase): position in alphabet = 23 (0-based), string index = 0 -> not match
+    - 'b': position in alphabet = 1, string index = 1 -> match
+    - 'c': position in alphabet = 2, string index = 2 -> match
+    - 'e': position in alphabet = 4, string index = 4 -> match
+    - 'f': position in alphabet = 5, string index = 5 -> match
+    - 'g': position in alphabet = 6, string index = 6 -> match
+    
+    But the assertion says 2, so maybe it's only counting letters that appear in the alphabet
+    and are at the same position as their alphabet position (1-based or 0-based).
+    
+    Let's reconsider: The problem says "occur at the same position in the string as in the English alphabet"
+    This likely means 1-based indexing for alphabet positions (a=1, b=2, ..., z=26).
+    
+    So for "xbcefg":
+    - 'x' at index 0 (0-based string index), 'x' is the 24th letter (1-based) -> 0 != 24
+    - 'b' at index 1, 'b' is the 2nd letter -> 1 != 2
+    - 'c' at index 2, 'c' is the 3rd letter -> 2 != 3
+    - 'e' at index 4, 'e' is the 5th letter -> 4 != 5
+    - 'f' at index 5, 'f' is the 6th letter -> 5 != 6
+    - 'g' at index 6, 'g' is the 7th letter -> 6 != 7
+    
+    That doesn't match either.
+    
+    Let's try 0-based for both:
+    - 'x' at index 0, 'x' is at 0-based position 23 -> 0 != 23
+    - 'b' at index 1, 'b' is at 0-based position 1 -> 1 == 1 ✓
+    - 'c' at index

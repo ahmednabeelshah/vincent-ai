@@ -1,0 +1,28 @@
+```python
+from typing import List, Optional
+
+
+def longest(strings: List[str]) -> Optional[str]:
+    """ Out of list of strings, return the longest one. Return the first one in case of multiple
+    strings of the same length. Return None in case the input list is empty.
+    >>> longest([])
+
+    >>> longest(['a', 'b', 'c'])
+    'a'
+    >>> longest(['a', 'bb', 'ccc'])
+    'ccc'
+    """
+    if not strings:
+        return None
+    
+    # Find the maximum length among all strings
+    max_length = max(len(s) for s in strings)
+    
+    # Return the first string that has the maximum length
+    for s in strings:
+        if len(s) == max_length:
+            return s
+    
+    # This line should never be reached since we already checked that strings is not empty
+    return None
+```

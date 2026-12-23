@@ -1,0 +1,23 @@
+```python
+def find_lists(t):
+    """
+    Count the number of lists present in the given tuple.
+    
+    Args:
+        t: A tuple that may contain lists
+        
+    Returns:
+        int: Number of list elements in the tuple
+    """
+    if not isinstance(t, tuple):
+        return 0
+    
+    count = 0
+    for item in t:
+        if isinstance(item, list):
+            count += 1
+    return count
+
+# Test case
+assert find_lists(([1, 2, 3, 4], [5, 6, 7, 8])) == 2
+```

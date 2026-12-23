@@ -1,0 +1,17 @@
+```python
+def hexagonal_num(n):
+    """
+    Calculate the nth hexagonal number.
+    The formula for the nth hexagonal number is: H(n) = n * (2 * n - 1)
+    
+    Args:
+        n (int): The position of the hexagonal number (1-indexed)
+    
+    Returns:
+        int: The nth hexagonal number
+    """
+    return n * (2 * n - 1)
+
+# Test case
+assert hexagonal_num(10) == 190
+```

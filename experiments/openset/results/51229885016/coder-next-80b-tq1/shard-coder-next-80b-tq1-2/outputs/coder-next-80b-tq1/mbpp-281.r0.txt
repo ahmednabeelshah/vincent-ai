@@ -1,0 +1,19 @@
+```python
+def all_unique(lst):
+    """
+    Check if all elements in the given list are unique.
+    
+    Args:
+        lst: A list of elements to check for uniqueness
+        
+    Returns:
+        bool: True if all elements are unique, False otherwise
+    """
+    return len(lst) == len(set(lst))
+
+# Test cases
+assert all_unique([1, 2, 3]) == True
+assert all_unique([1, 2, 1]) == False
+assert all_unique([]) == True  # Empty list has all unique elements (vacuously true)
+assert all_unique([1, 1]) == False
+```

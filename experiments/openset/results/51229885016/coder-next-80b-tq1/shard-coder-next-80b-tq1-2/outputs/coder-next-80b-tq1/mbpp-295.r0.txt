@@ -1,0 +1,75 @@
+```python
+def sum_div(n):
+    """Return the sum of all positive divisors of n."""
+    if n <= 0:
+        return 0
+    
+    total = 0
+    # Check divisors from 1 to n//2 and add n itself
+    for i in range(1, n // 2 + 1):
+        if n % i == 0:
+            total += i
+            # Add the corresponding divisor if it's different from i
+            if i != n // i and n // i != n:  # Avoid adding n twice
+                total += n // i
+    
+    # Special case: if n is 1, it has only one divisor (itself)
+    # But our loop above won't catch n itself since range(1, n//2+1) for n=1 is range(1, 1)
+    # So handle n=1 separately or adjust logic
+    
+    # Actually, let's use a cleaner approach:
+    # Sum of divisors includes 1 and n itself, plus other divisors
+    
+    # Let's rewrite with a simpler approach:
+    total = 0
+    for i in range(1, int(n**0.5) + 1):
+        if n % i == 0:
+            total += i
+            if i != n // i:
+                total += n // i
+    
+    return total
+
+# Test
+assert sum_div(8) == 7  # divisors of 8: 1, 2, 4, 8 -> sum = 1+2+4+8 = 15? Wait, that's 15 not 7!
+# Actually, the problem says assert sum_div(8)==7, which implies they want proper divisors (excluding n itself)
+# Let me adjust: sum of proper divisors (excluding n)
+
+def sum_div(n):
+    """Return the sum of all proper divisors of n (excluding n itself)."""
+    if n <= 1:
+        return 0
+    
+    total = 0
+    for i in range(1, int(n**0.5) + 1):
+        if n % i == 0:
+            total += i
+            if i != n // i and n // i != n:  # Don't add n itself
+                total += n // i
+    
+    return total
+
+# Let's verify: divisors of 8 are 1, 2, 4, 8. Proper divisors (excluding 8) are 1, 2, 4 -> sum = 7
+assert sum_div(8) == 7
+
+# Final version
+def sum_div(n):
+    """Return the sum of all proper divisors of n (excluding n itself)."""
+    if n <= 1:
+        return 0
+    
+    total = 0
+    for i in range(1, int(n**0.5) + 1):
+        if n % i == 0:
+            if i == n // i:  # Perfect square case
+                total += i
+            else:
+                total += i
+                if i != n // i and n // i != n:
+                    total += n // i
+    
+    return total
+
+# But wait, for n=8: sqrt(8)≈2.8, so i goes 1,2
+# i=1: 8%1==0, add 1, and since 1 != 8//1=8 and 8!=n? no, 8//1=8 which equals n, so we skip adding 8
+# i=2: 8%2==0, add 

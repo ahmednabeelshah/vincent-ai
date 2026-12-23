@@ -1,0 +1,16 @@
+```python
+def string_to_tuple(s: str) -> tuple:
+    """
+    Convert a string to a tuple of its individual characters.
+    
+    Args:
+        s: The input string to convert.
+        
+    Returns:
+        A tuple containing each character of the string as an element.
+    """
+    return tuple(s)
+
+# Test case
+assert string_to_tuple("python 3.0") == ('p', 'y', 't', 'h', 'o', 'n', '3', '.', '0')
+```

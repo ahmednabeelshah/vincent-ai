@@ -1,0 +1,21 @@
+```python
+def odd_values_string(s: str) -> str:
+    """
+    Remove characters at odd index positions from the given string.
+    
+    Args:
+        s: Input string
+        
+    Returns:
+        String with characters at odd indices (1, 3, 5, ...) removed
+        
+    Example:
+        >>> odd_values_string('abcdef')
+        'ace'
+    """
+    # Keep characters at even indices (0, 2, 4, ...)
+    return ''.join(s[i] for i in range(0, len(s), 2))
+
+# Test case
+assert odd_values_string('abcdef') == 'ace'
+```

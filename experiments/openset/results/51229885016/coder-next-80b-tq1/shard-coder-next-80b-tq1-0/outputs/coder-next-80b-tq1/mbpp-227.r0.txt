@@ -1,0 +1,16 @@
+```python
+def min_of_three(a, b, c):
+    """Return the minimum of three numbers."""
+    return min(a, b, c)
+
+# Test case
+assert min_of_three(10, 20, 0) == 0
+
+# Additional tests to verify correctness
+assert min_of_three(-5, 3, 7) == -5
+assert min_of_three(100, 50, 25) == 25
+assert min_of_three(0, 0, 0) == 0
+assert min_of_three(1, 1, 2) == 1
+
+print("All tests passed!")
+```

@@ -1,0 +1,20 @@
+```python
+def closest_num(n):
+    """
+    Returns the closest smaller number than n.
+    For integers, this is simply n-1.
+    """
+    return n - 1
+
+# Test case
+assert closest_num(11) == 10
+
+# Additional tests to verify correctness
+if __name__ == "__main__":
+    print("Running tests...")
+    assert closest_num(11) == 10
+    assert closest_num(5) == 4
+    assert closest_num(100) == 99
+    assert closest_num(0) == -1
+    print("All tests passed!")
+```

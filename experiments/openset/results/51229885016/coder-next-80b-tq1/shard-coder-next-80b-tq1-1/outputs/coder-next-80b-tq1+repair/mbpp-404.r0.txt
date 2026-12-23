@@ -1,0 +1,10 @@
+```python
+def minimum(a, b):
+    return a if a <= b else b
+
+# Test cases
+assert minimum(1, 2) == 1
+assert minimum(2, 1) == 1
+assert minimum(-5, 3) == -5
+assert minimum(0, 0) == 0
+```

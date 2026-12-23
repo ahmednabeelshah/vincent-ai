@@ -1,0 +1,16 @@
+```python
+def larg_nnum(lst, n):
+    """
+    Returns a list containing the n largest items from the input list.
+    If n is greater than the length of the list, returns all unique largest items.
+    """
+    if n <= 0:
+        return []
+    
+    # Sort the list in descending order and take the top n elements
+    sorted_list = sorted(lst, reverse=True)
+    return sorted_list[:n]
+
+# Test case
+assert set(larg_nnum([10, 20, 50, 70, 90, 20, 50, 40, 60, 80, 100], 2)) == set([100, 90])
+```

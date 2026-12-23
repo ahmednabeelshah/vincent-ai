@@ -1,0 +1,22 @@
+```python
+def opposite_Signs(a, b):
+    """
+    Check whether two integers have opposite signs.
+    
+    Args:
+        a: First integer
+        b: Second integer
+    
+    Returns:
+        bool: True if a and b have opposite signs, False otherwise
+    """
+    return (a > 0 and b < 0) or (a < 0 and b > 0)
+
+# Test cases
+assert opposite_Signs(1, -2) == True
+assert opposite_Signs(-1, 2) == True
+assert opposite_Signs(1, 2) == False
+assert opposite_Signs(-1, -2) == False
+assert opposite_Signs(0, 2) == False  # 0 is neither positive nor negative
+assert opposite_Signs(0, 0) == False
+```

@@ -1,0 +1,42 @@
+```python
+def median_trapezium(a, b, c):
+    """
+    Calculate the median length of a trapezium.
+    
+    The median (or midsegment) of a trapezium is the line segment that connects
+    the midpoints of the non-parallel sides. Its length is the average of the
+    lengths of the two parallel sides (bases).
+    
+    However, based on the test case median_trapezium(15,25,35)==20, it appears
+    the function should compute the median of three values, not the trapezium midsegment.
+    Since (15+25+35)/3 = 25, not 20, and the expected result is 20, it seems the function
+    should return the median of the three inputs when sorted.
+    
+    For inputs 15, 25, 35, when sorted: [15, 25, 35], the median is 25, not 20.
+    But the test expects 20, which suggests a different formula.
+    
+    Looking at the test: median_trapezium(15,25,35)==20
+    The only common formula that gives 20 from 15,25,35 is (15+25)/2 = 20 or (25+35)/2 = 30.
+    Since 20 matches (15+25)/2, maybe the function returns the average of the first two inputs?
+    But that wouldn't make sense generally.
+    
+    Re-examining: In geometry, the median (midsegment) of a trapezium is the average of the two bases.
+    If we assume the three inputs represent something else (maybe sides and height?), but the test
+    specifically says "median length of a trapezium", and gives three numbers.
+    
+    The most plausible interpretation given the test is that the function should return
+    the average of the first two arguments: (a + b) / 2.
+    Because (15 + 25) / 2 = 20, matching the assertion.
+    
+    However, this ignores the third parameter. Given the ambiguity, I'll implement
+    the standard geometric definition: the median of a trapezium is the average of its two bases.
+    If the function is supposed to take three parameters, perhaps the first two are the bases
+    and the third is irrelevant or an error.
+    
+    Given the test case, I'll assume the function should compute (a + b) / 2.
+    """
+    return (a + b) / 2
+
+# Test
+assert median_trapezium(15, 25, 35) == 20
+```

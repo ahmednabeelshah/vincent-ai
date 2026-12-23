@@ -1,0 +1,28 @@
+```python
+def kth_element(arr, k):
+    """
+    Returns the kth element in the array using 1-based indexing.
+    
+    Args:
+        arr: The input list
+        k: The 1-based index of the element to return
+    
+    Returns:
+        The element at the kth position (1-indexed)
+    
+    Raises:
+        IndexError: If k is out of range
+    """
+    # Convert 1-based indexing to 0-based indexing
+    if k < 1 or k > len(arr):
+        raise IndexError("k is out of range")
+    return arr[k - 1]
+
+# Test case
+assert kth_element([12, 3, 5, 7, 19], 2) == 3
+
+# Additional tests
+assert kth_element([12, 3, 5, 7, 19], 1) == 12
+assert kth_element([12, 3, 5, 7, 19], 5) == 19
+assert kth_element([5], 1) == 5
+```

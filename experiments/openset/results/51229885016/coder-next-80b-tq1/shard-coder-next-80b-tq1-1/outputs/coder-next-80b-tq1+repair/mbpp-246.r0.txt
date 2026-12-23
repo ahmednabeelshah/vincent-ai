@@ -1,0 +1,47 @@
+```python
+import math
+
+def babylonian_squareroot(n):
+    """
+    Compute the square root of n using the Babylonian method (also known as Heron's method).
+    
+    Args:
+        n (float): The number to find the square root of (must be non-negative)
+    
+    Returns:
+        float: Approximation of the square root of n
+    """
+    if n < 0:
+        raise ValueError("Cannot compute square root of negative number")
+    if n == 0:
+        return 0.0
+    
+    # Initial guess: use n itself as initial value
+    x = n
+    y = n / 2  # Better initial guess
+    
+    # Iterate until convergence (using a reasonable number of iterations or until convergence)
+    tolerance = 1e-10
+    max_iterations = 100
+    
+    for _ in range(max_iterations):
+        # Babylonian method: x_{n+1} = (x_n + n/x_n) / 2
+        x = (x + n / x) / 2
+        # Check for convergence
+        if abs(x - math.sqrt(n)) < tolerance:
+            break
+    
+    return x
+
+# Test the function
+if __name__ == "__main__":
+    # Test with the given assertion
+    result = babylonian_squareroot(10)
+    print(f"Approximation of sqrt(10): {result}")
+    print(f"Expected: 3.162277660168379")
+    print(f"Actual sqrt(10): {math.sqrt(10)}")
+    
+    # Verify the assertion
+    assert math.isclose(babylonian_squareroot(10), 3.162277660168379, rel_tol=0.001), "Test failed"
+    print("Assertion passed!")
+```

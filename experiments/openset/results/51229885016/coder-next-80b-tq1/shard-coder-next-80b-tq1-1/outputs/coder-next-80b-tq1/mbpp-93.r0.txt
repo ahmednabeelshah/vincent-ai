@@ -1,0 +1,8 @@
+```python
+def power(a, b):
+    """Calculate a raised to the power b."""
+    return a ** b
+
+# Test the function
+assert power(3, 4) == 81
+```

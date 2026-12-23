@@ -1,0 +1,22 @@
+```python
+def long_words(n, text):
+    """
+    Find words that are longer than n characters from a given text.
+    
+    Args:
+        n (int): The threshold number of characters
+        text (str): The input text containing words
+    
+    Returns:
+        list: A list of words that have more than n characters
+    """
+    words = text.split()
+    result = []
+    for word in words:
+        if len(word) > n:
+            result.append(word)
+    return result
+
+# Test case
+assert long_words(3, "python is a programming language") == ['python', 'programming', 'language']
+```

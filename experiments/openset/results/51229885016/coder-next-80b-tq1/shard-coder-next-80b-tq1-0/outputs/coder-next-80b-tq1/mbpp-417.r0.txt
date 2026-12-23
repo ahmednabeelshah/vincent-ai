@@ -1,0 +1,44 @@
+```python
+def group_tuples(tuples):
+    """
+    Group tuples by their first element. For each group, create a new tuple
+    where the first element is the common first element, and the remaining elements
+    are the second elements from all tuples in that group.
+    
+    Args:
+        tuples: List of tuples
+        
+    Returns:
+        List of grouped tuples
+    """
+    if not tuples:
+        return []
+    
+    # Dictionary to group tuples by their first element
+    groups = {}
+    
+    for t in tuples:
+        if len(t) < 2:
+            # Handle tuples with only one element (though problem seems to assume at least 2)
+            first = t[0]
+            if first not in groups:
+                groups[first] = []
+            groups[first].append(first)
+        else:
+            first = t[0]
+            second = t[1]
+            if first not in groups:
+                groups[first] = []
+            groups[first].append(second)
+    
+    result = []
+    for first, elements in groups.items():
+        # Create new tuple: (first_element, *all_second_elements)
+        result.append((first,) + tuple(elements))
+    
+    return result
+
+# Test case
+assert group_tuples([('x', 'y'), ('x', 'z'), ('w', 't')]) == [('x', 'y', 'z'), ('w', 't')]
+
+```

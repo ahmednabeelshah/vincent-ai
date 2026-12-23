@@ -1,0 +1,37 @@
+```python
+def is_sublist(lst, sub):
+    """
+    Check whether list 'lst' contains the sublist 'sub' in order.
+    
+    A sublist is a sequence of elements that appear in the same order 
+    (but not necessarily consecutively) in the main list.
+    """
+    # Edge cases
+    if not sub:
+        return True  # Empty list is always a sublist
+    if len(sub) > len(lst):
+        return False
+    
+    # Use two pointers to check if sub is a subsequence of lst
+    i = 0  # pointer for sub
+    j = 0  # pointer for lst
+    
+    while j < len(lst):
+        if i == len(sub):
+            break
+        if lst[j] == sub[i]:
+            i += 1
+        j += 1
+    
+    return i == len(sub)
+
+# Test cases
+assert is_sublist([2,4,3,5,7],[3,7]) == False
+assert is_sublist([2,4,3,5,7],[4,5]) == True
+assert is_sublist([2,4,3,5,7],[3]) == True
+assert is_sublist([2,4,3,5,7],[]) == True
+assert is_sublist([], [1]) == False
+assert is_sublist([1,2,3], [1,2,3]) == True
+assert is_sublist([1,2,3], [2]) == True
+assert is_sublist([1,2,3], [4]) == False
+```

@@ -1,0 +1,41 @@
+```python
+def nth_decagonal_number(n):
+    """
+    Calculate the nth decagonal number.
+    The formula for the nth decagonal number is: (3*n^2 - n) / 2
+    
+    Args:
+        n (int): The position in the decagonal number sequence (must be positive integer)
+    
+    Returns:
+        int: The nth decagonal number
+    
+    Raises:
+        ValueError: If n is not a positive integer
+    """
+    if not isinstance(n, int) or n <= 0:
+        raise ValueError("n must be a positive integer")
+    
+    return (3 * n * n - n) // 2
+
+def is_num_decagonal(n):
+    """
+    Check if a number is a decagonal number and return the corresponding decagonal number.
+    
+    Args:
+        n (int): The number to check
+    
+    Returns:
+        int: The decagonal number if n is valid, otherwise raises ValueError
+    """
+    if not isinstance(n, int) or n <= 0:
+        raise ValueError("n must be a positive integer")
+    
+    return nth_decagonal_number(n)
+
+# Test cases
+assert is_num_decagonal(3) == 27
+assert is_num_decagonal(1) == 1
+assert is_num_decagonal(2) == 10
+assert is_num_decagonal(4) == 44
+```

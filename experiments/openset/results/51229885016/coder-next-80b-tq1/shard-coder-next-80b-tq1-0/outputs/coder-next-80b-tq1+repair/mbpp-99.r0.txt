@@ -1,0 +1,23 @@
+```python
+def decimal_to_binary(n):
+    """
+    Convert a non-negative decimal number to its binary representation as a string.
+    The binary string has no leading zeros, except for zero itself which returns '0'.
+    """
+    if n == 0:
+        return '0'
+    
+    bits = []
+    while n > 0:
+        bits.append(str(n % 2))
+        n //= 2
+    
+    return ''.join(reversed(bits))
+
+# Test cases
+assert decimal_to_binary(8) == '1000'
+assert decimal_to_binary(0) == '0'
+assert decimal_to_binary(1) == '1'
+assert decimal_to_binary(5) == '101'
+assert decimal_to_binary(15) == '1111'
+```

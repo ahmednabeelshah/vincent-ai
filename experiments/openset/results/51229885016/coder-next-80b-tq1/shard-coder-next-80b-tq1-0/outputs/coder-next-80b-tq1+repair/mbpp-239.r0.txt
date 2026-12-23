@@ -1,0 +1,74 @@
+```python
+def get_total_number_of_sequences(m, n):
+    """
+    Count the number of possible sequences of length n where:
+    - Each element is a positive integer
+    - Each element is >= twice the previous element
+    - Each element is <= m
+    
+    Args:
+        m: maximum value for any element in the sequence (positive integer)
+        n: length of the sequence (positive integer)
+    
+    Returns:
+        Number of valid sequences
+    """
+    if n <= 0 or m <= 0:
+        return 0
+    
+    # dp[i][v] = number of sequences of length i ending with value v
+    # We'll use a dictionary to track counts for each ending value
+    # For efficiency, we'll use dynamic programming with the constraint
+    
+    # For the first element, we can choose any value from 1 to m
+    # For subsequent elements, each value must be >= 2*previous and <= m
+    
+    # Let's use a more efficient approach:
+    # For a sequence of length n, the minimum possible sequence is [1, 2, 4, 8, ...] (powers of 2)
+    # The maximum value in the sequence must be <= m
+    
+    # We can think of this as: for each starting value s1, count how many valid sequences exist
+    # where s1 >= 1, s2 >= 2*s1, s3 >= 2*s2, etc., and all values <= m
+    
+    # Let's use recursion with memoization
+    from functools import lru_cache
+    
+    @lru_cache(maxsize=None)
+    def count_sequences(remaining, min_start):
+        if remaining == 0:
+            return 1
+        count = 0
+        # For the next position, the value must be at least min_start and at most m
+        # But also, for subsequent positions, we need to ensure there's room
+        # The maximum value we can use now is m (since we need to fill remaining-1 more positions)
+        # But we also need to leave room for the next values
+        
+        # For the current position, we can choose any value v from min_start to m
+        # But we need to ensure that there are enough values to fill the remaining positions
+        # The minimum for the next position would be 2*v, so we need 2*v <= m for the next position to exist
+        # Actually, we can choose v such that there's room for remaining-1 more elements
+        
+        # The maximum value for position i (0-indexed) in a valid sequence is m // (2^(remaining-1))
+        # But let's just iterate and count valid sequences
+        
+        for v in range(min_start, m + 1):
+            # Check if we can place v at current position
+            # For the next positions, we need values >= 2*v
+            # If we have remaining-1 positions left, the minimum for the next position is 2*v
+            # So we need 2*v <= m (otherwise no sequences possible from this branch)
+            if remaining > 1:
+                # For the next position, minimum is 2*v
+                # We need at least one value >= 2*v and <= m
+                if 2 * v > m:
+                    continue
+                count += count_sequences(remaining - 1, 2 * v)
+            else:
+                # Last position: just need v <= m (which is guaranteed since v ranges to m)
+                count += 1
+                
+        return count
+    
+    # Start with the first position needing minimum value of 1
+    return count_sequences(n, 1)
+
+# Test

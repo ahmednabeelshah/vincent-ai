@@ -1,0 +1,20 @@
+```python
+def check_value(dictionary, target_value):
+    """
+    Check if all values in the dictionary are the same as the target value.
+    
+    Args:
+        dictionary (dict): The dictionary to check
+        target_value: The value to compare against
+        
+    Returns:
+        bool: True if all values are equal to target_value, False otherwise
+    """
+    if not dictionary:
+        return True  # Empty dictionary: vacuously true
+    
+    return all(value == target_value for value in dictionary.values())
+
+# Test case
+assert check_value({'Cierra Vega': 12, 'Alden Cantrell': 12, 'Kierra Gentry': 12, 'Pierre Cox': 12}, 10) == False
+```

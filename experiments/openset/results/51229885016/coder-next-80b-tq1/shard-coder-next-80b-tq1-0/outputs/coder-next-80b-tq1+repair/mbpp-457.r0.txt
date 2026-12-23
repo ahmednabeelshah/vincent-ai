@@ -1,0 +1,24 @@
+```python
+def Find_Min(lst):
+    """
+    Find the sublist having minimum length.
+    
+    Args:
+        lst: A list of sublists
+        
+    Returns:
+        The sublist with the minimum length
+    
+    Raises:
+        ValueError: If input list is empty
+    """
+    if not lst:
+        raise ValueError("Input list cannot be empty")
+    
+    # Find the sublist with minimum length
+    # min() with key=len finds the element based on the length
+    return min(lst, key=len)
+
+# Test case
+assert Find_Min([[1],[1,2],[1,2,3]]) == [1]
+```

@@ -1,0 +1,50 @@
+```python
+def count_bidirectional(pairs):
+    """
+    Count bidirectional tuple pairs in a list.
+    A bidirectional pair is when (a, b) and (b, a) both exist in the list.
+    Each pair of tuples (t1, t2) where t1 = (a,b) and t2 = (b,a) counts as 1.
+    If there are duplicates, they are counted appropriately.
+    
+    For example:
+    [(5, 6), (1, 2), (6, 5), (9, 1), (6, 5), (2, 1)]
+    - (5,6) and (6,5) form a bidirectional pair (appears twice: once at index 0&2, once at 0&4)
+    - (1,2) and (2,1) form a bidirectional pair
+    - (6,5) appears twice, so (5,6) at index 0 pairs with both (6,5) instances
+    
+    The expected result is 3 based on the assertion.
+    """
+    # Count occurrences of each tuple
+    from collections import Counter
+    
+    tuple_counts = Counter(tuple(p) for p in pairs)
+    
+    total = 0
+    # For each unique tuple, check if its reverse exists
+    # To avoid double counting, only consider tuples where a <= b (or some canonical ordering)
+    # But since we want to count all bidirectional pairs including duplicates, we need a different approach
+    
+    # Let's count for each (a,b) where a != b, the number of (a,b) * (b,a) pairs
+    # For (a,b) and (b,a), if they are different tuples, count min(count_a, count_b) but actually
+    # we want to count each combination
+    
+    # Actually, let's think: for each occurrence of (a,b), how many (b,a) exist?
+    # Sum over all tuples: for each tuple t, count how many occurrences of reverse(t) exist
+    # But this would double count. So we need to be careful.
+    
+    # Alternative approach: iterate through all pairs of indices (i,j) where i < j
+    # and check if pairs[i] is the reverse of pairs[j]
+    # This would count each bidirectional pair once
+    
+    n = len(pairs)
+    count = 0
+    for i in range(n):
+        for j in range(i+1, n):
+            if pairs[i][0] == pairs[j][1] and pairs[i][1] == pairs[j][0]:
+                count += 1
+    
+    return count
+
+# Test case
+assert count_bidirectional([(5, 6), (1, 2), (6, 5), (9, 1), (6, 5), (2, 1)]) == 3
+```

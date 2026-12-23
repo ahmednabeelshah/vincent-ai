@@ -1,0 +1,13 @@
+{
+ "engine": "llama",
+ "cpu": "AMD EPYC 7763 64-Core Processor",
+ "avx512_vnni": 0,
+ "threads_logical": 4,
+ "model_bytes": 18941835296,
+ "load_seconds": 56,
+ "peak_rss_anon_gib": 1.35,
+ "peak_rss_gib": 14.71,
+ "major_faults": 2147221,
+ "draft_accepted": 0,
+ "draft_generated": 0
+}

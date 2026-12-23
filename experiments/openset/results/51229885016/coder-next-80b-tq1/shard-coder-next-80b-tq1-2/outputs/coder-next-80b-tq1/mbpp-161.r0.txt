@@ -1,0 +1,23 @@
+```python
+def remove_elements(source_list, elements_to_remove):
+    """
+    Remove all elements from source_list that are present in elements_to_remove.
+    
+    Args:
+        source_list: List from which elements will be removed
+        elements_to_remove: List of elements to remove from source_list
+    
+    Returns:
+        A new list containing only elements from source_list that are not in elements_to_remove
+    """
+    # Convert elements_to_remove to a set for O(1) lookup time
+    remove_set = set(elements_to_remove)
+    
+    # Create a new list with only elements not in the remove set
+    result = [x for x in source_list if x not in remove_set]
+    
+    return result
+
+# Test case
+assert remove_elements([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [2, 4, 6, 8]) == [1, 3, 5, 7, 9, 10]
+```

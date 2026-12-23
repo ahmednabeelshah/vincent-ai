@@ -1,0 +1,106 @@
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-10", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-105", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-113", "pass": false, "err": "AssertionError: Test 1", "pass_raw": false, "err_raw": "AssertionError: Test 1"}
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-119", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-128", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-133", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-14", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-150", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-18", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-24", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-29", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-32", "pass": false, "err": "TypeError: must be real number, not NoneType", "pass_raw": false, "err_raw": "TypeError: must be real number, not NoneType"}
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-36", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-46", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-57", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-66", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-71", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-82", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-9", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-94", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "he-98", "pass": false, "err": "AssertionError", "pass_raw": false, "err_raw": "AssertionError"}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-102", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-108", "pass": false, "err": "NameError: name 'comb' is not defined", "pass_raw": false, "err_raw": "NameError: name 'comb' is not defined"}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-127", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-135", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-16", "pass": false, "err": "AssertionError", "pass_raw": false, "err_raw": "AssertionError"}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-165", "pass": false, "err": "NameError: name 'count_char_position' is not defined", "pass_raw": false, "err_raw": "SyntaxError: unterminated triple-quoted string literal (detected at line 48)"}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-168", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-18", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-228", "pass": false, "err": "NameError: name 'all_Bits_Set_In_The_Given_Range' is not defined", "pass_raw": false, "err_raw": "IndentationError: expected an indented block after function definition on line 1"}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-234", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-246", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-252", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-266", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-271", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-279", "pass": false, "err": "AssertionError", "pass_raw": false, "err_raw": "AssertionError"}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-291", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-305", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-310", "pass": false, "err": "AssertionError", "pass_raw": false, "err_raw": "AssertionError"}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-404", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-421", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-425", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-432", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-441", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-454", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-459", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-465", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-474", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-68", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-85", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-90", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-93", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1", "prompt_id": "mbpp-97", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-10", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-105", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-113", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-119", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-128", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-133", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-14", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-150", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-18", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-24", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-29", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-32", "pass": false, "err": "TypeError: must be real number, not NoneType", "pass_raw": false, "err_raw": "SyntaxError: '[' was never closed"}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-36", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-46", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-57", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-66", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-71", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-82", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-9", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-94", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "he-98", "pass": false, "err": "AssertionError", "pass_raw": false, "err_raw": "AssertionError"}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-102", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-108", "pass": false, "err": "NameError: name 'comb' is not defined", "pass_raw": false, "err_raw": "NameError: name 'comb' is not defined"}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-127", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-135", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-16", "pass": false, "err": "AssertionError", "pass_raw": false, "err_raw": "AssertionError"}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-165", "pass": false, "err": "NameError: name 'count_char_position' is not defined", "pass_raw": false, "err_raw": "SyntaxError: unterminated triple-quoted string literal (detected at line 48)"}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-168", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-18", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-228", "pass": false, "err": "NameError: name 'all_Bits_Set_In_The_Given_Range' is not defined", "pass_raw": false, "err_raw": "IndentationError: expected an indented block after function definition on line 1"}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-234", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-246", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-252", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-266", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-271", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-279", "pass": false, "err": "AssertionError", "pass_raw": false, "err_raw": "AssertionError"}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-291", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-305", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-310", "pass": false, "err": "AssertionError", "pass_raw": false, "err_raw": "AssertionError"}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-404", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-421", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-425", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-432", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-441", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-454", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-459", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-465", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-474", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-68", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-85", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-90", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-93", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-tq1+repair", "prompt_id": "mbpp-97", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}

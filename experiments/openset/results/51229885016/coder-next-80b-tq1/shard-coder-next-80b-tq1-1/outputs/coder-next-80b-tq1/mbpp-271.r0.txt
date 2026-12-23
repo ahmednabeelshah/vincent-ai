@@ -1,0 +1,23 @@
+```python
+def even_Power_Sum(n):
+    """
+    Calculate the sum of the first n even natural numbers raised to the fifth power.
+    
+    The first n even natural numbers are: 2, 4, 6, ..., 2n
+    We compute: (2)^5 + (4)^5 + (6)^5 + ... + (2n)^5
+    
+    Args:
+        n: A positive integer
+        
+    Returns:
+        The sum of the first n even natural numbers raised to the fifth power
+    """
+    total = 0
+    for i in range(1, n + 1):
+        even_num = 2 * i
+        total += even_num ** 5
+    return total
+
+# Test case
+assert even_Power_Sum(2) == 1056
+```

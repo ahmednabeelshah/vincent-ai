@@ -1,0 +1,13 @@
+{
+ "engine": "llama",
+ "cpu": "AMD EPYC 9V45 96-Core Processor",
+ "avx512_vnni": 1,
+ "threads_logical": 4,
+ "model_bytes": 18941835296,
+ "load_seconds": 55,
+ "peak_rss_anon_gib": 0.52,
+ "peak_rss_gib": 14.74,
+ "major_faults": 1943714,
+ "draft_accepted": 0,
+ "draft_generated": 0
+}

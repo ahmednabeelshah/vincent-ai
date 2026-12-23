@@ -1,0 +1,29 @@
+```python
+def number_of_substrings(s: str) -> int:
+    """
+    Count the number of non-empty substrings of a given string.
+    
+    For a string of length n, the number of non-empty substrings is:
+    n * (n + 1) / 2
+    
+    This is because:
+    - There are n substrings of length 1
+    - There are n-1 substrings of length 2
+    - There are n-2 substrings of length 3
+    - ...
+    - There is 1 substring of length n
+    
+    Total = n + (n-1) + (n-2) + ... + 1 = n*(n+1)/2
+    
+    Args:
+        s: The input string
+        
+    Returns:
+        The number of non-empty substrings
+    """
+    n = len(s)
+    return n * (n + 1) // 2
+
+# Test case
+assert number_of_substrings("abc") == 6
+```

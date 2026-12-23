@@ -1,0 +1,17 @@
+```python
+def concatenate_tuple(t):
+    """
+    Concatenates all elements of a tuple into a single string, separated by hyphens.
+    
+    Args:
+        t: A tuple containing elements to be concatenated.
+        
+    Returns:
+        A string where each element is joined by a hyphen.
+    """
+    # Convert all elements to strings and join them with '-'
+    return '-'.join(str(item) for item in t)
+
+# Test case
+assert concatenate_tuple(("ID", "is", 4, "UTS")) == 'ID-is-4-UTS'
+```

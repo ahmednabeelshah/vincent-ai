@@ -1,0 +1,33 @@
+```python
+def start_withp(words):
+    """
+    Return two words from a list of words that start with letter 'p'.
+    
+    Args:
+        words: A list of strings, where each string may contain multiple words.
+        
+    Returns:
+        A tuple containing the first two words that start with 'p' (case-insensitive).
+    """
+    result = []
+    for word in words:
+        # Split the string into individual words
+        word_list = word.split()
+        for w in word_list:
+            # Check if the word starts with 'p' or 'P' and is not empty
+            if w and w[0].lower() == 'p':
+                result.append(w)
+                # Stop when we have found two words
+                if len(result) == 2:
+                    return tuple(result)
+    # If we don't have enough words, return what we found or default to empty strings
+    if len(result) < 2:
+        # Pad with empty strings if needed
+        while len(result) < 2:
+            result.append('')
+        return tuple(result)
+    return tuple(result)
+
+# Test case
+assert start_withp(["Python PHP", "Java JavaScript", "c c++"]) == ('Python', 'PHP')
+```

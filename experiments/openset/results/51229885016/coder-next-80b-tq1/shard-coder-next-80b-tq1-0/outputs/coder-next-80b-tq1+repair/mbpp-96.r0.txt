@@ -1,0 +1,32 @@
+```python
+def divisor(n):
+    """
+    Returns the number of divisors of a given integer n.
+    
+    Args:
+        n (int): The integer to find divisors for
+    
+    Returns:
+        int: The count of divisors of n
+    
+    Example:
+        divisor(15) == 4  # divisors are 1, 3, 5, 15
+    """
+    if n <= 0:
+        return 0
+    
+    count = 0
+    # Check all numbers from 1 to sqrt(n)
+    for i in range(1, int(n**0.5) + 1):
+        if n % i == 0:
+            # If i is a divisor, then n//i is also a divisor
+            count += 1
+            # If i and n//i are the same (perfect square), don't count twice
+            if i != n // i:
+                count += 1
+    
+    return count
+
+# Test case
+assert divisor(15) == 4
+```

@@ -1,0 +1,16 @@
+```python
+def extract_rear(strings):
+    """
+    Extracts the last character (rear index element) from each string in the tuple.
+    
+    Args:
+        strings: A tuple of strings
+        
+    Returns:
+        A list containing the last character of each string
+    """
+    return [s[-1] for s in strings]
+
+# Test case
+assert extract_rear(('Mers', 'for', 'Vers')) == ['s', 'r', 's']
+```

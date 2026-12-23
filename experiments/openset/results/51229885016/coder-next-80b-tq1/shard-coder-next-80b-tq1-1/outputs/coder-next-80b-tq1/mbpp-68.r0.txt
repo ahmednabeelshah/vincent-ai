@@ -1,0 +1,18 @@
+```python
+def is_Monotonic(arr):
+    """
+    Check if the given array is monotonic.
+    A monotonic array is one that is either entirely non-increasing or non-decreasing.
+    """
+    if not arr:
+        return True
+    
+    # Check if the array is non-decreasing or non-increasing
+    non_decreasing = all(arr[i] <= arr[i+1] for i in range(len(arr)-1))
+    non_increasing = all(arr[i] >= arr[i+1] for i in range(len(arr)-1))
+    
+    return non_decreasing or non_increasing
+
+# Test case
+assert is_Monotonic([6, 5, 4, 4]) == True
+```

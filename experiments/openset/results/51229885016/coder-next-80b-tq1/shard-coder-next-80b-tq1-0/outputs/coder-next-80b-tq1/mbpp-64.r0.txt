@@ -1,0 +1,16 @@
+```python
+def sort_tuples_by_second_value(subject_marks):
+    """Sort a list of tuples using the second value of each tuple."""
+    return sorted(subject_marks, key=lambda x: x[1])
+
+# Test case
+subject_marks = [('English', 88), ('Science', 90), ('Maths', 97), ('Social sciences', 82)]
+result = sort_tuples_by_second_value(subject_marks)
+expected = [('Social sciences', 82), ('English', 88), ('Science', 90), ('Maths', 97)]
+
+# Verify the result
+assert result == expected, f"Expected {expected}, got {result}"
+
+# Print the result for demonstration
+print("Sorted subjects:", result)
+```

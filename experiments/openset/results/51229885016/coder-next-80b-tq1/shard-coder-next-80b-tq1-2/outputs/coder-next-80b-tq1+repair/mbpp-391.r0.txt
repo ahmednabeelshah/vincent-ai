@@ -1,0 +1,46 @@
+```python
+def convert_list_dictionary(student_ids, student_names, scores):
+    """
+    Convert three lists (student IDs, student names, and scores) into a list of nested dictionaries.
+    Each dictionary in the list has one student ID as the key, mapping to a nested dictionary
+    where the student name is the key and the score is the value.
+    
+    Example:
+    convert_list_dictionary(["S001", "S002"], ["Adina Park", "Leyton Marsh"], [85, 98])
+    returns [{'S001': {'Adina Park': 85}}, {'S002': {'Leyton Marsh': 98}}]
+    """
+    result = []
+    # Ensure all lists have the same length
+    min_len = min(len(student_ids), len(student_names), len(scores))
+    
+    for i in range(min_len):
+        nested_dict = {
+            student_ids[i]: {
+                student_names[i]: scores[i]
+            }
+        }
+        result.append(nested_dict)
+    
+    return result
+
+# Test with the provided example
+if __name__ == "__main__":
+    student_ids = ["S001", "S002", "S003", "S004"]
+    student_names = ["Adina Park", "Leyton Marsh", "Duncan Boyle", "Saim Richards"]
+    scores = [85, 98, 89, 92]
+    
+    expected = [
+        {'S001': {'Adina Park': 85}}, 
+        {'S002': {'Leyton Marsh': 98}}, 
+        {'S003': {'Duncan Boyle': 89}}, 
+        {'S004': {'Saim Richards': 92}}
+    ]
+    
+    result = convert_list_dictionary(student_ids, student_names, scores)
+    
+    # Verify the result matches the expected output
+    assert result == expected, f"Expected {expected}, got {result}"
+    
+    print("All tests passed!")
+    print("Result:", result)
+```

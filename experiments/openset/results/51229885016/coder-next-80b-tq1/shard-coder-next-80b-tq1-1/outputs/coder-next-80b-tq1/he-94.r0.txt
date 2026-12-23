@@ -1,0 +1,33 @@
+```python
+def skjkasdkd(lst):
+    # Helper function to check if a number is prime
+    def is_prime(n):
+        if n < 2:
+            return False
+        if n == 2:
+            return True
+        if n % 2 == 0:
+            return False
+        # Check odd divisors up to sqrt(n)
+        i = 3
+        while i * i <= n:
+            if n % i == 0:
+                return False
+            i += 2
+        return True
+    
+    # Find all prime numbers in the list
+    primes = [num for num in lst if is_prime(num)]
+    
+    # If no primes found, return 0 (though examples suggest there's always at least one prime)
+    if not primes:
+        return 0
+    
+    # Find the largest prime
+    largest_prime = max(primes)
+    
+    # Calculate sum of digits of the largest prime
+    digit_sum = sum(int(digit) for digit in str(largest_prime))
+    
+    return digit_sum
+```

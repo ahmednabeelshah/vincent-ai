@@ -1,0 +1,41 @@
+```python
+import math
+
+def zero_count(arr):
+    """
+    Calculate the ratio of zeroes to non-zeroes in an array of integers.
+    
+    Args:
+        arr: List of integers
+    
+    Returns:
+        float: Ratio of zeroes to non-zeroes (zero_count / non_zero_count)
+    """
+    zero_count = 0
+    non_zero_count = 0
+    
+    for num in arr:
+        if num == 0:
+            zero_count += 1
+        else:
+            non_zero_count += 1
+    
+    # Handle edge case where there are no non-zero elements
+    # (to avoid division by zero)
+    if non_zero_count == 0:
+        return 0.0
+    
+    return zero_count / non_zero_count
+
+# Test case
+arr = [0, 1, 2, -1, -5, 6, 0, -3, -2, 3, 4, 6, 8]
+assert math.isclose(zero_count(arr), 0.181818, rel_tol=0.001)
+
+# Additional verification
+if __name__ == "__main__":
+    arr = [0, 1, 2, -1, -5, 6, 0, -3, -2, 3, 4, 6, 8]
+    result = zero_count(arr)
+    print(f"Result: {result}")
+    print(f"Expected: ~0.181818")
+    print(f"Match: {math.isclose(result, 0.181818, rel_tol=0.001)}")
+```

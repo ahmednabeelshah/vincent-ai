@@ -1,0 +1,19 @@
+```python
+import re
+
+def text_match_wordz(text):
+    """
+    Check if the given text contains a word that contains 'z'.
+    
+    A word is defined as a sequence of characters separated by word boundaries.
+    The function returns True if any word in the text contains 'z'.
+    """
+    # Use regex to find if any word contains 'z'
+    # \b ensures we match whole words
+    # .*z.* matches any word containing 'z' (case-sensitive)
+    pattern = r'\b\w*z\w*\b'
+    return bool(re.search(pattern, text))
+
+# Test case
+assert text_match_wordz("pythonz.") == True
+```

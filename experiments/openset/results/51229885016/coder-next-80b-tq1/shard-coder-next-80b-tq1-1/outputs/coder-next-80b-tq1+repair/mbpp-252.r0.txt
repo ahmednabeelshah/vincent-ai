@@ -1,0 +1,31 @@
+```python
+import cmath
+import math
+
+def convert(z):
+    """
+    Convert a complex number to polar coordinates (r, theta).
+    
+    Args:
+        z: A complex number (can be real, imaginary, or both)
+        
+    Returns:
+        tuple: (magnitude, angle in radians)
+    """
+    # Handle the case where input is a real number (int, float, etc.)
+    # by converting it to a complex number if needed
+    if not isinstance(z, complex):
+        z = complex(z)
+    
+    # Use cmath.polar to get (r, theta) where r is magnitude and theta is angle
+    r, theta = cmath.polar(z)
+    
+    # Return as floats to match the expected assertion format
+    return (float(r), float(theta))
+
+# Test cases
+assert convert(1) == (1.0, 0.0)
+assert convert(0) == (0.0, 0.0)
+assert convert(1j) == (1.0, math.pi/2)
+assert convert(-1) == (1.0, math.pi)
+```

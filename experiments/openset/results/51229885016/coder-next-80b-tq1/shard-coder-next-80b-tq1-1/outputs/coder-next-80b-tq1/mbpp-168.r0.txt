@@ -1,0 +1,15 @@
+```python
+def frequency(lst, target):
+    """Count the number of occurrences of target in lst."""
+    count = 0
+    for item in lst:
+        if item == target:
+            count += 1
+    return count
+
+# Test cases
+assert frequency([1, 2, 3], 4) == 0
+assert frequency([1, 2, 2, 3], 2) == 2
+assert frequency([], 5) == 0
+assert frequency([5], 5) == 1
+```
