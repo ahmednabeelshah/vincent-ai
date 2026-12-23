@@ -80,7 +80,8 @@ jobs:
           assert 'BUNDLE_SHA256 = "4224272fc253c015191cfbe4066bd157938ea57f4fb5ed4fe734990582cc8207"' in source
           assert 'ASSET_SHA256 = {' in source
           assert 'https://github.com/{REPO}/releases/download/{TAG}/{name}' in source
-          assert '/releases/assets/' not in source
+          assert 'https://api.github.com/repos/{REPO}/releases/assets/{ASSET_IDS[name]}' in source
+          assert 'https://api.github.com/repos/{REPO}/releases/{RELEASE_ID}' not in source
           assert 'or release.get("prerelease")' not in source
           assert "shutil.rmtree" in source
           assert "checkpoint_writes" in source
