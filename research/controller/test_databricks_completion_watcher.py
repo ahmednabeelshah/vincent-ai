@@ -4,8 +4,10 @@ from research.controller import databricks_completion_watcher as m
 
 
 def config():
-    return {"batch": 1, "run_id": 715219516282053, "job_id": 791539388474967,
-            "task_run_id": 886977148969384, "source_commit": "8c28288c764f7e7876bd663c1b03bebe057f3e01"}
+    return {"schema": 2, "batch": 1, "run_id": 715219516282053, "job_id": 791539388474967,
+            "task_run_id": 886977148969384, "source_commit": "8c28288c764f7e7876bd663c1b03bebe057f3e01",
+            "task_key": "vincent", "source_branch": "research/cpu-bridge-folding-20261223",
+            "monitor_future_runs": True}
 
 
 def result(batch=1):
@@ -25,7 +27,8 @@ def base_run(life="RUNNING", outcome=None):
         run_id=715219516282053, job_id=791539388474967,
         tasks=[SimpleNamespace(run_id=886977148969384)],
         state=SimpleNamespace(life_cycle_state=life, result_state=outcome),
-        git_source=SimpleNamespace(git_commit="8c28288c764f7e7876bd663c1b03bebe057f3e01"),
+        git_source=SimpleNamespace(git_commit="8c28288c764f7e7876bd663c1b03bebe057f3e01",
+                                   git_branch="research/cpu-bridge-folding-20261223"),
     )
 
 
@@ -200,3 +203,153 @@ def test_existing_result_does_not_publish_until_run_is_terminal_success(tmp_path
     out = m.poll(config(), state, results, client=FakeClient(jobs))
     assert out["status"] == "RUNNING"
     assert not state.exists() or json.loads(state.read_text()).get("status") != "PUBLISHED"
+
+
+def future_run(run_id=715219516282054, task_run_id=886977148969385, branch="research/cpu-bridge-folding-20261223",
+               task_key="vincent", life="RUNNING", outcome=None, commit="b"*40):
+    return SimpleNamespace(
+        run_id=run_id, job_id=791539388474967,
+        tasks=[SimpleNamespace(run_id=task_run_id, task_key=task_key)],
+        state=SimpleNamespace(life_cycle_state=life, result_state=outcome),
+        git_source=SimpleNamespace(git_commit=commit, git_branch=branch),
+    )
+
+
+class FutureJobs:
+    def __init__(self, runs, run, raw=None):
+        self.runs = runs
+        self.run = run
+        self.raw = result(batch=2) if raw is None else raw
+        self.get_run_calls = []
+        self.get_output_calls = 0
+        self.list_runs_calls = 0
+
+    def list_runs(self, *, job_id, limit, expand_tasks):
+        self.list_runs_calls += 1
+        assert job_id == 791539388474967 and limit == 100 and expand_tasks is True
+        return iter(self.runs)
+
+    def get_run(self, *, run_id):
+        self.get_run_calls.append(run_id)
+        assert run_id == self.run.run_id
+        return self.run
+
+    def get_run_output(self, *, run_id):
+        self.get_output_calls += 1
+        assert run_id == 886977148969385
+        return SimpleNamespace(notebook_output=SimpleNamespace(result=self.raw))
+
+
+def published_state():
+    cfg = config()
+    return {
+        "schema": 2, "batch": 1, "run_id": cfg["run_id"], "job_id": cfg["job_id"],
+        "task_run_id": cfg["task_run_id"], "source_commit": cfg["source_commit"],
+        "task_key": cfg["task_key"], "source_branch": cfg["source_branch"],
+        "status": "PUBLISHED", "life_cycle_state": "TERMINATED", "result_state": "SUCCESS",
+        "result_path": "results/1_715219516282053.json",
+        "last_completed_batch": 1, "last_run_id": cfg["run_id"],
+    }
+
+
+def test_future_batch_is_discovered_from_same_job_and_persisted(tmp_path):
+    cfg = config()
+    active_path = tmp_path/"ACTIVE_RUN.json"
+    active_path.write_text(json.dumps(cfg))
+    state_path = tmp_path/"WATCHER_STATE.json"
+    state_path.write_text(json.dumps(published_state()))
+    run = future_run()
+    jobs = FutureJobs([SimpleNamespace(run_id=run.run_id, job_id=run.job_id)], run)
+    out = m.poll(cfg, state_path, tmp_path/"results", client=FakeClient(jobs), config_path=active_path)
+    assert out["status"] == "RUNNING"
+    updated = json.loads(active_path.read_text())
+    saved = json.loads(state_path.read_text())
+    assert updated["batch"] == 2 and updated["run_id"] == run.run_id
+    assert updated["task_run_id"] == 886977148969385 and updated["source_commit"] == "b"*40
+    assert saved["batch"] == 2 and saved["last_completed_batch"] == 1 and saved["last_run_id"] == cfg["run_id"]
+    assert jobs.list_runs_calls == 1 and jobs.get_output_calls == 0
+
+
+def test_future_batch_terminal_success_publishes_next_numbered_result(tmp_path):
+    cfg = config()
+    active_path = tmp_path/"ACTIVE_RUN.json"
+    active_path.write_text(json.dumps(cfg))
+    state_path = tmp_path/"WATCHER_STATE.json"
+    state_path.write_text(json.dumps(published_state()))
+    run = future_run(life="TERMINATED", outcome="SUCCESS")
+    jobs = FutureJobs([SimpleNamespace(run_id=run.run_id, job_id=run.job_id)], run)
+    out = m.poll(cfg, state_path, tmp_path/"results", client=FakeClient(jobs), config_path=active_path)
+    assert out["status"] == "PUBLISHED"
+    assert (tmp_path/"results"/"2_715219516282054.json").is_file()
+    saved = json.loads(state_path.read_text())
+    assert saved["last_completed_batch"] == 2 and saved["last_run_id"] == run.run_id
+
+
+def test_future_monitor_is_idle_without_new_job_runs(tmp_path):
+    cfg = config()
+    state_path = tmp_path/"WATCHER_STATE.json"
+    state_path.write_text(json.dumps(published_state()))
+    jobs = FutureJobs([], future_run())
+    out = m.poll(cfg, state_path, tmp_path/"results", client=FakeClient(jobs), config_path=tmp_path/"ACTIVE_RUN.json")
+    assert out["status"] == "IDLE"
+    assert jobs.get_run_calls == [] and jobs.get_output_calls == 0
+
+
+def test_future_monitor_rejects_multiple_unseen_runs(tmp_path):
+    cfg = config()
+    state_path = tmp_path/"WATCHER_STATE.json"
+    state_path.write_text(json.dumps(published_state()))
+    run = future_run()
+    jobs = FutureJobs([SimpleNamespace(run_id=run.run_id, job_id=run.job_id),
+                       SimpleNamespace(run_id=run.run_id+1, job_id=run.job_id)], run)
+    try:
+        m.poll(cfg, state_path, tmp_path/"results", client=FakeClient(jobs), config_path=tmp_path/"ACTIVE_RUN.json")
+    except ValueError as exc:
+        assert "multiple unseen runs" in str(exc)
+    else:
+        assert False, "ambiguous future runs must fail closed"
+
+
+def test_future_monitor_rejects_wrong_source_branch(tmp_path):
+    cfg = config()
+    state_path = tmp_path/"WATCHER_STATE.json"
+    state_path.write_text(json.dumps(published_state()))
+    run = future_run(branch="main")
+    jobs = FutureJobs([SimpleNamespace(run_id=run.run_id, job_id=run.job_id)], run)
+    try:
+        m.poll(cfg, state_path, tmp_path/"results", client=FakeClient(jobs), config_path=tmp_path/"ACTIVE_RUN.json")
+    except ValueError as exc:
+        assert "branch/commit" in str(exc)
+    else:
+        assert False, "wrong source branch must fail closed"
+
+
+def test_future_monitor_rejects_wrong_task_key(tmp_path):
+    cfg = config()
+    state_path = tmp_path/"WATCHER_STATE.json"
+    state_path.write_text(json.dumps(published_state()))
+    run = future_run(task_key="other")
+    jobs = FutureJobs([SimpleNamespace(run_id=run.run_id, job_id=run.job_id)], run)
+    try:
+        m.poll(cfg, state_path, tmp_path/"results", client=FakeClient(jobs), config_path=tmp_path/"ACTIVE_RUN.json")
+    except ValueError as exc:
+        assert "controller task" in str(exc)
+    else:
+        assert False, "wrong task key must fail closed"
+
+
+def test_future_monitor_probe_only_does_not_update_active_run_or_state(tmp_path):
+    cfg = config()
+    active_path = tmp_path/"ACTIVE_RUN.json"
+    active_path.write_text(json.dumps(cfg))
+    before_active = active_path.read_text()
+    state_path = tmp_path/"WATCHER_STATE.json"
+    state_path.write_text(json.dumps(published_state()))
+    before_state = state_path.read_text()
+    run = future_run()
+    jobs = FutureJobs([SimpleNamespace(run_id=run.run_id, job_id=run.job_id)], run)
+    out = m.poll(cfg, state_path, tmp_path/"results", client=FakeClient(jobs),
+                 probe_only=True, config_path=active_path)
+    assert out["status"] == "RUNNING"
+    assert active_path.read_text() == before_active and state_path.read_text() == before_state
+    assert not list((tmp_path/"results").glob("*.json"))
