@@ -32,6 +32,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install pinned test runner
-        run: python -m pip install --quiet --only-binary=:all: 'pytest==9.2.0'
+        run: |
+          python -m pip install --quiet --only-binary=:all: 'pytest==9.2.0'
       - name: Run mocked watcher tests
         run: python -m pytest research/controller/test_databricks_completion_watcher.py -q -p no:cacheprovider
