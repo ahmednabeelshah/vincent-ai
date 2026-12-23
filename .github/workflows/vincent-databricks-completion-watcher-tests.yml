@@ -36,3 +36,6 @@ jobs:
           python -m pip install --quiet --only-binary=:all: 'pytest==9.2.0'
       - name: Run mocked watcher tests
         run: python -m pytest research/controller/test_databricks_completion_watcher.py -q -p no:cacheprovider
+
+      - name: Parse watcher workflow YAML
+        run: ruby -e 'require "yaml"; YAML.load_file(ARGV.fetch(0)); puts "watcher workflow YAML parsed"' .github/workflows/vincent-databricks-completion-watcher.yml
