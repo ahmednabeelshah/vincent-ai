@@ -1,5 +1,7 @@
 import json
-from types import SimpleNamespace
+import sys
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
 from research.controller import databricks_completion_watcher as m
 
 
@@ -129,8 +131,9 @@ def test_batch_mismatch_is_not_published(tmp_path):
 
 
 def test_missing_configuration_is_non_mutating(tmp_path):
-    r = m.poll(config(), tmp_path/"state.json", tmp_path/"results", host="", client_id="")
+    r = m.poll(config(), tmp_path/"state.json", tmp_path/"results", host="", client_id="", client_secret="")
     assert r["status"] == "BLOCKED_CONFIGURATION"
+    assert r["required"] == ["DATABRICKS_HOST", "DATABRICKS_CLIENT_ID", "DATABRICKS_CLIENT_SECRET"]
     assert not (tmp_path/"state.json").exists() and not (tmp_path/"results").exists()
 
 
@@ -357,3 +360,46 @@ def test_future_monitor_probe_only_does_not_update_active_run_or_state(tmp_path)
     assert out["status"] == "RUNNING"
     assert active_path.read_text() == before_active and state_path.read_text() == before_state
     assert not list((tmp_path/"results").glob("*.json"))
+
+
+def test_build_client_uses_explicit_oauth_m2m(monkeypatch):
+    calls = {}
+    databricks = ModuleType("databricks")
+    sdk = ModuleType("databricks.sdk")
+    def fake_workspace_client(**kwargs):
+        calls.update(kwargs)
+        return object()
+    sdk.WorkspaceClient = fake_workspace_client
+    databricks.sdk = sdk
+    monkeypatch.setitem(sys.modules, "databricks", databricks)
+    monkeypatch.setitem(sys.modules, "databricks.sdk", sdk)
+
+    client = m.build_client("https://workspace.example.com", "watcher-client-id", "do-not-log-secret")
+    assert client is not None
+    assert calls == {
+        "host": "https://workspace.example.com",
+        "client_id": "watcher-client-id",
+        "client_secret": "do-not-log-secret",
+        "auth_type": "oauth-m2m",
+    }
+
+
+def test_missing_oauth_secret_blocks_client_creation(tmp_path):
+    out = m.poll(config(), tmp_path/"state.json", tmp_path/"results",
+                 host="https://workspace.example.com", client_id="watcher-client-id", client_secret="")
+    assert out["status"] == "BLOCKED_CONFIGURATION"
+    assert "DATABRICKS_CLIENT_SECRET" in out["required"]
+    assert not (tmp_path/"state.json").exists()
+    assert not (tmp_path/"results").exists()
+
+
+def test_watcher_workflow_uses_m2m_and_has_no_oidc_permission():
+    root = Path(__file__).resolve().parents[2]
+    workflow = (root / ".github/workflows/vincent-databricks-completion-watcher.yml").read_text()
+    assert "DATABRICKS_AUTH_TYPE: oauth-m2m" in workflow
+    assert "DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}" in workflow
+    assert "id-token: write" not in workflow
+    assert "github-oidc" not in workflow
+    assert "actions: write" in workflow
+    assert "Enable recurring watcher after live M2M status probe" in workflow
+    assert "Enable Claude trigger after terminal output validation" in workflow
