@@ -59,6 +59,7 @@ jobs:
         run: |
           set -euo pipefail
           result=$(python3 scripts/claude_routine_trigger.py prepare --root research/controller --event-file "$GITHUB_EVENT_PATH")
+          echo "$result"
           echo "$result" >> "$GITHUB_STEP_SUMMARY"
           status=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["status"])' "$result")
           [ "$status" = RESERVED ] || exit 0
