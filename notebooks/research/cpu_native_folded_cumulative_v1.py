@@ -75,3 +75,4 @@ metrics["peak_rss_bytes"]=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
 metrics={k:(int(v) if isinstance(v,bool) else v) for k,v in metrics.items() if isinstance(v,(int,float))}
 dbutils.notebook.exit(json.dumps({"status":status,"execution_device":"cpu","quality_claim_allowed":False,
     "promotion_allowed":False,"quality_gate":{"status":status,"result":metrics}},sort_keys=True,allow_nan=False))
+# Segment 2 of the folded candidate: control seed 0, step 250 to 500.
