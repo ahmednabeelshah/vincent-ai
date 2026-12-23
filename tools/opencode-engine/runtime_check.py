@@ -169,7 +169,7 @@ def run(binary, root, mcp_url):
                                 assert request["action"] == "edit" and resource == ["candidate.py"], request
                             call(f"/api/session/{sid}/permission/{request['id']}/reply", {"decision": "once"})
                             approvals[agent] += 1
-                    return any(row["sessionID"] == session and row["kind"] == "primary"
+                    return any(row["kind"] == "primary" and row["sessionID"] == session
                                and row["count"] >= len(sequence) for row in events)
 
                 wait(completed)

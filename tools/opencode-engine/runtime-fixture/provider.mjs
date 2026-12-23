@@ -1,5 +1,6 @@
 // Scripted model transport. OpenCode still schedules sessions, requests approvals and executes native tools.
 import {appendFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
 
 export default {
   id: 'vincent-runtime-fixture',
@@ -8,7 +9,9 @@ export default {
     appendFileSync(ctx.options.log, JSON.stringify({kind: "setup"}) + "\n");
     await ctx.session.hook('http.request', async event => {
       const {agent, kind, sessionID} = event;
-      const input = await event.request.json();
+      const encoded = Buffer.from(await event.request.arrayBuffer());
+      const decoded = encoded[0] === 0x1f && encoded[1] === 0x8b ? gunzipSync(encoded) : encoded;
+      const input = JSON.parse(decoded.toString('utf8'));
       const tools = (input.tools ?? []).map(tool => tool.function?.name ?? tool.name);
       const count = calls.get(sessionID) ?? 0;
       const step = kind === 'primary' ? ctx.options.steps[agent]?.[count] : null;
