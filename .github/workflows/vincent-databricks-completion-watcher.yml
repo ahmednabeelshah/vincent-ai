@@ -1,0 +1,40 @@
+name: Vincent Databricks completion watcher
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: vincent-databricks-completion-watcher
+  cancel-in-progress: false
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Mocked watcher state-machine tests
+        run: |
+          python -m unittest tests.test_databricks_completion_watcher -v
+      - name: Poll Databricks read-only API and publish validated terminal result
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_READONLY_TOKEN: ${{ secrets.DATABRICKS_READONLY_TOKEN }}
+        run: |
+          set -euo pipefail
+          python scripts/databricks_completion_watcher.py
+          if [ -f research/controller/results/1_715219516282053.json ]; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add research/controller/results/1_715219516282053.json research/controller/WATCHER_STATE.json
+            if ! git diff --cached --quiet; then
+              git commit -m 'controller: publish validated Databricks batch result'
+              git push origin "HEAD:${GITHUB_REF_NAME}"
+            fi
+          fi
