@@ -31,6 +31,13 @@ class BridgeTests(unittest.TestCase):
 
     def tearDown(self): self.tmp.cleanup()
 
+
+    def test_stale_event_rejected_when_newer_batch_is_present(self):
+        newer = result(batch=2)
+        (self.root / "results" / "2_715219516282054.json").write_text(json.dumps(newer))
+        with self.assertRaises(ValueError):
+            m.validate_event(self.root, 1, self.cfg["run_id"], "b" * 40, self.git)
+
     def test_valid_event_binds_run_and_published_blob(self):
         ev = m.validate_event(self.root, 1, self.cfg["run_id"], "b" * 40, self.git)
         self.assertEqual(ev["key"], "1_715219516282053")
