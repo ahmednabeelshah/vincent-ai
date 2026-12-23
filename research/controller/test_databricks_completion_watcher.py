@@ -425,8 +425,10 @@ def test_watcher_workflow_uses_m2m_and_has_no_oidc_permission():
     assert "id-token: write" not in workflow
     assert "github-oidc" not in workflow
     assert "actions: write" in workflow
-    assert "Enable recurring watcher after live M2M status probe" in workflow
-    assert "Enable Claude trigger after terminal output validation" in workflow
+    assert "github.event_name == 'schedule'" in workflow
+    assert "vars.VINCENT_DATABRICKS_WATCHER_ENABLED" not in workflow
+    assert "gh variable set VINCENT_DATABRICKS_WATCHER_ENABLED" not in workflow
+    assert "gh variable set VINCENT_CLAUDE_TRIGGER_ENABLED" not in workflow
     assert "Verify pinned source commit is on configured Git branch" in workflow
     assert "compare/{commit}...{encoded_branch}" in workflow
     assert '"gh", "api", endpoint' in workflow
@@ -527,3 +529,14 @@ def test_run_snapshot_branch_can_be_verified_from_read_only_job_settings(tmp_pat
                  client=FakeClient(jobs), probe_only=True)
     assert out["status"] == "RUNNING"
     assert jobs.get_run_calls == 1
+
+
+def test_consumer_claude_fire_requires_explicit_validated_watcher_request():
+    root = Path(__file__).resolve().parents[2]
+    workflow = (root / ".github/workflows/vincent-databricks-result-consumer.yml").read_text()
+    assert "default: false" in workflow
+    assert "vars.VINCENT_CLAUDE_TRIGGER_ENABLED" not in workflow
+    assert workflow.count("if: ${{ inputs.fire == true }}") == 3
+    assert workflow.index("Validate publication and generate the existing controller report") < workflow.index("Reserve exactly-once Claude event")
+    assert workflow.index("Reserve exactly-once Claude event") < workflow.index("Persist write-ahead Claude reservation")
+    assert workflow.index("Persist write-ahead Claude reservation") < workflow.index("Fire existing Claude routine once and persist its receipt")
