@@ -262,10 +262,19 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
     git_source = _field(run, "git_source")
     # For branch-based jobs, git_commit is unset; git_snapshot.used_commit is the actual resolved HEAD.
     source_commit = _resolved_git_commit(git_source)
+    source_branch = _field(git_source, "git_branch") if git_source else None
+    if diagnostic is not None:
+        diagnostic.update(
+            git_source_present=bool(git_source),
+            git_snapshot_present=bool(_field(git_source, "git_snapshot") if git_source else None),
+            source_commit_present=bool(source_commit),
+            source_commit_matches=source_commit == config.get("source_commit"),
+            source_branch_present=bool(source_branch),
+            source_branch_matches=source_branch == config.get("source_branch"),
+        )
     set_stage("validate.source_commit")
     if not source_commit or source_commit != config.get("source_commit"):
         raise ValueError("Databricks source commit missing or mismatched")
-    source_branch = _field(git_source, "git_branch") if git_source else None
     set_stage("validate.source_branch")
     if config.get("source_branch") and source_branch != config.get("source_branch"):
         raise ValueError("Databricks source branch missing or mismatched")
@@ -314,11 +323,17 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
             "result_status": payload["status"]}
 
 
-def safe_error_receipt(exc: Exception, stage: str = None) -> dict:
+def safe_error_receipt(exc: Exception, stage: str = None, diagnostic: dict = None) -> dict:
     """Expose only token error class/status/code, never provider messages or response bodies."""
     receipt = {"status": "ERROR", "reason": type(exc).__name__}
     if isinstance(stage, str) and re.fullmatch(r"[a-z][a-z0-9_.]{0,63}", stage):
         receipt["stage"] = stage
+    if isinstance(diagnostic, dict):
+        for key in ("git_source_present", "git_snapshot_present", "source_commit_present",
+                    "source_commit_matches", "source_branch_present", "source_branch_matches"):
+            value = diagnostic.get(key)
+            if isinstance(value, bool):
+                receipt[key] = value
     if type(exc).__name__ == "_TokenRequestError":
         status_code = getattr(exc, "status_code", None)
         oauth_error = getattr(exc, "error", None)
@@ -357,7 +372,7 @@ def main():
         raise
     except Exception as exc:
         # Do not print response bodies, bearer tokens, or provider error payloads.
-        print(json.dumps(safe_error_receipt(exc, diagnostic.get("stage")), sort_keys=True))
+        print(json.dumps(safe_error_receipt(exc, diagnostic.get("stage"), diagnostic), sort_keys=True))
         raise SystemExit(1)
 
 
