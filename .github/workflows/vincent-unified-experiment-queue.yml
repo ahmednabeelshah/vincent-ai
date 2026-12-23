@@ -1,7 +1,7 @@
 name: Vincent Unified continuous research
 on:
   push:
-    branches: [research/continuous-evolution-20261219, main]
+    branches: [research/continuous-evolution-20261219, research/databricks-external-coding-engine-20261224, main]
     paths:
       - 'scripts/vincent_evolution.py'
       - 'scripts/vincent_evolution_runner.py'
@@ -9,6 +9,9 @@ on:
       - 'scripts/vincent_autonomy.py'
       - 'scripts/vincent_native_v9b.py'
       - 'vincent/frontier_autonomy/**'
+      - 'vincent/external_coding/**'
+      - 'tests/test_external_coding_engine.py'
+      - 'docs/research_intelligence/DATABRICKS_EXTERNAL_CODING_ENGINE_20261224.md'
       - 'tests/test_vincent_native_feedback.py'
       - 'tests/test_vincent_evolution.py'
       - 'tests/test_vincent_autonomy.py'
@@ -27,7 +30,7 @@ env:
   VINCENT_CPU_PROFILE: github-public
 jobs:
   contracts:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref != 'refs/heads/research/databricks-external-coding-engine-20261224'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -48,6 +51,227 @@ jobs:
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_feedback.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_autonomy.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_frontier_autonomy.py' -v
+
+  external-coding-contracts:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/research/databricks-external-coding-engine-20261224'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Run offline external coding contracts (no Databricks or GitHub credentials)
+        run: python3 -m unittest discover -s tests -p 'test_external_coding_engine.py' -v
+
+  external-coding-claim:
+    if: github.ref == 'refs/heads/main' && vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'true' && (needs.contracts.result == 'success' || (github.event_name == 'workflow_dispatch' && needs.contracts.result == 'skipped'))
+    needs: [contracts]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    outputs:
+      claimed: ${ steps.claim.outputs.claimed }
+      task_id: ${ steps.claim.outputs.task_id }
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          persist-credentials: true
+          lfs: false
+          submodules: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: research/vincent-external-coding-state
+          path: external-state
+          token: ${ github.token }
+          persist-credentials: true
+          lfs: false
+          submodules: false
+      - name: Claim one public coding task with a recoverable lease
+        id: claim
+        env:
+          GITHUB_RUN_ID: ${ github.run_id }
+        run: python3 -m vincent.external_coding.worker claim --state-dir external-state --run-id "$GITHUB_RUN_ID" --lease-seconds 900
+      - name: Persist task lease (state branch only)
+        run: |
+          git -C external-state config user.name "Vincent External Coding Engine"
+          git -C external-state config user.email "vincent-ai@users.noreply.github.com"
+          git -C external-state add journal.json
+          if ! git -C external-state diff --cached --quiet; then
+            git -C external-state commit -m "Claim external coding task"
+            git -C external-state push origin HEAD:research/vincent-external-coding-state
+          fi
+
+  external-coding-propose:
+    if: needs.external-coding-claim.outputs.claimed == 'true'
+    needs: [external-coding-claim]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      candidate_ready: ${ steps.propose.outputs.candidate_ready }
+      base_sha: ${ steps.propose.outputs.base_sha }
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: research/vincent-external-coding-state
+          path: external-state
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Check Databricks secret presence without revealing it
+        id: databricks-auth
+        env:
+          DATABRICKS_TOKEN: ${ secrets.DATABRICKS_TOKEN }
+        run: |
+          mkdir -p candidate
+          if [ -n "$DATABRICKS_TOKEN" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Record missing credential as a hold
+        if: steps.databricks-auth.outputs.available != 'true'
+        run: python3 -m vincent.external_coding.worker failure --output candidate/failure.json --code AUTH_OR_PERMISSION --message "DATABRICKS_TOKEN GitHub secret is not configured"
+      - name: Run Databricks-hosted reasoning, coding and independent review
+        id: propose
+        if: steps.databricks-auth.outputs.available == 'true'
+        env:
+          DATABRICKS_TOKEN: ${ secrets.DATABRICKS_TOKEN }
+          GITHUB_RUN_ID: ${ github.run_id }
+        run: |
+          python3 -m vincent.external_coding.worker propose \
+            --repo . --state-dir external-state \
+            --task-id "$TASK_ID" --output-dir candidate \
+            --cycle-seconds 510 --failure-output candidate/failure.json
+        env:
+          TASK_ID: ${ needs.external-coding-claim.outputs.task_id }
+          DATABRICKS_TOKEN: ${ secrets.DATABRICKS_TOKEN }
+          GITHUB_RUN_ID: ${ github.run_id }
+      - name: Upload sanitized candidate artifact (no prompt or reasoning transcript)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vincent-external-candidate-${ github.run_id }
+          path: candidate/
+          if-no-files-found: ignore
+          retention-days: 2
+
+  external-coding-test:
+    if: needs.external-coding-propose.result == 'success' && needs.external-coding-propose.outputs.candidate_ready == 'true'
+    needs: [external-coding-claim, external-coding-propose]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${ needs.external-coding-propose.outputs.base_sha }
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: research/vincent-external-coding-state
+          path: external-state
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: vincent-external-candidate-${ github.run_id }
+          path: candidate
+      - name: Apply and test candidate in a credential-free CPU sandbox
+        run: python3 -m vincent.external_coding.worker test --repo . --state-dir external-state --candidate-dir candidate --output-dir test-results
+      - name: Upload CPU test and benchmark receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vincent-external-test-${ github.run_id }
+          path: test-results/test-result.json
+          if-no-files-found: ignore
+          retention-days: 2
+
+  external-coding-publish:
+    if: always() && needs.external-coding-claim.outputs.claimed == 'true'
+    needs: [external-coding-claim, external-coding-propose, external-coding-test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${ needs.external-coding-propose.outputs.base_sha || 'main' }
+          persist-credentials: true
+          lfs: false
+          submodules: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: research/vincent-external-coding-state
+          path: external-state
+          token: ${ github.token }
+          persist-credentials: true
+          lfs: false
+          submodules: false
+      - name: Download candidate receipt
+        if: always()
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: vincent-external-candidate-${ github.run_id }
+          path: candidate
+      - name: Download isolated test receipt
+        if: needs.external-coding-test.result != 'skipped'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: vincent-external-test-${ github.run_id }
+          path: test-results
+      - name: Publish only an independently tested candidate branch
+        id: publish
+        if: always()
+        continue-on-error: true
+        env:
+          GITHUB_RUN_ID: ${ github.run_id }
+        run: |
+          mkdir -p test-results
+          if [ -f test-results/test-result.json ] && python3 -c "import json; raise SystemExit(0 if json.load(open('test-results/test-result.json')).get('passed') else 1)"; then
+            python3 -m vincent.external_coding.worker commit --repo . --candidate-dir candidate --test-result test-results/test-result.json --output published.json
+          else
+            printf '{"status":"NOT_PUBLISHED"}\n' > published.json
+          fi
+      - name: Persist result, failure feedback and lease release on separate state branch
+        if: always()
+        env:
+          GITHUB_RUN_ID: ${ github.run_id }
+          TASK_ID: ${ needs.external-coding-claim.outputs.task_id }
+        run: |
+          python3 -m vincent.external_coding.worker record \
+            --state-dir external-state --task-id "$TASK_ID" --run-id "$GITHUB_RUN_ID" \
+            --candidate-dir candidate --test-result test-results/test-result.json \
+            --published published.json --failure candidate/failure.json
+          git -C external-state config user.name "Vincent External Coding Engine"
+          git -C external-state config user.email "vincent-ai@users.noreply.github.com"
+          git -C external-state add queue.json journal.json pending receipts
+          if ! git -C external-state diff --cached --quiet; then
+            git -C external-state commit -m "Record external coding cycle receipt"
+            git -C external-state push origin HEAD:research/vincent-external-coding-state
+          fi
+
   cycle:
     if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || needs.contracts.result == 'success')
     needs: contracts
