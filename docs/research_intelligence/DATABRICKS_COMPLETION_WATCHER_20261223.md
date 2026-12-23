@@ -10,22 +10,25 @@
 
 ## Authentication design
 
-The existing Vincent MCP Databricks OAuth connection is verified: the connection probe reports OAuth verified and secondary run-read verified, and run 715219516282053 is readable. Its capability report shows checkpoint scope present but checkpoint permission absent in the token; this watcher does not request or use checkpoint access. The MCP bearer token is not exposed to GitHub Actions and must not be copied or exported. This workflow uses Databricks OAuth token federation for GitHub Actions (OIDC), avoiding a long-lived PAT or client secret.
+The watcher uses OAuth 2.0 machine-to-machine authentication with the dedicated Vincent Watcher service principal. GitHub Actions supplies:
 
-Required GitHub repository variables (not secrets):
-- `DATABRICKS_HOST`: HTTPS origin of the secondary Databricks workspace.
-- `DATABRICKS_CLIENT_ID`: application ID of the Databricks service principal.
+- Repository variables: `DATABRICKS_HOST` (HTTPS workspace origin) and `DATABRICKS_CLIENT_ID` (service-principal application ID).
+- Repository secret: `DATABRICKS_CLIENT_SECRET` (OAuth M2M client secret).
 
-Required Databricks setup:
-1. Reuse an existing service principal if its application ID and administrator control are known; otherwise create a dedicated watcher-only service principal and add it to the secondary workspace.
-2. Grant that principal `CAN_VIEW` on job 791539388474967 only. Do not grant CAN_MANAGE_RUN, CAN_EDIT, CAN_MANAGE, workspace admin, cluster permissions, or checkpoint access. Databricks documents CAN_VIEW as allowing viewing job results while not allowing run/cancel or edit actions.
-3. In the Databricks account console, create a federation policy on that service principal. Use issuer `https://token.actions.githubusercontent.com`, audience equal to the Databricks account ID, and the exact main-branch subject. This repository was created on 2026-12-06, after GitHub's July 15, 2026 immutable-subject change; owner ID is 264768073 and repository ID is 1485417682. Expected subject:
-   `repo:ahmednabeelshah@264768073/vincent-ai@1485417682:ref:refs/heads/main`.
-   With the Databricks CLI already authenticated as an account admin, the policy command is:
-   `databricks account service-principal-federation-policy create <SERVICE_PRINCIPAL_NUMERIC_ID> --json '{"oidc_policy":{"issuer":"https://token.actions.githubusercontent.com","audiences":["<DATABRICKS_ACCOUNT_ID>"],"subject":"repo:ahmednabeelshah@264768073/vincent-ai@1485417682:ref:refs/heads/main"}}'`
-4. In GitHub repository Settings → Secrets and variables → Actions → Variables, set `DATABRICKS_HOST` to the workspace origin and `DATABRICKS_CLIENT_ID` to the service principal application ID. Leave `VINCENT_DATABRICKS_WATCHER_ENABLED` unset or set it to `false` until approval. No Databricks PAT, OAuth client secret, or GitHub secret is needed. The workflow requests an ephemeral GitHub OIDC token only in the poll job.
+The pinned Databricks SDK is configured explicitly with `auth_type="oauth-m2m"`; it does not fall back to a PAT or GitHub OIDC. The client secret is read only from the GitHub Actions secret context and is never printed or persisted to repository files. The watcher workflow no longer requests `id-token: write`. Its job retains `contents: write` for result receipts and `actions: write` for repository-variable updates and the explicit consumer workflow dispatch.
 
-To verify permissions without submitting a job, grant `CAN_VIEW` on the exact job and run the manual `probe_only=true` workflow dispatch after the OIDC policy and variables are configured. It performs only GET requests and writes nothing. If the run is still RUNNING, it verifies run-status access but cannot yet exercise task-output retrieval; output-read verification must wait until terminal success. The workflow is fail-closed behind repository variable `VINCENT_DATABRICKS_WATCHER_ENABLED`. Leave it unset or false until owner approval. A manual `workflow_dispatch` with `probe_only=true` performs one read-only status poll and, if terminal-success, validates task output without writing watcher state or publishing results. It does not enable recurring polling. The recurring schedule remains dormant while the variable is false.
+Databricks authorization is limited to `CAN_VIEW` on job 791539388474967. The watcher calls only Jobs `get_run`, `list_runs` and `get_run_output` GET operations. It does not submit, repair, cancel, edit, or start a Databricks job; it has no checkpoint access and does not use a training service principal.
+
+## Authentication and activation sequence
+
+1. A main-branch push changing the watcher workflow, watcher script or active-run pin causes one automatic `--probe-only` invocation. It uses the OAuth M2M secret and makes a read-only Jobs `get_run` request against the pinned parent/task identity.
+2. Only a successful `RUNNING` or `VALIDATED_PROBE` result enables `VINCENT_DATABRICKS_WATCHER_ENABLED=true` through the repository's Actions variables API. The first push probe never writes watcher state/results or invokes the consumer.
+3. If the read-only probe sees terminal `TERMINATED/SUCCESS`, it also validates notebook task output without publishing. The Claude gate is enabled only when that result is `RESEARCH_CONTROLLER_CPU_V1_COMPLETE`. Otherwise Claude remains disabled.
+4. When the run is still RUNNING, the newly enabled 15-minute schedule performs normal status polling. It reads task output only after terminal success, validates the payload and safety envelope, and publishes the result plus watcher receipt.
+5. After normal polling has published a validated COMPLETE result, the workflow enables `VINCENT_CLAUDE_TRIGGER_ENABLED=true` and invokes the already merged consumer bridge. The consumer retains its independent event validation, write-ahead reservation and durable exactly-once ledger. A HOLD result never enables the Claude gate.
+6. A manual `workflow_dispatch` with `probe_only=true` remains read-only and never flips activation variables. A failed authentication/status probe leaves the recurring watcher disabled.
+
+The scheduled watcher remains `*/15 * * * *` and is skipped unless its activation variable is true. The separate external 12-hour backup schedule is not part of this workflow and is not modified.
 
 ## Poll and publication
 
