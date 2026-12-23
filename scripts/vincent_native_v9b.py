@@ -135,7 +135,9 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
         raise RuntimeError("bundle_inventory")
     checkpoint = os.path.join(volume, "native_sampled_recovery_v9b")
     from native_recovery import restore_streamed
+    restore_started = time.perf_counter()
     model, tokenizer, manifest = restore_streamed(checkpoint)
+    restore_seconds = time.perf_counter() - restore_started
     from vincent.neural_fusion.expanded_fusion import PeerBlockBank
     banks = [module for _, module in model.iter_peers()]
     bank_modules = [module for module in banks if isinstance(module, PeerBlockBank)]
@@ -159,6 +161,7 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
         "checkpoint_writes": 0,
         "asset_count": 6,
         "bundle_files_verified": int(result["verified_original_files"]),
+        "restore_seconds": round(restore_seconds, 4),
     }
 
 
@@ -183,7 +186,7 @@ def run_h003(model, tokenizer, volume, provenance):
         predicted = numeric_answer(output["generated_text"])
         expected = numeric_answer(str(task["expected"]))
         exact += int(predicted is not None and predicted == expected)
-    elapsed = time.perf_counter() - start
+    elapsed = time.perf_counter() - restore_started
     if len(outputs) != 176:
         raise RuntimeError("native_eval_output_count")
     return {
@@ -196,7 +199,8 @@ def run_h003(model, tokenizer, volume, provenance):
         "exact_accuracy": round(exact / len(tasks), 6),
         "historical_reference_exact": 12,
         "inference_seconds": round(elapsed, 4),
-        "restore_plus_inference_seconds": round(time.perf_counter() - restore_started + elapsed, 4),
+        "restore_seconds": round(float(provenance.get("restore_seconds", 0.0)), 4),
+        "restore_plus_inference_seconds": round(float(provenance.get("restore_seconds", 0.0)) + elapsed, 4),
         "process_peak_rss_bytes": _rss(),
         "process_cpu_seconds": round(time.process_time(), 4),
         "checkpoint_writes": 0,
