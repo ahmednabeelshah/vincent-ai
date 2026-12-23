@@ -67,16 +67,26 @@ def batch_context(root: Path, changed: set[str]):
     attention,remaining=state.get("attention"),state.get("work_remaining")
     if attention not in (0,1,False,True) or remaining not in (0,1,None,False,True): raise ValueError("invalid controller flags")
     kind="intervention_required" if bool(attention) else "batch_completed"
+    active=read_json(root/"ACTIVE_RUN.json",{}) or {}
+    monitor_note=""
+    if active.get("schema")==2 and active.get("monitor_future_runs") is True:
+        monitor_note=(f"\nFuture-run monitoring is automatic on Databricks job {active.get('job_id')}, "
+                      f"task key {active.get('task_key')}, source branch {active.get('source_branch')}. "
+                      "Any separately authorized next batch must use that same job, task key and source branch. "
+                      "The watcher discovers its run ID and task run ID automatically; do not edit ACTIVE_RUN.json.")
     text=(f"Vincent Databricks research controller event: {kind}.\nBatch/run key: {latest}\n"
           f"Batch: {latest.split('_',1)[0]}\nDatabricks run ID: {latest.split('_',1)[1]}\n"
           f"attention={int(bool(attention))}; work_remaining={remaining}\n"
           f"Result: research/controller/results/{latest}.json\n"
-          "Read current AGENTS.md, HANDOFF.md and docs/research_intelligence/RESEARCH_CONTROLLER.md. "
-          "Collect and independently validate the exact result, update the research registry and handoff. "
+          "Read main-branch AGENTS.md and HANDOFF.md for current global constraints. "
+          "Then use the existing research branch research/cpu-bridge-folding-20261223 (do not merge it) "
+          "and read that branch's HANDOFF.md, docs/research_intelligence/RESEARCH_CONTROLLER.md and exact controller sources. "
+          "Independently validate this exact result, update the research registry and handoff on that research branch. "
           "Prepare/submit the next registered batch only when work_remaining=1, attention=0, exact source review "
           "and owner-push CI pass, Databricks CPU PREPARE is READY, and the exact submission remains authorized. "
           "Never resubmit this run, bypass a gate, mutate the parent checkpoint, use GPU/paid compute or invent results. "
-          "If attention=1 or evidence is missing, diagnose and stop for owner action. Preserve the separate 15-minute frontier system.")
+          "If attention=1 or evidence is missing, diagnose and stop for owner action. Preserve the separate 15-minute frontier system."
+          + monitor_note)
     return {"key":"batch:"+latest,"kind":kind,"text":text}
 
 def test_context(changed: set[str], test_file: Path):
