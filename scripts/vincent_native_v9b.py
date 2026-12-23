@@ -99,28 +99,46 @@ def download_release(bundle_dir):
             if len(expected_sha) != 64:
                 raise RuntimeError("release_asset_digest")
             target = os.path.join(bundle_dir, name)
-            url = f"https://api.github.com/repos/{REPO}/releases/assets/{int(meta['id'])}"
-            with _request(session, "GET", url,
-                          headers={"Accept": "application/octet-stream"},
-                          stream=True, allow_redirects=True) as response:
-                size = 0
-                hasher = hashlib.sha256()
-                with open(target, "xb") as output:
-                    os.chmod(target, 0o600)
-                    for chunk in response.iter_content(1024 * 1024):
-                        if not chunk:
-                            continue
-                        size += len(chunk)
-                        if size > size_expected:
-                            raise RuntimeError("asset_size_overrun")
-                        hasher.update(chunk)
-                        output.write(chunk)
-                    output.flush()
-                    os.fsync(output.fileno())
+            api_url = f"https://api.github.com/repos/{REPO}/releases/assets/{int(meta['id'])}"
+
+            def stream_to(url, destination):
+                count = 0
+                digestor = hashlib.sha256()
+                with _request(session, "GET", url,
+                              headers={"Accept": "application/octet-stream"},
+                              stream=True, allow_redirects=True) as response:
+                    with open(destination, "xb") as output:
+                        os.chmod(destination, 0o600)
+                        for chunk in response.iter_content(1024 * 1024):
+                            if not chunk:
+                                continue
+                            count += len(chunk)
+                            if count > size_expected:
+                                break
+                            digestor.update(chunk)
+                            output.write(chunk)
+                        output.flush()
+                        os.fsync(output.fileno())
+                return count, digestor.hexdigest()
+
+            size, actual_sha = stream_to(api_url, target)
             _CURRENT_PHASE = "asset_digest_verify"
-            actual_sha = hasher.hexdigest()
             if size != size_expected or actual_sha != expected_sha:
-                raise RuntimeError("asset_digest_mismatch")
+                # Some GitHub API clients/proxy paths return a non-asset representation
+                # despite Accept: application/octet-stream. Retry once via the canonical
+                # browser_download_url, still pinned to this exact immutable release asset.
+                os.unlink(target)
+                browser_url = str(meta.get("browser_download_url", ""))
+                parsed = urlsplit(browser_url)
+                expected_path = f"/{REPO}/releases/download/{TAG}/{name}"
+                if (parsed.scheme != "https" or parsed.hostname != "github.com"
+                        or parsed.path != expected_path or parsed.query or parsed.fragment):
+                    raise RuntimeError("asset_browser_url_identity")
+                _CURRENT_PHASE = "asset_browser_fallback"
+                size, actual_sha = stream_to(browser_url, target)
+                _CURRENT_PHASE = "asset_digest_verify"
+                if size != size_expected or actual_sha != expected_sha:
+                    raise RuntimeError("asset_digest_mismatch")
             if name == "v9b-bundle.json" and actual_sha != BUNDLE_SHA256:
                 raise RuntimeError("bundle_receipt_pin")
             verified[name] = {"size": size, "sha256_verified": True}
