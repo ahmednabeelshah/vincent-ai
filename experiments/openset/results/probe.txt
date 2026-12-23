@@ -1,0 +1,22 @@
+run_id=51218718979
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V74 80-Core Processor
+Thread(s) per core:                      2
+Core(s) per socket:                      2
+flags: avx2 avx512_bf avx512_bitalg avx512_vbmi avx512_vnni avx512_vpopcntdq avx512bw avx512cd avx512dq avx512f avx512ifma avx512vbmi avx512vl 
+               total        used        free      shared  buff/cache   available
+Mem:              15           0          14           0           0          14
+Swap:              2           0           2
+before
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   60G   85G  42% /
+/dev/root       145G   60G   85G  42% /
+after
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   32G  114G  22% /
+/dev/root       145G   32G  114G  22% /
+disk read test:
+4294967296 bytes (4.3 GB, 4.0 GiB) copied, 27.8809 s, 154 MB/s
+4294967296 bytes (4.3 GB, 4.0 GiB) copied, 11.0523 s, 389 MB/s
+hf throughput:
+135526986 B/s 206
