@@ -112,9 +112,14 @@ def validate_event(root: Path, batch: int, run_id: int, publication_sha: str, gi
     rel = f"research/controller/results/{key}.json"
     validate_publication(publication_sha, [rel, "research/controller/WATCHER_STATE.json", "research/controller/ACTIVE_RUN.json"], git)
     watcher = read_json(root / "WATCHER_STATE.json")
-    watcher_identity = (watcher.get("schema"), watcher.get("batch"), watcher.get("run_id"),
-                        watcher.get("job_id"), watcher.get("task_run_id"), watcher.get("source_commit"))
-    expected_identity = (config["schema"], batch, run_id, config["job_id"], config["task_run_id"], source_commit)
+    if config["schema"] == 1:
+        watcher_identity = (watcher.get("schema"), watcher.get("run_id"), watcher.get("job_id"),
+                            watcher.get("task_run_id"), watcher.get("source_commit"))
+        expected_identity = (1, run_id, config["job_id"], config["task_run_id"], source_commit)
+    else:
+        watcher_identity = (watcher.get("schema"), watcher.get("batch"), watcher.get("run_id"),
+                            watcher.get("job_id"), watcher.get("task_run_id"), watcher.get("source_commit"))
+        expected_identity = (2, batch, run_id, config["job_id"], config["task_run_id"], source_commit)
     if watcher_identity != expected_identity:
         raise ValueError("watcher receipt identity mismatch")
     if config["schema"] == 2 and (
