@@ -37,10 +37,10 @@ While RUNNING, it records watcher state only and never reads task output. On TER
 
 The isolated consumer bridge was merged into main by [PR #37](https://github.com/ahmednabeelshah/vincent-ai/pull/37), commit `da4020e22eea89c682d61460a7c03946632336f5`. It ports only the existing result reporter, chain planner, Claude routine trigger and durable trigger ledger. It does not merge unrelated research-branch notebooks, experiments, registries or checkpoint code.
 
-This watcher branch now includes the explicit post-publication caller:
+The merged watcher workflow on main includes the explicit post-publication caller:
 - After the result and terminal-success watcher receipt are committed to main, the watcher checks both files and dispatches `vincent-databricks-result-consumer.yml` using `gh workflow run` with `batch`, `run_id`, `publication_sha` and `fire=true`.
 - The caller requests `actions:write` only to create this explicit workflow_dispatch. GitHub documents workflow_dispatch as an exception to GITHUB_TOKEN's normal suppression of downstream workflow runs; the consumer workflow must already exist on the default branch.
-- PR #37 is merged. PR #36 remains the watcher integration PR; it must be merged only after the dynamic-batch code, watcher CI, and conflict-free merge base are verified.
+- PR #37 merged first, followed by PR #36; both merges completed with no content conflicts.
 
 The consumer validates the exact active-run pin, watcher PUBLISHED/TERMINATED/SUCCESS state, publication commit ancestry and result/watcher/active-run blob identity, latest batch, controller COMPLETE status, safety envelope and every unit's class-0 integrity receipt. It accepts legacy schema 1 and rolling schema 2 receipts; schema 2 additionally requires exact task key, source branch and future-run monitor policy. It preserves the existing ledger, commits a write-ahead reservation before any Claude request, and fences workflow reruns with both GitHub run ID and run attempt. Consumer and watcher share the same GitHub concurrency group to serialize main-branch writes. Ambiguous partial failures require manual reconciliation and are never automatically replayed.
 
@@ -52,7 +52,7 @@ The published result payload does not contain a raw checkpoint digest. The bridg
 
 The existing frontier autonomy is a separate GitHub Actions workflow and state system. Its 15-minute cycle is externally dispatched to `vincent-unified-experiment-queue.yml`. That workflow has concurrency group `vincent-unified-continuous-${github.ref}`; this watcher uses `vincent-databricks-completion-watcher`, writes only `research/controller/**`, and does not alter frontier files or state. The consumer bridge is configured to share the watcher pipeline concurrency group so watcher publication and consumer ledger writes serialize; this group is still independent of the frontier workflow. Both systems may start in the same 15-minute window but do not share mutable data paths or leases.
 
-The repository workflow inventory did not expose a separate 12-hour backup workflow. This PR changes no existing schedule. Its recurring watcher remains gated off until explicit approval.
+The repository workflow inventory did not expose a separate 12-hour backup workflow. No existing backup schedule was modified. The watcher workflow is active at the GitHub definition level, but the recurring poll job remains skipped because its activation variable is false.
 
 ## Verification
 
@@ -68,3 +68,11 @@ Mocked watcher tests cover RUNNING, successful terminal publication, deduplicati
 - Latest authorized Databricks MCP status: run 715219516282053 and task 886977148969384 still RUNNING, CPU-only, A10 disabled, quota flags false. Task output cannot yet be tested until terminal SUCCESS.
 - The existing Vincent MCP read token is not exposed to GitHub and no Databricks account-admin/OIDC federation or job-permission administration methods are available through the connected tools. No watcher service principal, federation policy, or `CAN_VIEW` ACL was created. Do not substitute the training service principal.
 - No checkpoint contents or digests were read or modified. No Databricks job was submitted, repaired or canceled. The separate 15-minute frontier system and external 12-hour backup schedule were not edited.
+
+
+## Final main verification (2026-12-23 IST)
+
+- Consumer CI [51377327015](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51377327015): 29 passed; YAML validated; the watcher/consumer shared concurrency group assertion passed.
+- Activation prerequisite check in that run: Databricks host absent, service-principal client ID absent, watcher flag false, Claude flag false, and both Claude routine secrets present. Only booleans were emitted; no values were exposed.
+- Workflow definitions are active, but watcher polling and Claude calls remain gated off.
+- No task output was retrieved, no result published, and no Claude request made.
