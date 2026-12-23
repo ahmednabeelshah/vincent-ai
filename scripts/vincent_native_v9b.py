@@ -166,6 +166,118 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
     }, inventory
 
 
+def _native_optimizer_profile(model):
+    """Measure optimizer state on copies of all actual trainable native tensors."""
+    import gc
+    import importlib.util
+    from pathlib import Path
+    module_path = Path(__file__).resolve().parents[1] / "vincent" / "frontier_autonomy" / "cpu_engine.py"
+    spec = importlib.util.spec_from_file_location("vincent_native_cpu_optimizer_probe", module_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("native_optimizer_source")
+    engine = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(engine)
+    import torch
+
+    def run(factory, name):
+        params = [torch.nn.Parameter(p.detach().clone()) for p in model.parameters()
+                  if p.requires_grad]
+        count = sum(p.numel() for p in params)
+        if count != EXPECTED_TRAINABLE:
+            raise RuntimeError("native_optimizer_parameter_count")
+        for p in params:
+            p.grad = torch.full_like(p, 0.001)
+        optimizer = factory(params)
+        started = time.perf_counter()
+        optimizer.step()
+        elapsed = time.perf_counter() - started
+        if hasattr(optimizer, "state_bytes"):
+            state_bytes = int(optimizer.state_bytes())
+        else:
+            state_bytes = sum(
+                v.numel() * v.element_size()
+                for state in optimizer.state.values()
+                for v in state.values() if isinstance(v, torch.Tensor)
+            )
+        del optimizer, params
+        gc.collect()
+        return {"state_bytes": state_bytes, "step_seconds": round(elapsed, 4),
+                "parameter_coefficients": count}
+
+    fp32 = run(lambda params: torch.optim.AdamW(
+        params, lr=1e-3, weight_decay=0.01, foreach=False), "fp32")
+    int8 = run(lambda params: engine.Int8AdamW(
+        params, lr=1e-3, weight_decay=0.01, block_size=256), "int8")
+    factored = run(lambda params: engine.FactoredAdamW(
+        params, lr=1e-3, weight_decay=0.01), "factored")
+    return {
+        "optimizer_probe_gradient": "constant 0.001 mechanics probe; not a learning/accuracy trial",
+        "optimizer_probe_parameters": EXPECTED_TRAINABLE,
+        "optimizer_state_bytes_fp32_adamw": fp32["state_bytes"],
+        "optimizer_state_bytes_int8_adamw": int8["state_bytes"],
+        "optimizer_state_bytes_factored_adamw": factored["state_bytes"],
+        "optimizer_state_ratio_int8_vs_fp32": round(int8["state_bytes"] / max(fp32["state_bytes"], 1), 6),
+        "optimizer_state_ratio_factored_vs_fp32": round(factored["state_bytes"] / max(fp32["state_bytes"], 1), 6),
+        "optimizer_step_seconds_fp32": fp32["step_seconds"],
+        "optimizer_step_seconds_int8": int8["step_seconds"],
+        "optimizer_step_seconds_factored": factored["step_seconds"],
+    }
+
+
+def _selective_bank_probe(model, tokenizer, tasks, baseline_outputs):
+    """Temporarily test top-1 expert routing; always restore original route width."""
+    import torch
+    from vincent.neural_fusion.paired_checkpoint_eval import batch_greedy
+    from vincent.neural_fusion.vincent_native.pilot_acceptance import numeric_answer
+    route_indexes = []
+    for panel in sorted({row["panel"] for row in tasks}):
+        indexes = [i for i, row in enumerate(tasks) if row["panel"] == panel]
+        route_indexes.extend([indexes[0], indexes[-1]])
+    prompts = [tasks[i]["prompt"] for i in route_indexes]
+    truths = [tasks[i]["expected"] for i in route_indexes]
+    layers = list(model.layers)
+    original = [int(layer.top_k) for layer in layers]
+    if not layers or any(k != 9 for k in original):
+        raise RuntimeError("native_route_inventory")
+    baseline_start = time.perf_counter()
+    baseline = batch_greedy(model, tokenizer, prompts, batch_size=1, max_new_tokens=64)
+    baseline_seconds = time.perf_counter() - baseline_start
+    try:
+        for layer in layers:
+            layer.top_k = 1
+        sparse_start = time.perf_counter()
+        sparse = batch_greedy(model, tokenizer, prompts, batch_size=1, max_new_tokens=64)
+        sparse_seconds = time.perf_counter() - sparse_start
+    finally:
+        for layer, width in zip(layers, original):
+            layer.top_k = width
+    if [int(layer.top_k) for layer in layers] != original:
+        raise RuntimeError("native_route_restore")
+    baseline_exact = sum(
+        int(numeric_answer(row["generated_text"]) is not None
+            and numeric_answer(row["generated_text"]) == numeric_answer(str(truth)))
+        for row, truth in zip(baseline, truths)
+    )
+    sparse_exact = sum(
+        int(numeric_answer(row["generated_text"]) is not None
+            and numeric_answer(row["generated_text"]) == numeric_answer(str(truth)))
+        for row, truth in zip(sparse, truths)
+    )
+    return {
+        "selective_route": "top_k_1_of_9",
+        "route_prompts": len(prompts),
+        "route_baseline_exact": baseline_exact,
+        "route_selective_exact": sparse_exact,
+        "route_accuracy_delta_pp": round(
+            100.0 * (sparse_exact - baseline_exact) / max(len(prompts), 1), 4
+        ),
+        "route_latency_speedup": round(
+            baseline_seconds / max(sparse_seconds, 1e-9), 4
+        ),
+        "route_width_restored": [int(layer.top_k) for layer in layers] == original,
+    }
+
+
 def run_h003(model, tokenizer, volume, provenance):
     from vincent.neural_fusion.vincent_native.training_and_datasets import (
         load_verified_trading_corpus, load_pinned_validation
@@ -199,6 +311,8 @@ def run_h003(model, tokenizer, volume, provenance):
     elapsed = time.perf_counter() - restore_started
     if len(outputs) != 176:
         raise RuntimeError("native_eval_output_count")
+    optimizer_profile = _native_optimizer_profile(model)
+    route_profile = _selective_bank_probe(model, tokenizer, tasks, outputs)
     return {
         "id": "NAT-H003-MMAP-OPT",
         "hypothesis": "H-003-FULL-617M-CPU-OPT",
@@ -208,6 +322,8 @@ def run_h003(model, tokenizer, volume, provenance):
         "exact_correct": exact,
         "exact_accuracy": round(exact / len(tasks), 6),
         "historical_reference_exact": 12,
+        **optimizer_profile,
+        **route_profile,
         "inference_seconds": round(elapsed, 4),
         "restore_seconds": round(float(provenance.get("restore_seconds", 0.0)), 4),
         "restore_plus_inference_seconds": round(float(provenance.get("restore_seconds", 0.0)) + elapsed, 4),
