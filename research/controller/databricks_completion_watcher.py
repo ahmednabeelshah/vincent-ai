@@ -138,7 +138,6 @@ def discover_next_run(config: dict, state: dict, client):
 
     run_id = candidates[0]
     run = client.jobs.get_run(run_id=run_id)
-    set_stage("validate.run_identity")
     if _field(run, "run_id") != run_id or _field(run, "job_id") != job_id:
         raise ValueError("new Databricks run identity mismatch")
     git_source = _field(run, "git_source")
@@ -248,6 +247,7 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
 
     set_stage("jobs.get_run")
     run = client.jobs.get_run(run_id=run_id)
+    set_stage("validate.run_identity")
     if _field(run, "run_id") != run_id or _field(run, "job_id") != job_id:
         raise ValueError("Databricks run identity mismatch")
     git_source = _field(run, "git_source")
