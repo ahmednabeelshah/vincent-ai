@@ -1,7 +1,7 @@
 name: Vincent native V9B executor contracts
 on:
   push:
-    branches: [research/native-v9b-direct-assets-20261224]
+    branches: [research/native-v9b-asset-diagnostics-20261224]
     paths:
       - 'scripts/vincent_native_v9b.py'
       - '.github/workflows/vincent-native-v9b-cpu.yml'
@@ -72,6 +72,9 @@ jobs:
           assert "actual_model" in source and "EXPIRES_UTC" in source
           assert 'Accept": "application/octet-stream' in source
           assert "sha256_verified" in source
+          assert "Accept-Encoding" in source
+          assert "asset_{asset_index}_sha256_verify" in source
+          assert "asset_{asset_index}_size_verify" in source
           assert 'BUNDLE_SHA256 = "4224272fc253c015191cfbe4066bd157938ea57f4fb5ed4fe734990582cc8207"' in source
           assert 'ASSET_SHA256 = {' in source
           assert 'https://github.com/{REPO}/releases/download/{TAG}/{name}' in source
