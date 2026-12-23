@@ -137,7 +137,6 @@ def discover_next_run(config: dict, state: dict, client):
         raise ValueError("multiple unseen runs exist for the controller job; refusing ambiguous batch selection")
 
     run_id = candidates[0]
-    set_stage("jobs.get_run")
     run = client.jobs.get_run(run_id=run_id)
     set_stage("validate.run_identity")
     if _field(run, "run_id") != run_id or _field(run, "job_id") != job_id:
@@ -247,6 +246,7 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
     if not probe_only and state.get("status") == "FAILED" and existing_payload is None:
         return {"status": "FAILED", "deduplicated": True}
 
+    set_stage("jobs.get_run")
     run = client.jobs.get_run(run_id=run_id)
     if _field(run, "run_id") != run_id or _field(run, "job_id") != job_id:
         raise ValueError("Databricks run identity mismatch")
