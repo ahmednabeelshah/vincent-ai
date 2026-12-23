@@ -403,3 +403,11 @@ def test_watcher_workflow_uses_m2m_and_has_no_oidc_permission():
     assert "actions: write" in workflow
     assert "Enable recurring watcher after live M2M status probe" in workflow
     assert "Enable Claude trigger after terminal output validation" in workflow
+
+
+def test_watcher_workflow_logs_redacted_probe_failure_classification():
+    root = Path(__file__).resolve().parents[2]
+    workflow = (root / ".github/workflows/vincent-databricks-completion-watcher.yml").read_text()
+    assert 'poll_rc=$?' in workflow
+    assert 'printf \'%s\\n\' "$result"' in workflow
+    assert 'Watcher poll failed; see the redacted status classification above.' in workflow
