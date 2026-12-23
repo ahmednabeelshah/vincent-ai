@@ -41,7 +41,7 @@ def test_test_marker_requires_changed_path(tmp_path,monkeypatch):
     marker.parent.mkdir(parents=True); marker.write_text(json.dumps({"test_id":"unit-test-1"}))
     ev=event(tmp_path,[m.TEST_FILE]); monkeypatch.setenv("GITHUB_RUN_ID","104")
     assert m.prepare(root,ev,marker,now=1000)["status"]=="RESERVED"
-    assert "do not edit" in m.load_state(root/m.STATE_NAME)["entries"]["test:unit-test-1"]["text"]
+    assert "Do not edit" in m.load_state(root/m.STATE_NAME)["entries"]["test:unit-test-1"]["text"]
 
 def test_fire_success_persists_session_and_does_not_log_token(tmp_path,monkeypatch,capsys):
     root,latest=batch_root(tmp_path); ev=event(tmp_path,["research/controller/results/"+latest+".json"]); monkeypatch.setenv("GITHUB_RUN_ID","105")
