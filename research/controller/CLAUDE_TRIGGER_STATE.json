@@ -1,20 +1,36 @@
 {
-  "schema": 1,
-  "last_success_at": 0,
   "entries": {
+    "batch:1_715219516282053": {
+      "github_run_attempt": "1",
+      "github_run_id": "51441201805",
+      "job_id": 791539388474967,
+      "key": "batch:1_715219516282053",
+      "kind": "intervention_required",
+      "publication_sha": "d9dc44a454fd8a97503dd8882a892210212676e3",
+      "reserved_at": 1798060977.4891386,
+      "result_sha256": "510dabccea32f57ebc6d6dde54f88e55fc052dbcbcc2867e78354c57e628a02c",
+      "source_branch": "research/cpu-bridge-folding-20261223",
+      "source_commit": "8c28288c764f7e7876bd663c1b03bebe057f3e01",
+      "status": "dispatching",
+      "task_key": "vincent",
+      "task_run_id": 886977148969384,
+      "text": "Vincent Databricks research controller event: intervention_required.\nBatch/run key: 1_715219516282053\nBatch: 1\nDatabricks run ID: 715219516282053\nattention=1; work_remaining=1\nResult: research/controller/results/1_715219516282053.json\nRead main-branch AGENTS.md and HANDOFF.md for current global constraints. Then use the existing research branch research/cpu-bridge-folding-20261223 (do not merge it) and read that branch's HANDOFF.md, docs/research_intelligence/RESEARCH_CONTROLLER.md and exact controller sources. Independently validate this exact result, update the research registry and handoff on that research branch. Prepare/submit the next registered batch only when work_remaining=1, attention=0, exact source review and owner-push CI pass, Databricks CPU PREPARE is READY, and the exact submission remains authorized. Never resubmit this run, bypass a gate, mutate the parent checkpoint, use GPU/paid compute or invent results. If attention=1 or evidence is missing, diagnose and stop for owner action. Preserve the separate 15-minute frontier system.\nFuture-run monitoring is automatic on Databricks job 791539388474967, task key vincent, source branch research/cpu-bridge-folding-20261223. Any separately authorized next batch must use that same job, task key and source branch. The watcher discovers its run ID and task run ID automatically; do not edit ACTIVE_RUN.json."
+    },
     "test:databricks-claude-trigger-20261223d": {
+      "confirmation_source": "Owner-confirmed successful Claude API-triggered session after weekly usage reset. Session ID was not supplied and is intentionally not fabricated.",
+      "confirmed_at_ist": "2026-12-23 20:02 IST (minute precision; owner-confirmed)",
       "github_run_id": "51356858736",
       "http_status": 200,
       "key": "test:databricks-claude-trigger-20261223d",
       "kind": "controlled_test",
+      "outcome": "Claude detected Databricks run 715219516282053 was still running and exited without submitting a duplicate job.",
       "reserved_at": 1798036330.028882,
-      "status": "fired",
       "session_id": null,
       "session_url": null,
-      "confirmed_at_ist": "2026-12-23 20:02 IST (minute precision; owner-confirmed)",
-      "outcome": "Claude detected Databricks run 715219516282053 was still running and exited without submitting a duplicate job.",
-      "confirmation_source": "Owner-confirmed successful Claude API-triggered session after weekly usage reset. Session ID was not supplied and is intentionally not fabricated.",
+      "status": "fired",
       "text": "CONTROLLED END-TO-END ROUTINE TEST ONLY. Test ID: databricks-claude-trigger-20261223d. Read AGENTS.md, HANDOFF.md and docs/research_intelligence/RESEARCH_CONTROLLER.md on this branch. Do not edit/commit files, submit/cancel Databricks jobs, alter the registry/checkpoints, or start another routine. After actually reading all three, post exactly one comment to GitHub issue #19 containing marker CLAUDE_ROUTINE_E2E_TEST_databricks-claude-trigger-20261223d and state whether all three reads succeeded. If unable to comment, report the blocker in the session."
     }
-  }
+  },
+  "last_success_at": 0,
+  "schema": 1
 }
