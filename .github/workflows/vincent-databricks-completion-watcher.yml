@@ -1,5 +1,12 @@
 name: Vincent Databricks completion watcher
 on:
+  push:
+    paths:
+      - 'scripts/databricks_completion_watcher.py'
+      - 'tests/test_databricks_completion_watcher.py'
+      - 'research/controller/ACTIVE_RUN.json'
+      - 'docs/research_intelligence/DATABRICKS_COMPLETION_WATCHER_20261223.md'
+      - '.github/workflows/vincent-databricks-completion-watcher.yml'
   pull_request:
     paths:
       - 'scripts/databricks_completion_watcher.py'
@@ -22,7 +29,7 @@ permissions:
 
 jobs:
   tests:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
