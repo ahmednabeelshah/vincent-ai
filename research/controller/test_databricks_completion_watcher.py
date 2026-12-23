@@ -428,7 +428,8 @@ def test_watcher_workflow_uses_m2m_and_has_no_oidc_permission():
     assert "Enable recurring watcher after live M2M status probe" in workflow
     assert "Enable Claude trigger after terminal output validation" in workflow
     assert "Verify pinned source commit is on configured Git branch" in workflow
-    assert "compare/$VINCENT_SOURCE_COMMIT...$encoded_branch" in workflow
+    assert '"compare/{commit}...{encoded_branch}"' in workflow
+    assert '"gh", "api", endpoint' in workflow
 
 
 def test_watcher_workflow_logs_redacted_probe_failure_classification():
