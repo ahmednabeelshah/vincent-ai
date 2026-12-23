@@ -1217,3 +1217,10 @@ Implementation on `research/cpu-bridge-folding-20261223`:
 - Tests: mocked RUNNING, TERMINATED/SUCCESS, TERMINATED/FAILED, identity mismatch, malformed output and missing credentials. Initial CI attempts exposed two test-harness defects (unittest did not discover pytest-style tests; then an incorrect tmp_path assertion); both were corrected. Final CI result is recorded below once completed.
 - No Databricks submit/cancel, Claude API request, GPU, paid compute, checkpoint access/write, frontier-system modification, or 12-hour backup schedule change.
 - Detailed design and owner prerequisites: `docs/research_intelligence/DATABRICKS_COMPLETION_WATCHER_20261223.md`.
+
+
+### Watcher mocked CI verification receipt
+
+- GitHub Actions run 51363731405 on commit bb1b7f515bd1ec4405abd7e93f16584622498c46 completed successfully. Existing controller and Claude-trigger tests: 20 passed. Completion-watcher mocked tests: 6 passed (RUNNING, TERMINATED/SUCCESS, TERMINATED/FAILED, wrong identity, invalid output, missing credentials).
+- Existing Claude step returned SKIP because only `tests/test_databricks_completion_watcher.py` changed. No Claude API request was made. The two earlier CI failures were corrected and the final run is green.
+- This verifies mocked state transitions only. It does not verify live Jobs API token availability, real task-output shape, default-branch cron activation, or completion of run 715219516282053.
