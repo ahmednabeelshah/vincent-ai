@@ -17,9 +17,12 @@ N_TRAIN, BASE_LR, BS, POOL_MULT = 1600, 4e-3, 4, 4
 STEP_S, FWD768_S = 2.262, 0.291                       # clean runner, folded fp32, 768 tokens (batch 4)
 COST_PER_STEP = 1.0 + POOL_MULT * FWD768_S / STEP_S   # 1.515 batch 4 steps per selected step
 RUNS = {"hard_eq_examples": (640, 1280, 2560), "hard_eq_time": (844, 1688)}   # 844 / 1688 trained examples cost what b4 pays for 1280 / 2560
+# R1b (PREREG_R1B.md): 2x candidates, cost 1 + 8 x 0.291 / (4 x 2.262) = 1.257 reference steps per selected step
+RUNS_P2 = {"hard2_eq_examples": (640, 1280, 2560), "hard2_eq_time": (1016, 2036)}   # 254 / 509 steps x 1.257 <= 320 / 640 b4 steps
+PAIRS_P2 = {"hard2_eq_examples": ((640, 640), (1280, 1280), (2560, 2560)), "hard2_eq_time": ((1016, 1280), (2036, 2560))}
 
 
-def run_one(name: str, seed: int, milestones) -> dict:
+def run_one(name: str, seed: int, milestones, pool_mult: int = POOL_MULT) -> dict:
     from vincent.learning_control import control as C, gap as G, gapb as GB
     from vincent.learning_core.arch import build_testbed
     from vincent.learning_core.encoding import digit_token_ids
@@ -59,7 +62,7 @@ def run_one(name: str, seed: int, milestones) -> dict:
     for m in milestones:
         t1 = time.time()
         while tr.step_count < m // BS:
-            cand = [train[tr.rng.randrange(len(train))] for _ in range(BS * POOL_MULT)]
+            cand = [train[tr.rng.randrange(len(train))] for _ in range(BS * pool_mult)]
             losses = score(cand)
             scored += len(cand)
             keep = sorted(range(len(cand)), key=lambda i: -losses[i])[:BS]
@@ -72,16 +75,16 @@ def run_one(name: str, seed: int, milestones) -> dict:
         tf = r["tf"]
         points.append({"examples": m, "steps": tr.step_count, "scored": scored, "content_acc": tf["content_acc"], "ce": tf["ce"],
                        "template_acc": tf["acc_by_class"]["template"], "retention_acc": r["retention_acc"],
-                       "projected_b4_step_equiv": round(tr.step_count * COST_PER_STEP, 1), "train_s": round(train_s, 1)})
+                       "projected_b4_step_equiv": round(tr.step_count * (1.0 + pool_mult * FWD768_S / STEP_S), 1), "train_s": round(train_s, 1)})
     folder.close()
     return {"arm": name, "seed": seed, "points": points, "seconds": round(time.time() - t0, 1)}
 
 
-def decide(rows, ref) -> dict:
-    """PREREG.md rule. ref: {seed: {examples: content_acc}} of b4."""
+def decide(rows, ref, pairs=None) -> dict:
+    """PREREG.md rule (PREREG_R1B.md with pairs=PAIRS_P2). ref: {seed: {examples: content_acc}} of b4."""
     by = {(r["arm"], r["seed"]): {p["examples"]: p["content_acc"] for p in r["points"]} for r in rows}
     out = {}
-    pairs = {"hard_eq_examples": ((640, 640), (1280, 1280), (2560, 2560)), "hard_eq_time": ((844, 1280), (1688, 2560))}
+    pairs = pairs or {"hard_eq_examples": ((640, 640), (1280, 1280), (2560, 2560)), "hard_eq_time": ((844, 1280), (1688, 2560))}
     for arm, pp in pairs.items():
         seeds = sorted(s for (a, s) in by if a == arm and s in ref)
         if not seeds:
@@ -97,13 +100,15 @@ def decide(rows, ref) -> dict:
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seeds", type=int, nargs="+", default=[0])
-    ap.add_argument("--runs", nargs="+", default=list(RUNS))
+    ap.add_argument("--runs", nargs="+", default=None)
+    ap.add_argument("--pool-mult", type=int, default=POOL_MULT, choices=(2, 4))
     ap.add_argument("--out", default="select.json")
     a = ap.parse_args(argv)
     rows = []
+    table = RUNS if a.pool_mult == POOL_MULT else RUNS_P2
     for s in a.seeds:
-        for name in a.runs:
-            rows.append(run_one(name, s, RUNS[name]))
+        for name in a.runs or list(table):
+            rows.append(run_one(name, s, table[name], a.pool_mult))
             print(json.dumps(rows[-1]), flush=True)
     Path(a.out).write_text(json.dumps({"protocol": "fold-select-curve-v1", "actual_model": False, "scope": "stand-in testbed only", "rows": rows},
                                       indent=1) + "\n")
