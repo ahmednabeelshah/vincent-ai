@@ -180,8 +180,7 @@ def _native_optimizer_profile(model):
     import torch
 
     def run(factory, name):
-        params = [torch.nn.Parameter(p.detach().clone()) for p in model.parameters()
-                  if p.requires_grad]
+        params = [torch.nn.Parameter(p.detach().clone()) for p in model.parameters()]
         count = sum(p.numel() for p in params)
         if count != EXPECTED_TRAINABLE:
             raise RuntimeError("native_optimizer_parameter_count")
