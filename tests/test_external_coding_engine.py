@@ -12,7 +12,7 @@ from vincent.external_coding.pipeline import (
     split_source_file, validate_context_paths, validate_editable_paths, validate_patch,
 )
 from vincent.external_coding.sandbox import run_isolated_tests, validate_python_source, _benchmark_measurement
-from vincent.external_coding.worker import _validate_task_id
+from vincent.external_coding.worker import _validate_task_id, command_claim, command_commit
 
 def make_diff(old, new, path="src/sample.py"):
     return (f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n"
@@ -106,6 +106,20 @@ class ClientContracts(unittest.TestCase):
         self.assertEqual(call.call_count,2)
 
 class PatchContextContracts(unittest.TestCase):
+    def test_task_claim_uses_one_recoverable_lease(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state=Path(tmp)
+            (state/"queue.json").write_text(json.dumps({"schema_version":1,"tasks":[{
+                "task_id":"claim-001","task":"test","status":"QUEUED"}]}))
+            (state/"journal.json").write_text(json.dumps({"schema_version":1,"entries":{},"active":None}))
+            args=type("Args",(),{"state_dir":str(state),"run_id":"run-one","lease_seconds":900})()
+            command_claim(args)
+            journal=json.loads((state/"journal.json").read_text())
+            self.assertEqual(journal["active"]["task_id"],"claim-001")
+            self.assertEqual(journal["active"]["run_id"],"run-one")
+            args.run_id="run-two"
+            with self.assertRaises(CodingEngineError): command_claim(args)
+
     def test_task_ids_are_safe_for_state_filenames(self):
         self.assertEqual(_validate_task_id("repair-001_v2"), "repair-001_v2")
         for value in ("../escape", "a/b", "", ".hidden", "x" * 65):
@@ -232,6 +246,45 @@ class SandboxContracts(unittest.TestCase):
             self.assertIsNotNone(comparison["throughput_change_percent"])
             self.assertTrue(result["benchmark"]["baseline"]["measurement"]["valid"])
             self.assertTrue(result["benchmark"]["candidate"]["measurement"]["valid"])
+
+    def test_writer_publishes_new_files_only_to_an_isolated_branch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); repo=root/"repo"; repo.mkdir()
+            base=self.create_repo(repo)
+            subprocess.run(["git","branch","-M","main"],cwd=repo,check=True)
+            remote=root/"remote.git"
+            subprocess.run(["git","init","--bare","-q",str(remote)],check=True)
+            subprocess.run(["git","remote","add","origin",str(remote)],cwd=repo,check=True)
+            subprocess.run(["git","push","-q","-u","origin","main"],cwd=repo,check=True)
+            patch=("diff --git a/src/new_module.py b/src/new_module.py\n"
+                   "new file mode 100644\n--- /dev/null\n+++ b/src/new_module.py\n"
+                   "@@ -0,0 +1 @@\n+VALUE = 7\n")
+            digest=__import__("hashlib").sha256(patch.encode()).hexdigest()
+            candidate_dir=root/"candidate"; candidate_dir.mkdir()
+            (candidate_dir/"candidate.patch").write_text(patch)
+            (candidate_dir/"candidate.json").write_text(json.dumps({
+                "task_id":"new-file-001","base_sha":base,"fingerprint":"f"*64,
+                "patch_sha256":digest,"editable_paths":["src/new_module.py"],
+                "changed_paths":["src/new_module.py"]
+            }))
+            result_file=root/"test-result.json"
+            result_file.write_text(json.dumps({"passed":True,"task_id":"new-file-001",
+                "base_sha":base,"fingerprint":"f"*64,"patch_sha256":digest,
+                "changed_paths":["src/new_module.py"]}))
+            output=root/"published.json"
+            args=type("Args",(),{"repo":str(repo),"candidate_dir":str(candidate_dir),
+                "test_result":str(result_file),"output":str(output)})()
+            from contextlib import redirect_stdout
+            from io import StringIO
+            with redirect_stdout(StringIO()): command_commit(args)
+            published=json.loads(output.read_text())
+            self.assertEqual(published["status"],"TESTED_CANDIDATE_PUSHED")
+            self.assertTrue(published["branch"].startswith("research/databricks-candidate-new-file-001-"))
+            files=subprocess.check_output(["git","--git-dir",str(remote),"ls-tree","-r","--name-only",published["branch"]],text=True).splitlines()
+            self.assertIn("src/new_module.py",files)
+            self.assertNotIn("candidate/candidate.json",files)
+            self.assertNotIn("test-result.json",files)
+            self.assertNotIn("published.json",files)
 
     def test_ast_security_validation(self):
         with self.assertRaises(CodingEngineError): validate_python_source("import socket\n","bad.py")

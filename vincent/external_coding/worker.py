@@ -222,7 +222,7 @@ def command_propose(args) -> int:
     (output_dir / "candidate.patch").write_text(candidate.patch, encoding="utf-8")
     metadata = candidate.metadata()
     metadata.update({
-        "editable_paths": candidate.changed_paths,
+        "editable_paths": editable,
         "test_command": test_command,
         "benchmark_command": task.get("benchmark_command"),
         "context_hashes": context_hashes,
@@ -248,6 +248,21 @@ def command_test(args) -> int:
     if not state_task:
         raise CodingEngineError("Candidate task no longer exists in queue")
     try:
+        if candidate.get("test_command") != state_task.get("test_command"):
+            raise CodingEngineError("Task test command changed after proposal")
+        if candidate.get("benchmark_command") != state_task.get("benchmark_command"):
+            raise CodingEngineError("Task benchmark command changed after proposal")
+        if candidate.get("editable_paths") != state_task.get("editable_paths"):
+            raise CodingEngineError("Task editable-path allowlist changed after proposal")
+        _, current_context_hashes = _load_task_context(repo, state_task)
+        if current_context_hashes != candidate.get("context_hashes"):
+            raise CodingEngineError("Repository context changed after proposal")
+        expected_fingerprint = make_fingerprint(
+            str(state_task["task"]), candidate["base_sha"], candidate["editable_paths"],
+            current_context_hashes, state_task["test_command"],
+        )
+        if expected_fingerprint != candidate.get("fingerprint"):
+            raise CodingEngineError("Task fingerprint no longer matches the candidate")
         result = run_isolated_tests(
             repo, patch,
             editable_paths=candidate["editable_paths"],
@@ -257,12 +272,18 @@ def command_test(args) -> int:
             timeout_seconds=min(600, max(60, int(candidate.get("test_timeout_seconds", 360)))),
             max_ram_mb=min(8192, max(512, int(candidate.get("test_ram_mb", 4096)))),
         )
+        if sorted(result.get("changed_paths", [])) != sorted(candidate.get("changed_paths", [])):
+            raise CodingEngineError("Test runner changed-path receipt differs from proposal")
     except Exception as exc:
-        result = {"passed": False, "test": {"returncode": -1, "timed_out": False,
-                   "stdout_tail": "", "stderr_tail": type(exc).__name__,
-                   "failure_code": getattr(exc, "code", "VALIDATION_ERROR")},
-                  "benchmark": None, "base_sha": candidate.get("base_sha"),
-                  "changed_paths": candidate.get("editable_paths", [])}
+        result = {
+            "passed": False,
+            "test": {"returncode": -1, "timed_out": False, "stdout_tail": "",
+                     "stderr_tail": type(exc).__name__,
+                     "failure_code": getattr(exc, "code", "VALIDATION_ERROR")},
+            "benchmark": None,
+            "base_sha": candidate.get("base_sha"),
+            "changed_paths": candidate.get("changed_paths", []),
+        }
     result.update({
         "task_id": candidate["task_id"],
         "fingerprint": candidate["fingerprint"],
@@ -281,8 +302,13 @@ def command_commit(args) -> int:
     candidate = _read_json(candidate_dir / "candidate.json")
     result = _read_json(Path(args.test_result))
     patch = (candidate_dir / "candidate.patch").read_text(encoding="utf-8")
-    if not result.get("passed") or result.get("patch_sha256") != candidate.get("patch_sha256"):
-        raise CodingEngineError("Only the independently tested exact candidate may be published")
+    if (not result.get("passed")
+            or result.get("patch_sha256") != candidate.get("patch_sha256")
+            or result.get("task_id") != candidate.get("task_id")
+            or result.get("fingerprint") != candidate.get("fingerprint")
+            or result.get("base_sha") != candidate.get("base_sha")
+            or sorted(result.get("changed_paths", [])) != sorted(candidate.get("changed_paths", []))):
+        raise CodingEngineError("Only the independently tested exact candidate/base/task may be published")
     if hashlib.sha256(patch.encode("utf-8")).hexdigest() != candidate.get("patch_sha256"):
         raise CodingEngineError("Candidate patch checksum mismatch")
     if _git(repo, "rev-parse", "HEAD") != candidate["base_sha"]:
@@ -356,7 +382,12 @@ def command_record(args) -> int:
     failure = _read_json(Path(args.failure), {}) if args.failure else {}
     now = int(time.time())
     fingerprint = candidate.get("fingerprint") or task.get("last_fingerprint") or ""
-    if candidate and test_result.get("passed") and published.get("status") == "TESTED_CANDIDATE_PUSHED":
+    if (candidate and test_result.get("passed")
+            and test_result.get("patch_sha256") == candidate.get("patch_sha256")
+            and published.get("status") == "TESTED_CANDIDATE_PUSHED"
+            and published.get("patch_sha256") == candidate.get("patch_sha256")
+            and published.get("base_sha") == candidate.get("base_sha")
+            and published.get("commit_sha")):
         task["status"] = "COMPLETED"
         entries[fingerprint] = {
             "status": "TESTED_CANDIDATE_PUSHED", "task_id": task_id,

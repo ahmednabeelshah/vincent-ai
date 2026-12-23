@@ -43,7 +43,7 @@ The repository variable VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED must equal t
 
 The GitHub Actions secret DATABRICKS_TOKEN is a separate requirement. The workflow checks only whether it is present; it never prints or persists it. A missing secret is recorded as an authentication hold, not retried with another model or provider.
 
-Databricks documents foundation-model serving as metered/billable under its normal pricing. Therefore this implementation does not infer a free entitlement from an endpoint being enabled, an available model ID, preview status, or a prior successful test. No Databricks inference request was made during implementation.
+Unity Gateway routing does not add a separate fee for Databricks-hosted model assets, but Foundation Model API requests are charged separately at the usual product rates (including pay-per-token modes). Usage Tracking and Inference Tables are separately chargeable Gateway features and are not enabled by this implementation. Therefore this implementation does not infer a zero-cost entitlement from an endpoint being enabled, an available model ID, preview status, or a prior successful test. No Databricks inference request was made during implementation.
 
 ## Task journal and owner-approved scope
 
@@ -88,7 +88,7 @@ The writer verifies the tested patch checksum and base commit again, stages only
 - Credential-free CPU test and optional benchmark job.
 - Separate contents-write candidate-branch publisher and state-receipt writer.
 
-These jobs run only when the existing unified workflow is invoked on main; no new cron, scheduler or 15-minute trigger is created. The external lane is disabled unless the owner activates the cost gate and provides the secret. Existing frontier cycle steps, checkpoint restore/save, and the Claude controller are not modified by this integration.
+These jobs run only when the existing unified workflow is invoked on main; no new cron, scheduler or 15-minute trigger is created. The engine package runs from the workflow-source checkout, while the target source repository, persistent state branch and candidate/test artifacts use separate paths so the target worktree remains clean during proposal, test and publication. Standard GitHub-hosted Ubuntu runners are used in this public repository; GitHub currently lists standard runners in public repositories as free. The external lane is disabled unless the owner activates the cost gate and provides the secret. Existing frontier cycle steps, checkpoint restore/save, and the Claude controller are not modified by this integration.
 
 ## Initial state and limitations
 
