@@ -630,8 +630,110 @@
     }
    },
    "steps": 160
+  },
+  "native160-cdr_null-s4": {
+   "arm": "cdr_null",
+   "experiment": "cdr-native160",
+   "extra_tokens": 480,
+   "final": {
+    "reasoning": {
+     "content_exact": 0.0,
+     "copy_number_acc": 0.0965,
+     "derived_number_acc": 0.086,
+     "format_exact": 0.0,
+     "full_exact": 0.0,
+     "numbers_copy": 1876,
+     "numbers_derived": 1512,
+     "rows": 512
+    },
+    "retention": {
+     "response_ce": 0.5049,
+     "response_token_acc": 0.7396
+    },
+    "tf": {
+     "acc_by_class": {
+      "letter": 0.248,
+      "number_copy": 0.2058,
+      "number_derived": 0.2496,
+      "template": 0.8662
+     },
+     "ce": 1.0109,
+     "content_acc": 0.2287,
+     "exact_tf": 0.0,
+     "letter_acc_given_gold": 0.248,
+     "token_acc": 0.669
+    }
+   },
+   "id": "native160-cdr_null-s4",
+   "protocol": "native160",
+   "resumed_from_step": 0,
+   "seconds": 23.9,
+   "seed": 4,
+   "source": "ac13165c2d503f3f627e88cc28a44902995cac7a",
+   "step0": {
+    "reasoning": {
+     "content_exact": 0.0,
+     "copy_number_acc": 0.0,
+     "derived_number_acc": 0.0,
+     "format_exact": 0.0,
+     "full_exact": 0.0,
+     "numbers_copy": 852,
+     "numbers_derived": 696,
+     "rows": 256
+    },
+    "retention": {
+     "response_ce": 6.7896,
+     "response_token_acc": 0.0
+    },
+    "tf": {
+     "acc_by_class": {
+      "letter": 0.0,
+      "number_copy": 0.0,
+      "number_derived": 0.0,
+      "template": 0.0
+     },
+     "ce": 6.8077,
+     "content_acc": 0.0,
+     "exact_tf": 0.0,
+     "letter_acc_given_gold": 0.25,
+     "token_acc": 0.0
+    }
+   },
+   "steps": 160
   }
  },
  "schema": 1,
- "verdicts": {}
+ "verdicts": {
+  "cdr-native160": {
+   "checks": {
+    "content_exact_guard": true,
+    "gain_seeds": false,
+    "margin_seeds": true,
+    "mean_gain": false,
+    "mean_margin": true,
+    "retention_guard": true,
+    "template_guard": false
+   },
+   "experiment": "cdr-native160",
+   "mean_delta_vs_control": {
+    "content_acc": -0.0301,
+    "content_exact": -0.0008,
+    "copy_number_acc": -0.0504,
+    "derived_number_acc": -0.032,
+    "full_exact": -0.002,
+    "retention_ce": -3.0455,
+    "template_acc": -0.1652
+   },
+   "mean_margin_vs_null": 0.0499,
+   "scope": "stand-in testbed only; not a native model result",
+   "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "status": "NOT_SUPPORTED"
+  }
+ }
 }
