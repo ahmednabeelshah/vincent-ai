@@ -24,7 +24,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: vincent-databricks-result-consumer
+  group: vincent-databricks-completion-watcher
   cancel-in-progress: false
 
 jobs:
