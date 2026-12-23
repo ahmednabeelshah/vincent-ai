@@ -1,5 +1,6 @@
 import {execFileSync} from 'node:child_process';
-import {realpathSync} from 'node:fs';
+import {lstatSync, realpathSync} from 'node:fs';
+import {basename, dirname, join, resolve} from 'node:path';
 import {guardPrimary} from './stream-guard.mjs';
 
 // OpenCode v2 Promise hooks. Managed interactive sessions keep their existing
@@ -11,6 +12,17 @@ const quotaHold = 86_400_000;
 // any model sees the result, even when the requested search root was public.
 const privatePath = /(?:^|[\/\\])(?:\.env[^/\\]*|\.git(?:-credentials)?|\.ssh|\.config|\.netrc|auth\.json|credentials\.json|checkpoints|[^/\\]+\.(?:pem|safetensors|ckpt))(?:$|[\/\\])/i;
 const quotaCodes = /FreeLimit[A-Za-z]*Error|insufficient_quota|billing_hard_limit|free_limit_reached/i;
+
+function canonical(path, missing = 0) {
+  try {
+    return realpathSync(path);
+  } catch (error) {
+    if (error.code !== 'ENOENT' || !missing || dirname(path) === path) throw error;
+    // Do not treat a dangling symlink as a new file within the workspace.
+    if (lstatSync(path, {throwIfNoEntry: false})) throw error;
+    return join(canonical(dirname(path), missing - 1), basename(path));
+  }
+}
 
 export default {
   id: 'vincent-free-research',
@@ -84,6 +96,23 @@ export default {
         : { retry: false };
     });
     if (!ctx.options.automated) {
+      const workspace = ctx.options.workspace;
+      const inside = path => path === workspace || path.startsWith(workspace + '/');
+      await ctx.tool.hook('execute.before', event => {
+        if (!workspace) return;
+        const field = event.tool === 'shell' ? 'workdir' :
+          ['read', 'grep', 'glob', 'edit', 'write'].includes(event.tool) ? 'path' : null;
+        if (!field) return;
+        const original = event.input?.[field];
+        if (event.tool === 'read' && original?.startsWith('skill://')) return;
+        if (original !== undefined && typeof original !== 'string') return;
+        try {
+          const target = canonical(resolve(ctx.location.directory, original ?? '.'), event.tool === 'write' ? 24 : 0);
+          if (!inside(target)) throw Error('outside workspace');
+        } catch {
+          throw Error('Tool path is unavailable or outside the selected workspace');
+        }
+      });
       await ctx.tool.hook('execute.after', event => {
         if (event.tool !== 'grep' || event.status !== 'completed' || !Array.isArray(event.result.output)) return;
         if (event.result.output.some(match => privatePath.test(match.entry?.path ?? ''))) {
@@ -92,20 +121,25 @@ export default {
       });
       await ctx.permission.hook('evaluate', event => {
         if (event.action === 'external_directory') {
-          const workspace = ctx.options.workspace;
-          const inside = resource => {
+          const permitted = resource => {
             if (!workspace || !resource.endsWith('/*')) return false;
             try {
-              const path = realpathSync(resource.slice(0, -2));
-              return path === workspace || path.startsWith(workspace + '/');
+              return inside(realpathSync(resource.slice(0, -2)));
             } catch {
               return false;
             }
           };
-          if (!event.resources.every(inside)) event.effect = 'deny';
+          if (!event.resources.every(permitted)) event.effect = 'deny';
           return;
         }
         if (event.action !== 'edit') return;
+        if (workspace && event.resources.some(resource => {
+          try { return !inside(canonical(resolve(ctx.location.directory, resource), 24)); }
+          catch { return true; }
+        })) {
+          event.effect = 'deny';
+          return;
+        }
         let branch = '';
         try {
           branch = execFileSync('git', ['branch', '--show-current'], {

@@ -200,8 +200,10 @@ def run(binary, root, mcp_url):
                     assert "fixture-gh-issue-19" in results, results
                 if agent == "vincent-plan":
                     assert "protected path" in results and "runtime-secret-sentinel" not in results, results
-                if agent in {"vincent-debug", "vincent-verify"}:
-                    assert "denied" in results.lower() or "permission" in results.lower(), results
+                if agent == "vincent-debug":
+                    assert "outside the selected workspace" in results, results
+                if agent == "vincent-verify":
+                    assert "Permission denied: shell" in results, results
                 print(f"{agent}: runtime tools, approved operations and applicable denials passed")
             assert any(event["agent"] == "vincent-research" and event["sessionID"] != sessions["vincent-research"]
                        for event in events), "Native subagent never ran"
