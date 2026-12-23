@@ -8,7 +8,7 @@
 
 ## Authentication design
 
-The existing Vincent MCP Databricks OAuth connection is verified for registered run-status reads, but its bearer token is not exposed to GitHub Actions and must not be copied or exported. This workflow uses Databricks OAuth token federation for GitHub Actions (OIDC), avoiding a long-lived PAT or client secret.
+The existing Vincent MCP Databricks OAuth connection is verified: the connection probe reports OAuth verified and secondary run-read verified, and run 715219516282053 is readable. Its capability report shows checkpoint scope present but checkpoint permission absent in the token; this watcher does not request or use checkpoint access. The MCP bearer token is not exposed to GitHub Actions and must not be copied or exported. This workflow uses Databricks OAuth token federation for GitHub Actions (OIDC), avoiding a long-lived PAT or client secret.
 
 Required GitHub repository variables (not secrets):
 - `DATABRICKS_HOST`: HTTPS origin of the secondary Databricks workspace.
@@ -51,4 +51,4 @@ The repository workflow inventory did not expose a separate 12-hour backup workf
 
 ## Verification
 
-Mocked tests cover RUNNING, successful terminal publication, deduplication, failed terminal state, job/task identity mismatch, source-commit mismatch, malformed output, batch mismatch, missing configuration and validation of an existing result. These tests do not call Databricks. Live status is verified through the existing MCP; task-output authorization remains unverified until the WIF principal is configured and a read-only API check succeeds.
+Mocked tests cover RUNNING, successful terminal publication, deduplication, failed terminal state, job/task identity mismatch, source-commit mismatch, malformed output, batch mismatch, missing configuration, validation of an existing result and non-mutating probe mode. Local pytest execution: 10 passed. No GitHub Actions CI run for the new test workflow was available on this draft because its workflow definition is not yet on the default branch. These tests do not call Databricks. Live status is verified through the existing MCP; task-output authorization remains unverified until the WIF principal is configured and a read-only API check succeeds.
