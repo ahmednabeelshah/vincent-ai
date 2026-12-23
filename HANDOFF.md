@@ -1224,3 +1224,9 @@ Implementation on `research/cpu-bridge-folding-20261223`:
 - GitHub Actions run 51363731405 on commit bb1b7f515bd1ec4405abd7e93f16584622498c46 completed successfully. Existing controller and Claude-trigger tests: 20 passed. Completion-watcher mocked tests: 6 passed (RUNNING, TERMINATED/SUCCESS, TERMINATED/FAILED, wrong identity, invalid output, missing credentials).
 - Existing Claude step returned SKIP because only `tests/test_databricks_completion_watcher.py` changed. No Claude API request was made. The two earlier CI failures were corrected and the final run is green.
 - This verifies mocked state transitions only. It does not verify live Jobs API token availability, real task-output shape, default-branch cron activation, or completion of run 715219516282053.
+
+
+### Final watcher contract rerun after batch-binding hardening
+
+- Workflow run 51363963408, head commit 9bcfb3a1e9340c91c4e25f880e606529f547ba5a: controller/Claude-trigger tests 20 passed; watcher mocked tests 6 passed. This rerun includes pinned batch-number validation. The existing Claude-trigger step reported SKIP for the tests-only change; no routine was fired.
+- The later standalone watcher workflow also installs the pinned pytest runner before executing its tests. It has not been manually dispatched because no Databricks read-only secret availability or permissions have been verified.
