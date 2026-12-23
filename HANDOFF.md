@@ -1255,3 +1255,9 @@ Implementation on `research/cpu-bridge-folding-20261223`:
 - Local build validation: GCC 14.2 compiled the attached prototype's `vfold.c` shared library and `roof.c` executable with OpenMP flags; attached Python scripts passed `py_compile`. Neither C binary was run, so no C benchmark or C inference parity is claimed.
 - The first broad test run `51434582574` failed in six existing optional mixed Mamba/MLA cases due to the absent `vincent.fusion_research.quant_adapters` module. A compatible custom-module fail-closed test is now selected separately; other optional mixed-module tests remain outside this branch's fixture scope.
 - The compiled inference path is not yet performance-accepted. It remains opt-in pending a fair unfolded-vs-folded CPU benchmark, artifact persistence, and secure real-checkpoint validation.
+
+
+## Unsupported peer fallback test correction, 2026-12-24
+
+- CI run `51435249652` passed the five core decoder checks and bridge-fold tests were not reached because the added unsupported-module fixture selected only direct parent peers; the expanded V9B fixture wraps peers in `PeerBlockBank`, so its candidate list was empty. This was a test-fixture selection error, not a compiler regression.
+- Corrected the test to replace `PeerBlockBank.base` with a custom unsupported subclass, exercising the real wrapper path. Re-run pending; do not mark this fail-closed case verified until a passing receipt is recorded.

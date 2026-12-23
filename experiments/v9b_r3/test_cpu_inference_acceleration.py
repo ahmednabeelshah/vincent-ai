@@ -124,12 +124,12 @@ class TestCPUInferenceAcceleration(unittest.TestCase):
         self.assertEqual(report["mode"], "incremental")
 
     def test_unverified_module_falls_back_to_reference(self):
+        from vincent.neural_fusion.expanded_fusion import PeerBlockBank
         model, _ = build_bench_model(scale=SCALE, seed=11)
-        candidates = [(li, pi, peer) for li, layer in enumerate(model.layers)
-                      for pi, peer in enumerate(layer.peers)
-                      if type(peer) is HeterogeneousPeerBranch]
-        self.assertTrue(candidates, "synthetic V9B fixture must contain a base peer")
-        li, pi, old = candidates[0]
+        banks = [peer for layer in model.layers for peer in layer.peers if isinstance(peer, PeerBlockBank)]
+        self.assertTrue(banks, "synthetic V9B fixture must contain an expanded peer bank")
+        bank = banks[0]
+        old = bank.base
 
         class Custom(HeterogeneousPeerBranch):
             def forward(self, x):
@@ -138,7 +138,7 @@ class TestCPUInferenceAcceleration(unittest.TestCase):
         new = Custom({"repo": old.repo, "revision": old.revision, "kind": old.kind, "in_dim": old.in_dim,
                       "mid_dim": old.mid_dim, "out_dim": old.out_dim}, model.d_model)
         new.load_state_dict(old.state_dict())
-        model.layers[li].peers[pi] = new
+        bank.base = new
         report = {}
         out = exact_batch_greedy(model, self.tok, self.prompts[:4], max_new_tokens=5,
                                  fold_bridges=True, report=report)
