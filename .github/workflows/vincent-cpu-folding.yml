@@ -1,0 +1,107 @@
+name: Vincent CPU bridge folding
+# Free GitHub CPU only. Exactness tests, a full size random weight timing and memory benchmark, and a pre-registered stand-in quality check
+# (experiments/cpu_folding/PREREG.md). No private weights, no secrets, no Databricks, no GPU. A green run never means a native model result.
+on:
+  push:
+    branches: [research/cpu-bridge-folding-20261223]
+    paths:
+      - 'vincent/neural_fusion/bridge_fold.py'
+      - 'vincent/learning_control/folded.py'
+      - 'experiments/cpu_folding/**.py'
+      - 'tests/test_bridge_fold.py'
+      - '.github/workflows/vincent-cpu-folding.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vincent-cpu-folding-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  VINCENT_CPU_PROFILE: github-public
+  CUDA_VISIBLE_DEVICES: ''
+  PYTHONPATH: .
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, lfs: false, submodules: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Pinned CPU dependencies
+        run: |
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock 'pytest==9.2.0'
+      - name: Folding and low memory tests
+        run: python -m pytest tests/test_bridge_fold.py tests/test_learning_control_lowmem.py -q
+  bench:
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, lfs: false, submodules: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Pinned CPU dependencies
+        run: |
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+      - name: Full size benchmark (768 and 3072 tokens)
+        run: python -m experiments.cpu_folding.bench all --rows-list 4 16 --steps 3 --out folding_bench.json
+      - uses: actions/upload-artifact@v4
+        with: {name: folding-bench, path: folding_bench.json}
+  quality:
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, lfs: false, submodules: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Pinned CPU dependencies
+        run: |
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+      - name: Matched quality arms
+        run: python -m experiments.cpu_folding.quality --seeds ${{ matrix.seed }} --out quality_${{ matrix.seed }}.json
+      - uses: actions/upload-artifact@v4
+        with: {name: 'folding-quality-${{ matrix.seed }}', path: 'quality_${{ matrix.seed }}.json'}
+  receipt:
+    needs: [tests, bench, quality]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, lfs: false, submodules: false}
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: {path: results}
+      - name: Post receipt to the receipt issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTS: ${{ needs.tests.result }}
+          BENCH: ${{ needs.bench.result }}
+          QUALITY: ${{ needs.quality.result }}
+        run: |
+          {
+            echo "workflow: $GITHUB_WORKFLOW"
+            echo "run_id: $GITHUB_RUN_ID sha: $GITHUB_SHA"
+            echo "tests: $TESTS bench: $BENCH quality: $QUALITY"
+            echo "scope: random weights and stand-in testbed only; actual_model: false"
+            echo '```'
+            python3 -m experiments.cpu_folding.summary results
+            echo '```'
+          } > body.md
+          cat body.md
+          gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body-file body.md
