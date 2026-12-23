@@ -1,0 +1,20 @@
+```python
+def is_num_decagonal(n):
+    """
+    Find the nth decagonal number.
+    
+    A decagonal number is a figurate number that represents a decagon (10-sided polygon).
+    The nth decagonal number is given by the formula:
+    D(n) = n * (4n - 3)
+    
+    Args:
+        n: A positive integer representing the position in the sequence.
+        
+    Returns:
+        The nth decagonal number.
+    """
+    return n * (4 * n - 3)
+
+# Test the function
+assert is_num_decagonal(3) == 27
+```

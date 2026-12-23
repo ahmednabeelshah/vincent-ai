@@ -1,0 +1,24 @@
+```python
+def colon_tuplex(tup, start, end):
+    """
+    Returns a new tuple where the element at index 'start' is replaced
+    with a list containing the value 'end'.
+    
+    Args:
+        tup: The input tuple.
+        start: The index of the element to replace.
+        end: The value to put into the new list at the 'start' index.
+    
+    Returns:
+        A new tuple with the specified modification.
+    """
+    # Convert tuple to list for mutability
+    result = list(tup)
+    # Replace the element at 'start' index with a list containing 'end'
+    result[start] = [end]
+    # Convert back to tuple
+    return tuple(result)
+
+# Test case
+assert colon_tuplex(("HELLO", 5, [], True), 2, 50) == ("HELLO", 5, [50], True)
+```

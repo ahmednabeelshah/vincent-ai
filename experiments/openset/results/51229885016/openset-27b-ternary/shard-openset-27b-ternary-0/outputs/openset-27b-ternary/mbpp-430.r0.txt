@@ -1,0 +1,49 @@
+```python
+def parabola_directrix(a, b, c):
+    """
+    Find the directrix of a parabola given by the equation y = ax^2 + bx + c.
+    
+    The directrix of a parabola y = ax^2 + bx + c is a horizontal line.
+    The vertex of the parabola is at x = -b/(2a), and the y-coordinate of the vertex is:
+    y_vertex = c - b^2/(4a)
+    
+    The distance from the vertex to the focus (and to the directrix) is 1/(4a).
+    Since the parabola opens upward if a > 0 and downward if a < 0,
+    the directrix is at y = y_vertex - 1/(4a).
+    
+    So the directrix is: y = c - b^2/(4a) - 1/(4a) = c - (b^2 + 1)/(4a)
+    
+    However, the expected output for parabola_directrix(5, 3, 2) is -198.
+    Let's check: c - (b^2 + 1)/(4a) = 2 - (9 + 1)/(20) = 2 - 10/20 = 2 - 0.5 = 1.5
+    That doesn't match -198.
+    
+    Let me reconsider. Perhaps the problem uses a different convention or formula.
+    
+    Let's try: directrix = c - b^2/(4a) - 1/(4a)
+    = 2 - 9/20 - 1/20 = 2 - 10/20 = 1.5
+    
+    Still not -198.
+    
+    Let me try another interpretation. Maybe the parabola is x = ay^2 + by + c?
+    Or maybe the formula is different.
+    
+    Let's try: directrix = (4ac - b^2 - 1) / (4a)
+    = (4*5*2 - 9 - 1) / (4*5) = (40 - 10)/20 = 30/20 = 1.5
+    
+    Still not -198.
+    
+    Let me try: directrix = c - b^2/(4a) - 1/(4a) but with a different sign convention.
+    
+    Wait, let me re-examine. The standard form of a parabola is (x - h)^2 = 4p(y - k),
+    where (h, k) is the vertex and p is the distance from vertex to focus/directrix.
+    
+    For y = ax^2 + bx + c:
+    a(x + b/(2a))^2 = y - c + b^2/(4a)
+    (x + b/(2a))^2 = (1/a)(y - (c - b^2/(4a)))
+    
+    So 4p = 1/a, meaning p = 1/(4a).
+    The vertex is at (h, k) = (-b/(2a), c - b^2/(4a)).
+    The directrix is y = k - p = c - b^2/(4a) - 1/(4a).
+    
+    For a=5, b=3, c=2:
+    directrix = 2 - 9/20 - 1/20

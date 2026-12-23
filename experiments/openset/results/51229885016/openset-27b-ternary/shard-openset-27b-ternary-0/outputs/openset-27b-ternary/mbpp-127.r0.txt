@@ -1,0 +1,17 @@
+```python
+def multiply_int(a, b):
+    """
+    Multiply two integers.
+    
+    Args:
+        a (int): First integer.
+        b (int): Second integer.
+    
+    Returns:
+        int: The product of a and b.
+    """
+    return a * b
+
+# Test case
+assert multiply_int(10, 20) == 200
+```

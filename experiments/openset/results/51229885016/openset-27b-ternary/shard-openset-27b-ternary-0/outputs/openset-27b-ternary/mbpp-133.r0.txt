@@ -1,0 +1,16 @@
+```python
+def sum_negativenum(numbers):
+    """
+    Calculate the sum of all negative numbers in a given list.
+    
+    Args:
+        numbers: A list of numbers (integers or floats).
+        
+    Returns:
+        The sum of all negative numbers in the list.
+    """
+    return sum(num for num in numbers if num < 0)
+
+# Test case
+assert sum_negativenum([2, 4, -6, -9, 11, -12, 14, -5, 17]) == -32
+```

@@ -1,0 +1,19 @@
+```python
+def and_tuples(t1, t2):
+    """
+    Extract the elementwise AND of two tuples.
+    
+    Args:
+        t1: First tuple of integers.
+        t2: Second tuple of integers.
+        
+    Returns:
+        A tuple containing the elementwise bitwise AND of the two input tuples.
+    """
+    return tuple(a & b for a, b in zip(t1, t2))
+
+
+if __name__ == "__main__":
+    assert and_tuples((10, 4, 6, 9), (5, 2, 3, 3)) == (0, 0, 2, 1)
+    print("All tests passed!")
+```

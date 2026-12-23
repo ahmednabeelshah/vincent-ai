@@ -1,0 +1,21 @@
+```python
+def lateralsurface_cube(side):
+    """
+    Calculate the lateral surface area of a cube.
+    
+    The lateral surface area of a cube is the area of its four side faces,
+    excluding the top and bottom faces.
+    
+    Formula: 4 * side^2
+    
+    Args:
+        side (int or float): The length of one side of the cube.
+        
+    Returns:
+        int or float: The lateral surface area of the cube.
+    """
+    return 4 * side ** 2
+
+# Test case
+assert lateralsurface_cube(5) == 100
+```

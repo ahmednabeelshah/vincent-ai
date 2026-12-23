@@ -1,0 +1,32 @@
+```python
+def group_tuples(tuples_list):
+    """
+    Group tuples that share the same first element.
+    
+    Args:
+        tuples_list: A list of tuples.
+        
+    Returns:
+        A list of lists, where each inner list contains tuples that share
+        the same first element.
+    """
+    if not tuples_list:
+        return []
+    
+    # Use a dictionary to group tuples by their first element
+    groups = {}
+    for t in tuples_list:
+        first = t[0]
+        if first not in groups:
+            groups[first] = []
+        groups[first].append(t)
+    
+    # Convert the dictionary values to a list of lists
+    return list(groups.values())
+
+
+# Test the function
+if __name__ == "__main__":
+    assert group_tuples([('x', 'y'), ('x', 'z'), ('w', 't')]) == [('x', 'y', 'z'), ('w', 't')]
+    print("All tests passed!")
+```

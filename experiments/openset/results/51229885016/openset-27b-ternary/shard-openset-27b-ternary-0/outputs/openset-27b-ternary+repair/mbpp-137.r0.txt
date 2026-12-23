@@ -1,0 +1,27 @@
+```python
+import math
+
+def zero_count(arr):
+    """
+    Find the ratio of zeroes to non-zeroes in an array of integers.
+    
+    Args:
+        arr: A list of integers.
+        
+    Returns:
+        The ratio of zeroes to non-zeroes.
+    """
+    if not arr:
+        return 0.0
+    
+    zeros = sum(1 for x in arr if x == 0)
+    non_zeros = len(arr) - zeros
+    
+    if non_zeros == 0:
+        return 0.0
+    
+    return zeros / non_zeros
+
+# Test case
+assert math.isclose(zero_count([0, 1, 2, -1, -5, 6, 0, -3, -2, 3, 4, 6, 8]), 0.181818, rel_tol=0.001)
+```

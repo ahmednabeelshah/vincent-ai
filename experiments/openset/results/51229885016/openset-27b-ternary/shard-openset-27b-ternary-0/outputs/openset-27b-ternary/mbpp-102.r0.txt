@@ -1,0 +1,37 @@
+```python
+def snake_to_camel(snake_str: str) -> str:
+    """
+    Convert a snake_case string to CamelCase.
+    
+    Args:
+        snake_str: A string in snake_case format.
+        
+    Returns:
+        A string in CamelCase format.
+        
+    Example:
+        >>> snake_to_camel('python_program')
+        'PythonProgram'
+    """
+    if not snake_str:
+        return ""
+    
+    # Split the string by underscores and filter out empty strings
+    parts = [part for part in snake_str.split('_') if part]
+    
+    # Capitalize each part and join them together
+    return ''.join(part.capitalize() for part in parts)
+
+
+# Test the function
+if __name__ == "__main__":
+    assert snake_to_camel('python_program') == 'PythonProgram'
+    assert snake_to_camel('hello_world') == 'HelloWorld'
+    assert snake_to_camel('single') == 'Single'
+    assert snake_to_camel('') == ''
+    assert snake_to_camel('_leading') == 'Leading'
+    assert snake_to_camel('trailing_') == 'Trailing'
+    assert snake_to_camel('multiple__underscores') == 'MultipleUnderscores'
+    
+    print("All tests passed!")
+```

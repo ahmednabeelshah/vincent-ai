@@ -1,0 +1,17 @@
+```python
+def power(a, b):
+    """
+    Calculate the value of 'a' to the power 'b'.
+    
+    Args:
+        a: The base number.
+        b: The exponent.
+        
+    Returns:
+        The result of a raised to the power of b.
+    """
+    return a ** b
+
+# Test case
+assert power(3, 4) == 81
+```

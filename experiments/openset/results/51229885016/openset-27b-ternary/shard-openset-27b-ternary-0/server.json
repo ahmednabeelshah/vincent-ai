@@ -1,0 +1,13 @@
+{
+ "engine": "openset",
+ "cpu": "AMD EPYC 9V45 96-Core Processor",
+ "avx512_vnni": 1,
+ "threads_logical": 4,
+ "model_bytes": 6212666656,
+ "load_seconds": 31,
+ "peak_rss_anon_gib": 7.43,
+ "peak_rss_gib": 8.19,
+ "major_faults": 207,
+ "draft_accepted": 20979,
+ "draft_generated": 26714
+}

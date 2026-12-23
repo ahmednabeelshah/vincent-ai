@@ -1,0 +1,52 @@
+1.54.010.905 I slot print_timing: id  0 | task 8267 |       total time =   39331.43 ms /   338 tokens
+71.54.010.906 I slot print_timing: id  0 | task 8267 |    graphs reused =       7782
+71.54.010.911 I slot print_timing: id  0 | task 8267 | draft acceptance = 0.77489 (  179 accepted /   231 generated), mean len =  3.32
+71.54.011.515 I slot      release: id  0 | task 8267 | stop processing: n_tokens = 339, truncated = 0
+71.54.014.204 I slot get_availabl: id  0 | task -1 | selected slot by LRU, t_last = 4864597263
+71.54.014.271 I slot launch_slot_: id  0 | task 8347 | processing task, is_child = 0
+71.54.014.287 I slot rsm_task_sta: id  0 | task 8347 | resume: diverged at 3 of 339 cached tokens (previous prompt 83), learned signature '[John] has 10'
+71.58.497.812 I slot print_timing: id  0 | task 8347 | prompt processing, n_tokens =     73, progress = 0.95, t =   4.33 s / 16.87 tokens per second
+72.12.610.096 I slot print_timing: id  0 | task 8347 | n_gen =    102, tg =   7.40 t/s, tg_3s =   7.47 t/s
+72.15.718.200 I slot print_timing: id  0 | task 8347 | n_gen =    122, tg =   7.22 t/s, tg_3s =   6.43 t/s
+72.18.823.746 I slot print_timing: id  0 | task 8347 | n_gen =    142, tg =   7.10 t/s, tg_3s =   6.44 t/s
+72.19.732.018 I slot print_timing: id  0 | task 8347 | prompt eval time =    4946.48 ms /    77 tokens (   64.24 ms per token,    15.57 tokens per second)
+72.19.732.067 I slot print_timing: id  0 | task 8347 |        eval time =   20771.23 ms /   146 tokens (  143.25 ms per token,     6.98 tokens per second)
+72.19.732.075 I slot print_timing: id  0 | task 8347 |       total time =   25717.70 ms /   223 tokens
+72.19.732.083 I slot print_timing: id  0 | task 8347 |    graphs reused =       7828
+72.19.732.093 I slot print_timing: id  0 | task 8347 | draft acceptance = 0.70922 (  100 accepted /   141 generated), mean len =  3.13
+72.19.733.915 I slot      release: id  0 | task 8347 | stop processing: n_tokens = 224, truncated = 0
+72.19.735.276 I slot get_availabl: id  0 | task -1 | selected slot by LRU, t_last = 4890319681
+72.19.735.376 I slot launch_slot_: id  0 | task 8397 | processing task, is_child = 0
+72.19.735.397 I slot rsm_task_sta: id  0 | task 8397 | resume: diverged at 3 of 224 cached tokens (previous prompt 77), learned signature '[While] walking down the street'
+72.25.116.609 I slot print_timing: id  0 | task 8397 | prompt processing, n_tokens =     88, progress = 0.96, t =   5.20 s / 16.92 tokens per second
+72.40.156.319 I slot print_timing: id  0 | task 8397 | n_gen =    100, tg =   6.79 t/s, tg_3s =   6.86 t/s
+72.43.281.503 I slot print_timing: id  0 | task 8397 | n_gen =    127, tg =   7.12 t/s, tg_3s =   8.64 t/s
+72.46.473.656 I slot print_timing: id  0 | task 8397 | n_gen =    151, tg =   7.18 t/s, tg_3s =   7.52 t/s
+72.49.607.692 I slot print_timing: id  0 | task 8397 | n_gen =    177, tg =   7.32 t/s, tg_3s =   8.30 t/s
+72.52.650.536 I slot print_timing: id  0 | task 8397 | n_gen =    199, tg =   7.31 t/s, tg_3s =   7.23 t/s
+72.55.759.472 I slot print_timing: id  0 | task 8397 | prompt eval time =    5840.43 ms /    92 tokens (   63.48 ms per token,    15.75 tokens per second)
+72.55.759.479 I slot print_timing: id  0 | task 8397 |        eval time =   30183.62 ms /   227 tokens (  133.56 ms per token,     7.49 tokens per second)
+72.55.759.480 I slot print_timing: id  0 | task 8397 |       total time =   36024.05 ms /   319 tokens
+72.55.759.481 I slot print_timing: id  0 | task 8397 |    graphs reused =       7894
+72.55.759.486 I slot print_timing: id  0 | task 8397 | draft acceptance = 0.77451 (  158 accepted /   204 generated), mean len =  3.32
+72.55.759.534 I slot      release: id  0 | task 8397 | stop processing: n_tokens = 318, truncated = 0
+72.55.763.387 I slot get_availabl: id  0 | task -1 | selected slot by LRU, t_last = 4926345281
+72.55.763.431 I slot launch_slot_: id  0 | task 8468 | processing task, is_child = 0
+72.55.763.443 I slot rsm_task_sta: id  0 | task 8468 | resume: diverged at 3 of 318 cached tokens (previous prompt 92), learned signature '[K]ylie and Robert enjoy'
+73.03.206.327 I slot print_timing: id  0 | task 8468 | prompt processing, n_tokens =    128, progress = 0.97, t =   7.20 s / 17.79 tokens per second
+73.17.768.181 I slot print_timing: id  0 | task 8468 | n_gen =    100, tg =   7.03 t/s, tg_3s =   7.10 t/s
+73.20.845.895 I slot print_timing: id  0 | task 8468 | n_gen =    125, tg =   7.22 t/s, tg_3s =   8.12 t/s
+73.23.944.544 I slot print_timing: id  0 | task 8468 | n_gen =    153, tg =   7.50 t/s, tg_3s =   9.04 t/s
+73.26.994.015 I slot print_timing: id  0 | task 8468 | n_gen =    179, tg =   7.64 t/s, tg_3s =   8.53 t/s
+73.30.071.461 I slot print_timing: id  0 | task 8468 | n_gen =    203, tg =   7.65 t/s, tg_3s =   7.80 t/s
+73.33.164.102 I slot print_timing: id  0 | task 8468 | n_gen =    218, tg =   7.36 t/s, tg_3s =   4.85 t/s
+73.36.286.930 I slot print_timing: id  0 | task 8468 | n_gen =    238, tg =   7.27 t/s, tg_3s =   6.40 t/s
+73.39.395.753 I slot print_timing: id  0 | task 8468 | n_gen =    266, tg =   7.42 t/s, tg_3s =   9.01 t/s
+73.42.533.585 I slot print_timing: id  0 | task 8468 | n_gen =    290, tg =   7.44 t/s, tg_3s =   7.65 t/s
+73.42.954.946 I slot print_timing: id  0 | task 8468 | prompt eval time =    7917.87 ms /   132 tokens (   59.98 ms per token,    16.67 tokens per second)
+73.42.954.963 I slot print_timing: id  0 | task 8468 |        eval time =   39273.60 ms /   294 tokens (  134.04 ms per token,     7.46 tokens per second)
+73.42.954.963 I slot print_timing: id  0 | task 8468 |       total time =   47191.47 ms /   426 tokens
+73.42.954.965 I slot print_timing: id  0 | task 8468 |    graphs reused =       7981
+73.42.954.969 I slot print_timing: id  0 | task 8468 | draft acceptance = 0.76404 (  204 accepted /   267 generated), mean len =  3.29
+73.42.955.023 I slot      release: id  0 | task 8468 | stop processing: n_tokens = 425, truncated = 0
+73.42.990.245 I srv    operator(): operator(): cleaning up before exit...

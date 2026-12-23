@@ -1,0 +1,31 @@
+```python
+def is_sublist(lst, sublist):
+    """
+    Check whether a list contains the given sublist as a contiguous subsequence.
+    
+    Args:
+        lst: The main list to search in.
+        sublist: The sublist to look for.
+        
+    Returns:
+        True if sublist is found as a contiguous subsequence in lst, False otherwise.
+    """
+    if not sublist:
+        return True
+    if len(sublist) > len(lst):
+        return False
+    
+    for i in range(len(lst) - len(sublist) + 1):
+        if lst[i:i + len(sublist)] == sublist:
+            return True
+    return False
+
+# Test cases
+assert is_sublist([2, 4, 3, 5, 7], [3, 7]) == False
+assert is_sublist([2, 4, 3, 5, 7], [3, 5]) == True
+assert is_sublist([1, 2, 3, 4, 5], [1, 2, 3]) == True
+assert is_sublist([1, 2, 3, 4, 5], [4, 5, 6]) == False
+assert is_sublist([], []) == True
+assert is_sublist([1, 2, 3], []) == True
+assert is_sublist([1, 2, 3], [1, 2, 3, 4]) == False
+```

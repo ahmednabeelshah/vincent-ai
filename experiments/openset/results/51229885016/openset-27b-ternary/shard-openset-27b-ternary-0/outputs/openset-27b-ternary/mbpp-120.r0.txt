@@ -1,0 +1,25 @@
+```python
+def max_product_tuple(tuples_list):
+    """
+    Find the maximum absolute product between numbers in pairs of tuples.
+    
+    Args:
+        tuples_list: A list of tuples, where each tuple contains two numbers.
+        
+    Returns:
+        The maximum absolute product of the two numbers in any tuple.
+    """
+    if not tuples_list:
+        return 0
+    
+    max_abs_product = 0
+    for a, b in tuples_list:
+        product = abs(a * b)
+        if product > max_abs_product:
+            max_abs_product = product
+    
+    return max_abs_product
+
+# Test case
+assert max_product_tuple([(2, 7), (2, 6), (1, 8), (4, 9)]) == 36
+```

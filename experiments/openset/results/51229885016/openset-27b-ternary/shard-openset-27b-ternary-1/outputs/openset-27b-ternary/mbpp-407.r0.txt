@@ -1,0 +1,66 @@
+```python
+def rearrange_bigger(n):
+    """
+    Returns the next bigger number that can be formed by rearranging the digits of n.
+    If no such number exists, returns -1.
+    
+    Args:
+        n: An integer whose digits will be rearranged.
+        
+    Returns:
+        The next bigger number formed by rearranging the digits, or -1 if none exists.
+    """
+    digits = list(str(n))
+    length = len(digits)
+    
+    # Step 1: Find the largest index i such that digits[i] < digits[i + 1]
+    i = length - 2
+    while i >= 0 and digits[i] >= digits[i + 1]:
+        i -= 1
+    
+    # If no such index exists, the digits are in non-increasing order
+    # meaning no bigger number can be formed
+    if i < 0:
+        return -1
+    
+    # Step 2: Find the largest index j such that digits[i] < digits[j]
+    j = length - 1
+    while digits[j] <= digits[i]:
+        j -= 1
+    
+    # Step 3: Swap digits[i] and digits[j]
+    digits[i], digits[j] = digits[j], digits[i]
+    
+    # Step 4: Reverse the suffix starting at i + 1
+    # Since the suffix is in non-increasing order, reversing it gives the smallest possible suffix
+    digits[i + 1:] = reversed(digits[i + 1:])
+    
+    # Convert back to integer
+    return int(''.join(digits))
+
+
+# Test cases
+if __name__ == "__main__":
+    assert rearrange_bigger(12) == 21
+    assert rearrange_bigger(123) == 132
+    assert rearrange_bigger(132) == 213
+    assert rearrange_bigger(213) == 312
+    assert rearrange_bigger(312) == 321
+    assert rearrange_bigger(321) == -1
+    assert rearrange_bigger(11) == -1
+    assert rearrange_bigger(1234) == 1243
+    assert rearrange_bigger(1243) == 1324
+    assert rearrange_bigger(1324) == 1342
+    assert rearrange_bigger(1342) == 1423
+    assert rearrange_bigger(1423) == 1432
+    assert rearrange_bigger(1432) == 2134
+    assert rearrange_bigger(2134) == 2143
+    assert rearrange_bigger(2143) == 2314
+    assert rearrange_bigger(2314) == 2341
+    assert rearrange_bigger(2341) == 2413
+    assert rearrange_bigger(2413) == 2431
+    assert rearrange_bigger(2431) == 3124
+    assert rearrange_bigger(3124) == 3142
+    assert rearrange_bigger(3142) == 3214
+    assert rearrange_bigger(3214) == 3241
+    assert rearrange_bigger(32

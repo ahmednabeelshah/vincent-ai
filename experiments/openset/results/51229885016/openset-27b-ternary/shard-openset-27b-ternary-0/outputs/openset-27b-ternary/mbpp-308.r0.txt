@@ -1,0 +1,21 @@
+```python
+def large_product(list1, list2, n):
+    """
+    Find the n largest products by selecting one element from each list.
+    
+    Args:
+        list1: First list of numbers
+        list2: Second list of numbers
+        n: Number of largest products to return
+    
+    Returns:
+        A list of the n largest products in descending order
+    """
+    # Generate all possible products
+    products = [a * b for a in list1 for b in list2]
+    
+    # Sort in descending order and take the top n
+    products.sort(reverse=True)
+    
+    return products[:n]
+```

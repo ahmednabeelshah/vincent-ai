@@ -1,0 +1,17 @@
+```python
+def odd_values_string(s):
+    """
+    Remove characters at odd index values from the given string.
+    
+    Args:
+        s (str): The input string.
+        
+    Returns:
+        str: A new string with characters at odd indices removed.
+    """
+    return ''.join(s[i] for i in range(len(s)) if i % 2 == 0)
+
+# Test the function
+assert odd_values_string('abcdef') == 'ace'
+print("All tests passed!")
+```

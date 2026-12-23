@@ -1,0 +1,30 @@
+```python
+def find_even_pair(lst):
+    """
+    Count the number of pairs of integers in a list that XOR to an even number.
+    
+    Two integers XOR to an even number if and only if they have the same parity
+    (both even or both odd). This is because the least significant bit of the
+    XOR result is 0 when both numbers have the same LSB.
+    
+    We can count:
+    - Number of even numbers: e
+    - Number of odd numbers: o
+    
+    Pairs that XOR to even = C(e, 2) + C(o, 2) = e*(e-1)//2 + o*(o-1)//2
+    
+    Args:
+        lst: A list of integers.
+        
+    Returns:
+        The number of pairs that XOR to an even number.
+    """
+    even_count = sum(1 for x in lst if x % 2 == 0)
+    odd_count = len(lst) - even_count
+    
+    return even_count * (even_count - 1) // 2 + odd_count * (odd_count - 1) // 2
+
+
+# Test case
+assert find_even_pair([5, 4, 7, 2, 1]) == 4
+```

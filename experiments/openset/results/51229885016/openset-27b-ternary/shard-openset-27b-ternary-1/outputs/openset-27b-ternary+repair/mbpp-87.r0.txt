@@ -1,0 +1,30 @@
+```python
+def merge_dictionaries_three(dict1, dict2, dict3):
+    """
+    Merge three dictionaries into a single dictionary.
+    
+    If there are duplicate keys, the value from the later dictionary
+    (dict3 > dict2 > dict1) takes precedence.
+    
+    Args:
+        dict1 (dict): First dictionary
+        dict2 (dict): Second dictionary
+        dict3 (dict): Third dictionary
+        
+    Returns:
+        dict: A single merged dictionary
+    """
+    merged = {}
+    merged.update(dict1)
+    merged.update(dict2)
+    merged.update(dict3)
+    return merged
+
+
+# Test case
+assert merge_dictionaries_three(
+    {"R": "Red", "B": "Black", "P": "Pink"},
+    {"G": "Green", "W": "White"},
+    {"O": "Orange", "W": "White", "B": "Black"}
+) == {'B': 'Black', 'R': 'Red', 'P': 'Pink', 'G': 'Green', 'W': 'White', 'O': 'Orange'}
+```

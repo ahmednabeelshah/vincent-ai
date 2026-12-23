@@ -1,0 +1,20 @@
+```python
+def remove_dirty_chars(s1: str, s2: str) -> str:
+    """
+    Remove characters from the first string which are present in the second string.
+    
+    Args:
+        s1: The string from which characters will be removed.
+        s2: The string containing characters to be removed from s1.
+        
+    Returns:
+        A new string with all characters from s1 that appear in s2 removed.
+    """
+    dirty_chars = set(s2)
+    return ''.join(char for char in s1 if char not in dirty_chars)
+
+
+if __name__ == "__main__":
+    assert remove_dirty_chars("probasscurve", "pros") == 'bacuve'
+    print("All tests passed!")
+```

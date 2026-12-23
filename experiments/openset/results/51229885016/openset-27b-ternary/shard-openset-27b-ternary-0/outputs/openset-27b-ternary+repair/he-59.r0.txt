@@ -1,0 +1,22 @@
+```python
+def largest_prime_factor(n: int):
+    """Return the largest prime factor of n. Assume n > 1 and is not a prime.
+    >>> largest_prime_factor(13195)
+    29
+    >>> largest_prime_factor(2048)
+    2
+    """
+    # Divide out all factors of 2
+    while n % 2 == 0:
+        n //= 2
+
+    # Check odd factors from 3 up to sqrt(n)
+    f = 3
+    while f * f <= n:
+        while n % f == 0:
+            n //= f
+        f += 2
+
+    # If n is still greater than 1, then it is the largest prime factor
+    return n
+```

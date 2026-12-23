@@ -1,0 +1,31 @@
+```python
+def next_power_of_2(n):
+    """
+    Find the smallest power of 2 greater than or equal to n.
+    
+    Args:
+        n: A non-negative integer.
+        
+    Returns:
+        The smallest power of 2 that is >= n.
+    """
+    if n <= 1:
+        return 1
+    
+    # Find the bit length of n
+    # If n is a power of 2, bit_length gives us the exponent + 1
+    # We need to check if n is already a power of 2
+    # A number is a power of 2 if n & (n - 1) == 0
+    
+    # Start with the highest bit position
+    # For n, the smallest power of 2 >= n is 2^(ceil(log2(n)))
+    
+    # Using bit manipulation:
+    # If n is a power of 2, return n
+    # Otherwise, return 2^(bit_length of n)
+    
+    if n & (n - 1) == 0:
+        return n
+    
+    return 1 << n.bit_length()
+```

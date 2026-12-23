@@ -1,0 +1,83 @@
+```python
+def is_undulating(n: int) -> bool:
+    """
+    Check whether the given number is undulating or not.
+    
+    An undulating number is a number where the digits alternate between
+    increasing and decreasing. For example, 1212121 is undulating because
+    1 < 2 > 1 < 2 > 1 < 2 > 1.
+    
+    Args:
+        n: The number to check.
+        
+    Returns:
+        True if the number is undulating, False otherwise.
+    """
+    if n < 0:
+        return False
+    
+    # Convert to string to easily access individual digits
+    digits = [int(d) for d in str(n)]
+    
+    # A single digit number is trivially undulating
+    if len(digits) <= 1:
+        return True
+    
+    # Determine the initial direction based on the first two digits
+    if digits[0] == digits[1]:
+        return False
+    
+    # Set the expected direction for the next comparison
+    # If first digit < second digit, we expect a decrease next
+    # If first digit > second digit, we expect an increase next
+    if digits[0] < digits[1]:
+        # We just went up, so next we expect to go down
+        expect_down = True
+    else:
+        # We just went down, so next we expect to go up
+        expect_down = False
+    
+    # Check the rest of the digits
+    for i in range(2, len(digits)):
+        if digits[i - 1] == digits[i]:
+            return False
+        
+        if expect_down:
+            # We expect digits[i-1] > digits[i]
+            if digits[i - 1] <= digits[i]:
+                return False
+            # Now we expect to go up next
+            expect_down = False
+        else:
+            # We expect digits[i-1] < digits[i]
+            if digits[i - 1] >= digits[i]:
+                return False
+            # Now we expect to go down next
+            expect_down = True
+    
+    return True
+
+
+# Test cases
+assert is_undulating(1212121) == True
+assert is_undulating(12345) == False
+assert is_undulating(1324) == True
+assert is_undulating(111) == False
+assert is_undulating(5) == True
+assert is_undulating(12) == True
+assert is_undulating(21) == True
+assert is_undulating(123) == False
+assert is_undulating(321) == False
+assert is_undulating(132) == True
+assert is_undulating(231) == True
+assert is_undulating(121) == True
+assert is_undulating(212) == True
+assert is_undulating(12321) == True
+assert is_undulating(1234321) == True
+assert is_undulating(123454321) == True
+assert is_undulating(123456789) == False
+assert is_undulating(987654321) == False
+assert is_undulating(10) == True
+assert is_undulating(101) == True
+assert is_undulating(100) == False
+assert

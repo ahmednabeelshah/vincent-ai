@@ -1,0 +1,27 @@
+```python
+def sum_div(n):
+    """
+    Return the sum of all divisors of a number.
+    
+    Args:
+        n (int): The number for which to calculate the sum of divisors.
+        
+    Returns:
+        int: The sum of all divisors of n.
+        
+    Example:
+        >>> sum_div(8)
+        7
+    """
+    if n <= 0:
+        raise ValueError("Input must be a positive integer.")
+    
+    total = 0
+    for i in range(1, n + 1):
+        if n % i == 0:
+            total += i
+    return total
+
+# Test case
+assert sum_div(8) == 7
+```

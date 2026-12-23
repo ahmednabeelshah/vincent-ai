@@ -1,0 +1,27 @@
+```python
+def divisor(n):
+    """
+    Find the number of divisors of a given integer.
+    
+    Args:
+        n (int): The integer to find the number of divisors for.
+        
+    Returns:
+        int: The number of divisors of n.
+    """
+    if n <= 0:
+        raise ValueError("Input must be a positive integer.")
+    
+    count = 0
+    i = 1
+    while i * i <= n:
+        if n % i == 0:
+            count += 1
+            if i != n // i:
+                count += 1
+        i += 1
+    return count
+
+# Test case
+assert divisor(15) == 4
+```

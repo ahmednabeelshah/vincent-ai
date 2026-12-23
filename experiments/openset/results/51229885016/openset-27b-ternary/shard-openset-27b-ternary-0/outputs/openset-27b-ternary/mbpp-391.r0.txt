@@ -1,0 +1,41 @@
+```python
+def convert_list_dictionary(*lists):
+    """
+    Convert multiple lists into a list of nested dictionaries.
+    
+    Each element in the first list becomes a key in a new dictionary,
+    whose value is another dictionary mapping the corresponding element
+    from the second list to the corresponding element from the third list.
+    
+    Args:
+        *lists: Variable number of lists. At least 3 lists are expected.
+        
+    Returns:
+        A list of nested dictionaries.
+    """
+    if len(lists) < 3:
+        raise ValueError("At least three lists are required.")
+    
+    keys, values, scores = lists[0], lists[1], lists[2]
+    
+    return [
+        {key: {value: score}}
+        for key, value, score in zip(keys, values, scores)
+    ]
+
+
+# Test the function
+if __name__ == "__main__":
+    result = convert_list_dictionary(
+        ["S001", "S002", "S003", "S004"],
+        ["Adina Park", "Leyton Marsh", "Duncan Boyle", "Saim Richards"],
+        [85, 98, 89, 92]
+    )
+    assert result == [
+        {'S001': {'Adina Park': 85}},
+        {'S002': {'Leyton Marsh': 98}},
+        {'S003': {'Duncan Boyle': 89}},
+        {'S004': {'Saim Richards': 92}}
+    ]
+    print("All tests passed!")
+```

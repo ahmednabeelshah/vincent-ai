@@ -1,0 +1,13 @@
+```python
+def subject_marks(marks):
+    """
+    Sort a list of tuples by the second value of each tuple.
+    
+    Args:
+        marks: A list of tuples where each tuple contains a subject name and a mark.
+        
+    Returns:
+        A new list of tuples sorted in ascending order by the second element (mark).
+    """
+    return sorted(marks, key=lambda x: x[1])
+```

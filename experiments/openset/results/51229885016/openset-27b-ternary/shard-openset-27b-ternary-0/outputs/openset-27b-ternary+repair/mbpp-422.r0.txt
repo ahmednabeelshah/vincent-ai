@@ -1,0 +1,27 @@
+```python
+def find_Average_Of_Cube(n):
+    """
+    Calculate the average of the cubes of the first n natural numbers.
+    
+    The first n natural numbers are 1, 2, 3, ..., n.
+    The cube of each number is i^3.
+    The average is the sum of these cubes divided by n.
+    
+    Args:
+        n (int): The number of natural numbers to consider.
+        
+    Returns:
+        float: The average of the cubes of the first n natural numbers.
+    """
+    if n <= 0:
+        raise ValueError("n must be a positive integer")
+    
+    # Sum of cubes of first n natural numbers: (n * (n + 1) / 2) ** 2
+    sum_of_cubes = (n * (n + 1) // 2) ** 2
+    average = sum_of_cubes / n
+    
+    return average
+
+# Test case
+assert find_Average_Of_Cube(2) == 4.5
+```

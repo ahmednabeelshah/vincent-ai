@@ -1,0 +1,13 @@
+```python
+def find_lists(t):
+    """
+    Count the number of lists present in the given tuple.
+    
+    Args:
+        t: A tuple that may contain lists and/or other elements.
+        
+    Returns:
+        The number of list elements in the tuple.
+    """
+    return sum(1 for item in t if isinstance(item, list))
+```

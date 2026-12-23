@@ -1,0 +1,16 @@
+```python
+def remove_whitespaces(s: str) -> str:
+    """
+    Remove all whitespace characters from the given string.
+    
+    Args:
+        s: The input string.
+        
+    Returns:
+        A new string with all whitespace characters removed.
+    """
+    return ''.join(s.split())
+
+# Test case
+assert remove_whitespaces(' Google    Flutter ') == 'GoogleFlutter'
+```

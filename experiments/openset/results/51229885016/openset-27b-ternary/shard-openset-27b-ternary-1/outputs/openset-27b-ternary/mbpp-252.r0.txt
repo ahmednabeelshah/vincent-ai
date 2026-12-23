@@ -1,0 +1,22 @@
+```python
+import cmath
+
+def convert(z):
+    """
+    Convert a complex number to polar coordinates (magnitude, angle).
+    
+    Args:
+        z: A complex number (or a real number, which is treated as a complex number with 0 imaginary part).
+        
+    Returns:
+        A tuple (magnitude, angle) where:
+        - magnitude is the absolute value (modulus) of the complex number
+        - angle is the argument (phase) of the complex number in radians
+    """
+    # Convert input to complex number if it's not already
+    if not isinstance(z, complex):
+        z = complex(z)
+    
+    # cmath.polar returns (r, phi) where r is the magnitude and phi is the angle
+    return cmath.polar(z)
+```

@@ -1,0 +1,49 @@
+```python
+def find_length(s: str) -> int:
+    """
+    Find the maximum difference between the number of 0s and number of 1s
+    in any substring of the given binary string.
+    
+    The difference is defined as (count of 0s) - (count of 1s).
+    We want to maximize this difference over all possible substrings.
+    
+    This is equivalent to finding the maximum subarray sum where:
+    - '0' contributes +1
+    - '1' contributes -1
+    
+    We use Kadane's algorithm to solve this in O(n) time.
+    
+    Args:
+        s: A binary string consisting of '0's and '1's.
+        
+    Returns:
+        The maximum difference (count of 0s - count of 1s) in any substring.
+    """
+    if not s:
+        return 0
+    
+    max_diff = 0
+    current_diff = 0
+    
+    for char in s:
+        if char == '0':
+            current_diff += 1
+        else:  # char == '1'
+            current_diff -= 1
+        
+        # Update max_diff with the current maximum
+        if current_diff > max_diff:
+            max_diff = current_diff
+        
+        # Reset current_diff if it becomes negative
+        # (starting a new substring from the next character)
+        if current_diff < 0:
+            current_diff = 0
+    
+    return max_diff
+
+
+# Test the function
+assert find_length("11000010001") == 6
+print("All tests passed!")
+```

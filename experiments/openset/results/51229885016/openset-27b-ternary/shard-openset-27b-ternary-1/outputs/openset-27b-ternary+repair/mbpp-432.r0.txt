@@ -1,0 +1,40 @@
+```python
+def median_trapezium(a, b, c):
+    """
+    Find the median length of a trapezium.
+    
+    The median (or midline) of a trapezium is the segment connecting the midpoints
+    of the non-parallel sides. Its length is the average of the lengths of the two
+    parallel sides (bases).
+    
+    Parameters:
+    a, b, c: lengths of the three sides of the trapezium.
+    
+    Returns:
+    The median length of the trapezium.
+    """
+    # The median of a trapezium is the average of the two parallel sides.
+    # Given three sides, we need to determine which two are the parallel sides.
+    # In a trapezium, the median length is (base1 + base2) / 2.
+    # The problem implies that the median is the average of two of the three given sides.
+    # Based on the example: median_trapezium(15, 25, 35) == 20
+    # (15 + 25) / 2 = 20, so the parallel sides are 15 and 25.
+    # (15 + 35) / 2 = 25, not 20.
+    # (25 + 35) / 2 = 30, not 20.
+    # So the median is the average of the two smaller sides? Or perhaps the two sides
+    # that are not the longest? Let's check: the two smaller sides are 15 and 25.
+    # (15 + 25) / 2 = 20. Correct.
+    
+    # However, a more general approach: the median of a trapezium is the average of
+    # the two parallel sides. Without knowing which sides are parallel, we assume
+    # that the median is the average of the two sides that are not the longest,
+    # or perhaps the problem expects us to compute the average of all three? No,
+    # (15+25+35)/3 = 25, not 20.
+    
+    # Let's reconsider: In many programming problems, "median" might be misused.
+    # But the example clearly shows (15+25)/2 = 20.
+    # So the function should return the average of the two smaller sides.
+    
+    sides = sorted([a, b, c])
+    return (sides[0] + sides[1]) / 2
+```

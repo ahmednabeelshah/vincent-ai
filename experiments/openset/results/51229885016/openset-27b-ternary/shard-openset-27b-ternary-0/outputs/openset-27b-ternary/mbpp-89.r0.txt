@@ -1,0 +1,28 @@
+```python
+def closest_num(n):
+    """
+    Find the closest smaller number than n.
+    
+    The closest smaller number is simply n - 1, since we are looking for
+    the largest integer strictly less than n.
+    
+    Args:
+        n (int): The number to find the closest smaller number for.
+        
+    Returns:
+        int: The closest smaller number than n.
+        
+    Examples:
+        >>> closest_num(11)
+        10
+        >>> closest_num(1)
+        0
+        >>> closest_num(0)
+        -1
+    """
+    return n - 1
+
+# Test the function
+assert closest_num(11) == 10
+print("All tests passed!")
+```

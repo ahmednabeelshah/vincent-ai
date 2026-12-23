@@ -1,0 +1,17 @@
+```python
+def minimum(a, b):
+    """
+    Returns the minimum of two numbers.
+    
+    Args:
+        a: First number
+        b: Second number
+        
+    Returns:
+        The smaller of the two numbers
+    """
+    return a if a < b else b
+
+# Test case
+assert minimum(1, 2) == 1
+```

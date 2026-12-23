@@ -1,0 +1,1091 @@
+{
+ "arm": "openset-27b-ternary",
+ "shard": 0,
+ "shards": 2,
+ "coding": [
+  {
+   "id": "he-0",
+   "repaired": 1,
+   "seconds": 20.67,
+   "finish": "stop",
+   "prompt_n": 158,
+   "prompt_tps": 22.735520567156268,
+   "gen_n": 173,
+   "gen_tps": 12.539936416689839,
+   "repair_seconds": 17.45
+  },
+  {
+   "id": "he-103",
+   "repaired": 0,
+   "seconds": 31.68,
+   "finish": "stop",
+   "prompt_n": 187,
+   "prompt_tps": 23.030251528525184,
+   "gen_n": 272,
+   "gen_tps": 11.502400224105806
+  },
+  {
+   "id": "he-105",
+   "repaired": 0,
+   "seconds": 54.24,
+   "finish": "stop",
+   "prompt_n": 323,
+   "prompt_tps": 23.435153877179335,
+   "gen_n": 466,
+   "gen_tps": 11.493461641560456
+  },
+  {
+   "id": "he-108",
+   "repaired": 1,
+   "seconds": 32.73,
+   "finish": "stop",
+   "prompt_n": 163,
+   "prompt_tps": 23.9526624853841,
+   "gen_n": 278,
+   "gen_tps": 10.686175121643007,
+   "repair_seconds": 21.4
+  },
+  {
+   "id": "he-115",
+   "repaired": 0,
+   "seconds": 43.95,
+   "finish": "stop",
+   "prompt_n": 370,
+   "prompt_tps": 24.143715400669198,
+   "gen_n": 360,
+   "gen_tps": 12.543107761437499
+  },
+  {
+   "id": "he-119",
+   "repaired": 0,
+   "seconds": 31.36,
+   "finish": "stop",
+   "prompt_n": 207,
+   "prompt_tps": 24.83244100495809,
+   "gen_n": 276,
+   "gen_tps": 11.946612283949861
+  },
+  {
+   "id": "he-126",
+   "repaired": 0,
+   "seconds": 41.35,
+   "finish": "stop",
+   "prompt_n": 282,
+   "prompt_tps": 23.42797848946032,
+   "gen_n": 344,
+   "gen_tps": 11.701484154160607
+  },
+  {
+   "id": "he-129",
+   "repaired": 0,
+   "seconds": 87.4,
+   "finish": "length",
+   "prompt_n": 441,
+   "prompt_tps": 23.845963511025598,
+   "gen_n": 768,
+   "gen_tps": 11.131849280275873
+  },
+  {
+   "id": "he-133",
+   "repaired": 0,
+   "seconds": 22.99,
+   "finish": "stop",
+   "prompt_n": 196,
+   "prompt_tps": 23.924983945237177,
+   "gen_n": 185,
+   "gen_tps": 12.439910667919763
+  },
+  {
+   "id": "he-137",
+   "repaired": 0,
+   "seconds": 27.6,
+   "finish": "stop",
+   "prompt_n": 178,
+   "prompt_tps": 22.293921812711268,
+   "gen_n": 232,
+   "gen_tps": 11.77967119419094
+  },
+  {
+   "id": "he-145",
+   "repaired": 0,
+   "seconds": 25.4,
+   "finish": "stop",
+   "prompt_n": 159,
+   "prompt_tps": 23.30944237656624,
+   "gen_n": 205,
+   "gen_tps": 10.984643522202253,
+   "repair_seconds": 18.86
+  },
+  {
+   "id": "he-150",
+   "repaired": 0,
+   "seconds": 20.35,
+   "finish": "stop",
+   "prompt_n": 123,
+   "prompt_tps": 23.025235096074198,
+   "gen_n": 191,
+   "gen_tps": 12.664114425472787
+  },
+  {
+   "id": "he-160",
+   "repaired": 0,
+   "seconds": 41.78,
+   "finish": "stop",
+   "prompt_n": 248,
+   "prompt_tps": 22.835410281422494,
+   "gen_n": 345,
+   "gen_tps": 11.12701166828903
+  },
+  {
+   "id": "he-19",
+   "repaired": 1,
+   "seconds": 26.18,
+   "finish": "stop",
+   "prompt_n": 140,
+   "prompt_tps": 23.454251728117644,
+   "gen_n": 233,
+   "gen_tps": 11.481448873726778,
+   "repair_seconds": 22.15
+  },
+  {
+   "id": "he-24",
+   "repaired": 1,
+   "seconds": 19.26,
+   "finish": "stop",
+   "prompt_n": 85,
+   "prompt_tps": 21.863152100663093,
+   "gen_n": 163,
+   "gen_tps": 10.53808777160295,
+   "repair_seconds": 15.57
+  },
+  {
+   "id": "he-28",
+   "repaired": 1,
+   "seconds": 9.85,
+   "finish": "stop",
+   "prompt_n": 93,
+   "prompt_tps": 21.930832982557916,
+   "gen_n": 70,
+   "gen_tps": 12.301022054484614,
+   "repair_seconds": 8.61
+  },
+  {
+   "id": "he-30",
+   "repaired": 0,
+   "seconds": 17.73,
+   "finish": "stop",
+   "prompt_n": 154,
+   "prompt_tps": 22.046208853757474,
+   "gen_n": 139,
+   "gen_tps": 12.852868280546076,
+   "repair_seconds": 13.6
+  },
+  {
+   "id": "he-32",
+   "repaired": 0,
+   "seconds": 56.39,
+   "finish": "stop",
+   "prompt_n": 300,
+   "prompt_tps": 22.848087180989296,
+   "gen_n": 481,
+   "gen_tps": 11.096892960133417,
+   "repair_seconds": 43.17
+  },
+  {
+   "id": "he-35",
+   "repaired": 0,
+   "seconds": 13.42,
+   "finish": "stop",
+   "prompt_n": 121,
+   "prompt_tps": 22.5297984514022,
+   "gen_n": 97,
+   "gen_tps": 11.92441411999687,
+   "repair_seconds": 10.11
+  },
+  {
+   "id": "he-37",
+   "repaired": 0,
+   "seconds": 29.28,
+   "finish": "stop",
+   "prompt_n": 159,
+   "prompt_tps": 22.84815960948328,
+   "gen_n": 249,
+   "gen_tps": 11.112677938954924,
+   "repair_seconds": 23.57
+  },
+  {
+   "id": "he-46",
+   "repaired": 1,
+   "seconds": 35.31,
+   "finish": "stop",
+   "prompt_n": 209,
+   "prompt_tps": 23.666655720366574,
+   "gen_n": 341,
+   "gen_tps": 12.843112242681636,
+   "repair_seconds": 29.11
+  },
+  {
+   "id": "he-53",
+   "repaired": 0,
+   "seconds": 8.47,
+   "finish": "stop",
+   "prompt_n": 87,
+   "prompt_tps": 22.71912399236115,
+   "gen_n": 63,
+   "gen_tps": 13.379032078818899,
+   "repair_seconds": 7.44
+  },
+  {
+   "id": "he-59",
+   "repaired": 0,
+   "seconds": 19.32,
+   "finish": "stop",
+   "prompt_n": 103,
+   "prompt_tps": 22.57868287363062,
+   "gen_n": 173,
+   "gen_tps": 11.658441026487775,
+   "repair_seconds": 15.6
+  },
+  {
+   "id": "he-66",
+   "repaired": 0,
+   "seconds": 17.34,
+   "finish": "stop",
+   "prompt_n": 154,
+   "prompt_tps": 23.92261623944861,
+   "gen_n": 140,
+   "gen_tps": 12.75153667484141
+  },
+  {
+   "id": "he-7",
+   "repaired": 1,
+   "seconds": 14.44,
+   "finish": "stop",
+   "prompt_n": 128,
+   "prompt_tps": 23.945114803730497,
+   "gen_n": 112,
+   "gen_tps": 12.215994632886249,
+   "repair_seconds": 11.65
+  },
+  {
+   "id": "he-8",
+   "repaired": 1,
+   "seconds": 18.9,
+   "finish": "stop",
+   "prompt_n": 150,
+   "prompt_tps": 23.795605268981554,
+   "gen_n": 163,
+   "gen_tps": 12.867225247211564,
+   "repair_seconds": 14.57
+  },
+  {
+   "id": "he-82",
+   "repaired": 0,
+   "seconds": 18.52,
+   "finish": "stop",
+   "prompt_n": 112,
+   "prompt_tps": 24.01277994452619,
+   "gen_n": 169,
+   "gen_tps": 12.125663447014315
+  },
+  {
+   "id": "he-89",
+   "repaired": 0,
+   "seconds": 29.49,
+   "finish": "stop",
+   "prompt_n": 147,
+   "prompt_tps": 23.971715332782036,
+   "gen_n": 262,
+   "gen_tps": 11.174749621385784
+  },
+  {
+   "id": "he-91",
+   "repaired": 1,
+   "seconds": 36.18,
+   "finish": "stop",
+   "prompt_n": 144,
+   "prompt_tps": 23.035665609158976,
+   "gen_n": 316,
+   "gen_tps": 10.526502927303504,
+   "repair_seconds": 23.01
+  },
+  {
+   "id": "he-94",
+   "repaired": 0,
+   "seconds": 52.85,
+   "finish": "stop",
+   "prompt_n": 361,
+   "prompt_tps": 24.16182236629778,
+   "gen_n": 468,
+   "gen_tps": 12.3196223938129
+  },
+  {
+   "id": "he-97",
+   "repaired": 0,
+   "seconds": 18.47,
+   "finish": "stop",
+   "prompt_n": 151,
+   "prompt_tps": 23.3451677358032,
+   "gen_n": 153,
+   "gen_tps": 12.673730158941916
+  },
+  {
+   "id": "he-99",
+   "repaired": 0,
+   "seconds": 35.06,
+   "finish": "stop",
+   "prompt_n": 201,
+   "prompt_tps": 24.286291149858016,
+   "gen_n": 311,
+   "gen_tps": 11.57596580056411
+  },
+  {
+   "id": "mbpp-102",
+   "repaired": 0,
+   "seconds": 30.79,
+   "finish": "stop",
+   "prompt_n": 63,
+   "prompt_tps": 22.166551728991035,
+   "gen_n": 289,
+   "gen_tps": 10.30587367883083
+  },
+  {
+   "id": "mbpp-105",
+   "repaired": 0,
+   "seconds": 10.59,
+   "finish": "stop",
+   "prompt_n": 60,
+   "prompt_tps": 22.58627958802626,
+   "gen_n": 93,
+   "gen_tps": 11.60103339987955
+  },
+  {
+   "id": "mbpp-120",
+   "repaired": 0,
+   "seconds": 19.84,
+   "finish": "stop",
+   "prompt_n": 88,
+   "prompt_tps": 22.77541756010575,
+   "gen_n": 173,
+   "gen_tps": 10.765833850135085
+  },
+  {
+   "id": "mbpp-127",
+   "repaired": 0,
+   "seconds": 10.79,
+   "finish": "stop",
+   "prompt_n": 57,
+   "prompt_tps": 21.304723705766065,
+   "gen_n": 91,
+   "gen_tps": 11.097236825021358
+  },
+  {
+   "id": "mbpp-133",
+   "repaired": 0,
+   "seconds": 15.71,
+   "finish": "stop",
+   "prompt_n": 93,
+   "prompt_tps": 22.785600970225588,
+   "gen_n": 129,
+   "gen_tps": 11.01488480969076
+  },
+  {
+   "id": "mbpp-137",
+   "repaired": 0,
+   "seconds": 22.85,
+   "finish": "stop",
+   "prompt_n": 120,
+   "prompt_tps": 22.498921457952612,
+   "gen_n": 200,
+   "gen_tps": 11.362827884676546
+  },
+  {
+   "id": "mbpp-16",
+   "repaired": 0,
+   "seconds": 29.27,
+   "finish": "stop",
+   "prompt_n": 74,
+   "prompt_tps": 21.88350111177057,
+   "gen_n": 261,
+   "gen_tps": 10.043062333656952
+  },
+  {
+   "id": "mbpp-164",
+   "repaired": 0,
+   "seconds": 39.45,
+   "finish": "stop",
+   "prompt_n": 69,
+   "prompt_tps": 19.59559241167784,
+   "gen_n": 400,
+   "gen_tps": 11.10774909148217
+  },
+  {
+   "id": "mbpp-166",
+   "repaired": 0,
+   "seconds": 29.99,
+   "finish": "stop",
+   "prompt_n": 79,
+   "prompt_tps": 21.584846891030676,
+   "gen_n": 272,
+   "gen_tps": 10.293211433349823
+  },
+  {
+   "id": "mbpp-168",
+   "repaired": 0,
+   "seconds": 20.72,
+   "finish": "stop",
+   "prompt_n": 68,
+   "prompt_tps": 20.9335759165366,
+   "gen_n": 182,
+   "gen_tps": 10.361479978844264
+  },
+  {
+   "id": "mbpp-170",
+   "repaired": 0,
+   "seconds": 17.9,
+   "finish": "stop",
+   "prompt_n": 99,
+   "prompt_tps": 22.678697830404577,
+   "gen_n": 148,
+   "gen_tps": 10.868048801531463
+  },
+  {
+   "id": "mbpp-226",
+   "repaired": 0,
+   "seconds": 14.38,
+   "finish": "stop",
+   "prompt_n": 65,
+   "prompt_tps": 21.66086155576972,
+   "gen_n": 113,
+   "gen_tps": 9.843916789019815
+  },
+  {
+   "id": "mbpp-228",
+   "repaired": 0,
+   "seconds": 26.26,
+   "finish": "stop",
+   "prompt_n": 76,
+   "prompt_tps": 21.467974442941372,
+   "gen_n": 207,
+   "gen_tps": 9.066553431576043
+  },
+  {
+   "id": "mbpp-232",
+   "repaired": 0,
+   "seconds": 21.35,
+   "finish": "stop",
+   "prompt_n": 123,
+   "prompt_tps": 22.808983846788905,
+   "gen_n": 176,
+   "gen_tps": 10.968640656363457
+  },
+  {
+   "id": "mbpp-238",
+   "repaired": 0,
+   "seconds": 21.37,
+   "finish": "stop",
+   "prompt_n": 65,
+   "prompt_tps": 20.75916589032709,
+   "gen_n": 199,
+   "gen_tps": 10.859686813213935
+  },
+  {
+   "id": "mbpp-246",
+   "repaired": 0,
+   "seconds": 40.95,
+   "finish": "stop",
+   "prompt_n": 94,
+   "prompt_tps": 21.631557957732397,
+   "gen_n": 345,
+   "gen_tps": 9.399804708127183
+  },
+  {
+   "id": "mbpp-251",
+   "repaired": 0,
+   "seconds": 17.62,
+   "finish": "stop",
+   "prompt_n": 97,
+   "prompt_tps": 21.72827116882419,
+   "gen_n": 146,
+   "gen_tps": 11.026894367219006
+  },
+  {
+   "id": "mbpp-256",
+   "repaired": 0,
+   "seconds": 19.9,
+   "finish": "stop",
+   "prompt_n": 73,
+   "prompt_tps": 19.44885151867556,
+   "gen_n": 177,
+   "gen_tps": 10.905503133752093
+  },
+  {
+   "id": "mbpp-266",
+   "repaired": 0,
+   "seconds": 17.46,
+   "finish": "stop",
+   "prompt_n": 64,
+   "prompt_tps": 19.689999418529705,
+   "gen_n": 137,
+   "gen_tps": 9.571379548270297
+  },
+  {
+   "id": "mbpp-270",
+   "repaired": 0,
+   "seconds": 19.02,
+   "finish": "stop",
+   "prompt_n": 84,
+   "prompt_tps": 21.788922408090954,
+   "gen_n": 148,
+   "gen_tps": 9.69609343076478
+  },
+  {
+   "id": "mbpp-272",
+   "repaired": 0,
+   "seconds": 18.23,
+   "finish": "stop",
+   "prompt_n": 107,
+   "prompt_tps": 21.94109819912797,
+   "gen_n": 141,
+   "gen_tps": 10.485262439378332
+  },
+  {
+   "id": "mbpp-279",
+   "repaired": 0,
+   "seconds": 19.23,
+   "finish": "stop",
+   "prompt_n": 59,
+   "prompt_tps": 19.66297002830135,
+   "gen_n": 142,
+   "gen_tps": 8.691116606307581
+  },
+  {
+   "id": "mbpp-283",
+   "repaired": 0,
+   "seconds": 84.35,
+   "finish": "length",
+   "prompt_n": 75,
+   "prompt_tps": 20.69982521067592,
+   "gen_n": 768,
+   "gen_tps": 9.501153516838968
+  },
+  {
+   "id": "mbpp-295",
+   "repaired": 0,
+   "seconds": 19.13,
+   "finish": "stop",
+   "prompt_n": 58,
+   "prompt_tps": 21.203557810769215,
+   "gen_n": 162,
+   "gen_tps": 9.826568991791582
+  },
+  {
+   "id": "mbpp-305",
+   "repaired": 0,
+   "seconds": 19.92,
+   "finish": "stop",
+   "prompt_n": 78,
+   "prompt_tps": 21.767152306718152,
+   "gen_n": 160,
+   "gen_tps": 9.732481029160288
+  },
+  {
+   "id": "mbpp-308",
+   "repaired": 0,
+   "seconds": 18.87,
+   "finish": "stop",
+   "prompt_n": 112,
+   "prompt_tps": 22.55387153314775,
+   "gen_n": 141,
+   "gen_tps": 10.0686922142471
+  },
+  {
+   "id": "mbpp-391",
+   "repaired": 0,
+   "seconds": 45.29,
+   "finish": "stop",
+   "prompt_n": 176,
+   "prompt_tps": 23.29992618159751,
+   "gen_n": 367,
+   "gen_tps": 9.698771526039161
+  },
+  {
+   "id": "mbpp-404",
+   "repaired": 0,
+   "seconds": 10.37,
+   "finish": "stop",
+   "prompt_n": 58,
+   "prompt_tps": 21.343688211402608,
+   "gen_n": 82,
+   "gen_tps": 10.59457680616934
+  },
+  {
+   "id": "mbpp-417",
+   "repaired": 0,
+   "seconds": 27.62,
+   "finish": "stop",
+   "prompt_n": 88,
+   "prompt_tps": 21.971020224324118,
+   "gen_n": 224,
+   "gen_tps": 9.444000359973108
+  },
+  {
+   "id": "mbpp-422",
+   "repaired": 0,
+   "seconds": 27.01,
+   "finish": "stop",
+   "prompt_n": 67,
+   "prompt_tps": 20.9260560630905,
+   "gen_n": 229,
+   "gen_tps": 9.578644261377507
+  },
+  {
+   "id": "mbpp-425",
+   "repaired": 0,
+   "seconds": 19.03,
+   "finish": "stop",
+   "prompt_n": 88,
+   "prompt_tps": 21.553819765489543,
+   "gen_n": 152,
+   "gen_tps": 10.102863204957389
+  },
+  {
+   "id": "mbpp-430",
+   "repaired": 0,
+   "seconds": 84.87,
+   "finish": "length",
+   "prompt_n": 65,
+   "prompt_tps": 21.323794270657345,
+   "gen_n": 768,
+   "gen_tps": 9.37422959751788
+  },
+  {
+   "id": "mbpp-438",
+   "repaired": 0,
+   "seconds": 51.86,
+   "finish": "stop",
+   "prompt_n": 90,
+   "prompt_tps": 21.13903211888028,
+   "gen_n": 387,
+   "gen_tps": 8.11004124166076
+  },
+  {
+   "id": "mbpp-441",
+   "repaired": 0,
+   "seconds": 19.5,
+   "finish": "stop",
+   "prompt_n": 62,
+   "prompt_tps": 20.240635033601087,
+   "gen_n": 143,
+   "gen_tps": 8.639928602550567
+  },
+  {
+   "id": "mbpp-451",
+   "repaired": 0,
+   "seconds": 12.36,
+   "finish": "stop",
+   "prompt_n": 64,
+   "prompt_tps": 20.661603928029177,
+   "gen_n": 92,
+   "gen_tps": 9.832890565114589
+  },
+  {
+   "id": "mbpp-456",
+   "repaired": 0,
+   "seconds": 16.67,
+   "finish": "stop",
+   "prompt_n": 95,
+   "prompt_tps": 21.510167743080746,
+   "gen_n": 126,
+   "gen_tps": 10.204309042968875
+  },
+  {
+   "id": "mbpp-459",
+   "repaired": 0,
+   "seconds": 17.31,
+   "finish": "stop",
+   "prompt_n": 78,
+   "prompt_tps": 20.733128748742388,
+   "gen_n": 128,
+   "gen_tps": 9.379139376078971
+  },
+  {
+   "id": "mbpp-464",
+   "repaired": 0,
+   "seconds": 14.15,
+   "finish": "stop",
+   "prompt_n": 94,
+   "prompt_tps": 21.727211622116634,
+   "gen_n": 98,
+   "gen_tps": 9.877398069325078
+  },
+  {
+   "id": "mbpp-468",
+   "repaired": 0,
+   "seconds": 81.32,
+   "finish": "length",
+   "prompt_n": 88,
+   "prompt_tps": 21.871385318633774,
+   "gen_n": 768,
+   "gen_tps": 9.92273655360849
+  },
+  {
+   "id": "mbpp-474",
+   "repaired": 0,
+   "seconds": 15.14,
+   "finish": "stop",
+   "prompt_n": 60,
+   "prompt_tps": 20.27424292597874,
+   "gen_n": 129,
+   "gen_tps": 10.51533694754227
+  },
+  {
+   "id": "mbpp-64",
+   "repaired": 0,
+   "seconds": 14.88,
+   "finish": "stop",
+   "prompt_n": 118,
+   "prompt_tps": 21.365312256754564,
+   "gen_n": 95,
+   "gen_tps": 10.048116582096801
+  },
+  {
+   "id": "mbpp-69",
+   "repaired": 0,
+   "seconds": 37.87,
+   "finish": "stop",
+   "prompt_n": 71,
+   "prompt_tps": 20.186529216304912,
+   "gen_n": 326,
+   "gen_tps": 9.462898131057237
+  },
+  {
+   "id": "mbpp-85",
+   "repaired": 0,
+   "seconds": 19.74,
+   "finish": "stop",
+   "prompt_n": 88,
+   "prompt_tps": 20.79104737500032,
+   "gen_n": 149,
+   "gen_tps": 9.547701510207686
+  },
+  {
+   "id": "mbpp-89",
+   "repaired": 0,
+   "seconds": 21.25,
+   "finish": "stop",
+   "prompt_n": 59,
+   "prompt_tps": 19.33216859748066,
+   "gen_n": 167,
+   "gen_tps": 9.123013505027716
+  },
+  {
+   "id": "mbpp-91",
+   "repaired": 0,
+   "seconds": 16.87,
+   "finish": "stop",
+   "prompt_n": 79,
+   "prompt_tps": 21.032173901468255,
+   "gen_n": 136,
+   "gen_tps": 10.300913332388193
+  },
+  {
+   "id": "mbpp-93",
+   "repaired": 0,
+   "seconds": 11.71,
+   "finish": "stop",
+   "prompt_n": 64,
+   "prompt_tps": 20.817076768500122,
+   "gen_n": 94,
+   "gen_tps": 10.7742304042526
+  },
+  {
+   "id": "mbpp-96",
+   "repaired": 0,
+   "seconds": 19.29,
+   "finish": "stop",
+   "prompt_n": 61,
+   "prompt_tps": 21.205346667440722,
+   "gen_n": 165,
+   "gen_tps": 9.993055435804763
+  },
+  {
+   "id": "mbpp-98",
+   "repaired": 0,
+   "seconds": 18.99,
+   "finish": "stop",
+   "prompt_n": 93,
+   "prompt_tps": 21.83648604448961,
+   "gen_n": 155,
+   "gen_tps": 10.45857950893981
+  }
+ ],
+ "reasoning": [
+  {
+   "id": "gsm8k-00",
+   "pass": 1,
+   "seconds": 58.43,
+   "finish": "stop",
+   "prompt_n": 108,
+   "prompt_tps": 22.614268011740993,
+   "gen_n": 560,
+   "gen_tps": 10.419053007239713
+  },
+  {
+   "id": "gsm8k-02",
+   "pass": 1,
+   "seconds": 35.57,
+   "finish": "stop",
+   "prompt_n": 136,
+   "prompt_tps": 22.286620358565504,
+   "gen_n": 331,
+   "gen_tps": 11.199746736393802
+  },
+  {
+   "id": "gsm8k-04",
+   "pass": 1,
+   "seconds": 38.1,
+   "finish": "stop",
+   "prompt_n": 95,
+   "prompt_tps": 21.92130298378931,
+   "gen_n": 379,
+   "gen_tps": 11.194942871140345
+  },
+  {
+   "id": "gsm8k-06",
+   "pass": 1,
+   "seconds": 19.9,
+   "finish": "stop",
+   "prompt_n": 83,
+   "prompt_tps": 21.756025829382956,
+   "gen_n": 167,
+   "gen_tps": 10.319744861093437
+  },
+  {
+   "id": "gsm8k-08",
+   "pass": 0,
+   "seconds": 36.29,
+   "finish": "stop",
+   "prompt_n": 80,
+   "prompt_tps": 21.716074808620306,
+   "gen_n": 336,
+   "gen_tps": 10.274366057812845
+  },
+  {
+   "id": "gsm8k-10",
+   "pass": 1,
+   "seconds": 14.71,
+   "finish": "stop",
+   "prompt_n": 64,
+   "prompt_tps": 20.728066871334736,
+   "gen_n": 118,
+   "gen_tps": 10.066015857158245
+  },
+  {
+   "id": "gsm8k-12",
+   "pass": 1,
+   "seconds": 38.9,
+   "finish": "stop",
+   "prompt_n": 104,
+   "prompt_tps": 21.490733670916942,
+   "gen_n": 357,
+   "gen_tps": 10.453782243017548
+  },
+  {
+   "id": "gsm8k-14",
+   "pass": 1,
+   "seconds": 36.32,
+   "finish": "stop",
+   "prompt_n": 88,
+   "prompt_tps": 20.13801404855321,
+   "gen_n": 346,
+   "gen_tps": 10.798464777567588
+  },
+  {
+   "id": "gsm8k-16",
+   "pass": 1,
+   "seconds": 53.41,
+   "finish": "stop",
+   "prompt_n": 128,
+   "prompt_tps": 21.541586622001535,
+   "gen_n": 511,
+   "gen_tps": 10.743805448305928
+  },
+  {
+   "id": "gsm8k-18",
+   "pass": 1,
+   "seconds": 44.26,
+   "finish": "stop",
+   "prompt_n": 94,
+   "prompt_tps": 21.54036033356394,
+   "gen_n": 428,
+   "gen_tps": 10.70341784195584
+  },
+  {
+   "id": "gsm8k-20",
+   "pass": 1,
+   "seconds": 22.08,
+   "finish": "stop",
+   "prompt_n": 86,
+   "prompt_tps": 21.543231880576347,
+   "gen_n": 206,
+   "gen_tps": 11.33748410609164
+  },
+  {
+   "id": "gsm8k-22",
+   "pass": 1,
+   "seconds": 33.38,
+   "finish": "stop",
+   "prompt_n": 85,
+   "prompt_tps": 20.440667116040704,
+   "gen_n": 305,
+   "gen_tps": 10.403372280502019
+  },
+  {
+   "id": "gsm8k-24",
+   "pass": 1,
+   "seconds": 55.3,
+   "finish": "stop",
+   "prompt_n": 103,
+   "prompt_tps": 20.946168955866014,
+   "gen_n": 511,
+   "gen_tps": 10.12396035115691
+  },
+  {
+   "id": "gsm8k-26",
+   "pass": 1,
+   "seconds": 25.12,
+   "finish": "stop",
+   "prompt_n": 86,
+   "prompt_tps": 20.786885119104017,
+   "gen_n": 192,
+   "gen_tps": 9.10555295234206
+  },
+  {
+   "id": "gsm8k-28",
+   "pass": 1,
+   "seconds": 35.75,
+   "finish": "stop",
+   "prompt_n": 84,
+   "prompt_tps": 20.710503405768318,
+   "gen_n": 316,
+   "gen_tps": 9.94205172574923
+  },
+  {
+   "id": "gsm8k-30",
+   "pass": 1,
+   "seconds": 41.59,
+   "finish": "stop",
+   "prompt_n": 108,
+   "prompt_tps": 22.065692016877804,
+   "gen_n": 388,
+   "gen_tps": 10.546965350548016
+  },
+  {
+   "id": "gsm8k-32",
+   "pass": 1,
+   "seconds": 28.76,
+   "finish": "stop",
+   "prompt_n": 78,
+   "prompt_tps": 20.668537080945413,
+   "gen_n": 257,
+   "gen_tps": 10.248823006750051
+  },
+  {
+   "id": "gsm8k-34",
+   "pass": 1,
+   "seconds": 24.96,
+   "finish": "stop",
+   "prompt_n": 108,
+   "prompt_tps": 21.328041872475687,
+   "gen_n": 209,
+   "gen_tps": 10.456276726972236
+  },
+  {
+   "id": "gsm8k-36",
+   "pass": 1,
+   "seconds": 13.47,
+   "finish": "stop",
+   "prompt_n": 70,
+   "prompt_tps": 20.692207551118617,
+   "gen_n": 98,
+   "gen_tps": 9.622777212866744
+  },
+  {
+   "id": "gsm8k-38",
+   "pass": 1,
+   "seconds": 40.21,
+   "finish": "stop",
+   "prompt_n": 80,
+   "prompt_tps": 20.57915927960595,
+   "gen_n": 384,
+   "gen_tps": 10.545724734281466
+  }
+ ],
+ "tools": [
+  {
+   "case": "Show me the file src/app.py.",
+   "pass": 1
+  },
+  {
+   "case": "What files are in the project?",
+   "pass": 1
+  },
+  {
+   "case": "Run the test suite now.",
+   "pass": 1
+  },
+  {
+   "case": "Create notes.txt containing exactly the word hello.",
+   "pass": 1
+  },
+  {
+   "case": "Open README.md and tell me what it says.",
+   "pass": 1
+  }
+ ],
+ "agent": [
+  {
+   "id": "median",
+   "pass": 1,
+   "seconds": 53.9,
+   "steps": 5,
+   "tool_calls": 5,
+   "completion_tokens": 230
+  },
+  {
+   "id": "intervals",
+   "pass": 0,
+   "seconds": 63.3,
+   "steps": 8,
+   "tool_calls": 9,
+   "completion_tokens": 442
+  },
+  {
+   "id": "lru",
+   "pass": 1,
+   "seconds": 41.0,
+   "steps": 5,
+   "tool_calls": 5,
+   "completion_tokens": 286
+  },
+  {
+   "id": "two_files",
+   "pass": 1,
+   "seconds": 36.0,
+   "steps": 5,
+   "tool_calls": 6,
+   "completion_tokens": 256
+  },
+  {
+   "id": "roman",
+   "pass": 1,
+   "seconds": 45.0,
+   "steps": 5,
+   "tool_calls": 5,
+   "completion_tokens": 386
+  }
+ ],
+ "skipped": 0,
+ "elapsed_s": 3459.9
+}

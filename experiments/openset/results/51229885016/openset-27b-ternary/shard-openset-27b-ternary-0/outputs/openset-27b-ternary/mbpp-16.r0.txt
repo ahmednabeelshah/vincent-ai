@@ -1,0 +1,29 @@
+```python
+import re
+
+def text_lowercase_underscore(text):
+    """
+    Returns True if the input string contains sequences of lowercase letters
+    joined with an underscore, and False otherwise.
+    
+    A valid sequence consists of one or more lowercase letters, followed by
+    an underscore, followed by one or more lowercase letters.
+    """
+    pattern = r'[a-z]+_[a-z]+'
+    return bool(re.search(pattern, text))
+
+# Test cases
+assert text_lowercase_underscore("aab_cbbbc") == True
+assert text_lowercase_underscore("hello_world") == True
+assert text_lowercase_underscore("abc") == False
+assert text_lowercase_underscore("ABC_DEF") == False
+assert text_lowercase_underscore("a_b") == True
+assert text_lowercase_underscore("a_b_c") == True
+assert text_lowercase_underscore("123_456") == False
+assert text_lowercase_underscore("a_b1") == False
+assert text_lowercase_underscore("a1_b") == False
+assert text_lowercase_underscore("") == False
+assert text_lowercase_underscore("_") == False
+assert text_lowercase_underscore("a_") == False
+assert text_lowercase_underscore("_a") == False
+```

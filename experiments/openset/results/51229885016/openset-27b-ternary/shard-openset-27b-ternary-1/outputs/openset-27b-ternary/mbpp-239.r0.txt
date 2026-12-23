@@ -1,0 +1,39 @@
+```python
+def get_total_number_of_sequences(m: int, n: int) -> int:
+    """
+    Count the number of sequences of length n where each element is a positive integer,
+    each element is >= 2 * previous element, and each element <= m.
+    
+    Args:
+        m: upper bound for each element in the sequence
+        n: length of the sequence
+    
+    Returns:
+        Number of valid sequences
+    """
+    if n == 0:
+        return 0
+    
+    # dp[i] = number of valid sequences of length i ending with value i
+    # We use a 1D DP array where dp[i] represents the count of sequences
+    # of length n ending with value i.
+    
+    # Base case: sequences of length 1
+    # Any value from 1 to m is valid for the first element
+    dp = [1] * (m + 1)  # dp[i] = 1 for all i in 1..m (length 1 sequences)
+    
+    # For each additional element in the sequence (from length 2 to n)
+    for length in range(2, n + 1):
+        new_dp = [0] * (m + 1)
+        for current in range(1, m + 1):
+            # The previous element must be <= current // 2
+            # and >= 1
+            # So previous can be from 1 to current // 2
+            prev_max = current // 2
+            if prev_max >= 1:
+                new_dp[current] = sum(dp[1:prev_max + 1])
+        dp = new_dp
+    
+    # Sum up all valid sequences of length n
+    return sum(dp[1:])
+```

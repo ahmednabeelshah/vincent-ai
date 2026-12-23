@@ -1,0 +1,46 @@
+```python
+def max_product(arr):
+    """
+    Find the maximum product formed by multiplying numbers of an increasing subsequence of the array.
+    
+    An increasing subsequence is a sequence of elements where each element is strictly greater than the previous one,
+    and the elements appear in the same relative order as in the original array.
+    
+    Args:
+        arr: List of integers
+        
+    Returns:
+        Maximum product of an increasing subsequence
+    """
+    if not arr:
+        return 0
+    
+    n = len(arr)
+    # dp[i] = maximum product of an increasing subsequence ending at index i
+    dp = [1] * n
+    
+    for i in range(n):
+        for j in range(i):
+            if arr[j] < arr[i]:
+                dp[i] = max(dp[i], dp[j] * arr[i])
+    
+    return max(dp)
+
+
+# Test cases
+assert max_product([3, 100, 4, 5, 150, 6]) == 3000
+assert max_product([1, 2, 3, 4, 5]) == 120
+assert max_product([5, 4, 3, 2, 1]) == 5
+assert max_product([1]) == 1
+assert max_product([2, 3, 5, 7]) == 210
+assert max_product([10, 1, 2, 3]) == 6
+assert max_product([1, 1, 1, 1]) == 1
+assert max_product([2, 2, 2, 2]) == 2
+assert max_product([3, 1, 4, 1, 5, 9, 2, 6]) == 3 * 4 * 5 * 9 * 6  # 3240
+assert max_product([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) == 3628800  # 10!
+assert max_product([10, 9, 8, 7, 6, 5, 4, 3, 2, 1]) == 10
+assert max_product([1, 100, 2, 100, 3, 100]) == 30000  # 1 * 100 * 3 * 100
+assert max_product([2, 3, 5, 7, 11, 13]) == 2 * 3 * 5 * 7 * 11 * 13  # 30030
+assert max_product([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) == 479001600  # 12!
+assert max_product([100, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) == 3628800  # 10!
+assert max_product([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13

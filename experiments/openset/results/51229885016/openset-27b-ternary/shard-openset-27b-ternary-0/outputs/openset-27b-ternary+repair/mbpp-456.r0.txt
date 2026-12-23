@@ -1,0 +1,16 @@
+```python
+def reverse_string_list(lst):
+    """
+    Reverses each string in the given list of strings.
+    
+    Args:
+        lst: A list of string values.
+        
+    Returns:
+        A new list where each string is reversed.
+    """
+    return [s[::-1] for s in lst]
+
+# Test the function
+assert reverse_string_list(['Red', 'Green', 'Blue', 'White', 'Black']) == ['deR', 'neerG', 'eulB', 'etihW', 'kcalB']
+```

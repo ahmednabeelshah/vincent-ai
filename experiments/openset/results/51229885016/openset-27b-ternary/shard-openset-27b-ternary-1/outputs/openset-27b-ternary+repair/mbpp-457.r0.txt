@@ -1,0 +1,17 @@
+```python
+def Find_Min(sublists):
+    """
+    Find the sublist with the minimum length from a list of sublists.
+    
+    Args:
+        sublists: A list of lists (sublists).
+        
+    Returns:
+        The sublist with the minimum length. If there are multiple sublists
+        with the same minimum length, the first one encountered is returned.
+    """
+    if not sublists:
+        raise ValueError("The input list of sublists cannot be empty.")
+    
+    return min(sublists, key=len)
+```

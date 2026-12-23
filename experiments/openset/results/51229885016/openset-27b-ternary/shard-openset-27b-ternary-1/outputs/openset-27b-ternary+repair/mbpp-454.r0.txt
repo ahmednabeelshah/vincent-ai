@@ -1,0 +1,21 @@
+```python
+import re
+
+def text_match_wordz(text):
+    """
+    Matches a word containing 'z'.
+    
+    Args:
+        text (str): The input text to search.
+        
+    Returns:
+        bool: True if a word containing 'z' is found, False otherwise.
+    """
+    # \b matches word boundaries
+    # [a-zA-Z]*z[a-zA-Z]* matches any word containing 'z'
+    # re.search returns a match object if found, None otherwise
+    return bool(re.search(r'\b[a-zA-Z]*z[a-zA-Z]*\b', text))
+
+# Test case
+assert text_match_wordz("pythonz.") == True
+```

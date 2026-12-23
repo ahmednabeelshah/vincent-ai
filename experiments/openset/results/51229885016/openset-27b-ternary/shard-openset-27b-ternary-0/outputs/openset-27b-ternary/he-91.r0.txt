@@ -1,0 +1,33 @@
+```python
+def is_bored(S):
+    """
+    You'll be given a string of words, and your task is to count the number
+    of boredoms. A boredom is a sentence that starts with the word "I".
+    Sentences are delimited by '.', '?' or '!'.
+   
+    For example:
+    >>> is_bored("Hello world")
+    0
+    >>> is_bored("The sky is blue. The sun is shining. I love this weather")
+    1
+    """
+    import re
+    
+    # Split the string into sentences using '.', '?' or '!' as delimiters
+    # re.split with a pattern that matches any of the delimiters
+    sentences = re.split(r'[.?!]', S)
+    
+    count = 0
+    for sentence in sentences:
+        # Strip whitespace from the sentence
+        stripped = sentence.strip()
+        # Check if the sentence starts with the word "I"
+        # We need to make sure it's the word "I" and not part of another word
+        if stripped.startswith("I"):
+            # Check that "I" is a complete word (followed by space, end of string, or punctuation)
+            # Since we've already split by punctuation, we just need to check if it's "I" followed by space or end
+            if len(stripped) == 1 or stripped[1] == ' ':
+                count += 1
+    
+    return count
+```

@@ -1,0 +1,19 @@
+```python
+def kth_element(arr, k):
+    """
+    Find the kth element in the given array using 1-based indexing.
+    
+    Args:
+        arr: A list of elements.
+        k: The 1-based index of the element to find.
+        
+    Returns:
+        The kth element in the array.
+        
+    Raises:
+        ValueError: If k is less than 1 or greater than the length of the array.
+    """
+    if k < 1 or k > len(arr):
+        raise ValueError("k must be between 1 and the length of the array")
+    return arr[k - 1]
+```

@@ -1,0 +1,16 @@
+```python
+def drop_empty(d):
+    """
+    Drop empty items from a given dictionary.
+    
+    An item is considered 'empty' if its value is None, an empty string,
+    an empty list, an empty tuple, an empty set, or an empty dictionary.
+    
+    Args:
+        d (dict): The input dictionary.
+        
+    Returns:
+        dict: A new dictionary with empty items removed.
+    """
+    return {k: v for k, v in d.items() if v is not None and v != '' and v != [] and v != () and v != set() and v != {}}
+```

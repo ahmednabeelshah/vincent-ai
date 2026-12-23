@@ -1,0 +1,14 @@
+```python
+def check_value(d, value):
+    """
+    Check if all values in the dictionary are the same as the given value.
+    
+    Args:
+        d: A dictionary to check.
+        value: The value to compare against all dictionary values.
+    
+    Returns:
+        True if all values in the dictionary equal the given value, False otherwise.
+    """
+    return all(v == value for v in d.values())
+```

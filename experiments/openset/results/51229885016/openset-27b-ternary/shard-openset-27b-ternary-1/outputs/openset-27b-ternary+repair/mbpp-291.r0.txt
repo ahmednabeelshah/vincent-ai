@@ -1,0 +1,54 @@
+```python
+def count_no_of_ways(n: int, k: int) -> int:
+    """
+    Calculate the number of ways to paint a fence with n posts and k colors
+    such that at most 2 adjacent posts have the same color.
+    
+    Args:
+        n: Number of posts in the fence
+        k: Number of available colors
+        
+    Returns:
+        Number of valid painting ways
+    """
+    if n == 0:
+        return 0
+    if n == 1:
+        return k
+    if n == 2:
+        return k * k
+    
+    # dp_same[i] = number of ways where the i-th post has the same color as the (i-1)-th post
+    # dp_diff[i] = number of ways where the i-th post has a different color from the (i-1)-th post
+    
+    # For the 2nd post:
+    # - Same color: k ways (choose any color for post 1, post 2 must match)
+    # - Different color: k * (k-1) ways (choose color for post 1, post 2 must be different)
+    same = k
+    diff = k * (k - 1)
+    
+    for i in range(3, n + 1):
+        # For the i-th post to have the same color as the (i-1)-th post,
+        # the (i-1)-th post must have a different color from the (i-2)-th post
+        # (otherwise we'd have 3 consecutive same colors, which is not allowed)
+        new_same = diff
+        
+        # For the i-th post to have a different color from the (i-1)-th post,
+        # the (i-1)-th post can have any valid configuration
+        # and we choose any of the (k-1) colors different from the (i-1)-th post's color
+        new_diff = (same + diff) * (k - 1)
+        
+        same, diff = new_same, new_diff
+    
+    return same + diff
+
+
+# Test cases
+if __name__ == "__main__":
+    assert count_no_of_ways(2, 4) == 16
+    assert count_no_of_ways(1, 4) == 4
+    assert count_no_of_ways(3, 4) == 52
+    assert count_no_of_ways(4, 4) == 184
+    assert count_no_of_ways(0, 4) == 0
+    print("All tests passed!")
+```

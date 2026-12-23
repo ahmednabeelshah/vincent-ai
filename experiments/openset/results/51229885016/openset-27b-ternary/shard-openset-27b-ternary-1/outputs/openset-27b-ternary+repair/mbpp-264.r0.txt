@@ -1,0 +1,30 @@
+```python
+def dog_age(human_age):
+    """
+    Calculate a dog's age in dog's years.
+    
+    The formula used is:
+    - First year: 15 dog years
+    - Second year: 9 dog years
+    - Each additional year: 4 dog years
+    
+    So for human_age >= 2:
+    dog_years = 15 + 9 + (human_age - 2) * 4
+    
+    For human_age == 1:
+    dog_years = 15
+    
+    For human_age == 0:
+    dog_years = 0
+    """
+    if human_age <= 0:
+        return 0
+    elif human_age == 1:
+        return 15
+    else:
+        return 15 + 9 + (human_age - 2) * 4
+
+# Test the function
+assert dog_age(12) == 61
+print("All tests passed!")
+```

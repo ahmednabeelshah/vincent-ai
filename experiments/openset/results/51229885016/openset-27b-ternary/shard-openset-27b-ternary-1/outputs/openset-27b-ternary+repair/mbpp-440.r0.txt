@@ -1,0 +1,47 @@
+```python
+def find_adverb_position(sentence):
+    """
+    Find the first adverb and their positions in a given sentence.
+    
+    Args:
+        sentence (str): The input sentence to search for adverbs.
+        
+    Returns:
+        tuple: A tuple containing (start_index, end_index, adverb) of the first adverb found.
+               If no adverb is found, returns (None, None, None).
+    """
+    import re
+    
+    # Define a set of common adverbs for demonstration purposes
+    # In a real application, you'd use a proper NLP library like NLTK or spaCy
+    common_adverbs = {
+        'clearly', 'quickly', 'slowly', 'happily', 'sadly', 'angrily',
+        'carefully', 'gently', 'loudly', 'quietly', 'softly', 'hardly',
+        'suddenly', 'immediately', 'eventually', 'actually', 'really',
+        'very', 'quite', 'extremely', 'absolutely', 'completely',
+        'definitely', 'certainly', 'probably', 'possibly', 'perhaps',
+        'maybe', 'perhaps', 'perhaps', 'perhaps', 'perhaps', 'perhaps'
+    }
+    
+    # Split the sentence into words while preserving positions
+    words = sentence.split()
+    
+    for i, word in enumerate(words):
+        # Remove punctuation from the word for comparison
+        clean_word = word.strip('.,!?;:"\'()[]{}-')
+        
+        # Check if the cleaned word is in our adverb set
+        if clean_word.lower() in common_adverbs:
+            # Find the start and end positions in the original sentence
+            start = sentence.find(word)
+            end = start + len(word)
+            return (start, end, word)
+    
+    return (None, None, None)
+
+
+# Test the function
+if __name__ == "__main__":
+    assert find_adverb_position("clearly!! we can see the sky") == (0, 7, 'clearly')
+    print("All tests passed!")
+```

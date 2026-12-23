@@ -1,0 +1,21 @@
+```python
+def start_withp(words):
+    """
+    Returns a tuple of two words from the given list that start with the letter 'p'.
+    
+    Args:
+        words: A list of strings, where each string contains two words separated by a space.
+        
+    Returns:
+        A tuple of two words that start with 'p'.
+    """
+    p_words = []
+    for item in words:
+        for word in item.split():
+            if word.startswith('p'):
+                p_words.append(word)
+    return (p_words[0], p_words[1])
+
+# Test case
+assert start_withp(["Python PHP", "Java JavaScript", "c c++"]) == ('Python', 'PHP')
+```
