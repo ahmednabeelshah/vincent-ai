@@ -86,6 +86,8 @@ jobs:
           import json
           import os
           import re
+          import subprocess
+          import urllib.parse
           from pathlib import Path
           config = json.loads(Path("research/controller/ACTIVE_RUN.json").read_text(encoding="utf-8"))
           branch = config.get("source_branch")
@@ -94,16 +96,16 @@ jobs:
               raise SystemExit("missing or invalid pinned source branch")
           if not isinstance(commit, str) or not re.fullmatch(r"[a-f0-9]{40}", commit):
               raise SystemExit("missing or invalid pinned source commit")
-          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
-              env.write("VINCENT_SOURCE_BRANCH=" + branch + "\n")
-              env.write("VINCENT_SOURCE_COMMIT=" + commit + "\n")
+          encoded_branch = urllib.parse.quote(branch, safe="")
+          endpoint = f"repos/{os.environ['GITHUB_REPOSITORY']}/compare/{commit}...{encoded_branch}"
+          result = subprocess.run(["gh", "api", endpoint, "--jq", ".status"], text=True, capture_output=True, check=False)
+          if result.returncode != 0:
+              raise SystemExit("GitHub branch ancestry request failed")
+          comparison = result.stdout.strip()
+          if comparison not in {"ahead", "identical"}:
+              raise SystemExit("pinned run commit is not reachable from the configured Git branch")
+          print("Pinned run commit is reachable from configured Git branch.")
           PY
-          encoded_branch=$(python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$VINCENT_SOURCE_BRANCH")
-          comparison=$(gh api "repos/$GITHUB_REPOSITORY/compare/$VINCENT_SOURCE_COMMIT...$encoded_branch" --jq '.status')
-          case "$comparison" in
-            ahead|identical) echo "Pinned run commit is reachable from configured Git branch." ;;
-            *) echo "::error::Pinned run commit is not on the configured Git branch (compare status: $comparison)."; exit 1 ;;
-          esac
       - name: Enable recurring watcher after live M2M status probe
         if: ${{ success() && github.event_name == 'push' && (steps.poll.outputs.status == 'RUNNING' || steps.poll.outputs.status == 'VALIDATED_PROBE') }}
         env:
