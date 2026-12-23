@@ -10,7 +10,14 @@ from __future__ import annotations
 import json
 import resource
 import statistics
+import sys
 import time
+from pathlib import Path
+
+# Allow direct execution from any working directory in a clean checkout.
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
 import numpy as np
 import torch
