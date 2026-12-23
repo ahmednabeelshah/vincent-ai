@@ -45,6 +45,7 @@ EXPECTED_PERSISTENT = 543_840_384
 EXPECTED_BANKS = 27
 EXPECTED_BLOCKS = 56
 _ACTIVE_TOKENIZER = None
+_CURRENT_PHASE = "startup"
 
 
 def _sha(path):
@@ -67,6 +68,8 @@ def _request(session, method, url, **kwargs):
 
 def download_release(bundle_dir):
     """Fetch all six release assets and verify their bytes against GitHub SHA-256 digests."""
+    global _CURRENT_PHASE
+    _CURRENT_PHASE = "release_metadata"
     api = f"https://api.github.com/repos/{REPO}/releases/{RELEASE_ID}"
     with requests.Session() as session:
         session.headers.update({
@@ -85,6 +88,7 @@ def download_release(bundle_dir):
         total = 0
         verified = {}
         for meta in assets:
+            _CURRENT_PHASE = "asset_download"
             name = meta["name"]
             size_expected = ASSETS[name]
             digest = str(meta.get("digest", ""))
@@ -113,6 +117,7 @@ def download_release(bundle_dir):
                         output.write(chunk)
                     output.flush()
                     os.fsync(output.fileno())
+            _CURRENT_PHASE = "asset_digest_verify"
             actual_sha = hasher.hexdigest()
             if size != size_expected or actual_sha != expected_sha:
                 raise RuntimeError("asset_digest_mismatch")
@@ -137,6 +142,7 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
     checkpoint = os.path.join(volume, "native_sampled_recovery_v9b")
     from native_recovery import restore_streamed
     restore_started = time.perf_counter()
+    _CURRENT_PHASE = "native_restore"
     model, tokenizer, manifest = restore_streamed(checkpoint)
     restore_seconds = time.perf_counter() - restore_started
     from vincent.neural_fusion.expanded_fusion import PeerBlockBank
@@ -772,6 +778,7 @@ def update_dashboard(session, token, receipt):
 
 
 def main():
+    global _CURRENT_PHASE
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--bridge-dir", required=True)
@@ -800,10 +807,12 @@ def main():
     parent_run_id = os.environ.get("VINCENT_PARENT_RUN_ID", "")
     if not parent_run_id.isdigit():
         raise RuntimeError("parent_run_identity")
+    _CURRENT_PHASE = "parent_cycle_admission"
     if not verify_parent_cycle(state_session, token, parent_run_id):
         print(json.dumps({"status": "PARENT_CYCLE_NOT_EXECUTED", "actual_model": False,
                           "parent_run_id": parent_run_id}), flush=True)
         return 0
+    _CURRENT_PHASE = "native_state_read"
     state, state_sha = get_state(state_session, token)
     if str(state.get("last_parent_run_id", "")) == parent_run_id:
         print(json.dumps({"status": "DUPLICATE_PARENT_RUN", "actual_model": False,
@@ -815,6 +824,7 @@ def main():
         print(json.dumps({"status": "NATIVE_SEQUENCE_COMPLETE", "actual_model": False}))
         return 0
     stage = stages[index]
+    _CURRENT_PHASE = "release_download"
     provenance = download_release(bundle_dir)
     model = tokenizer = None
     try:
@@ -822,13 +832,16 @@ def main():
             bundle_dir, volume, args.bridge_dir
         )
         if stage == "H-003":
+            _CURRENT_PHASE = "H003_native_evaluation"
             result = run_h003(model, tokenizer, volume, graph)
             result["status"] = "BASELINE_MATCH" if result["status"] == "BASELINE_MATCH" else "BASELINE_DRIFT"
         else:
             del model
             model = None
+            _CURRENT_PHASE = stage + "_native_experiment"
             result = run_hypothesis(stage, volume, args.bridge_dir,
                                     args.engine_dir, tokenizer, graph)
+        _CURRENT_PHASE = "checkpoint_immutability_check"
         import private_v9b_bundle
         if private_v9b_bundle.inventory(volume) != original_inventory:
             raise RuntimeError("checkpoint_inventory_changed")
@@ -852,7 +865,9 @@ def main():
             "authorization_expires_ist": "2027-01-01T00:00:00+05:30",
             "checkpoint_mutated": False,
         }
+        _CURRENT_PHASE = "dashboard_publish"
         update_dashboard(state_session, token, result)
+        _CURRENT_PHASE = "native_state_publish"
         put_file(state_session, token, STATE_PATH,
                  json.dumps(new_state, indent=2, sort_keys=True), state_sha,
                  f"Native V9B sanitized stage receipt: {stage}")
@@ -876,12 +891,13 @@ def main():
 
 
 def _entrypoint():
+    global _CURRENT_PHASE
     try:
         return main()
     except Exception as exc:
-        # Never emit exception text: parsers and third-party exceptions can include private inputs.
-        print(json.dumps({"status": "FAILED", "error_type": type(exc).__name__,
-                          "actual_model": False}), flush=True)
+        # Publish only a fixed phase token and exception class, never exception text.
+        print(json.dumps({"status": "FAILED", "phase": _CURRENT_PHASE,
+                          "error_type": type(exc).__name__, "actual_model": False}), flush=True)
         return 2
     finally:
         private_root = os.environ.get("VINCENT_PRIVATE_WORK_ROOT")
