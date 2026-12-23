@@ -38,7 +38,10 @@ def main():
         config.write_text(json.dumps(profile(allowed=allowed, allow_edits=research_branch()), indent=2))
         env = os.environ | {"OPENCODE_CONFIG": str(config), "OPENCODE_CONFIG_PROJECT_DISABLE": "1"}
         env.pop("OPENCODE_CONFIG_CONTENT", None)
-        raise SystemExit(subprocess.call([binary, "--standalone", *sys.argv[1:]], env=env))
+        args = sys.argv[1:]
+        # serve already starts its own server and v2.6.7 rejects --standalone for it.
+        command = [binary, *args] if args[:1] == ["serve"] else [binary, "--standalone", *args]
+        raise SystemExit(subprocess.call(command, env=env))
 
 
 if __name__ == "__main__":

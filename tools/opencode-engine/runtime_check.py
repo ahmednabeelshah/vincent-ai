@@ -201,8 +201,9 @@ def run(binary, root, mcp_url):
             print(json.dumps(logs(trace)[-10:], indent=2))
             raise
         finally:
-            os.killpg(server.pid, signal.SIGTERM)
-            server.wait(timeout=10)
+            if server.poll() is None:
+                os.killpg(server.pid, signal.SIGTERM)
+                server.wait(timeout=10)
 
 
 def logs(path):
