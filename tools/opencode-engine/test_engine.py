@@ -4,10 +4,14 @@ import subprocess
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
+
+import benchmark
+from models import CANDIDATES
 
 from experiment import adjudicate, continuation, register
 from notebook import render
-from runner import check_patch, git, parse_events, public_context
+from runner import check_patch, git, parse_events, public_context, work
 from state import State
 from vincent_profile import profile
 
@@ -77,6 +81,49 @@ class EngineTests(unittest.TestCase):
         self.state.cooldown("*", 120)
         self.assertIsNone(self.state.claim())
         self.assertEqual(self.state.handoff()[0]["attempts"], 0)
+
+    def test_worker_rotates_after_shared_cooldown_and_preserves_429_receipt(self):
+        self.state.add("a" * 40, {"tasks": [{"id": "a", "role": "plan", "prompt": "plan"}]})
+        limited = {"error": "rate_limit", "retry_after_s": 240, "session": "ses_429"}
+        result = '{"summary":"verified","findings":[],"patches":[]}'
+        with patch("runner.discover", return_value=CANDIDATES), patch("state.time.time", return_value=1000):
+            with patch("runner.invoke", return_value=("", limited.copy())) as invoke:
+                self.assertTrue(work(self.state, self.root, "opencode", self.root / "runs"))
+                self.assertEqual(invoke.call_args.args[2], CANDIDATES[0])
+                self.assertFalse(work(self.state, self.root, "opencode", self.root / "runs"))
+                self.assertEqual(invoke.call_count, 1)
+        reopened = State(self.root / "journal.sqlite")
+        with patch("runner.discover", return_value=CANDIDATES), patch("state.time.time", return_value=1240):
+            with patch("runner.invoke", return_value=(result, {"error": None, "session": "ses_ok"})) as invoke:
+                self.assertTrue(work(reopened, self.root, "opencode", self.root / "runs"))
+                self.assertEqual(invoke.call_args.args[2], CANDIDATES[1])
+        self.assertEqual(reopened.handoff()[0]["status"], "done")
+        self.assertEqual(reopened.db.execute("SELECT model FROM attempts ORDER BY number").fetchall()[0][0], CANDIDATES[0])
+
+    def test_benchmark_restarts_429_pair_on_same_free_alternate(self):
+        waits = []
+        calls = []
+
+        def invoke(_binary, _directory, model, _prompt, _role, *, baseline, timeout):
+            calls.append((model, baseline))
+            error = "rate_limit" if calls == [(model, True), (model, False)] else None
+            return "a.py b.py api.py STORE", {"error": error, "retry_after_s": 180}
+
+        with patch.object(benchmark, "CASES", benchmark.CASES[:1]), patch.object(benchmark, "discover", return_value=CANDIDATES):
+            with patch.object(benchmark, "invoke", side_effect=invoke):
+                result = benchmark.compare("opencode", clock=lambda: sum(waits), sleep=waits.append)
+        self.assertEqual(waits, [180])
+        self.assertEqual(calls, [(model, flag) for model in CANDIDATES[:2] for flag in (True, False)])
+        self.assertEqual(result["pairs"], [{"case": "repository_change", "model": CANDIDATES[1],
+                                            "standard": 2, "enhanced": 3}])
+
+    def test_benchmark_hard_quota_holds_without_switching(self):
+        with patch.object(benchmark, "discover", return_value=CANDIDATES), patch.object(benchmark, "invoke",
+                   return_value=("", {"error": "free_quota_exhausted"})) as invoke:
+            result = benchmark.compare("opencode", sleep=self.fail)
+        self.assertEqual(result["status"], "HOLD_FREE_QUOTA_EXHAUSTED")
+        self.assertEqual(result["pairs"], [])
+        self.assertEqual(invoke.call_count, 1)
 
     def test_recall_preserves_negative_evidence(self):
         receipt = {"source": "https://github.com/org/repo/actions/runs/1",

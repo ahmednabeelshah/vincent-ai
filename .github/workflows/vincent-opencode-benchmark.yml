@@ -20,8 +20,24 @@ jobs:
           persist-credentials: false
       - name: Verify official CLI and record bounded public fixture outcomes
         run: |
-          python3 tools/opencode-engine/install.py --prefix "$RUNNER_TEMP/opencode"
-          python3 tools/opencode-engine/benchmark.py "$RUNNER_TEMP/opencode/current/opencode" --roles | tee "$RUNNER_TEMP/comparison.json"
+          bash tools/opencode-engine/bootstrap.sh "$GITHUB_SHA" --prefix "$RUNNER_TEMP/opencode"
+          profile_root="$RUNNER_TEMP/opencode"
+          auth_root="$RUNNER_TEMP/oauth-fixture"
+          mkdir -p "$auth_root"/{config,data}/opencode
+          printf '%s\n' '{"mcp":{"servers":{"vincent":{"type":"remote","url":"https://example.invalid/mcp","oauth":{}}}}}' > "$auth_root/config/opencode/opencode.json"
+          printf '%s\n' '{"fixture":"existing auth store"}' > "$auth_root/data/opencode/auth.json"
+          sha256sum "$auth_root/config/opencode/opencode.json" "$auth_root/data/opencode/auth.json" > "$auth_root/checksums"
+          original=$(readlink "$profile_root/current")
+          XDG_CONFIG_HOME="$auth_root/config" XDG_DATA_HOME="$auth_root/data" \
+            python3 "$profile_root/current/install.py" --prefix "$profile_root"
+          updated=$(readlink "$profile_root/current")
+          test "$updated" != "$original"
+          test "$(readlink "$profile_root/previous")" = "$original"
+          XDG_CONFIG_HOME="$auth_root/config" XDG_DATA_HOME="$auth_root/data" \
+            python3 "$profile_root/current/install.py" --prefix "$profile_root" --rollback
+          test "$(readlink "$profile_root/current")" = "$original"
+          sha256sum -c "$auth_root/checksums"
+          python3 "$profile_root/current/benchmark.py" "$RUNNER_TEMP/opencode/current/opencode" | tee "$RUNNER_TEMP/comparison.json"
           {
             printf '## Public OpenCode benchmark\n\n```json\n'
             cat "$RUNNER_TEMP/comparison.json"

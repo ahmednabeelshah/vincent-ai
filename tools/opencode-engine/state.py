@@ -138,7 +138,7 @@ class State:
                     ON d.plan=b.plan AND d.need=b.id)
                 UPDATE tasks SET status='blocked' WHERE status='queued'
                     AND (plan,id) IN (SELECT plan,id FROM blocked)""")
-            if not self.available("*"):
+            if not self.available("*", now):
                 return None
             task = self.db.execute("""SELECT t.*,p.commit_sha FROM tasks t JOIN plans p ON p.id=t.plan
                 WHERE t.status='queued' AND t.available<=?
@@ -161,16 +161,29 @@ class State:
             return task
 
     def route(self, task, model):
-        return self.db.execute("UPDATE attempts SET model=? WHERE token=? AND status='running'",
-                               (model, task["token"])).rowcount == 1
+        with self.transaction():
+            if not self.available("*") or not self.available(model):
+                return False
+            return self.db.execute("UPDATE attempts SET model=? WHERE token=? AND status='running'",
+                                   (model, task["token"])).rowcount == 1
 
-    def finish(self, task, status, result, session=None, delay=0, children=None):
+    def defer_unrouted(self, task, delay):
+        with self.transaction():
+            if self.db.execute("""DELETE FROM attempts WHERE token=? AND status='running' AND model IS NULL""",
+                               (task["token"],)).rowcount:
+                self.db.execute("""UPDATE tasks SET status='queued',attempts=attempts-1,
+                    available=?,token=NULL,deadline=NULL WHERE token=? AND status='running'""",
+                                (int(time.time()) + delay, task["token"]))
+
+    def finish(self, task, status, result, session=None, delay=0, children=None, cooldowns=()):
         now = int(time.time())
         next_status = "queued" if status == "retry" and task["attempts"] < 3 else status
         if next_status == "retry":
             next_status = "failed"
         expanded = self.expansion(task, children) if children is not None else []
         with self.transaction():
+            for model, seconds in cooldowns:
+                self.cooldown(model, seconds, now)
             changed = self.db.execute("""UPDATE tasks SET status=?,result=?,available=?,deadline=NULL,token=NULL
                 WHERE plan=? AND id=? AND token=? AND status='running' AND deadline>?""",
                 (next_status, canonical(result), now + delay, task["plan"], task["id"], task["token"], now))
@@ -198,13 +211,13 @@ class State:
             ON t.plan=d.plan AND t.id=d.need WHERE d.plan=? AND d.task=? ORDER BY t.id""",
                                (task["plan"], task["id"])).fetchall()
 
-    def cooldown(self, model, seconds):
+    def cooldown(self, model, seconds, now=None):
         self.db.execute("""INSERT INTO provider_backoff VALUES (?,?) ON CONFLICT(model)
-            DO UPDATE SET available=max(available,excluded.available)""", (model, int(time.time()) + seconds))
+            DO UPDATE SET available=max(available,excluded.available)""", (model, (int(time.time()) if now is None else now) + seconds))
 
-    def available(self, model):
+    def available(self, model, now=None):
         row = self.db.execute("SELECT available FROM provider_backoff WHERE model=?", (model,)).fetchone()
-        return not row or row[0] <= time.time()
+        return not row or row[0] <= (time.time() if now is None else now)
 
     def remember(self, commit, topic, receipt):
         if not 1 <= len(topic) <= 200 or set(receipt) != {"source", "outcome", "finding"}:

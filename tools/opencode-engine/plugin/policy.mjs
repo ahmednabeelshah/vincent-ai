@@ -1,28 +1,62 @@
-// OpenCode v2 Promise plugin. It accepts only the pinned provider/model identities.
+// OpenCode v2 Promise hooks. Managed interactive sessions keep their existing
+// credentials; retries stay on the same free provider and honor its cooldown.
+const minimumDelay = 120_000;
+const modelCooldown = 900_000;
+const quotaHold = 86_400_000;
+const quotaCodes = /FreeLimit[A-Za-z]*Error|insufficient_quota|billing_hard_limit|free_limit_reached/i;
+
 export default {
   id: 'vincent-free-research',
   async setup(ctx) {
     const allowed = new Set(ctx.options.models);
-    const requireFree = ({model}) => {
-      if (!allowed.has(model.providerID + '/' + (model.modelID ?? model.id))) {
-        throw Error('Vincent requires an allowlisted zero-price OpenCode model');
-      }
-    };
+    const usable = new Set();
+    const blocked = new Map();
+    let providerUntil = 0;
+    const identity = model => model.providerID + '/' + model.id;
     await ctx.model.transform(editor => {
+      usable.clear();
       for (const model of editor.list()) {
         const free = model.cost.length > 0 && model.cost.every(tier =>
           [tier.input, tier.output, tier.cache?.read, tier.cache?.write].every(price => price === 0)
         );
-        if (!free || !allowed.has(model.providerID + '/' + model.id)) editor.remove(model.providerID, model.id);
+        const name = identity(model);
+        if (free && allowed.has(name)) usable.add(name);
+        else editor.remove(model.providerID, model.id);
       }
     });
-    await ctx.session.hook('experimental.model.resolve', requireFree);
+    await ctx.session.hook('experimental.model.resolve', event => {
+      const name = identity(event.model);
+      if (!usable.has(name)) throw Error('Vincent requires an allowlisted zero-price OpenCode model');
+      if (ctx.options.automated) return;
+      const now = Date.now();
+      if (providerUntil > now) throw Error('Vincent is waiting for the OpenCode Free provider cooldown');
+      if ((blocked.get(name) ?? 0) <= now) return;
+      const alternate = [...usable].find(model => (blocked.get(model) ?? 0) <= now);
+      if (!alternate) throw Error('Vincent has no free model outside cooldown');
+      event.model = { providerID: 'opencode', id: alternate.slice('opencode/'.length) };
+    });
+    await ctx.session.hook('retry', event => {
+      if (ctx.options.automated) {
+        event.decision = { retry: false };
+        return;
+      }
+      const name = identity(event.model);
+      const error = event.error;
+      if (!usable.has(name) || !(error.status === 429 || /\b429\b|rate.limit|too many requests/i.test(error.message))) return;
+      const now = Date.now();
+      const providerDelay = Number.isSafeInteger(error.retryAfterMs) ? error.retryAfterMs : 0;
+      const delay = Math.max(minimumDelay, providerDelay);
+      const exhausted = quotaCodes.test(error.message + (error.response?.body ?? ''));
+      providerUntil = Math.max(providerUntil, now + (exhausted ? Math.max(delay, quotaHold) : delay));
+      blocked.set(name, Math.max(blocked.get(name) ?? 0, providerUntil + modelCooldown));
+      const alternate = [...usable].some(model => model !== name && (blocked.get(model) ?? 0) <= providerUntil);
+      event.decision = !exhausted && alternate && event.attempt < allowed.size
+        ? { retry: true, delay: providerUntil - now }
+        : { retry: false };
+    });
     if (ctx.options.automated) {
       await ctx.session.hook('context', event => {
         for (const id of Object.keys(event.tools)) delete event.tools[id];
-      });
-      await ctx.session.hook('retry', event => {
-        event.decision = {retry: false};
       });
     }
   },

@@ -1,7 +1,7 @@
 """Managed v2.6.7 configuration, shared by the CLI and installer."""
 from pathlib import Path
 
-from models import CANDIDATES, PRIMARY
+from models import CANDIDATES
 
 ROOT = Path(__file__).resolve().parent
 ROLES = {
@@ -20,7 +20,7 @@ def profile(automated=False, allowed=CANDIDATES):
                            for name in ("read", "glob", "grep", "skill"))
     return {
         "$schema": "https://opencode.ai/config.json",
-        "model": PRIMARY,
+        "model": allowed[0],
         "default_agent": "vincent-plan",
         "update": "disable",
         "share": "disabled",

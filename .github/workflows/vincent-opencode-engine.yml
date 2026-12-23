@@ -32,7 +32,8 @@ jobs:
       - name: Check staged source and deployment setting
         run: |
           node --check infra/vincent-general-mcp/general-production-entry.mjs
-          node --check tools/opencode-engine/plugin/policy.mjs
+          node --test tools/opencode-engine/plugin/policy.test.mjs
+          bash -n tools/opencode-engine/bootstrap.sh
           python3 -c 'import json; assert json.load(open("vercel.json"))["git"]["deploymentEnabled"] is False'
   receipt:
     needs: contracts

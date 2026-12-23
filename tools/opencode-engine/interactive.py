@@ -8,14 +8,14 @@ import subprocess
 import sys
 import tempfile
 
-from models import PRIMARY, discover
+from models import discover
 from vincent_profile import ROOT, profile
 
 
 def main():
     allowed = discover()
-    if PRIMARY not in allowed:
-        raise SystemExit("Primary model unavailable at verified zero price")
+    if not allowed:
+        raise SystemExit("No verified zero-price model available")
     candidate = ROOT / "opencode"
     binary = str(candidate) if candidate.is_file() else shutil.which("opencode")
     if not binary or subprocess.check_output([binary, "--version"], text=True, timeout=15).strip() != "opencode v2.6.7":

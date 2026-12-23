@@ -10,7 +10,7 @@ from pathlib import Path
 
 from math import ceil
 
-from models import CANDIDATES, discover
+from models import CANDIDATES, MODEL_COOLDOWN_SECONDS, QUOTA_CODES, QUOTA_HOLD_SECONDS, discover, retry_delay
 from state import canonical, digest, safe_path
 from vincent_profile import ROLES, profile
 
@@ -154,8 +154,12 @@ def invoke(binary, directory, model, prompt, role=None, baseline=False, timeout=
         error = "provider_or_model_unavailable"
     if error and (provider_status == 429 or re.search(r"rate.limit|too many requests", error_text)):
         error = "rate_limit"
+    if error == "rate_limit" and any(QUOTA_CODES.search(
+            str(event.get("message", "")) + str((event.get("response") or {}).get("body", "")))
+            for event in errors):
+        error = "free_quota_exhausted"
     rss_path = directory / "max-rss.txt"
-    rss = rss_path.read_text().splitlines()[-1] if rss_path.exists() else ""
+    rss = rss_path.read_text().strip() if rss_path.exists() else ""
     return text, {"session": session, "tokens": tokens, "error": error,
                   "retry_after_s": retry_after or None, "provider_http_status": provider_status, "elapsed_s": round(time.monotonic() - start, 3),
                   "peak_rss_kib": int(rss) if rss.isdigit() else None}
@@ -204,25 +208,32 @@ def work(state, repo, binary, directory):
                     "failure": json.loads(p["result"] or "{}").get("error")} for p in prior]
         candidates = [model for model in discover() if state.available(model)]
         if not candidates:
-            state.finish(task, "retry", {"error": "no_verified_free_model"}, delay=180)
+            state.defer_unrouted(task, 180)
             return True
         failed_models = {p["model"] for p in summary if p["failure"] in {"provider_error", "provider_access_denied", "provider_or_model_unavailable", "rate_limit", "interrupted"}}
         model = next((m for m in candidates if m not in failed_models), candidates[0])
-        if not state.route(task, model):
-            return True
         prompt = prompt_for(task, spec, files, summary, inputs,
                             state.recall(task["commit_sha"], spec["prompt"]), task["role"] == "verify")
         if len(prompt.encode()) > 85_000:
             raise ValueError("Bounded prompt overflow")
+        if not state.route(task, model):
+            state.defer_unrouted(task, 30)
+            return True
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="session-", dir=directory) as run_dir:
             text, metrics = invoke(binary, Path(run_dir), model, prompt, task["role"])
         session = metrics.pop("session")
         if metrics["error"]:
-            limited = metrics["error"] == "rate_limit"
-            delay = max(120 if limited else 20, metrics["retry_after_s"] or 0)
-            state.cooldown("*" if limited else model, delay)
-            state.finish(task, "retry", metrics | {"model": model}, session, delay=delay)
+            if metrics["error"] == "rate_limit":
+                delay = retry_delay(metrics)
+                cooldowns = (("*", delay), (model, delay + MODEL_COOLDOWN_SECONDS))
+            elif metrics["error"] == "free_quota_exhausted":
+                delay = max(QUOTA_HOLD_SECONDS, retry_delay(metrics))
+                cooldowns = (("*", delay),)
+            else:
+                delay = max(20, metrics["retry_after_s"] or 0)
+                cooldowns = ((model, delay),)
+            state.finish(task, "retry", metrics | {"model": model}, session, delay=delay, cooldowns=cooldowns)
             return True
         answer = json.loads(text.removeprefix("```json\n").removesuffix("\n```"))
         keys = REQUIRED_RESULT | ({"tasks"} if spec.get("expand") else set())

@@ -91,7 +91,7 @@ def main():
                     if path.name in {"skills", "plugin"}:
                         shutil.copytree(path, release / path.name)
                     elif path.name in {"engine.py", "experiment.py", "models.py",
-                                       "runner.py", "state.py", "notebook.py", "vincent_profile.py", "interactive.py"}:
+                                       "runner.py", "state.py", "notebook.py", "vincent_profile.py", "interactive.py", "benchmark.py", "install.py"}:
                         shutil.copy2(path, release / path.name)
                 # Share the existing verified binary between managed revisions.
                 old = current / "opencode"
@@ -107,7 +107,8 @@ def main():
                 if not linked:
                     shutil.rmtree(release)
     print("Vincent engine at", current)
-    print("Run:", "python3", current / "engine.py")
+    print("Launch:", "python3", current / "interactive.py")
+    print("Queue:", "python3", current / "engine.py")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 """Free-only discovery for the installed OpenCode Zen provider."""
 import json
+import re
 import urllib.request
 
 PRIMARY = "opencode/deepseek-v4.1-flash-free"
@@ -35,3 +36,13 @@ def discover():
                 and (model != PRIMARY or row.get("canonical_id") == "deepseek/deepseek-v4.1-flash-1214")):
             result.append(model)
     return result
+
+# Unknown 429 scope is shared across Zen. Rotate only after its cooldown.
+MIN_RATE_LIMIT_SECONDS = 120
+MODEL_COOLDOWN_SECONDS = 900
+QUOTA_HOLD_SECONDS = 86400
+QUOTA_CODES = re.compile(r"FreeLimit[A-Za-z]*Error|insufficient_quota|billing_hard_limit|free_limit_reached", re.I)
+
+
+def retry_delay(metrics):
+    return max(MIN_RATE_LIMIT_SECONDS, metrics.get("retry_after_s") or 0)
