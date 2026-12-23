@@ -66,9 +66,14 @@ jobs:
       - name: Install pinned Databricks SDK
         run: python -m pip install --quiet --only-binary=:all: 'databricks-sdk==0.180.0'
       - name: Poll pinned Databricks run (GET only)
-        run: python scripts/databricks_completion_watcher.py
+        run: |
+          if [ "${{ inputs.probe_only }}" = "true" ]; then
+            python scripts/databricks_completion_watcher.py --probe-only
+          else
+            python scripts/databricks_completion_watcher.py
+          fi
       - name: Publish validated result to the controller result path
-        if: success()
+        if: success() && inputs.probe_only != true
         run: |
           set -euo pipefail
           result="research/controller/results/1_715219516282053.json"
