@@ -36,6 +36,15 @@ def _field(obj, name, default=None):
     return getattr(obj, name, default)
 
 
+def _resolved_git_commit(git_source):
+    """Return the actual commit used by a branch-based run, or its configured fixed commit."""
+    if not git_source:
+        return None
+    snapshot = _field(git_source, "git_snapshot")
+    used_commit = _field(snapshot, "used_commit") if snapshot else None
+    return used_commit or _field(git_source, "git_commit")
+
+
 def _enum_text(value):
     if value is None:
         return None
@@ -142,7 +151,7 @@ def discover_next_run(config: dict, state: dict, client):
         raise ValueError("new Databricks run identity mismatch")
     git_source = _field(run, "git_source")
     branch = _field(git_source, "git_branch") if git_source else None
-    commit = _field(git_source, "git_commit") if git_source else None
+    commit = _resolved_git_commit(git_source)
     if branch != source_branch or not isinstance(commit, str) or not re.fullmatch(r"[a-f0-9]{40}", commit):
         raise ValueError("new Databricks run source branch/commit is not the pinned controller source")
     tasks = _field(run, "tasks")
@@ -251,11 +260,8 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
     if _field(run, "run_id") != run_id or _field(run, "job_id") != job_id:
         raise ValueError("Databricks run identity mismatch")
     git_source = _field(run, "git_source")
-    git_snapshot = _field(git_source, "git_snapshot") if git_source else None
     # For branch-based jobs, git_commit is unset; git_snapshot.used_commit is the actual resolved HEAD.
-    source_commit = (_field(git_snapshot, "used_commit") if git_snapshot else None)
-    if not source_commit and git_source:
-        source_commit = _field(git_source, "git_commit")
+    source_commit = _resolved_git_commit(git_source)
     set_stage("validate.source_commit")
     if not source_commit or source_commit != config.get("source_commit"):
         raise ValueError("Databricks source commit missing or mismatched")
