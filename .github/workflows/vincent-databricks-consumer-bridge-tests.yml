@@ -59,3 +59,15 @@ jobs:
           printf 'watcher_enabled=%s\n' "$WATCHER_ENABLED"
           printf 'claude_enabled=%s\n' "$CLAUDE_ENABLED"
           printf 'claude_routine_secrets_present=%s\n' "$CLAUDE_SECRETS_PRESENT"
+
+      - name: Verify watcher and consumer share serialization group
+        run: |
+          ruby - <<'RUBY'
+          require "yaml"
+          watcher = YAML.load_file(".github/workflows/vincent-databricks-completion-watcher.yml")
+          consumer = YAML.load_file(".github/workflows/vincent-databricks-result-consumer.yml")
+          watcher_group = watcher.fetch("jobs").fetch("poll").fetch("concurrency").fetch("group")
+          consumer_group = consumer.fetch("concurrency").fetch("group")
+          abort "watcher/consumer concurrency groups differ" unless watcher_group == consumer_group
+          puts "shared concurrency group verified: #{watcher_group}"
+          RUBY
