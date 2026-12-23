@@ -42,4 +42,5 @@ jobs:
           PY
 
       - name: Parse bridge workflow YAML
-        run: ruby -e 'require "yaml"; ARGV.each { |p| YAML.load_file(p); puts "parsed #{p}" }' .github/workflows/vincent-databricks-result-consumer.yml .github/workflows/vincent-databricks-consumer-bridge-tests.yml
+        run: |
+          ruby -e 'require "yaml"; ARGV.each { |p| YAML.load_file(p); puts "workflow YAML parsed" }' .github/workflows/vincent-databricks-result-consumer.yml .github/workflows/vincent-databricks-consumer-bridge-tests.yml
