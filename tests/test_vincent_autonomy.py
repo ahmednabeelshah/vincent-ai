@@ -76,6 +76,13 @@ class Routing(unittest.TestCase):
         self.assertTrue(A.parse_proxy(issue(accepted=1))["allow_legacy_cycle"])
         self.assertFalse(A.parse_proxy(issue(hypothesis="new"))["allow_legacy_cycle"])
 
+    def test_clean_run_exit_is_not_campaign_exhaustion(self):
+        for accepted, state in ((0, "STAGNANT"), (1, "LEGACY_CONTINUATION")):
+            doc = issue(accepted=accepted)
+            doc["body"] = doc["body"].replace('"campaign_finished": false', '"campaign_finished": true')
+            self.assertIn('"campaign_finished": true', doc["body"])
+            self.assertEqual(A.parse_proxy(doc)["state"], state)
+
     def test_invalid_evidence_holds(self):
         api=Mock()
         api.get.return_value={"title":"unowned","state":"open","body":""}

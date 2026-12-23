@@ -137,8 +137,8 @@ def parse_proxy(issue):
         raise ValueError("proxy route invalid")
     if type(x.get("accepted")) is not int or not 0 <= x["accepted"] <= x["total"]:
         raise ValueError("proxy accepted count")
-    if x.get("campaign_finished") is True:
-        return {"state": "FINISHED", "allow_legacy_cycle": False, "trials": x["total"]}
+    # campaign_finished only says the last runner process ended cleanly (the runner sets it False at start and True at exit), so it is not a gate.
+    # Exhaustion is decided by the evidence below.
     # Stop blind repeats once a completed 50-trial archive yielded no accepted
     # change and no eligible native translation. This is evidence-based futility
     # for the legacy endless campaign, not a global experiment budget.
