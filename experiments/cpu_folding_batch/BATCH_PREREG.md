@@ -9,3 +9,11 @@ Written before any result. A 64 example smoke run (code check only) came first.
 **Rule.** An arm keeps sample efficiency iff at every milestone the mean paired content_acc difference against b4 is at least -0.01, no seed is below -0.02 at 2,560 examples, and mean retention_acc is at most 0.05 below b4. If several arms pass, the one with the highest mean content_acc at 2,560 is carried forward.
 
 **Consequence.** A passing arm becomes the batch of the next isolated native folded candidate (its own pre-registration, after the folded control candidate passes its milestones). If none passes, F3 stops at batch 4 and the reason is recorded. Nothing here is a claim about the native model.
+
+## Result (local sandbox run, code at commit 432c355a, 5 seeds; the GitHub run had posted no receipt when this was written)
+
+At equal examples no larger batch keeps sample efficiency. Mean content_acc difference against b4 at 640 / 1,280 / 2,560 examples: b16 -0.097 / -0.117 / -0.112; b16_lr2 -0.064 / -0.084 / -0.072; b16_lr4 -0.054 / -0.090 / -0.092; every seed below -0.02 at 2,560. retention_acc is 0.6667 in almost every cell (this stand-in retention probe is near constant and does not discriminate). Verdict: F3 at equal examples FAILS; the chain and the folded candidate stay at batch 4.
+
+## Amendment 1, equal projected CPU time (written after the result above, before any run of it)
+
+The owner asks for comparison at equal compute. On the clean runner (run 51253986112) a folded step costs 2.262 s at 768 tokens and 4.636 s at 3,072 tokens, so one batch 16 example costs 0.512 of a batch 4 example. Equal projected CPU time to b4 at 2,560 examples is about 5,000 batch 16 examples. Arms b16_lr2 and b16_lr4 are run with their cosine schedules ending at 5,120 examples (320 steps), measured at 1,280, 2,560 and 5,120. Comparison at equal projected time: b16 at 2,560 against b4 at 1,280 and b16 at 5,120 against b4 at 2,560 (b4 values from the result above, same seeds). Rule: an arm passes iff the mean paired content_acc difference is at least -0.01 at both points and no seed is below -0.03 at the second. A pass makes batch 16 a candidate for a later native folded candidate at equal wall clock, with its own pre-registration; a failure closes F3. The projection uses random weight timing; it is not a native measurement.
