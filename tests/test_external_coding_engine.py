@@ -1,0 +1,265 @@
+"""Offline contract tests for Vincent's Databricks external coding lane."""
+from __future__ import annotations
+import json, os, subprocess, sys, tempfile, unittest
+from pathlib import Path
+from unittest.mock import patch
+from vincent.external_coding.client import (
+    UNITY_GATEWAY_BASE_URL, MODEL_REGISTRY, SUPPLEMENTARY_MODELS, DatabricksClient,
+    ModelResponse, ModelUnavailableError, QuotaExceededError, ContextWindowError, CodingEngineError,
+)
+from vincent.external_coding.pipeline import (
+    ExternalCodingPipeline, extract_unified_diff, make_fingerprint, pack_context,
+    split_source_file, validate_context_paths, validate_editable_paths, validate_patch,
+)
+from vincent.external_coding.sandbox import run_isolated_tests, validate_python_source, _benchmark_measurement
+from vincent.external_coding.worker import _validate_task_id
+
+def make_diff(old, new, path="src/sample.py"):
+    return (f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n"
+            "@@ -1 +1 @@\n" + f"-{old}\n+{new}\n")
+
+class FakeResponse:
+    def __init__(self, value): self.value=json.dumps(value).encode()
+    def __enter__(self): return self
+    def __exit__(self,*_): return None
+    def read(self): return self.value
+
+class ClientContracts(unittest.TestCase):
+    def test_registry_preserves_unity_gateway_model_ids(self):
+        self.assertEqual(UNITY_GATEWAY_BASE_URL,"https://dbc-4f65fcb3-c7e8.cloud.databricks.com/ai-gateway/mlflow/v1")
+        self.assertEqual(MODEL_REGISTRY["coding"],"system.ai.qwen35-122b-a10b")
+        self.assertEqual(MODEL_REGISTRY["reasoning"],"system.ai.gpt-oss-120b")
+        self.assertEqual(MODEL_REGISTRY["debugging"],"system.ai.qwen3-next-80b-a3b-instruct")
+        self.assertEqual(MODEL_REGISTRY["verification"],"system.ai.llama-4-maverick")
+        self.assertIn("system.ai.gpt-oss-20b",SUPPLEMENTARY_MODELS)
+
+    def test_missing_secret_fails_closed(self):
+        with patch.dict(os.environ,{},clear=True):
+            with self.assertRaises(CodingEngineError):
+                DatabricksClient().__enter__()
+
+    def test_length_continuation_has_no_client_token_cap(self):
+        replies=[
+            {"choices":[{"message":{"content":"part one"},"finish_reason":"length"}],"usage":{"prompt_tokens":10,"completion_tokens":20}},
+            {"choices":[{"message":{"content":"part two"},"finish_reason":"stop"}],"usage":{"prompt_tokens":5,"completion_tokens":7}},
+        ]
+        requests=[]
+        def fake(request,timeout):
+            requests.append(json.loads(request.data.decode()))
+            return FakeResponse(replies.pop(0))
+        with patch("urllib.request.urlopen",side_effect=fake):
+            with DatabricksClient(token="unit-test-token") as client:
+                result=client.complete("system.ai.qwen35-122b-a10b",[
+                    {"role":"system","content":"system"},{"role":"user","content":"task"}])
+        self.assertEqual(result.text,"part one\npart two")
+        self.assertEqual(result.requests,2)
+        self.assertEqual(result.total_tokens,42)
+        self.assertTrue(all("max_tokens" not in p and "max_completion_tokens" not in p for p in requests))
+
+    def test_reasoning_only_is_not_returned(self):
+        replies=[
+            {"choices":[{"message":{"content":None,"reasoning_content":"private reasoning"},"finish_reason":"stop"}]},
+            {"choices":[{"message":{"content":"FINAL"},"finish_reason":"stop"}]},
+        ]
+        requests=[]
+        def fake(request,timeout):
+            requests.append(json.loads(request.data.decode()))
+            return FakeResponse(replies.pop(0))
+        with patch("urllib.request.urlopen",side_effect=fake):
+            with DatabricksClient(token="unit-test-token") as client:
+                result=client.complete("system.ai.qwen35-122b-a10b",[
+                    {"role":"system","content":"system"},{"role":"user","content":"task"}])
+        self.assertEqual(result.text,"FINAL")
+        self.assertNotIn("private reasoning",json.dumps(requests))
+
+    def test_multimodal_text_content_shape(self):
+        response={"choices":[{"message":{"content":[{"type":"text","text":"A"},{"type":"output_text","text":"B"}]},"finish_reason":"stop"}]}
+        with patch("urllib.request.urlopen",return_value=FakeResponse(response)):
+            with DatabricksClient(token="unit-test-token") as client:
+                result=client.complete("system.ai.llama-4-maverick",[
+                    {"role":"system","content":"s"},{"role":"user","content":"u"}])
+        self.assertEqual(result.text,"A\nB")
+
+    def test_context_overflow_does_not_call_provider(self):
+        with patch("urllib.request.urlopen") as network:
+            with DatabricksClient(token="unit-test-token") as client:
+                with self.assertRaises(ContextWindowError):
+                    client.complete("system.ai.gpt-oss-120b",[
+                        {"role":"system","content":"s"},{"role":"user","content":"x"*400000}])
+            network.assert_not_called()
+
+    def test_quota_error_never_falls_back(self):
+        client=DatabricksClient(token="unit-test-token")
+        with patch.object(client,"complete",side_effect=QuotaExceededError("rate limited",429,"QUOTA_OR_RATE_LIMIT")) as call:
+            with self.assertRaises(QuotaExceededError):
+                client.complete_role("reasoning",[{"role":"system","content":"s"},{"role":"user","content":"u"}])
+        self.assertEqual(call.call_count,1)
+
+    def test_404_model_unavailable_uses_only_registered_fallback(self):
+        client=DatabricksClient(token="unit-test-token")
+        with patch.object(client,"complete",side_effect=[
+            ModelUnavailableError("unknown model",404,"MODEL_NOT_FOUND"),
+            ModelResponse("system.ai.gpt-oss-20b","analysis"),
+        ]) as call:
+            result=client.complete_role("reasoning",[{"role":"system","content":"s"},{"role":"user","content":"u"}])
+        self.assertEqual(result.model,"system.ai.gpt-oss-20b")
+        self.assertEqual(call.call_count,2)
+
+class PatchContextContracts(unittest.TestCase):
+    def test_task_ids_are_safe_for_state_filenames(self):
+        self.assertEqual(_validate_task_id("repair-001_v2"), "repair-001_v2")
+        for value in ("../escape", "a/b", "", ".hidden", "x" * 65):
+            with self.subTest(value=value):
+                with self.assertRaises(CodingEngineError): _validate_task_id(value)
+
+    def test_extract_diff_from_markdown_fence(self):
+        fence=chr(96)*3
+        raw="Explanation\n"+fence+"diff\n"+make_diff("a=1","a=2")+fence+"\n"
+        self.assertTrue(extract_unified_diff(raw).startswith("diff --git"))
+
+    def test_patch_allowlist_and_protected_paths(self):
+        patch=make_diff("a=1","a=2")
+        self.assertEqual(validate_patch(patch,["src/sample.py"]),["src/sample.py"])
+        with self.assertRaises(CodingEngineError): validate_patch(patch,["src/other.py"])
+        for path in ("AGENTS.md","HANDOFF.md",".github/workflows/ci.yml",
+                     "vincent/frontier_autonomy/runner.py","vincent/external_coding/client.py",
+                     "experiments/v9b_private/run.py","ckpt_frontier/bank.bin",
+                     "tests/test_core.py","../escape.py",".env","keys/service.pem"):
+            with self.subTest(path=path):
+                with self.assertRaises(CodingEngineError): validate_editable_paths([path])
+
+    def test_protected_native_context_is_never_sent_to_external_inference(self):
+        self.assertEqual(validate_context_paths(["src/module.py"]), ["src/module.py"])
+        for path in ("ckpt_frontier/bank.bin", "frontier_state/memory.json",
+                     ".github/workflows/ci.yml", "vincent/frontier_autonomy/runner.py",
+                     "vincent/external_coding/client.py", "experiments/v9b_private/bank.bin"):
+            with self.subTest(path=path):
+                with self.assertRaises(CodingEngineError): validate_context_paths([path])
+
+    def test_benchmark_parser_requires_measured_work_and_time(self):
+        valid={"passed":True,"stdout_tail":'{"operations":100,"elapsed_seconds":2.0}'}
+        measurement=_benchmark_measurement(valid)
+        self.assertTrue(measurement["valid"])
+        self.assertEqual(measurement["throughput_per_second"],50.0)
+        invalid={"passed":True,"stdout_tail":"benchmark completed"}
+        self.assertFalse(_benchmark_measurement(invalid)["valid"])
+
+    def test_binary_and_symlink_patches_rejected(self):
+        with self.assertRaises(CodingEngineError):
+            validate_patch("diff --git a/x b/x\nnew file mode 120000\n",["x"])
+        with self.assertRaises(CodingEngineError): validate_patch("GIT binary patch\n",["x"])
+
+    def test_long_source_context_chunking_preserves_content(self):
+        source="\n".join(f"line-{i}" for i in range(1500))
+        chunks=split_source_file("src/sample.py",source,max_tokens=128)
+        self.assertGreater(len(chunks),1)
+        self.assertEqual([line for item in chunks for line in item.text.splitlines()],source.splitlines())
+        batches=pack_context(chunks,max_tokens=140)
+        self.assertGreater(len(batches),1)
+
+    def test_fingerprint_deterministic_and_context_sensitive(self):
+        args=("task","a"*40,["src/sample.py"],{"src/sample.py":"a"*64},["python","-m","pytest"])
+        self.assertEqual(make_fingerprint(*args),make_fingerprint(*args))
+        self.assertNotEqual(make_fingerprint(*args),
+            make_fingerprint("task","a"*40,["src/sample.py"],{"src/sample.py":"b"*64},["python","-m","pytest"]))
+
+class PipelineContracts(unittest.TestCase):
+    class Dummy:
+        def __init__(self,reviews): self.reviews=list(reviews); self.code_calls=0
+        def complete_role(self,role,messages,deadline=None):
+            if role=="reasoning": return ModelResponse("system.ai.gpt-oss-120b","analysis",3,4,1)
+            if role=="coding":
+                self.code_calls+=1
+                return ModelResponse("system.ai.qwen35-122b-a10b",
+                    make_diff("x = 1","x = 2" if self.code_calls==1 else "x = 3"),5,6,1)
+            if role=="verification":
+                return ModelResponse("system.ai.llama-4-maverick",self.reviews.pop(0),2,3,1)
+            raise AssertionError(role)
+    def test_candidate_is_reviewed_but_not_executed(self):
+        dummy=self.Dummy(['{"verdict":"PASS","findings":[],"corrections":[]}'])
+        result=ExternalCodingPipeline(dummy).propose(task_id="t",task="Change value",context="x = 1",
+            base_sha="a"*40,editable_paths=["src/sample.py"],fingerprint="b"*64)
+        self.assertEqual(result.status,"AWAITING_ISOLATED_TEST")
+        self.assertEqual(result.changed_paths,["src/sample.py"])
+        self.assertEqual(dummy.code_calls,1)
+    def test_review_fail_causes_qwen_self_correction(self):
+        dummy=self.Dummy(['{"verdict":"FAIL","findings":["wrong"],"corrections":["use 3"]}',
+                          '{"verdict":"PASS","findings":[],"corrections":[]}'])
+        result=ExternalCodingPipeline(dummy).propose(task_id="t",task="Change value",context="x = 1",
+            base_sha="a"*40,editable_paths=["src/sample.py"],fingerprint="c"*64)
+        self.assertEqual(dummy.code_calls,2)
+        self.assertIn("+x = 3",result.patch)
+
+class SandboxContracts(unittest.TestCase):
+    def create_repo(self,root):
+        subprocess.run(["git","init","-q"],cwd=root,check=True)
+        subprocess.run(["git","config","user.email","test@example.invalid"],cwd=root,check=True)
+        subprocess.run(["git","config","user.name","Test"],cwd=root,check=True)
+        (root/"src").mkdir(); (root/"tests").mkdir()
+        (root/"src"/"__init__.py").write_text("")
+        (root/"src"/"calc.py").write_text("def add(a, b):\n    return a - b\n")
+        (root/"tests"/"test_calc.py").write_text(
+            "import os\nimport unittest\nfrom src.calc import add\n"
+            "class T(unittest.TestCase):\n"
+            " def test_add(self): self.assertEqual(add(2, 3), 5)\n"
+            " def test_secret_absent(self): self.assertNotIn('DATABRICKS_TOKEN', os.environ)\n")
+        (root/"benchmarks").mkdir()
+        (root/"benchmarks"/"bench.py").write_text(
+            "import json, time, unittest\nfrom src.calc import add\n"
+            "start=time.perf_counter()\n"
+            "operations=1000\n"
+            "for i in range(operations): add(i, i)\n"
+            "elapsed=time.perf_counter()-start\n"
+            "print(json.dumps({'operations': operations, 'elapsed_seconds': elapsed}))\n"
+            "class B(unittest.TestCase):\n"
+            " def test_benchmark(self): self.assertGreater(add(1, 2), 0)\n")
+        subprocess.run(["git","add","."],cwd=root,check=True)
+        subprocess.run(["git","commit","-qm","base"],cwd=root,check=True)
+        return subprocess.check_output(["git","rev-parse","HEAD"],cwd=root,text=True).strip()
+
+    def test_baseline_and_candidate_benchmark_comparison(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); base=self.create_repo(root)
+            patch=("diff --git a/src/calc.py b/src/calc.py\n--- a/src/calc.py\n+++ b/src/calc.py\n"
+                   "@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b\n")
+            result=run_isolated_tests(root,patch,editable_paths=["src/calc.py"],base_sha=base,
+                test_command=[sys.executable,"-m","unittest","discover","-s","tests","-p","test_calc.py"],
+                benchmark_command=[sys.executable,"-m","unittest","discover","-s","benchmarks","-p","bench.py"],
+                timeout_seconds=90,max_ram_mb=2048)
+            self.assertTrue(result["passed"],result)
+            comparison=result["benchmark"]["comparison"]
+            self.assertIsNotNone(comparison["speedup_ratio"])
+            self.assertIsNotNone(comparison["throughput_change_percent"])
+            self.assertTrue(result["benchmark"]["baseline"]["measurement"]["valid"])
+            self.assertTrue(result["benchmark"]["candidate"]["measurement"]["valid"])
+
+    def test_ast_security_validation(self):
+        with self.assertRaises(CodingEngineError): validate_python_source("import socket\n","bad.py")
+        with self.assertRaises(CodingEngineError): validate_python_source("x=eval('1')\n","bad.py")
+
+    def test_isolated_cpu_tests_receive_no_provider_or_github_token(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); base=self.create_repo(root)
+            patch=("diff --git a/src/calc.py b/src/calc.py\n--- a/src/calc.py\n+++ b/src/calc.py\n"
+                   "@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b\n")
+            with patch_env({"DATABRICKS_TOKEN":"must-not-leak","GITHUB_TOKEN":"must-not-leak"}):
+                result=run_isolated_tests(root,patch,editable_paths=["src/calc.py"],base_sha=base,
+                    test_command=[sys.executable,"-m","unittest","discover","-s","tests","-p","test_calc.py"],
+                    timeout_seconds=60,max_ram_mb=2048)
+            self.assertTrue(result["passed"],result)
+            self.assertFalse(result["runner"]["credentials_present_in_child_env"])
+            self.assertEqual(result["changed_paths"],["src/calc.py"])
+            self.assertTrue(subprocess.check_output(["git","status","--porcelain"],cwd=root,text=True).strip())
+
+class patch_env:
+    """Small context manager for temporarily setting environment keys."""
+    def __init__(self,values): self.values=values; self.previous={}
+    def __enter__(self):
+        for k,v in self.values.items(): self.previous[k]=os.environ.get(k); os.environ[k]=v
+    def __exit__(self,*_):
+        for k,v in self.previous.items():
+            if v is None: os.environ.pop(k,None)
+            else: os.environ[k]=v
+
+if __name__=="__main__":
+    unittest.main()

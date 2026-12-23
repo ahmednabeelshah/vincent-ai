@@ -1,0 +1,287 @@
+"""Credential-free, resource-bounded CPU verification for generated patches."""
+from __future__ import annotations
+
+import ast
+import json
+import os
+import re
+import resource
+import subprocess
+import sys
+import time
+from pathlib import Path, PurePosixPath
+from typing import Sequence
+
+from .client import CodingEngineError
+from .pipeline import validate_patch
+
+FORBIDDEN_IMPORTS = frozenset({
+    "socket", "requests", "urllib", "http", "ftplib", "smtplib", "subprocess",
+    "ctypes", "multiprocessing", "pickle", "marshal", "importlib", "runpy",
+    "webbrowser", "pty",
+})
+FORBIDDEN_CALLS = frozenset({"eval", "exec", "compile", "__import__", "breakpoint", "input"})
+
+def validate_python_source(source: str, path: str) -> None:
+    """Deterministic AST policy for generated Python files."""
+    try:
+        tree = ast.parse(source, filename=path)
+    except SyntaxError as exc:
+        raise CodingEngineError(f"Syntax validation failed for {path}: {exc.msg} at line {exc.lineno}") from None
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                root = alias.name.split(".")[0]
+                if root in FORBIDDEN_IMPORTS:
+                    raise CodingEngineError(f"Security validation rejected import {alias.name} in {path}")
+        elif isinstance(node, ast.ImportFrom):
+            root = (node.module or "").split(".")[0]
+            if root in FORBIDDEN_IMPORTS:
+                raise CodingEngineError(f"Security validation rejected import-from {node.module} in {path}")
+        elif isinstance(node, ast.Call):
+            name = node.func.id if isinstance(node.func, ast.Name) else (
+                node.func.attr if isinstance(node.func, ast.Attribute) else "")
+            if name in FORBIDDEN_CALLS:
+                raise CodingEngineError(f"Security validation rejected call {name} in {path}")
+            if isinstance(node.func, ast.Attribute) and node.func.attr in ("system", "popen", "remove", "unlink", "rmtree"):
+                raise CodingEngineError(f"Security validation rejected call {node.func.attr} in {path}")
+
+def _clean_text(value: str) -> str:
+    value = re.sub(r"(?i)\b(Bearer\s+)[A-Za-z0-9._~+/-]{12,}", r"\1[REDACTED]", value)
+    value = re.sub(r"(?i)\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|dapi[a-f0-9]{20,})\b", "[REDACTED]", value)
+    value = re.sub(r"(?i)(token|secret|password|api[_-]?key)\s*[:=]\s*\S+", r"\1=[REDACTED]", value)
+    return value[-8000:]
+
+def _validate_test_command(command: Sequence[str], repo: Path) -> list[str]:
+    args = [str(item) for item in command]
+    if not args or (Path(args[0]).name not in ("python", "python3") and args[0] != sys.executable):
+        raise CodingEngineError("Test command must start with Python")
+    if len(args) < 3 or args[1:3] not in (["-m", "pytest"], ["-m", "unittest"]):
+        raise CodingEngineError("Only python -m pytest or python -m unittest is accepted")
+    allowed_flags = {"-q", "-v", "discover", "-s", "-p"}
+    for arg in args[3:]:
+        if arg.startswith("-") and arg not in allowed_flags:
+            raise CodingEngineError(f"Unsupported test argument: {arg}")
+        if "/" in arg or arg.endswith(".py"):
+            candidate = PurePosixPath(arg)
+            if candidate.is_absolute() or ".." in candidate.parts:
+                raise CodingEngineError("Test path must remain inside the checkout")
+            target = repo / candidate
+            if target.is_symlink():
+                raise CodingEngineError(f"Test symlink refused: {arg}")
+            if target.exists() and not target.resolve().is_relative_to(repo):
+                raise CodingEngineError(f"Test path escapes checkout: {arg}")
+    return args
+
+def _scrubbed_environment() -> dict[str, str]:
+    blocked = ("TOKEN", "SECRET", "KEY", "PASS", "AUTH", "CREDENTIAL", "COOKIE")
+    keep = {"PATH", "HOME", "SYSTEMROOT", "WINDIR", "TMP", "TEMP", "LANG", "LC_ALL"}
+    result = {key: value for key, value in os.environ.items()
+              if key in keep and not any(part in key.upper() for part in blocked)}
+    result.update({
+        "CUDA_VISIBLE_DEVICES": "",
+        "ROCR_VISIBLE_DEVICES": "-1",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONUNBUFFERED": "1",
+        "OMP_NUM_THREADS": "2",
+        "OPENBLAS_NUM_THREADS": "2",
+        "MKL_NUM_THREADS": "2",
+    })
+    return result
+
+def _run_command(command: Sequence[str], repo: Path, *, timeout_seconds: int, max_ram_mb: int):
+    start = time.monotonic()
+    before = os.times()
+    def limits():
+        try:
+            memory = int(max_ram_mb) * 1024 * 1024
+            resource.setrlimit(resource.RLIMIT_AS, (memory, memory))
+            resource.setrlimit(resource.RLIMIT_CPU, (int(timeout_seconds), int(timeout_seconds) + 2))
+        except (ValueError, OSError):
+            pass
+    try:
+        proc = subprocess.run(
+            list(command), cwd=repo, env=_scrubbed_environment(), text=True,
+            capture_output=True, timeout=max(1, int(timeout_seconds)),
+            preexec_fn=limits if os.name == "posix" else None,
+        )
+        timed_out = False
+        stdout, stderr = proc.stdout, proc.stderr
+        returncode = proc.returncode
+    except subprocess.TimeoutExpired as exc:
+        timed_out = True
+        stdout = exc.stdout or ""
+        stderr = exc.stderr or ""
+        if isinstance(stdout, bytes): stdout = stdout.decode("utf-8", "replace")
+        if isinstance(stderr, bytes): stderr = stderr.decode("utf-8", "replace")
+        returncode = -9
+    after = os.times()
+    try:
+        peak_rss = int(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss * 1024)
+    except (AttributeError, OSError):
+        peak_rss = 0
+    return {
+        "passed": returncode == 0 and not timed_out,
+        "returncode": returncode,
+        "timed_out": timed_out,
+        "stdout_tail": _clean_text(stdout),
+        "stderr_tail": _clean_text(stderr),
+        "wall_seconds": round(time.monotonic() - start, 3),
+        "cpu_seconds": round(max(0.0, (after.user - before.user) + (after.system - before.system)), 3),
+        "peak_child_rss_bytes": peak_rss,
+    }
+
+def _benchmark_measurement(result: dict) -> dict:
+    if not result.get("passed"):
+        return {"valid": False, "reason": "benchmark_command_failed"}
+    for line in reversed(result.get("stdout_tail", "").splitlines()):
+        try:
+            payload = json.loads(line)
+            if not isinstance(payload, dict):
+                continue
+            operations = float(payload["operations"])
+            elapsed = float(payload["elapsed_seconds"])
+            if operations < 0 or elapsed <= 0:
+                continue
+            value = {"valid": True, "operations": operations, "elapsed_seconds": elapsed,
+                     "throughput_per_second": round(operations / elapsed, 6)}
+            if "latency_ms" in payload:
+                latency = float(payload["latency_ms"])
+                if latency < 0:
+                    continue
+                value["latency_ms"] = latency
+            return value
+        except (ValueError, KeyError, TypeError):
+            continue
+    return {"valid": False, "reason": "benchmark_output_missing_operations_or_elapsed_seconds"}
+
+
+def run_isolated_tests(
+    repo: Path,
+    patch: str,
+    *,
+    editable_paths: Sequence[str],
+    base_sha: str,
+    test_command: Sequence[str],
+    benchmark_command: Sequence[str] | None = None,
+    timeout_seconds: int = 360,
+    max_ram_mb: int = 4096,
+) -> dict:
+    """Baseline benchmark -> patch -> static checks -> independent tests -> candidate benchmark."""
+    repo = Path(repo).resolve()
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=repo, text=True, capture_output=True, check=False)
+    head = git("rev-parse", "HEAD")
+    if head.returncode or head.stdout.strip() != base_sha:
+        raise CodingEngineError("Test checkout does not match candidate base SHA")
+    if git("status", "--porcelain").stdout.strip():
+        raise CodingEngineError("Test checkout must start clean")
+    changed = validate_patch(patch, editable_paths)
+    for relative in changed:
+        target = repo / relative
+        cursor = repo
+        for part in PurePosixPath(relative).parts[:-1]:
+            cursor = cursor / part
+            if cursor.is_symlink():
+                raise CodingEngineError(f"Symlink parent refused: {relative}")
+        if target.is_symlink() or not target.resolve().is_relative_to(repo):
+            raise CodingEngineError(f"Symlink or escaping path refused: {relative}")
+
+    timeout_seconds = max(1, int(timeout_seconds))
+    deadline = time.monotonic() + timeout_seconds
+    def remaining():
+        left = int(deadline - time.monotonic())
+        if left <= 0:
+            raise CodingEngineError("Total isolated verification budget exhausted")
+        return left
+
+    baseline = None
+    baseline_measurement = None
+    if benchmark_command:
+        baseline = _run_command(_validate_test_command(benchmark_command, repo), repo,
+                                timeout_seconds=remaining(), max_ram_mb=max_ram_mb)
+        baseline_measurement = _benchmark_measurement(baseline)
+        if git("status", "--porcelain").stdout.strip():
+            raise CodingEngineError("Baseline benchmark modified the source checkout")
+        if not baseline_measurement["valid"]:
+            return {
+                "passed": False,
+                "base_sha": base_sha,
+                "changed_paths": changed,
+                "test": {"passed": False, "skipped": True, "reason": "baseline_benchmark_not_validated"},
+                "benchmark": {"passed": False, "baseline": baseline_measurement, "candidate": None},
+                "runner": {"cpu_count": os.cpu_count(), "cuda_visible_devices": "",
+                           "credentials_present_in_child_env": False, "max_ram_mb": max_ram_mb,
+                           "timeout_seconds": timeout_seconds},
+            }
+
+    check = subprocess.run(["git", "apply", "--check", "-"], cwd=repo, input=patch,
+                           text=True, capture_output=True, check=False)
+    if check.returncode:
+        raise CodingEngineError("git apply --check failed: " + _clean_text(check.stderr))
+    applied = subprocess.run(["git", "apply", "-"], cwd=repo, input=patch,
+                             text=True, capture_output=True, check=False)
+    if applied.returncode:
+        raise CodingEngineError("git apply failed: " + _clean_text(applied.stderr))
+    diff_check = git("diff", "--check")
+    if diff_check.returncode:
+        raise CodingEngineError("git diff --check failed")
+    for relative in changed:
+        if relative.endswith(".py"):
+            validate_python_source((repo / relative).read_text(encoding="utf-8"), relative)
+
+    tests = _run_command(_validate_test_command(test_command, repo), repo,
+                         timeout_seconds=remaining(), max_ram_mb=max_ram_mb)
+    candidate = None
+    candidate_measurement = None
+    benchmark = None
+    if tests["passed"] and benchmark_command:
+        candidate = _run_command(_validate_test_command(benchmark_command, repo), repo,
+                                 timeout_seconds=remaining(), max_ram_mb=max_ram_mb)
+        candidate_measurement = _benchmark_measurement(candidate)
+        benchmark_passed = bool(candidate_measurement["valid"])
+        baseline_rate = baseline_measurement["throughput_per_second"]
+        candidate_rate = candidate_measurement.get("throughput_per_second")
+        comparison = {
+            "throughput_change_percent": round((candidate_rate / baseline_rate - 1.0) * 100.0, 4)
+                if baseline_rate > 0 and candidate_rate is not None else None,
+            "speedup_ratio": round(candidate_rate / baseline_rate, 6)
+                if baseline_rate > 0 and candidate_rate is not None else None,
+        }
+        if (baseline_measurement.get("latency_ms") is not None
+                and candidate_measurement.get("latency_ms") is not None):
+            base_latency = baseline_measurement["latency_ms"]
+            candidate_latency = candidate_measurement["latency_ms"]
+            comparison["latency_change_percent"] = round(
+                (candidate_latency / base_latency - 1.0) * 100.0, 4
+            ) if base_latency > 0 else None
+        benchmark = {
+            "passed": benchmark_passed,
+            "baseline": {"execution": baseline, "measurement": baseline_measurement},
+            "candidate": {"execution": candidate, "measurement": candidate_measurement},
+            "comparison": comparison,
+        }
+    elif benchmark_command:
+        benchmark = {
+            "passed": False,
+            "baseline": {"execution": baseline, "measurement": baseline_measurement},
+            "candidate": None,
+            "comparison": None,
+            "reason": "candidate_tests_failed",
+        }
+
+    return {
+        "passed": tests["passed"] and (benchmark is None or benchmark["passed"]),
+        "base_sha": base_sha,
+        "changed_paths": changed,
+        "test": tests,
+        "benchmark": benchmark,
+        "runner": {
+            "cpu_count": os.cpu_count(),
+            "cuda_visible_devices": "",
+            "credentials_present_in_child_env": False,
+            "max_ram_mb": max_ram_mb,
+            "timeout_seconds": timeout_seconds,
+            "verification_wall_seconds": round(timeout_seconds - max(0.0, deadline - time.monotonic()), 3),
+        },
+    }
