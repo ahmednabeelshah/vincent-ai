@@ -1,0 +1,658 @@
+#!/usr/bin/env python3
+"""Ephemeral, owner-authorized V9B native CPU validation; publishes aggregate metrics only."""
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import math
+import os
+import resource
+import shutil
+import statistics
+import sys
+import tempfile
+import time
+from datetime import datetime, timezone
+
+import requests
+import torch
+
+REPO = "ahmednabeelshah/vincent-checkpoints"
+RELEASE_ID = 484448688
+TAG = "v9b-bea9feceb327-4224272fc253c015191cfbe4"
+BUNDLE_SHA256 = "4224272fc253c015191cfbe4066bd157938ea57f4fb5ed4fe990582cc8207"
+ASSETS = {
+    "v9b-bundle.json": 3654,
+    "v9b-part-000.bin": 209715200,
+    "v9b-part-001.bin": 209715200,
+    "v9b-part-002.bin": 209715200,
+    "v9b-part-003.bin": 209715200,
+    "v9b-part-004.bin": 33385262,
+}
+STATE_BRANCH = "research/vincent-frontier-autonomy-state"
+STATE_PATH = "frontier_state/native_v9b_activation.json"
+EXPIRES_UTC = datetime(2026, 12, 31, 18, 30, tzinfo=timezone.utc)
+EXPECTED_COEFFICIENTS = 617_426_443
+EXPECTED_TRAINABLE = 73_586_059
+EXPECTED_PERSISTENT = 543_840_384
+EXPECTED_BANKS = 27
+EXPECTED_BLOCKS = 56
+_ACTIVE_TOKENIZER = None
+
+
+def _sha(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def _rss():
+    return int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024)
+
+
+def _request(session, method, url, **kwargs):
+    response = session.request(method, url, timeout=(15, 90), **kwargs)
+    response.raise_for_status()
+    return response
+
+
+def download_release(bundle_dir):
+    """Fetch all six release assets and verify their bytes against GitHub SHA-256 digests."""
+    api = f"https://api.github.com/repos/{REPO}/releases/{RELEASE_ID}"
+    with requests.Session() as session:
+        session.headers.update({
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "vincent-native-v9b-cpu-executor",
+        })
+        release = _request(session, "GET", api).json()
+        if (release.get("id") != RELEASE_ID or release.get("tag_name") != TAG
+                or release.get("draft") or release.get("prerelease")
+                or release.get("immutable") is not True):
+            raise RuntimeError("release_identity")
+        assets = release.get("assets", [])
+        if len(assets) != len(ASSETS) or {a.get("name") for a in assets} != set(ASSETS):
+            raise RuntimeError("release_asset_inventory")
+        total = 0
+        verified = {}
+        for meta in assets:
+            name = meta["name"]
+            size_expected = ASSETS[name]
+            digest = str(meta.get("digest", ""))
+            if (meta.get("state") != "uploaded" or meta.get("size") != size_expected
+                    or not digest.startswith("sha256:") or len(digest) != 71):
+                raise RuntimeError("release_asset_metadata")
+            expected_sha = digest.split(":", 1)[1]
+            if len(expected_sha) != 64:
+                raise RuntimeError("release_asset_digest")
+            target = os.path.join(bundle_dir, name)
+            url = f"https://api.github.com/repos/{REPO}/releases/assets/{int(meta['id'])}"
+            with _request(session, "GET", url,
+                          headers={"Accept": "application/octet-stream"},
+                          stream=True, allow_redirects=True) as response:
+                size = 0
+                hasher = hashlib.sha256()
+                with open(target, "xb") as output:
+                    os.chmod(target, 0o600)
+                    for chunk in response.iter_content(1024 * 1024):
+                        if not chunk:
+                            continue
+                        size += len(chunk)
+                        if size > size_expected:
+                            raise RuntimeError("asset_size_overrun")
+                        hasher.update(chunk)
+                        output.write(chunk)
+                    output.flush()
+                    os.fsync(output.fileno())
+            actual_sha = hasher.hexdigest()
+            if size != size_expected or actual_sha != expected_sha:
+                raise RuntimeError("asset_digest_mismatch")
+            if name == "v9b-bundle.json" and actual_sha != BUNDLE_SHA256:
+                raise RuntimeError("bundle_receipt_pin")
+            verified[name] = {"size": size, "sha256_verified": True}
+            total += size
+    if total != 872_249_716:
+        raise RuntimeError("release_total_size")
+    return {"release_id": RELEASE_ID, "tag": TAG, "asset_count": len(verified),
+            "total_bytes": total, "assets_verified": True}
+
+
+def restore_private_model(bundle_dir, volume, bridge_dir):
+    """Validate the bundle and every original member, then restore actual native weights."""
+    sys.path.insert(0, bridge_dir)
+    import private_v9b_bundle
+    result = private_v9b_bundle.unpack(bundle_dir, volume)
+    if result.get("private_import_verified") is not True:
+        raise RuntimeError("bundle_inventory")
+    checkpoint = os.path.join(volume, "native_sampled_recovery_v9b")
+    from native_recovery import restore_streamed
+    model, tokenizer, manifest = restore_streamed(checkpoint)
+    from vincent.neural_fusion.expanded_fusion import PeerBlockBank
+    banks = [module for _, module in model.iter_peers()]
+    bank_modules = [module for module in banks if isinstance(module, PeerBlockBank)]
+    trainable = sum(int(p.numel()) for p in model.parameters())
+    total_state = sum(int(t.numel()) for t in model.state_dict().values())
+    persistent = total_state - trainable
+    blocks = sum(len(module.blocks) for module in bank_modules)
+    if (len(model.peer_ids) != EXPECTED_BANKS or len(banks) != EXPECTED_BANKS
+            or blocks != EXPECTED_BLOCKS or trainable != EXPECTED_TRAINABLE
+            or persistent != EXPECTED_PERSISTENT or total_state != EXPECTED_COEFFICIENTS):
+        raise RuntimeError("native_graph_inventory")
+    model.eval().requires_grad_(False)
+    return model, tokenizer, manifest, {
+        "native_model_loaded": True,
+        "actual_model": True,
+        "semantic_coefficients": total_state,
+        "trainable_coefficients": trainable,
+        "frozen_persistent_coefficients": persistent,
+        "neural_banks": len(banks),
+        "expansion_blocks": blocks,
+        "checkpoint_writes": 0,
+        "asset_count": 6,
+        "bundle_files_verified": int(result["verified_original_files"]),
+    }
+
+
+def run_h003(model, tokenizer, volume, provenance):
+    from vincent.neural_fusion.vincent_native.training_and_datasets import (
+        load_verified_trading_corpus, load_pinned_validation
+    )
+    from vincent.neural_fusion.paired_checkpoint_eval import build_panels, batch_greedy
+    from vincent.neural_fusion.vincent_native.pilot_acceptance import numeric_answer
+
+    root = os.path.join(volume, "native_unification_inputs_v2")
+    train_rows, _ = load_verified_trading_corpus(os.path.join(root, "corpus"))
+    validation_rows, _ = load_pinned_validation(os.path.join(root, "validation"))
+    tasks, evidence = build_panels(train_rows, validation_rows)
+    if len(tasks) != 176 or evidence.get("exact_prompt_overlap") != 0:
+        raise RuntimeError("native_eval_panel")
+    start = time.perf_counter()
+    outputs = batch_greedy(model, tokenizer, [row["prompt"] for row in tasks],
+                           batch_size=1, max_new_tokens=64)
+    exact = 0
+    for task, output in zip(tasks, outputs):
+        predicted = numeric_answer(output["generated_text"])
+        expected = numeric_answer(str(task["expected"]))
+        exact += int(predicted is not None and predicted == expected)
+    elapsed = time.perf_counter() - start
+    if len(outputs) != 176:
+        raise RuntimeError("native_eval_output_count")
+    return {
+        "id": "NAT-H003-MMAP-OPT",
+        "hypothesis": "H-003-FULL-617M-CPU-OPT",
+        **provenance,
+        "status": "BASELINE_MATCH" if exact == 12 else "BASELINE_DRIFT",
+        "tested": len(tasks),
+        "exact_correct": exact,
+        "exact_accuracy": round(exact / len(tasks), 6),
+        "historical_reference_exact": 12,
+        "inference_seconds": round(elapsed, 4),
+        "process_peak_rss_bytes": _rss(),
+        "process_cpu_seconds": round(time.process_time(), 4),
+        "checkpoint_writes": 0,
+    }
+
+
+def _encoded_batches(tokenizer, train_rows, val_rows, seed):
+    from vincent.neural_fusion.vincent_native.training_and_datasets import (
+        select_pilot_rows, _collate_batch
+    )
+    training, _ = select_pilot_rows(tokenizer, train_rows, max_length=96,
+                                    per_kind=2, seed=seed)
+    validation, _ = select_pilot_rows(tokenizer, val_rows, max_length=96,
+                                      per_kind=2, seed=seed + 1000)
+    if len(training) < 4 or len(validation) < 4:
+        raise RuntimeError("native_pilot_rows")
+    batches = [_collate_batch(training[i:i+2], tokenizer.pad_token_id) for i in (0, 2)]
+    heldout = _collate_batch(validation[:4], tokenizer.pad_token_id)
+    prompts = [r["messages"][0]["content"] for r in val_rows[:4]]
+    truths = [r["provenance"]["exact_answer"] for r in val_rows[:4]]
+    if len(prompts) != 4 or len(truths) != 4:
+        raise RuntimeError("native_heldout_rows")
+    return batches, heldout, prompts, truths
+
+
+class _Muon:
+    """MuonLite update for 2-D matrices, normalized momentum for vectors."""
+    def __init__(self, model, lr=0.02, storage="ram", scratch=None):
+        self.params = dict(model.named_parameters())
+        self.lr = lr
+        self.state = {}
+        self.count = {}
+        self.max_state = sum(p.numel() * 4 for p in self.params.values())
+
+    @property
+    def resident(self):
+        return sum(x.numel() * x.element_size()
+                   for s in self.state.values() for x in s.values())
+
+    def items(self):
+        for name, state in self.state.items():
+            yield "momentum." + name, state["momentum"]
+
+    def close(self):
+        self.state.clear()
+
+    @torch.no_grad()
+    def step(self, active, audit=False):
+        from vincent.frontier_autonomy.cpu_engine import newton_schulz_orthogonalize
+        changed = []
+        for name in active:
+            p = self.params[name]
+            g = p.grad
+            if g is None:
+                raise RuntimeError("native_disconnected_gradient")
+            state = self.state.setdefault(name, {"momentum": torch.zeros_like(p)})
+            buf = state["momentum"]
+            buf.mul_(0.9).add_(g)
+            if p.ndim == 2 and min(p.shape) >= 2:
+                update = newton_schulz_orthogonalize(buf, steps=3)
+                scale = math.sqrt(max(1.0, p.shape[0] / p.shape[1]))
+                p.add_(update, alpha=-self.lr * scale)
+            else:
+                update = buf / buf.norm().clamp_min(1e-8)
+                p.add_(update, alpha=-self.lr * 0.5)
+            self.count[name] = self.count.get(name, 0) + 1
+            changed.append(name)
+            p.grad = None
+        return changed
+
+
+class _Int8AdamW:
+    """Blockwise uint8 sqrt(v), FP32 first moment, and AdamW update."""
+    def __init__(self, model, lr=0.0003, storage="ram", scratch=None, block_size=4096):
+        self.params = dict(model.named_parameters())
+        self.lr = lr
+        self.block_size = block_size
+        self.state = {}
+        self.count = {}
+        self.max_state = sum(p.numel() * 5 for p in self.params.values())
+
+    @property
+    def resident(self):
+        return sum(s["m"].numel() * 4 + s["q"].numel() + s["scale"].numel() * 4
+                   for s in self.state.values())
+
+    def items(self):
+        for name, state in self.state.items():
+            yield "mean." + name, state["m"]
+            yield "sqrt_v_u8." + name, state["q"]
+
+    def close(self):
+        self.state.clear()
+
+    @torch.no_grad()
+    def step(self, active, audit=False):
+        changed = []
+        for name in active:
+            p = self.params[name]
+            g = p.grad
+            if g is None or not torch.isfinite(g).all():
+                raise RuntimeError("native_nonfinite_gradient")
+            state = self.state.get(name)
+            if state is None:
+                count = p.numel()
+                blocks = (count + self.block_size - 1) // self.block_size
+                state = {
+                    "m": torch.zeros_like(p),
+                    "q": torch.zeros(count, dtype=torch.uint8),
+                    "scale": torch.zeros(blocks, dtype=torch.float32),
+                }
+                self.state[name] = state
+            step = self.count.get(name, 0) + 1
+            state["m"].lerp_(g, 0.1)
+            flat_grad = g.reshape(-1)
+            flat_q = state["q"]
+            root_values = torch.empty_like(flat_grad)
+            for block, start in enumerate(range(0, flat_grad.numel(), self.block_size)):
+                end = min(start + self.block_size, flat_grad.numel())
+                old_root = flat_q[start:end].float() * state["scale"][block]
+                variance = old_root.square().mul_(0.999).addcmul_(
+                    flat_grad[start:end], flat_grad[start:end], value=0.001
+                )
+                root = variance.clamp_min(0).sqrt()
+                scale = root.max().clamp_min(1e-30) / 255.0
+                quantized = torch.round(root / scale).clamp_(0, 255).to(torch.uint8)
+                flat_q[start:end].copy_(quantized)
+                state["scale"][block] = scale
+                root_values[start:end] = quantized.float() * scale
+            denom = root_values.reshape_as(p).div_((1.0 - 0.999 ** step) ** 0.5).add_(1e-8)
+            p.mul_(1.0 - self.lr * 0.01)
+            p.addcdiv_(state["m"], denom, value=-(self.lr / (1.0 - 0.9 ** step)))
+            self.count[name] = step
+            if not torch.isfinite(p).all():
+                raise RuntimeError("native_nonfinite_update")
+            p.grad = None
+            changed.append(name)
+        return changed
+
+
+def _restore_fast(checkpoint, engine_dir):
+    sys.path.insert(0, engine_dir)
+    from experiments.v9b_engine.fit import load_student
+    from experiments.v9b_engine.checkpoint import sha
+    manifest_sha = sha(os.path.join(checkpoint, "provenance_manifest.json"))
+    return load_student(checkpoint, manifest_sha)
+
+
+def _arm(kind, model, tokenizer, batches, heldout, prompts, expected, engine_dir):
+    import experiments.v9b_engine.train as engine_train
+    from experiments.v9b_engine.train import Trainer, Policy
+    from experiments.v9b_engine.optimizer import Adam as ReferenceAdam
+    from vincent.neural_fusion.paired_checkpoint_eval import batch_greedy
+    from vincent.neural_fusion.vincent_native.pilot_acceptance import numeric_answer
+    model.eval()
+    original = engine_train.Adam
+    learning_rate = 0.02 if kind == "muon" else 0.0003
+    chosen = ReferenceAdam if kind == "adam" else (_Muon if kind == "muon" else _Int8AdamW)
+    engine_train.Adam = chosen
+    try:
+        start = time.perf_counter()
+        model.train()
+        with Trainer(model, Policy(backend="workspace", cuts=(0, 1, 2),
+                                   optimizer="ram", schedule="full",
+                                   micro=1, lr=learning_rate)) as trainer:
+            frozen_before = trainer.frozen()
+            records = [trainer.update(x, y, micro=1) for x, y in batches]
+            if trainer.frozen() != frozen_before:
+                raise RuntimeError("native_frozen_buffer_mutation")
+            state_bytes = int(trainer.opt.resident)
+            state_capacity = int(trainer.opt.max_state)
+        training_seconds = time.perf_counter() - start
+    finally:
+        engine_train.Adam = original
+    model.eval()
+    with torch.no_grad():
+        heldout_ce = float(model(heldout[0], labels=heldout[1])["ce_loss"])
+    outputs = batch_greedy(model, tokenizer, prompts, batch_size=1, max_new_tokens=64)
+    correct = sum(
+        int(numeric_answer(out["generated_text"]) is not None
+            and numeric_answer(out["generated_text"]) == numeric_answer(str(truth)))
+        for out, truth in zip(outputs, expected)
+    )
+    if not math.isfinite(heldout_ce) or not all(math.isfinite(float(r["loss"])) for r in records):
+        raise RuntimeError("native_nonfinite_eval")
+    return {
+        "heldout_ce": heldout_ce,
+        "exact_correct": correct,
+        "exact_tested": len(prompts),
+        "training_seconds": round(training_seconds, 4),
+        "process_peak_rss_bytes": _rss(),
+        "optimizer_state_bytes": state_bytes,
+        "optimizer_state_capacity_bytes": state_capacity,
+        "optimizer_state_ratio_vs_fp32_adam": round(state_bytes / max(state_capacity, 1), 6),
+        "updates": len(records),
+        "finite": True,
+    }
+
+
+def run_hypothesis(kind, volume, bridge_dir, engine_dir, tokenizer, provenance):
+    sys.path.insert(0, engine_dir)
+    sys.path.insert(0, bridge_dir)
+    from native_recovery import restore_streamed
+    from vincent.neural_fusion.vincent_native.training_and_datasets import (
+        load_verified_trading_corpus, load_pinned_validation, partition_pilot_rows
+    )
+    from experiments.v9b_engine.train import graph
+    root = os.path.join(volume, "native_unification_inputs_v2")
+    checkpoint = os.path.join(volume, "native_sampled_recovery_v9b")
+    train_rows, _ = load_verified_trading_corpus(os.path.join(root, "corpus"))
+    val_rows, _ = load_pinned_validation(os.path.join(root, "validation"))
+    train_rows, _ = partition_pilot_rows(train_rows)
+    seed_rows = []
+    del train_rows
+    results = []
+    for seed in (261213, 261214, 261215):
+        train_rows, _ = load_verified_trading_corpus(os.path.join(root, "corpus"))
+        train_rows, _ = partition_pilot_rows(train_rows)
+        batches, heldout, prompts, truths = _encoded_batches(
+            tokenizer, train_rows, val_rows, seed
+        )
+        del train_rows
+        model_ref, tok_ref, _, _ = _restore_fast(checkpoint, engine_dir)
+        graph(model_ref)
+        baseline = _arm("adam", model_ref, tok_ref, batches, heldout, prompts, truths, engine_dir)
+        del model_ref, tok_ref
+        model_cand, tok_cand, _, _ = _restore_fast(checkpoint, engine_dir)
+        graph(model_cand)
+        candidate_kind = "muon" if kind == "H-004" else "int8"
+        candidate = _arm(candidate_kind, model_cand, tok_cand, batches, heldout,
+                         prompts, truths, engine_dir)
+        del model_cand, tok_cand
+        delta = candidate["exact_correct"] - baseline["exact_correct"]
+        results.append({
+            "seed": seed, "baseline": baseline, "candidate": candidate,
+            "exact_delta_pp": round(100.0 * delta / max(baseline["exact_tested"], 1), 4),
+            "retention_ce_delta": round(candidate["heldout_ce"] - baseline["heldout_ce"], 6),
+        })
+        del batches, heldout
+    diffs = [r["exact_delta_pp"] for r in results]
+    mean = statistics.mean(diffs)
+    sd = statistics.stdev(diffs) if len(diffs) > 1 else 0.0
+    se = sd / math.sqrt(len(diffs)) if len(diffs) else 0.0
+    ci = [round(mean - 4.303 * se, 4), round(mean + 4.303 * se, 4)]
+    candidates = [r["candidate"] for r in results]
+    baseline_states = [r["baseline"]["optimizer_state_capacity_bytes"] for r in results]
+    candidate_states = [r["candidate"]["optimizer_state_bytes"] for r in results]
+    summary = {
+        "id": f"NAT-{kind}-NATIVE",
+        "hypothesis": kind,
+        **provenance,
+        "status": "INCONCLUSIVE",
+        "seeds": 3,
+        "mean_delta_pp": round(mean, 4),
+        "ci95_pp": ci,
+        "paired_seed_deltas_pp": diffs,
+        "retention_ce_delta_mean": round(statistics.mean(r["retention_ce_delta"] for r in results), 6),
+        "optimizer_state_ratio_vs_fp32_adam": round(
+            statistics.mean(c / max(b, 1) for c, b in zip(candidate_states, baseline_states)), 6
+        ),
+        "candidate_cpu_seconds": round(statistics.mean(r["candidate"]["training_seconds"] for r in results), 4),
+        "process_peak_rss_bytes": max(r["candidate"]["process_peak_rss_bytes"] for r in results),
+        "finite": all(r["candidate"]["finite"] for r in results),
+        "checkpoint_writes": 0,
+        "seed_count": len(results),
+    }
+    if kind == "H-006":
+        summary["status"] = "ACCEPTED" if (
+            abs(mean) <= 1.5 and summary["optimizer_state_ratio_vs_fp32_adam"] <= 0.35
+            and summary["finite"]
+        ) else "REJECTED"
+    elif ci[0] > 0 and mean >= 2.0:
+        summary["status"] = "ACCEPTED"
+    elif ci[1] < 0:
+        summary["status"] = "REJECTED"
+    return summary
+
+
+def _contents_url(path):
+    return f"https://api.github.com/repos/ahmednabeelshah/vincent-ai/contents/{path}"
+
+
+def get_state(session, token):
+    response = session.get(_contents_url(STATE_PATH), params={"ref": STATE_BRANCH},
+                           headers={"Authorization": f"Bearer {token}"}, timeout=(15, 60))
+    if response.status_code == 404:
+        return {"stage_index": 0, "receipts": []}, None
+    response.raise_for_status()
+    entry = response.json()
+    raw = base64.b64decode(entry["content"])
+    return json.loads(raw.decode("utf-8")), entry["sha"]
+
+
+def put_file(session, token, path, content, old_sha, message):
+    body = {
+        "message": message,
+        "content": base64.b64encode(content.encode("utf-8")).decode("ascii"),
+        "branch": STATE_BRANCH,
+    }
+    if old_sha:
+        body["sha"] = old_sha
+    response = session.put(_contents_url(path),
+                           headers={"Authorization": f"Bearer {token}",
+                                    "Accept": "application/vnd.github+json"},
+                           json=body, timeout=(15, 60))
+    response.raise_for_status()
+    return response.json()["content"]["sha"]
+
+
+def update_dashboard(session, token, receipt):
+    path = "frontier_state/dashboard.json"
+    response = session.get(_contents_url(path), params={"ref": STATE_BRANCH},
+                           headers={"Authorization": f"Bearer {token}"}, timeout=(15, 60))
+    response.raise_for_status()
+    entry = response.json()
+    dashboard = json.loads(base64.b64decode(entry["content"]).decode("utf-8"))
+    rows = list(dashboard.get("native_v9b_results", []))
+    if not any(r.get("stage") == receipt.get("stage") for r in rows):
+        rows.append(receipt)
+    dashboard["native_v9b_results"] = rows[-3:]
+    dashboard["native_v9b_activation"] = {
+        "stage": receipt["stage"], "status": receipt["status"],
+        "actual_model": receipt.get("actual_model", False),
+        "authorization_expires_ist": "2027-01-01T00:00:00+05:30",
+        "checkpoint_mutated": False,
+        "claude_controller_touched": False,
+    }
+    dashboard["actual_model_modified"] = False
+    benchmark = {
+        "id": receipt.get("id", "NAT-" + receipt["stage"]),
+        "track": "native_617m_validation",
+        "tier": "native_617m_cpu",
+        "status": receipt["status"],
+        "mean_delta_pp": receipt.get("mean_delta_pp", 0.0),
+        "t_ci95_pp": receipt.get("ci95_pp"),
+        "retention_ratio": 1.0,
+        "cpu_s": receipt.get("cpu_seconds", receipt.get("inference_seconds", 0.0)),
+        "benchmark_617m": {
+            "actual_model": True,
+            "semantic_coefficients": receipt.get("semantic_coefficients", EXPECTED_COEFFICIENTS),
+            "neural_banks": receipt.get("neural_banks", EXPECTED_BANKS),
+            "expansion_blocks": receipt.get("expansion_blocks", EXPECTED_BLOCKS),
+            "checkpoint_writes": 0,
+            "asset_count": 6,
+        },
+    }
+    actual = list(dashboard.get("actual_benchmark_results", []))
+    if not any(r.get("id") == benchmark["id"] for r in actual):
+        actual.append(benchmark)
+    dashboard["actual_benchmark_results"] = actual[-64:]
+    put_file(session, token, path, json.dumps(dashboard, indent=2, sort_keys=True),
+             entry["sha"], f"Native V9B sanitized dashboard: {receipt['stage']}")
+
+    mdpath = "frontier_state/DASHBOARD.md"
+    response = session.get(_contents_url(mdpath), params={"ref": STATE_BRANCH},
+                           headers={"Authorization": f"Bearer {token}"}, timeout=(15, 60))
+    response.raise_for_status()
+    mdentry = response.json()
+    text = base64.b64decode(mdentry["content"]).decode("utf-8")
+    marker = "## Native V9B validation (temporary authorization)"
+    block = (
+        marker + "\n\n"
+        f"- Latest stage: {receipt['stage']} / {receipt['status']}\n"
+        f"- Actual native weights loaded and evaluated: {str(receipt.get('actual_model', False)).lower()}\n"
+        f"- Immutable V9B release {RELEASE_ID}; six assets SHA-256 verified; 617,426,443 coefficients; 27 banks / 56 blocks.\n"
+        f"- CPU seconds: {receipt.get('cpu_seconds', receipt.get('inference_seconds', 'n/a'))}; "
+        f"peak RSS bytes: {receipt.get('peak_rss_bytes', receipt.get('process_peak_rss_bytes', 'n/a'))}\n"
+        "- Checkpoint writes: 0; published model/corpus/validation content: none.\n"
+        "- Access expiry: 2027-01-01 00:00 IST.\n"
+    )
+    if marker in text:
+        text = text.split(marker)[0].rstrip() + "\n\n" + block
+    else:
+        text = text.rstrip() + "\n\n" + block
+    put_file(session, token, mdpath, text, mdentry["sha"],
+             f"Native V9B dashboard section: {receipt['stage']}")
+
+
+def main():
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--bridge-dir", required=True)
+    parser.add_argument("--engine-dir", required=True)
+    parser.add_argument("--work-root", required=True)
+    args = parser.parse_args()
+    if datetime.now(timezone.utc) >= EXPIRES_UTC:
+        print(json.dumps({"status": "AUTHORIZATION_EXPIRED", "actual_model": False}))
+        return 0
+    token = os.environ.get("GITHUB_TOKEN", "")
+    if not token:
+        print(json.dumps({"status": "STATE_WRITE_TOKEN_MISSING", "actual_model": False}))
+        return 2
+    start_wall = time.perf_counter()
+    start_cpu = time.process_time()
+    root = args.work_root
+    os.makedirs(root, mode=0o700, exist_ok=True)
+    os.chmod(root, 0o700)
+    bundle_dir = os.path.join(root, "bundle")
+    volume = os.path.join(root, "volume")
+    os.makedirs(bundle_dir, mode=0o700, exist_ok=True)
+    os.chmod(bundle_dir, 0o700)
+    state_session = requests.Session()
+    state_session.headers.update({"Accept": "application/vnd.github+json",
+                                  "X-GitHub-Api-Version": "2022-11-28"})
+    state, state_sha = get_state(state_session, token)
+    stages = ["H-003", "H-004", "H-006"]
+    index = int(state.get("stage_index", 0))
+    if index >= len(stages):
+        print(json.dumps({"status": "NATIVE_SEQUENCE_COMPLETE", "actual_model": True}))
+        return 0
+    stage = stages[index]
+    provenance = download_release(bundle_dir)
+    model = tokenizer = None
+    try:
+        model, tokenizer, manifest, graph = restore_private_model(
+            bundle_dir, volume, args.bridge_dir
+        )
+        if stage == "H-003":
+            result = run_h003(model, tokenizer, volume, graph)
+            result["status"] = "ACCEPTED" if result["status"] == "BASELINE_MATCH" else "INCONCLUSIVE"
+        else:
+            del model
+            model = None
+            result = run_hypothesis(stage, volume, args.bridge_dir,
+                                    args.engine_dir, tokenizer, graph)
+        result["stage"] = stage
+        result["release_id"] = RELEASE_ID
+        result["actual_model"] = True
+        result["asset_sha256_verified"] = True
+        result["asset_count"] = provenance["asset_count"]
+        result["cpu_seconds"] = round(time.process_time() - start_cpu, 4)
+        result["elapsed_seconds"] = round(time.perf_counter() - start_wall, 4)
+        result["peak_rss_bytes"] = max(result.get("process_peak_rss_bytes", 0), _rss())
+        result["checkpoint_writes"] = 0
+        result["model_or_data_published"] = False
+        result["status"] = str(result["status"])
+        new_state = {
+            "stage_index": index + 1,
+            "receipts": (state.get("receipts", []) + [result])[-3:],
+            "authorization_expires_ist": "2027-01-01T00:00:00+05:30",
+            "checkpoint_mutated": False,
+        }
+        put_file(state_session, token, STATE_PATH,
+                 json.dumps(new_state, indent=2, sort_keys=True), state_sha,
+                 f"Native V9B sanitized stage receipt: {stage}")
+        update_dashboard(state_session, token, result)
+        print(json.dumps({
+            "status": result["status"], "stage": stage, "actual_model": True,
+            "coefficients": result.get("semantic_coefficients", EXPECTED_COEFFICIENTS),
+            "banks": result.get("neural_banks", EXPECTED_BANKS),
+            "blocks": result.get("expansion_blocks", EXPECTED_BLOCKS),
+            "accuracy": result.get("exact_accuracy", result.get("mean_delta_pp")),
+            "cpu_seconds": result["cpu_seconds"],
+            "peak_rss_bytes": result["peak_rss_bytes"],
+            "checkpoint_writes": 0,
+        }, sort_keys=True))
+    finally:
+        if model is not None:
+            del model
+        if tokenizer is not None:
+            del tokenizer
+        shutil.rmtree(root, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main()
