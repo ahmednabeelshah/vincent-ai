@@ -1240,3 +1240,10 @@ Implementation on `research/cpu-bridge-folding-20261223`:
 - Added branch-scoped, read-only CPU synthetic CI only. No schedule, workflow dispatch, credentials, public checkpoint data, main merge, deployment or Databricks call.
 - C prototype benchmark numbers remain submitted synthetic results, not independently reproduced. C kernel is not integrated; hardening requirements and the research triage are recorded in `docs/research_intelligence/CPU_INFERENCE_PROGRAMME_20261224.md`.
 - Real 617M checkpoint validation remains blocked by the existing private-custody/public-runner boundary. `actual_model: false`; 50-prompt validation not run. Original checkpoint, 27 banks, 56 blocks and Claude's active research controller remain unchanged.
+
+
+## CPU inference FPOC CI triage, 2026-12-24
+
+- First branch CI `51434582574` verified the new folded-incremental parity test, base decoder audit, fallback and batch-wave tests. The full inherited test module had six import errors in optional mixed Mamba/MLA fixture tests because `vincent.fusion_research.quant_adapters` is not present on this branch; this is a branch-fixture availability issue, not a fold-path assertion failure. `safetensors`/Numba-dependent tests were skipped by their optional-import guards.
+- Narrowed the workflow to the supported V9B-shaped native synthetic graph and the existing full-topology `tests/test_bridge_fold.py` regression suite. No source test is disabled or deleted; only the branch's CI invocation is scoped to code present on its declared base.
+- New run must pass before this branch is called validated. The failed first run is retained as a failure receipt.
