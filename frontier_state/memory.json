@@ -1,7 +1,7 @@
 {
-  "consecutive_meaningful_cycles": 6,
-  "cpu_hours_total": 0.12283946,
-  "cycles_completed": 6,
+  "consecutive_meaningful_cycles": 7,
+  "cpu_hours_total": 0.1442014,
+  "cycles_completed": 7,
   "error_corrections": [],
   "escalations": [
     {
@@ -41,7 +41,7 @@
       "trigger": "H-006-INT8-OPTIMIZER-PARITY-REP-OOD-REP-OOD-REP-OOD-REP-OOD"
     }
   ],
-  "generated_counter": 28,
+  "generated_counter": 29,
   "hypotheses": {
     "COMBO-H-006-INT8-O-X-COMBO-H-006-": {
       "ablation_target": null,
@@ -923,7 +923,7 @@
       ],
       "split_policy": "group_disjoint_v1",
       "statement": "Higher-power fresh-seed confirmation of inconclusive H-010-KV-SLOT-MEMORY (mean delta=+1.09pp).",
-      "status": "QUEUED",
+      "status": "REJECTED",
       "steps": 224,
       "tier": "tier1_modular",
       "topology": "compact_native_lm",
@@ -959,12 +959,49 @@
       ],
       "split_policy": "ood_range_v1",
       "statement": "PonderNet-lite halting-gated recurrence improves multi-step reasoning over fixed-depth parameter-matched control.",
-      "status": "QUEUED",
+      "status": "INCONCLUSIVE",
       "steps": 160,
       "tier": "tier2_multistep_ood",
       "topology": "compact_native_lm",
       "track": "adaptive_computation",
       "weakness_id": "W3-PARITY-CARRY-OOD-FAILURE"
+    },
+    "H-011-ADAPTIVE-HALT-PONDER-CONF": {
+      "ablation_target": null,
+      "created_at": 1798030911.4039397,
+      "expected_gain_pp": 3.0,
+      "external_ai_used": false,
+      "fingerprint": "0a642e53560c652b4120e8f3f3fe8ac610d9213f09cd62ab13e1934aaf247a5a",
+      "id": "H-011-ADAPTIVE-HALT-PONDER-CONF",
+      "kind": "confirmation",
+      "literature_priors": [
+        "2107.05407"
+      ],
+      "mechanism": "halting_gated_recursive_depth_highpower",
+      "optimizer": "adamw",
+      "origin": "deterministic_hypothesis_engine",
+      "params": {
+        "confirmation_round": 2,
+        "lr": 0.008,
+        "params_budget": 528
+      },
+      "parent_hypothesis_id": "H-011-ADAPTIVE-HALT-PONDER",
+      "priority": 0.81,
+      "seeds": [
+        131,
+        151,
+        173,
+        193,
+        211
+      ],
+      "split_policy": "ood_range_v1",
+      "statement": "Higher-power fresh-seed confirmation of inconclusive H-011-ADAPTIVE-HALT-PONDER (mean delta=+2.01pp).",
+      "status": "REJECTED",
+      "steps": 224,
+      "tier": "tier2_multistep_ood",
+      "topology": "compact_native_lm",
+      "track": "adaptive_computation",
+      "weakness_id": null
     },
     "H-012-DYNAMIC-RANK-GROWTH": {
       "ablation_target": null,
@@ -1119,8 +1156,8 @@
       "weakness_id": "W4-CPU-TRAINING-THROUGHPUT-RAM"
     }
   },
-  "last_cycle_at": 1798030717.147551,
-  "last_cycle_run_id": "51336986542",
+  "last_cycle_at": 1798030947.1219926,
+  "last_cycle_run_id": "51338376641",
   "literature_cache": {
     "adaptive_fusion": [
       {
@@ -1149,8 +1186,6 @@
   },
   "peak_rss_bytes": 875667456,
   "queue": [
-    "H-010-KV-SLOT-MEMORY-CONF",
-    "H-011-ADAPTIVE-HALT-PONDER",
     "H-012-DYNAMIC-RANK-GROWTH",
     "H-013-CODE-EXEC-SELF-REPAIR",
     "H-014-REPLAY-NULLSPACE-CONTINUAL",
@@ -3088,6 +3123,339 @@
       "trainable_cand": 528,
       "trainable_ctrl": 528,
       "wall_s": 23.778
+    },
+    "H-010-KV-SLOT-MEMORY-CONF": {
+      "actual_model": false,
+      "cand_reasoning_mean": 0.29565,
+      "cand_retention_mean": 0.9913,
+      "checks": {
+        "exact_reg_le_1_5pp": true,
+        "fold_err_ok": true,
+        "gain_ge_2_5pp": false,
+        "parent_untouched": true,
+        "positive_seeds_ge_4": false,
+        "retention_ge_95pct_ctrl": true,
+        "t_ci_lower_gt_0": false
+      },
+      "commit_sha": "f8d956d2078a4120fb1117cb5fdee7c0096376ae",
+      "completed_seeds": 5,
+      "cpu_s": 23.219,
+      "ctrl_reasoning_mean": 0.30109,
+      "ctrl_retention_mean": 0.9913,
+      "exact_delta_pp": 0.761,
+      "fingerprint": "6b30556b89f916fa171d12e1b74da96d33293dbb1011ea792d653e7fc51b216b",
+      "id": "H-010-KV-SLOT-MEMORY-CONF",
+      "max_fold_err": 2.861e-06,
+      "mean_delta_pp": -0.543,
+      "mechanism": "associative_kv_slot_memory_retention_highpower",
+      "n_seeds": 5,
+      "opt_bytes_ratio": null,
+      "optimizer": "adamw",
+      "peak_rss_bytes": 325341184,
+      "positive_seeds": 2,
+      "resumed_seeds": 0,
+      "retention_ratio": 1.0,
+      "run_id": "51338376641",
+      "scope": "PUBLIC_SYNTHETIC_CPU_ONLY",
+      "seeds_summary": [
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.28261,
+          "cand_reasoning": 0.28261,
+          "cand_retention": 1.0,
+          "cpu_s": 4.562,
+          "ctrl_exact": 0.22283,
+          "ctrl_reasoning": 0.22283,
+          "ctrl_retention": 1.0,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 131
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.28261,
+          "cand_reasoning": 0.29348,
+          "cand_retention": 1.0,
+          "cpu_s": 4.577,
+          "ctrl_exact": 0.36413,
+          "ctrl_reasoning": 0.375,
+          "ctrl_retention": 1.0,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 151
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.29891,
+          "cand_reasoning": 0.30978,
+          "cand_retention": 0.97826,
+          "cpu_s": 4.719,
+          "ctrl_exact": 0.29891,
+          "ctrl_reasoning": 0.31522,
+          "ctrl_retention": 0.97826,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 173
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.27717,
+          "cand_reasoning": 0.28804,
+          "cand_retention": 1.0,
+          "cpu_s": 4.691,
+          "ctrl_exact": 0.2337,
+          "ctrl_reasoning": 0.30978,
+          "ctrl_retention": 0.97826,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 193
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.25543,
+          "cand_reasoning": 0.30435,
+          "cand_retention": 0.97826,
+          "cpu_s": 4.67,
+          "ctrl_exact": 0.23913,
+          "ctrl_reasoning": 0.28261,
+          "ctrl_retention": 1.0,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 211
+        }
+      ],
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -7.069,
+        5.982
+      ],
+      "tier": "tier1_modular",
+      "track": "hierarchical_memory",
+      "trainable_cand": 528,
+      "trainable_ctrl": 528,
+      "wall_s": 26.992
+    },
+    "H-011-ADAPTIVE-HALT-PONDER": {
+      "actual_model": false,
+      "cand_reasoning_mean": 0.29062,
+      "cand_retention_mean": 0.48571,
+      "checks": {
+        "exact_reg_le_1_5pp": true,
+        "fold_err_ok": true,
+        "gain_ge_2_5pp": false,
+        "parent_untouched": true,
+        "positive_seeds_ge_4": true,
+        "retention_ge_95pct_ctrl": false,
+        "t_ci_lower_gt_0": false
+      },
+      "commit_sha": "f8d956d2078a4120fb1117cb5fdee7c0096376ae",
+      "completed_seeds": 5,
+      "cpu_s": 23.052,
+      "ctrl_reasoning_mean": 0.27054,
+      "ctrl_retention_mean": 0.54464,
+      "exact_delta_pp": 1.652,
+      "fingerprint": "82237e11bd198eb66f551ac93aafd4e691c11c9f30288b7441139f709705f7d1",
+      "id": "H-011-ADAPTIVE-HALT-PONDER",
+      "max_fold_err": 1.907e-06,
+      "mean_delta_pp": 2.009,
+      "mechanism": "halting_gated_recursive_depth",
+      "n_seeds": 5,
+      "opt_bytes_ratio": null,
+      "optimizer": "adamw",
+      "peak_rss_bytes": 328224768,
+      "positive_seeds": 4,
+      "resumed_seeds": 0,
+      "retention_ratio": 0.8918,
+      "run_id": "51338376641",
+      "scope": "PUBLIC_SYNTHETIC_CPU_ONLY",
+      "seeds_summary": [
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.26562,
+          "cand_reasoning": 0.30134,
+          "cand_retention": 0.38393,
+          "cpu_s": 4.635,
+          "ctrl_exact": 0.23214,
+          "ctrl_reasoning": 0.27679,
+          "ctrl_retention": 0.57143,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 19
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.26786,
+          "cand_reasoning": 0.29687,
+          "cand_retention": 0.50893,
+          "cpu_s": 4.503,
+          "ctrl_exact": 0.2567,
+          "ctrl_reasoning": 0.28571,
+          "ctrl_retention": 0.66071,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 41
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.25,
+          "cand_reasoning": 0.30804,
+          "cand_retention": 0.57143,
+          "cpu_s": 4.64,
+          "ctrl_exact": 0.24554,
+          "ctrl_reasoning": 0.2567,
+          "ctrl_retention": 0.58929,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 61
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.24554,
+          "cand_reasoning": 0.27679,
+          "cand_retention": 0.52679,
+          "cpu_s": 4.758,
+          "ctrl_exact": 0.25446,
+          "ctrl_reasoning": 0.29687,
+          "ctrl_retention": 0.48214,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 83
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.22098,
+          "cand_reasoning": 0.27009,
+          "cand_retention": 0.4375,
+          "cpu_s": 4.516,
+          "ctrl_exact": 0.17857,
+          "ctrl_reasoning": 0.23661,
+          "ctrl_retention": 0.41964,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 107
+        }
+      ],
+      "status": "INCONCLUSIVE",
+      "t_ci95_pp": [
+        -1.317,
+        5.335
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "adaptive_computation",
+      "trainable_cand": 528,
+      "trainable_ctrl": 528,
+      "wall_s": 26.366
+    },
+    "H-011-ADAPTIVE-HALT-PONDER-CONF": {
+      "actual_model": false,
+      "cand_reasoning_mean": 0.27768,
+      "cand_retention_mean": 0.38036,
+      "checks": {
+        "exact_reg_le_1_5pp": false,
+        "fold_err_ok": true,
+        "gain_ge_2_5pp": false,
+        "parent_untouched": true,
+        "positive_seeds_ge_4": false,
+        "retention_ge_95pct_ctrl": false,
+        "t_ci_lower_gt_0": false
+      },
+      "commit_sha": "f8d956d2078a4120fb1117cb5fdee7c0096376ae",
+      "completed_seeds": 5,
+      "cpu_s": 30.632,
+      "ctrl_reasoning_mean": 0.31027,
+      "ctrl_retention_mean": 0.50893,
+      "exact_delta_pp": -3.437,
+      "fingerprint": "0a642e53560c652b4120e8f3f3fe8ac610d9213f09cd62ab13e1934aaf247a5a",
+      "id": "H-011-ADAPTIVE-HALT-PONDER-CONF",
+      "max_fold_err": 1.907e-06,
+      "mean_delta_pp": -3.259,
+      "mechanism": "halting_gated_recursive_depth_highpower",
+      "n_seeds": 5,
+      "opt_bytes_ratio": null,
+      "optimizer": "adamw",
+      "peak_rss_bytes": 328224768,
+      "positive_seeds": 1,
+      "resumed_seeds": 0,
+      "retention_ratio": 0.7474,
+      "run_id": "51338376641",
+      "scope": "PUBLIC_SYNTHETIC_CPU_ONLY",
+      "seeds_summary": [
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.25893,
+          "cand_reasoning": 0.30134,
+          "cand_retention": 0.35714,
+          "cpu_s": 5.947,
+          "ctrl_exact": 0.33929,
+          "ctrl_reasoning": 0.35491,
+          "ctrl_retention": 0.4375,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 131
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.22098,
+          "cand_reasoning": 0.28348,
+          "cand_retention": 0.38393,
+          "cpu_s": 6.331,
+          "ctrl_exact": 0.22991,
+          "ctrl_reasoning": 0.29464,
+          "ctrl_retention": 0.55357,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 151
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.17411,
+          "cand_reasoning": 0.25,
+          "cand_retention": 0.41071,
+          "cpu_s": 6.055,
+          "ctrl_exact": 0.25223,
+          "ctrl_reasoning": 0.30134,
+          "ctrl_retention": 0.58036,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 173
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.18527,
+          "cand_reasoning": 0.27902,
+          "cand_retention": 0.33036,
+          "cpu_s": 6.004,
+          "ctrl_exact": 0.18304,
+          "ctrl_reasoning": 0.26786,
+          "ctrl_retention": 0.40179,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 193
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.15848,
+          "cand_reasoning": 0.27455,
+          "cand_retention": 0.41964,
+          "cpu_s": 6.295,
+          "ctrl_exact": 0.16518,
+          "ctrl_reasoning": 0.33259,
+          "ctrl_retention": 0.57143,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 211
+        }
+      ],
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -7.092,
+        0.574
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "adaptive_computation",
+      "trainable_cand": 528,
+      "trainable_ctrl": 528,
+      "wall_s": 33.937
     }
   },
   "weaknesses": [
@@ -3141,6 +3509,13 @@
       "track": "scientific_discovery"
     },
     {
+      "evidence": "H-005-SYMMETRY-SSL-CONSISTENCY-CONF rejected on guards: exact_reg_le_1_5pp,gain_ge_2_5pp,positive_seeds_ge_4,t_ci_lower_gt_0 (delta=-1.85pp)",
+      "id": "W-LIVE-H-005-SYMMETRY-SSL-CONSISTENCY-CONF",
+      "severity": 0.8,
+      "target_fix": "targeted guard repair for exact_reg_le_1_5pp",
+      "track": "meta_self_supervised"
+    },
+    {
       "evidence": "H-007-FOURIER-PHASE-OOD rejected on guards: gain_ge_2_5pp,positive_seeds_ge_4,t_ci_lower_gt_0 (delta=-0.54pp)",
       "id": "W-LIVE-H-007-FOURIER-PHASE-OOD",
       "severity": 0.8,
@@ -3155,18 +3530,18 @@
       "track": "nonstandard_training"
     },
     {
-      "evidence": "H-005-SYMMETRY-SSL-CONSISTENCY-CONF rejected on guards: gain_ge_2_5pp,t_ci_lower_gt_0,positive_seeds_ge_4,exact_reg_le_1_5pp (delta=-1.85pp)",
-      "id": "W-LIVE-H-005-SYMMETRY-SSL-CONSISTENCY-CONF",
-      "severity": 0.8,
-      "target_fix": "targeted guard repair for gain_ge_2_5pp",
-      "track": "meta_self_supervised"
-    },
-    {
-      "evidence": "H-009-ALGO-DISCOVERY-LOSS-AST-CONF rejected on guards: gain_ge_2_5pp,t_ci_lower_gt_0,positive_seeds_ge_4 (delta=-0.11pp)",
+      "evidence": "H-009-ALGO-DISCOVERY-LOSS-AST-CONF rejected on guards: gain_ge_2_5pp,positive_seeds_ge_4,t_ci_lower_gt_0 (delta=-0.11pp)",
       "id": "W-LIVE-H-009-ALGO-DISCOVERY-LOSS-AST-CONF",
       "severity": 0.8,
       "target_fix": "targeted guard repair for gain_ge_2_5pp",
       "track": "algorithm_discovery"
+    },
+    {
+      "evidence": "H-010-KV-SLOT-MEMORY-CONF rejected on guards: gain_ge_2_5pp,t_ci_lower_gt_0,positive_seeds_ge_4 (delta=-0.54pp)",
+      "id": "W-LIVE-H-010-KV-SLOT-MEMORY-CONF",
+      "severity": 0.8,
+      "target_fix": "targeted guard repair for gain_ge_2_5pp",
+      "track": "hierarchical_memory"
     }
   ]
 }
