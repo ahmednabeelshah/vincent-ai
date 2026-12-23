@@ -811,3 +811,20 @@ against the unmodified dense step. Not a native model result.
 - Roadmap F3 (larger folded batches) pre-registered: experiments/cpu_folding_batch/BATCH_PREREG.md, stand-in, 5 seeds, workflow
   "Vincent CPU folding batch curve". Running.
 - Order on the single free CPU slot: chain job 5 (running), parity rerun, folded candidate to 250, next chain job, folded candidate to 500.
+
+### Addendum 2026-12-23 07:50Z (CPU efficiency roadmap)
+
+- Clean runner repeat (run 51253986112): folded step 3.15x at 768 tokens and 6.06x at 3,072 tokens, matching run 51249819872 (3.21x and
+  6.14x). bf16 speed varies by runner (0.22x to 2.7x of fp32 dense), so fp32 folding stays the default.
+- Chain job 5 (cdr seed 1, step 0 to 250, run 508726587682215) verified and recorded (ledger sha256 b24cd27f...): content_acc 0.3869,
+  ret_ce 0.6499, 28.4 s per step, parent unchanged. Planner: next is control seed 1, step 0 to 250, prepared as commit 7e52f2c6
+  (CI 51276107850, review digest ca3015a0...), not submitted.
+- F3 larger folded batches (stand-in, 5 seeds, experiments/cpu_folding_batch): at equal examples batch 16 is worse (-0.07 to -0.11
+  content_acc, FAILS); at equal projected CPU time (amendment pre-registered before its run) batch 16 with lr x2 is better, +0.094 mean,
+  5 of 5 seeds (PASSES). Projection uses random weight timing; not a native result. The GitHub batch workflow run 51254905698 failed
+  without a receipt; the record is the local sandbox run with raw values in results_local.json.
+- R1 hard example selection (stand-in, 5 seeds, experiments/cpu_select): +0.090 content_acc at equal examples, but -0.028 at equal
+  projected CPU time, so R1 FAILS its rule. Follow-up: selection from losses the training pass already computes (R2), to be
+  pre-registered before any run.
+- Flat actual parent parity rerun submitted (run 986995079637521); its result could not be read because the Databricks connector sign-in
+  expired. Folded native candidate (commit beadf0d9) and chain job 6 wait for the owner to sign in again.
