@@ -1,0 +1,59 @@
+name: temp jail apply
+on:
+  push:
+    branches: [research/openset-cpu-backend-20261223]
+    paths: ['.github/workflows/temp-jail-apply.yml']
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: research/openset-cpu-backend-20261223}
+      - run: |
+          python3 - <<'PY'
+          def sub(p, old, new):
+              s = open(p).read()
+              assert s.count(old) == 1, (p, old)
+              open(p, 'w').write(s.replace(old, new))
+          p = 'vincent/agents/coding_loop.py'
+          sub(p, 'The workspace runs model written code, so use it only on a throwaway machine (CI runner or container)."""',
+              'run_tests executes model written code only inside vincent.security.container_jail (no network, read-only, unprivileged). Without a working docker the\ntool reports an error and nothing runs."""')
+          sub(p, 'import subprocess\nimport sys\n', '')
+          sub(p, '\nMAX_BYTES = 20000', '\nfrom ..security import container_jail\n\nMAX_BYTES = 20000')
+          sub(p, '        try:\n            r = subprocess.run([sys.executable, "-B", "test.py"], cwd=self.root, capture_output=True, text=True, timeout=20, env={"PATH": "/usr/bin:/bin"})\n        except subprocess.TimeoutExpired:\n',
+              '        r = container_jail.run(self.root, ["python", "-B", "test.py"], timeout=20)\n        if r.returncode is None:\n')
+          sub(p, '("PASSED" if r.returncode == 0 else "FAILED")', '("PASSED" if r.ok else "FAILED")')
+          sub('vincent/serve/local_backend.py', 'The agent executes model written code (DIR/test.py). Run it only in a throwaway container or CI runner."""',
+              'Model written code (DIR/test.py) runs only in the container sandbox (vincent.security.container_jail); without docker no test runs."""')
+          p = 'experiments/openset/harness.py'
+          sub(p, 'import subprocess\n', '')
+          sub(p, 'run_agent   # noqa: E402\n', 'run_agent   # noqa: E402\nfrom vincent.security import container_jail                                 # noqa: E402\n')
+          sub(p, '        try:\n            r = subprocess.run([sys.executable, "-I", "p.py"], cwd=d, capture_output=True, text=True, timeout=10)\n        except subprocess.TimeoutExpired:\n            return ["the examples timed out"]\n    if r.returncode:\n',
+              '        r = container_jail.run(Path(d), ["python", "-I", "p.py"], timeout=15)\n    if r.returncode is None:\n        return ["the examples timed out"]\n    if r.returncode:\n')
+          sub(p, '                try:\n                    ok = all(subprocess.run([sys.executable, "-B", f], cwd=d, capture_output=True, timeout=20).returncode == 0 for f in ("test.py", "hidden_check.py"))\n                except subprocess.TimeoutExpired:\n                    ok = False\n',
+              '                ok = all(container_jail.run(Path(d), ["python", "-B", f], timeout=20).ok for f in ("test.py", "hidden_check.py"))\n')
+          p = 'experiments/openset/run_job.sh'
+          sub(p, 'sudo docker image prune -af >/dev/null 2>&1 || true\n',
+              'sudo docker image prune -af >/dev/null 2>&1 || true\n# pull the sandbox image before any model output exists; fail the job if the sandbox cannot run\npython3 -c \'from vincent.security import container_jail as j; print(j.IMAGE)\' | xargs docker pull -q\npython3 -c \'import tempfile; from vincent.security import container_jail as j; assert j.run(tempfile.mkdtemp(), ["python", "-c", "print(1)"], timeout=60).stdout == "1\\n"\'\n')
+          sub(p, 'env -i PATH="$PATH" HOME="$HOME" python3 "$HOME/work/openset/bench/evaluate.py" "$HOME/work/openset/bench/problems_q160.jsonl" "$OUT" > "$OUT/graded.jsonl"',
+              '(cd "$ROOT" && python3 experiments/openset/grade.py "$HOME/work/openset/bench" "$OUT") > "$OUT/graded.jsonl"')
+          PY
+          sha256sum -c <<'EOF'
+          ec5942906e9eb570a9acf5ffd34adbcd2cf53aa8c1c062ca0dfdadefe1a320d0  vincent/agents/coding_loop.py
+          fbbf6d1933422123cf384732201ee34003bb8ce71c8ff651facebf6466dbaf3c  vincent/serve/local_backend.py
+          e07c3d457ad8decaf800d0338263e797954435a0a797e59698f1fdc9103f2cc6  experiments/openset/harness.py
+          5cb7e5bd03260f3521bf1d5bea86c66fb82cadd740371f94dca848c7a4737c24  experiments/openset/run_job.sh
+          EOF
+          python3 -m pip install -q pytest fastapi uvicorn pyyaml
+          python3 -m pytest -q tests/test_container_jail.py tests/test_coding_loop.py tests/test_local_backend.py -p no:cacheprovider 2>&1 | tee jail-tests.txt
+          mkdir -p experiments/openset/results
+          { echo "run_id=$GITHUB_RUN_ID"; tail -3 jail-tests.txt; docker version --format 'docker={{.Server.Version}}'; } > experiments/openset/results/sandbox_tests.txt
+          rm jail-tests.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add vincent/agents/coding_loop.py vincent/serve/local_backend.py experiments/openset/harness.py experiments/openset/run_job.sh experiments/openset/results/sandbox_tests.txt
+          git commit -q -m "Run agent tests, example checks and grading only in the container sandbox"
+          for i in 1 2 3; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break || sleep 5; done
