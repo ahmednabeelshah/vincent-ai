@@ -62,7 +62,7 @@ Mocked watcher tests cover RUNNING, successful terminal publication, deduplicati
 ## Integration verification and current activation state (2026-12-23 IST)
 
 - Main-branch watcher CI [51375818714](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51375818714): 22 tests passed; watcher workflow YAML and embedded shell scripts parsed.
-- Main-branch consumer CI [51376773715](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51376773715): 29 tests passed; Python import graph and both consumer workflow YAML files parsed.
+- Main-branch consumer CI [51377327015](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51377327015): 29 tests passed; Python import graph and both consumer workflow YAML files parsed.
 - That CI run inspected only presence/boolean status of repository config, never emitted any secret or variable values: `DATABRICKS_HOST` absent; `DATABRICKS_CLIENT_ID` absent; `VINCENT_DATABRICKS_WATCHER_ENABLED` false/unset; `VINCENT_CLAUDE_TRIGGER_ENABLED` false/unset; both existing Claude routine secrets are present.
 - Both workflows are enabled at the GitHub workflow-definition level, but the watcher poll job is skipped by its false activation variable. No automatic polling, output read, publication or Claude dispatch has occurred.
 - Latest authorized Databricks MCP status: run 715219516282053 and task 886977148969384 still RUNNING, CPU-only, A10 disabled, quota flags false. Task output cannot yet be tested until terminal SUCCESS.
