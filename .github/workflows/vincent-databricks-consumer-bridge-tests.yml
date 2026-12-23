@@ -31,7 +31,7 @@ jobs:
       - name: Run isolated bridge and existing trigger tests
         run: |
           python3 -m pytest research/controller/consumer/test_consumer_bridge.py research/controller/consumer/test_claude_routine_trigger.py -q -p no:cacheprovider
-      - name: Verify YAML and import graph without optional dependencies
+      - name: Verify Python syntax and import graph without optional dependencies
         run: |
           python3 - <<'PY'
           import ast, pathlib
@@ -40,3 +40,6 @@ jobs:
           import research.controller.consumer.consumer_bridge
           print('consumer import graph OK')
           PY
+
+      - name: Parse bridge workflow YAML
+        run: ruby -e 'require "yaml"; ARGV.each { |p| YAML.load_file(p); puts "parsed #{p}" }' .github/workflows/vincent-databricks-result-consumer.yml .github/workflows/vincent-databricks-consumer-bridge-tests.yml
