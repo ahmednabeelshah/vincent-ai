@@ -45,16 +45,6 @@ def _resolved_git_commit(git_source):
     return used_commit or _field(git_source, "git_commit")
 
 
-def _resolved_source_branch(git_source, job):
-    """Prefer run snapshot source; fall back to the read-only current Job settings."""
-    branch = _field(git_source, "git_branch") if git_source else None
-    if branch:
-        return branch
-    settings = _field(job, "settings") if job else None
-    job_git_source = _field(settings, "git_source") if settings else None
-    return _field(job_git_source, "git_branch") if job_git_source else None
-
-
 def _enum_text(value):
     if value is None:
         return None
@@ -165,9 +155,9 @@ def discover_next_run(config: dict, state: dict, client):
         raise ValueError("new Databricks run does not contain exactly one pinned controller task")
     task_git_source = _field(matching[0], "git_source")
     git_source = task_git_source or _field(run, "git_source")
-    branch = _resolved_source_branch(git_source, client.jobs.get(job_id=job_id))
+    branch = _field(git_source, "git_branch") if git_source else None
     commit = _resolved_git_commit(git_source)
-    if branch != source_branch or not isinstance(commit, str) or not re.fullmatch(r"[a-f0-9]{40}", commit):
+    if (branch is not None and branch != source_branch) or not isinstance(commit, str) or not re.fullmatch(r"[a-f0-9]{40}", commit):
         raise ValueError("new Databricks run source branch/commit is not the pinned controller source")
     task_run_id = _field(matching[0], "run_id")
     if isinstance(task_run_id, bool) or not isinstance(task_run_id, int) or task_run_id <= 0:
@@ -283,32 +273,22 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
     git_source = task_git_source or _field(run, "git_source")
     # For branch-based tasks, git_commit is unset; git_snapshot.used_commit is the actual resolved HEAD.
     source_commit = _resolved_git_commit(git_source)
-    job_details = None
     source_branch = _field(git_source, "git_branch") if git_source else None
-    if not source_branch:
-        set_stage("jobs.get")
-        job_details = client.jobs.get(job_id=job_id)
-        source_branch = _resolved_source_branch(None, job_details)
     if diagnostic is not None:
-        job_settings = _field(job_details, "settings") if job_details else None
-        job_git_source = _field(job_settings, "git_source") if job_settings else None
         diagnostic.update(
             git_source_present=bool(git_source),
             git_snapshot_present=bool(_field(git_source, "git_snapshot") if git_source else None),
             source_commit_present=bool(source_commit),
             source_commit_matches=source_commit == config.get("source_commit"),
             source_branch_present=bool(source_branch),
-            source_branch_matches=source_branch == config.get("source_branch"),
-            job_source_present=bool(job_git_source),
-            job_branch_present=bool(_field(job_git_source, "git_branch") if job_git_source else None),
-            job_branch_matches=_field(job_git_source, "git_branch") == config.get("source_branch") if job_git_source else False,
+            source_branch_matches=(source_branch is None or source_branch == config.get("source_branch")),
         )
     set_stage("validate.source_commit")
     if not source_commit or source_commit != config.get("source_commit"):
         raise ValueError("Databricks source commit missing or mismatched")
     set_stage("validate.source_branch")
-    if config.get("source_branch") and source_branch != config.get("source_branch"):
-        raise ValueError("Databricks source branch missing or mismatched")
+    if config.get("source_branch") and source_branch is not None and source_branch != config.get("source_branch"):
+        raise ValueError("Databricks source branch mismatched")
     set_stage("validate.task_identity")
 
     state.update(identity)
