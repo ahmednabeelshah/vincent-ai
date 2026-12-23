@@ -197,7 +197,7 @@ def test_existing_valid_result_without_receipt_rechecks_live_run(tmp_path):
 
 def test_missing_source_commit_fails_closed(tmp_path):
     bad = base_run("TERMINATED", "SUCCESS")
-    bad.git_source = None
+    bad.tasks[0].git_source = None
     try:
         m.poll(config(), tmp_path/"state.json", tmp_path/"results", client=FakeClient(FakeJobs(bad)))
     except ValueError:
@@ -474,7 +474,7 @@ def test_probe_stage_receipt_identifies_failed_read_operation(tmp_path):
 
 def test_branch_run_requires_matching_resolved_snapshot_commit(tmp_path):
     bad = base_run()
-    bad.git_source.git_snapshot.used_commit = "0"*40
+    bad.tasks[0].git_source.git_snapshot.used_commit = "0"*40
     try:
         m.poll(config(), tmp_path/"state.json", tmp_path/"results", client=FakeClient(FakeJobs(bad)), probe_only=True)
     except ValueError as exc:
