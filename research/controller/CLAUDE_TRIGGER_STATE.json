@@ -1,0 +1,14 @@
+{
+  "entries": {
+    "test:databricks-claude-trigger-20261223d": {
+      "github_run_id": "51356858736",
+      "key": "test:databricks-claude-trigger-20261223d",
+      "kind": "controlled_test",
+      "reserved_at": 1798036330.028882,
+      "status": "dispatching",
+      "text": "CONTROLLED END-TO-END ROUTINE TEST ONLY. Test ID: databricks-claude-trigger-20261223d. Read AGENTS.md, HANDOFF.md and docs/research_intelligence/RESEARCH_CONTROLLER.md on this branch. Do not edit/commit files, submit/cancel Databricks jobs, alter the registry/checkpoints, or start another routine. After actually reading all three, post exactly one comment to GitHub issue #19 containing marker CLAUDE_ROUTINE_E2E_TEST_databricks-claude-trigger-20261223d and state whether all three reads succeeded. If unable to comment, report the blocker in the session."
+    }
+  },
+  "last_success_at": 0,
+  "schema": 1
+}
