@@ -113,6 +113,20 @@ def validate_event(root: Path, batch: int, run_id: int, publication_sha: str, gi
         raise ValueError("watcher receipt identity mismatch")
     if watcher.get("status") != "PUBLISHED" or watcher.get("life_cycle_state") != "TERMINATED" or watcher.get("result_state") != "SUCCESS" or watcher.get("result_path") != rel:
         raise ValueError("watcher does not prove successful terminal publication")
+    results_dir = root / "results"
+    result_files = list(results_dir.glob("*.json"))
+    numbered = []
+    for candidate in result_files:
+        try:
+            candidate_batch = int(candidate.stem.split("_", 1)[0])
+        except (ValueError, IndexError) as exc:
+            raise ValueError("unexpected file in controller result directory") from exc
+        numbered.append((candidate_batch, candidate))
+    numbered.sort(key=lambda item: (item[0], item[1].name))
+    if not numbered or numbered[-1][0] != batch or numbered[-1][1].stem != key:
+        raise ValueError("event is stale or not the latest pinned controller result")
+    if len({item[0] for item in numbered}) != len(numbered):
+        raise ValueError("multiple result files claim the same controller batch")
     path = root / "results" / f"{key}.json"
     payload = read_json(path)
     result = validate_result(payload, batch)
@@ -123,7 +137,13 @@ def validate_event(root: Path, batch: int, run_id: int, publication_sha: str, gi
 
 def write_report(root: Path, event):
     result = event["result"]
-    report = "# Controller report (generated)\n\n" + f"## {event['key']}\n\n" + C.render(result) + "\n"
+    sections = ["# Controller report (generated)"]
+    files = sorted((root / "results").glob("*.json"), key=lambda p: (int(p.stem.split("_", 1)[0]), p.name))
+    for result_file in files[-5:]:
+        payload = read_json(result_file)
+        item = payload.get("quality_gate", {}).get("result", payload)
+        sections.extend([f"## {result_file.stem}", "", C.render(item)])
+    report = "\n\n".join(sections) + "\n"
     report_path = root / "REPORT.md"
     tmp = report_path.with_name(report_path.name + ".tmp")
     tmp.write_text(report, encoding="utf-8")
