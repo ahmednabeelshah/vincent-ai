@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       probe_only:
-        description: 'Run one read-only status check without enabling the recurring schedule'
+        description: 'Run one read-only status check without publishing a result or dispatching the consumer'
         required: false
         default: 'false'
         type: boolean
@@ -25,8 +25,8 @@ jobs:
       ${{ github.ref == 'refs/heads/main' &&
       (
         github.event_name == 'push' ||
-        (github.event_name == 'schedule' && vars.VINCENT_DATABRICKS_WATCHER_ENABLED == 'true') ||
-        (github.event_name == 'workflow_dispatch' && (inputs.probe_only == true || vars.VINCENT_DATABRICKS_WATCHER_ENABLED == 'true'))
+        github.event_name == 'schedule' ||
+        github.event_name == 'workflow_dispatch'
       ) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -106,22 +106,6 @@ jobs:
               raise SystemExit("pinned run commit is not reachable from the configured Git branch")
           print("Pinned run commit is reachable from configured Git branch.")
           PY
-      - name: Enable recurring watcher after live M2M status probe
-        if: ${{ success() && github.event_name == 'push' && (steps.poll.outputs.status == 'RUNNING' || steps.poll.outputs.status == 'VALIDATED_PROBE') }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh variable set VINCENT_DATABRICKS_WATCHER_ENABLED --body true
-
-      - name: Enable Claude trigger after terminal output validation
-        if: ${{ success() && ((github.event_name == 'push' && steps.poll.outputs.status == 'VALIDATED_PROBE' && steps.poll.outputs.result_status == 'RESEARCH_CONTROLLER_CPU_V1_COMPLETE') || (github.event_name != 'push' && inputs.probe_only != true && steps.poll.outputs.status == 'PUBLISHED' && steps.poll.outputs.result_status == 'RESEARCH_CONTROLLER_CPU_V1_COMPLETE')) }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh variable set VINCENT_CLAUDE_TRIGGER_ENABLED --body true
-
       - name: Publish validated result and watcher receipt
         id: publish
         if: ${{ success() && inputs.probe_only != true && github.event_name != 'push' }}
