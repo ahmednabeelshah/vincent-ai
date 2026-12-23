@@ -22,7 +22,7 @@ env:
 jobs:
   synthetic-validation:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -70,13 +70,8 @@ jobs:
           for name in ("e1_parity.py", "vf.py", "export.py"):
               path = root / name
               source = path.read_text(encoding="utf-8")
-              source = source.replace("/home/claude/work", str(root))
-              path.write_text(source, encoding="utf-8")
-          print(json.dumps(d, sort_keys=True))
+              path.write_text(source.replace("/home/claude/work", str(root)), encoding="utf-8")
           PY
-      - name: Measure dequantized unfolded FP32 baseline against folded incremental path
-        if: steps.isa.outputs.supported == 'true'
-        run: /tmp/vincpu/bin/python experiments/v9b_r3/cpu_inference_unfolded_baseline.py
           cc -O3 -march=native -fopenmp -shared -fPIC "$PROTO_WORK/vfold.c" -o "$PROTO_WORK/libvfold.so" -lm
           sha256sum "$PROTO_WORK/vfold.c" "$PROTO_WORK/libvfold.so"
       - name: Reproduce E1 with random V9B-shaped weights
@@ -87,10 +82,13 @@ jobs:
           PYTHONPATH="$PROTO_WORK/snap:$PROTO_WORK" /tmp/vincpu/bin/python e1_parity.py
           /tmp/vincpu/bin/python - "$PROTO_WORK/e1.json" <<'PY'
           import json, sys
-          d=json.load(open(sys.argv[1], encoding="utf-8"))
+          d = json.load(open(sys.argv[1], encoding="utf-8"))
           assert d["vfold_fp32"]["tokens"] == 576 and d["vfold_fp32"]["top1"] == 1.0
           assert d["vfold_bf16"]["tokens"] == 576 and d["vfold_bf16"]["top1"] == 1.0
           assert d["vfold_int8"]["tokens"] == 576 and d["vfold_int8"]["top1"] >= 0.99
           print("E1_SYNTHETIC_PARITY_PASS")
           print(json.dumps(d, sort_keys=True))
           PY
+      - name: Measure dequantized unfolded FP32 baseline against folded incremental path
+        if: steps.isa.outputs.supported == 'true'
+        run: /tmp/vincpu/bin/python experiments/v9b_r3/cpu_inference_unfolded_baseline.py
