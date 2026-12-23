@@ -153,3 +153,50 @@ def test_probe_only_success_validates_output_without_publishing(tmp_path):
     assert r["status"] == "VALIDATED_PROBE" and r["published"] is False
     assert jobs.get_run_calls == 1 and jobs.get_output_calls == 1
     assert not state.exists() and not results.exists()
+
+def test_published_state_contains_full_identity_and_terminal_receipt(tmp_path):
+    jobs = FakeJobs(base_run("TERMINATED", "SUCCESS"))
+    state = tmp_path/"state.json"
+    m.poll(config(), state, tmp_path/"results", client=FakeClient(jobs))
+    saved = json.loads(state.read_text())
+    assert saved["run_id"] == config()["run_id"]
+    assert saved["job_id"] == config()["job_id"]
+    assert saved["task_run_id"] == config()["task_run_id"]
+    assert saved["source_commit"] == config()["source_commit"]
+    assert saved["life_cycle_state"] == "TERMINATED" and saved["result_state"] == "SUCCESS"
+
+
+def test_existing_valid_result_without_receipt_rechecks_live_run(tmp_path):
+    results = tmp_path/"results"
+    results.mkdir()
+    (results/"1_715219516282053.json").write_text(result())
+    jobs = FakeJobs(base_run("TERMINATED", "SUCCESS"))
+    state = tmp_path/"state.json"
+    out = m.poll(config(), state, results, client=FakeClient(jobs))
+    saved = json.loads(state.read_text())
+    assert out["status"] == "PUBLISHED" and out["deduplicated"] is True
+    assert jobs.get_run_calls == 1 and jobs.get_output_calls == 1
+    assert saved["source_commit"] == config()["source_commit"]
+    assert saved["life_cycle_state"] == "TERMINATED" and saved["result_state"] == "SUCCESS"
+
+
+def test_missing_source_commit_fails_closed(tmp_path):
+    bad = base_run("TERMINATED", "SUCCESS")
+    bad.git_source = None
+    try:
+        m.poll(config(), tmp_path/"state.json", tmp_path/"results", client=FakeClient(FakeJobs(bad)))
+    except ValueError:
+        pass
+    else:
+        assert False, "missing source commit must fail closed"
+
+
+def test_existing_result_does_not_publish_until_run_is_terminal_success(tmp_path):
+    results = tmp_path/"results"
+    results.mkdir()
+    (results/"1_715219516282053.json").write_text(result())
+    jobs = FakeJobs(base_run("RUNNING"))
+    state = tmp_path/"state.json"
+    out = m.poll(config(), state, results, client=FakeClient(jobs))
+    assert out["status"] == "RUNNING"
+    assert not state.exists() or json.loads(state.read_text()).get("status") != "PUBLISHED"
