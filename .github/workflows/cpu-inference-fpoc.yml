@@ -45,3 +45,36 @@ jobs:
             experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_forced_fallback_reproduces_reference \
             experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_unverified_module_falls_back_to_reference
           /tmp/vincpu/bin/python -m pytest tests/test_bridge_fold.py -q
+      - name: Detect original prototype AVX-512 requirements
+        id: isa
+        shell: bash
+        run: |
+          if grep -qw avx512f /proc/cpuinfo && grep -qw avx512bw /proc/cpuinfo; then
+            echo "supported=true" >> "$GITHUB_OUTPUT"
+            echo "AVX-512F/BW available; original C prototype can be tested."
+          else
+            echo "supported=false" >> "$GITHUB_OUTPUT"
+            echo "AVX-512F/BW unavailable; original C runtime test skipped without substituting another kernel."
+          fi
+      - name: Build unmodified prototype C runtime
+        if: steps.isa.outputs.supported == 'true'
+        run: |
+          mkdir -p /home/claude/work/snap
+          cp -a vincent experiments tests /home/claude/work/snap/
+          tar -xJf experiments/v9b_r3/prototype/cpu-prototype-e1.tar.xz -C /home/claude/work
+          cc -O3 -march=native -fopenmp -shared -fPIC /home/claude/work/vfold.c -o /home/claude/work/libvfold.so -lm
+          sha256sum /home/claude/work/vfold.c /home/claude/work/libvfold.so
+      - name: Reproduce E1 with random V9B-shaped weights
+        if: steps.isa.outputs.supported == 'true'
+        run: |
+          cd /home/claude/work
+          PYTHONPATH=/home/claude/work/snap:/home/claude/work /tmp/vincpu/bin/python e1_parity.py
+          /tmp/vincpu/bin/python - <<'PY'
+          import json
+          d=json.load(open("/home/claude/work/e1.json", encoding="utf-8"))
+          assert d["vfold_fp32"]["tokens"] == 576 and d["vfold_fp32"]["top1"] == 1.0
+          assert d["vfold_bf16"]["tokens"] == 576 and d["vfold_bf16"]["top1"] == 1.0
+          assert d["vfold_int8"]["tokens"] == 576 and d["vfold_int8"]["top1"] >= 0.99
+          print("E1_SYNTHETIC_PARITY_PASS")
+          print(json.dumps(d, sort_keys=True))
+          PY
