@@ -19,7 +19,7 @@ concurrency:
   group: vincent-nextgen-research
   cancel-in-progress: false
 env:
-  NEXTGEN_SOURCE: ac13165c2d503f3f627e88cc28a44902995cac7a
+  NEXTGEN_SOURCE: 0545aa58d257c091bbaed64553c7caec7b9e6708
   STATE_BRANCH: research/vincent-nextgen-state
   VINCENT_CPU_PROFILE: github-public
   CUDA_VISIBLE_DEVICES: ''
