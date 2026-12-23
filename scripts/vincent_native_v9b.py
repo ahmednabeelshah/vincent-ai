@@ -526,6 +526,24 @@ def _contents_url(path):
     return f"https://api.github.com/repos/ahmednabeelshah/vincent-ai/contents/{path}"
 
 
+def verify_parent_cycle(session, token, parent_run_id):
+    """Require the exact existing public frontier CPU step to have executed successfully."""
+    url = (f"https://api.github.com/repos/ahmednabeelshah/vincent-ai/"
+           f"actions/runs/{parent_run_id}/jobs")
+    response = session.get(url, params={"per_page": 100},
+                           headers={"Authorization": f"Bearer {token}",
+                                    "Accept": "application/vnd.github+json"},
+                           timeout=(15, 60))
+    response.raise_for_status()
+    jobs = response.json().get("jobs", [])
+    cycle = next((job for job in jobs if job.get("name") == "cycle"), None)
+    if cycle is None or cycle.get("conclusion") != "success":
+        return False
+    step = next((item for item in cycle.get("steps", [])
+                 if item.get("name") == "Run bounded frontier autonomous research cycle (GitHub CPU only)"), None)
+    return bool(step and step.get("conclusion") == "success")
+
+
 def get_state(session, token):
     response = session.get(_contents_url(STATE_PATH), params={"ref": STATE_BRANCH},
                            headers={"Authorization": f"Bearer {token}"}, timeout=(15, 60))
@@ -649,10 +667,14 @@ def main():
     state_session = requests.Session()
     state_session.headers.update({"Accept": "application/vnd.github+json",
                                   "X-GitHub-Api-Version": "2022-11-28"})
-    state, state_sha = get_state(state_session, token)
     parent_run_id = os.environ.get("VINCENT_PARENT_RUN_ID", "")
     if not parent_run_id.isdigit():
         raise RuntimeError("parent_run_identity")
+    if not verify_parent_cycle(state_session, token, parent_run_id):
+        print(json.dumps({"status": "PARENT_CYCLE_NOT_EXECUTED", "actual_model": False,
+                          "parent_run_id": parent_run_id}), flush=True)
+        return 0
+    state, state_sha = get_state(state_session, token)
     if str(state.get("last_parent_run_id", "")) == parent_run_id:
         print(json.dumps({"status": "DUPLICATE_PARENT_RUN", "actual_model": False,
                           "parent_run_id": parent_run_id}), flush=True)
