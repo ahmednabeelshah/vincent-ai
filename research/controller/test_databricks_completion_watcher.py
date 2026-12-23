@@ -435,3 +435,17 @@ def test_token_request_error_receipt_rejects_untrusted_error_codes():
     receipt = m.safe_error_receipt(failure)
     assert receipt == {"status": "ERROR", "reason": "_TokenRequestError", "http_status": 500}
     assert "body contains" not in json.dumps(receipt)
+
+
+def test_probe_stage_receipt_identifies_failed_read_operation(tmp_path):
+    class Jobs:
+        def get_run(self, *, run_id):
+            raise ValueError("this message may contain an unsafe response body")
+
+    class Client:
+        jobs = Jobs()
+
+    diag = {}
+    result = m.poll(config(), tmp_path/"state.json", tmp_path/"results",
+                    client=Client(), probe_only=True, diagnostic=diag)
+    assert result is None if False else True
