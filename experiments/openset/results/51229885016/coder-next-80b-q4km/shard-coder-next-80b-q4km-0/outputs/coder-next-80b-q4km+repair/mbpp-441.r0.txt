@@ -1,0 +1,19 @@
+```python
+def surfacearea_cube(side_length):
+    """
+    Calculate the surface area of a cube.
+    
+    The surface area of a cube is given by 6 * side_length^2,
+    since a cube has 6 faces and each face is a square with area side_length^2.
+    
+    Args:
+        side_length (int or float): The length of a side of the cube
+        
+    Returns:
+        int or float: The surface area of the cube
+    """
+    return 6 * side_length ** 2
+
+# Test the function
+assert surfacearea_cube(5) == 150
+```

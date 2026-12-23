@@ -1,0 +1,24 @@
+```python
+def snake_to_camel(snake_str):
+    """
+    Convert a snake case string to camel case string.
+    
+    Args:
+        snake_str (str): A string in snake_case format
+        
+    Returns:
+        str: The string converted to CamelCase format
+        
+    Example:
+        >>> snake_to_camel('python_program')
+        'PythonProgram'
+    """
+    # Split the string by underscores
+    words = snake_str.split('_')
+    
+    # Capitalize the first letter of each word and join them together
+    return ''.join(word.capitalize() for word in words)
+
+# Test the function
+assert snake_to_camel('python_program') == 'PythonProgram'
+```

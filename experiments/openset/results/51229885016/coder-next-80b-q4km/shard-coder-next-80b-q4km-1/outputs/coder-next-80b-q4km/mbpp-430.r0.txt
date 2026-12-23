@@ -1,0 +1,41 @@
+Looking at this problem, I need to figure out what the function `parabola_directrix(5,3,2)==-198` is computing.
+
+For a standard parabola, the directrix is typically a line, but the expected output is a single number (-198), suggesting this might be a specific form or there's a particular formula being used.
+
+Let me analyze the input (5,3,2) and output (-198):
+
+If we consider a parabola in the form `y = ax² + bx + c`, the directrix is usually the line `y = k - 1/(4a)` where `(h,k)` is the vertex.
+
+But with inputs (5,3,2), let's try to reverse-engineer:
+- If a=5, b=3, c=2, then the vertex is at `h = -b/(2a) = -3/10 = -0.3`
+- The y-coordinate of vertex: `k = c - b²/(4a) = 2 - 9/20 = 2 - 0.45 = 1.55`
+- Directrix would be `y = k - 1/(4a) = 1.55 - 1/20 = 1.55 - 0.05 = 1.5`
+
+That doesn't give -198.
+
+Another possibility: maybe it's computing something like `a*(b² + 4ac) - something` or a specific formula.
+
+Let me try: `5*(3² + 4*5*2) = 5*(9 + 40) = 5*49 = 245` - not -198.
+
+Or: `-(b² + 4ac) * something`: `-(9 + 40) = -49`, and `-49 * 4 = -196` - close to -198!
+
+Let me check: `-(b² + 4ac) * 4 - 2 = -196 - 2 = -198`. Hmm, but why?
+
+Wait, let's try: `a*b² - 4*a²*c - something`:
+`5*9 - 4*25*2 = 45 - 200 = -155` - not it.
+
+Another approach: maybe it's the y-coordinate of the directrix for a parabola in vertex form, but scaled.
+
+Let me try the standard formula for directrix of `y = ax² + bx + c`:
+The directrix is `y = (4ac - b² - 1)/(4a)`
+
+Plugging in: `(4*5*2 - 9 - 1)/(4*5) = (40 - 10)/20 = 30/20 = 1.5` - still not -198.
+
+Wait, maybe it's computing `a*(b² - 4ac) - something`:
+`5*(9 - 40) = 5*(-31) = -155`
+
+Let me try: `-(a*b² + 4*a²*c)` = `-(5*9 + 4*25*2) = -(45 + 200) = -245`
+
+What about: `-(4*a²*c + a*b² + 2*a)` = `-(200 + 45 + 10) = -255`
+
+Let me try: `a*b² - 

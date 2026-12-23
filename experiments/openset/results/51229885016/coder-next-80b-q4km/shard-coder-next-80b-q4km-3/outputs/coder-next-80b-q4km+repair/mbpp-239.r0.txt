@@ -1,0 +1,70 @@
+Looking at this problem, I need to find the number of sequences of length n where:
+- Each element is a positive integer
+- Each element ≥ 2 × previous element
+- Each element ≤ m
+
+Let me analyze the example: `get_total_number_of_sequences(10, 4) == 4`
+
+For m=10, n=4, I need sequences of 4 elements where each is at least double the previous, and all ≤ 10.
+
+Let me work backwards: if the last element is at most 10, then the third element must be at most 5 (since 2×5=10), the second at most 2 (since 2×2=4, and 2×3=6>5), and the first at most 1 (since 2×1=2).
+
+So possible sequences would be:
+- [1, 2, 4, 8]
+- [1, 2, 4, 9] 
+- [1, 2, 4, 10]
+- [1, 2, 5, 10]
+
+That gives 4 sequences, which matches!
+
+This is a dynamic programming problem. I can define `dp[i][v]` as the number of sequences of length i that end with value v.
+
+The recurrence is: `dp[i][v] = sum of dp[i-1][u]` for all u where `u ≤ v/2` (i.e., `2u ≤ v`).
+
+Since we need sequences of length n with all elements ≤ m, the answer is the sum of `dp[n][v]` for v from 1 to m.
+
+Here's the solution:
+
+```python
+def get_total_number_of_sequences(m, n):
+    """
+    Find the number of possible sequences of length n, such that each element
+    is a positive integer, >= twice the previous element, and <= m.
+    
+    Args:
+        m: maximum value any element can take
+        n: length of sequences
+    
+    Returns:
+        Number of valid sequences
+    """
+    if n <= 0 or m <= 0:
+        return 0
+    
+    # dp[i][v] = number of sequences of length i ending with value v
+    # We only need the previous row, so we can optimize space
+    # dp[v] = number of sequences ending with value v
+    
+    # For sequences of length 1: each value from 1 to m is valid
+    dp = [0] * (m + 1)
+    for v in range(1, m + 1):
+        dp[v] = 1
+    
+    # Build sequences of length 2 to n
+    for length in range(2, n + 1):
+        new_dp = [0] * (m + 1)
+        # For each possible ending value v
+        for v in range(1, m + 1):
+            # Previous element u must satisfy: 2*u <= v, so u <= v//2
+            # Sum all dp[u] for u from 1 to v//2
+            max_prev = v // 2
+            if max_prev >= 1:
+                new_dp[v] = sum(dp[u] for u in range(1, max_prev + 1))
+        dp = new_dp
+    
+    # Sum all sequences of length n ending with any valid value
+    return sum(dp)
+
+# Test case
+assert get_total_number_of_sequences(10, 4) == 4
+```

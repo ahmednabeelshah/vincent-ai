@@ -1,0 +1,20 @@
+```python
+def frequency_lists(list_of_lists):
+    """
+    Find the frequency of each element in a flattened list of lists.
+    
+    Args:
+        list_of_lists: A list containing sublists
+        
+    Returns:
+        A dictionary where keys are elements and values are their frequencies
+    """
+    frequency = {}
+    for sublist in list_of_lists:
+        for element in sublist:
+            frequency[element] = frequency.get(element, 0) + 1
+    return frequency
+
+# Test the function
+assert frequency_lists([[1, 2, 3, 2], [4, 5, 6, 2], [7, 8, 9, 5]]) == {1: 1, 2: 3, 3: 1, 4: 1, 5: 2, 6: 1, 7: 1, 8: 1, 9: 1}
+```

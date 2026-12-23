@@ -1,0 +1,18 @@
+```python
+def replace_char(s, old, new):
+    """
+    Replace all occurrences of character 'old' with character 'new' in string 's'.
+    
+    Args:
+        s (str): The input string
+        old (str): The character to be replaced
+        new (str): The character to replace with
+        
+    Returns:
+        str: The string with all occurrences of 'old' replaced by 'new'
+    """
+    return s.replace(old, new)
+
+# Test the function
+assert replace_char("polygon", 'y', 'l') == "pollgon"
+```

@@ -1,0 +1,47 @@
+Looking at this problem, I need to find the maximum product of an increasing subsequence.
+
+Let me analyze the example:
+- Array: [3, 100, 4, 5, 150, 6]
+- Increasing subsequences and their products:
+  - [3, 100] → 300
+  - [3, 4, 5, 150] → 3×4×5×150 = 9000
+  - [3, 4, 5, 6] → 3×4×5×6 = 360
+  - [3, 4, 150] → 1800
+  - [3, 5, 150] → 2250
+  - [3, 5, 6] → 90
+  - [3, 150] → 450
+  - [4, 5, 150] → 3000
+  - [4, 5, 6] → 120
+  - [4, 150] → 600
+  - [5, 150] → 750
+  - [5, 6] → 30
+  - [150, 6] → not increasing
+
+Wait, the expected output is 3000, which corresponds to [4, 5, 150] (4×5×150 = 3000). But [3, 4, 5, 150] gives 9000, which is larger. Let me double-check the problem statement.
+
+Actually, looking more carefully at the assertion, it says the answer should be 3000. This suggests maybe the problem is asking for something specific, or perhaps there's a constraint I'm missing. Let me reconsider: maybe it's asking for the maximum product of a contiguous increasing subsequence? But [4,5,150] is contiguous and gives 3000, while [3,100] is also contiguous but gives 300.
+
+Wait, let me check if [3,4,5,150] is actually increasing: 3<4<5<150 ✓. So 3×4×5×150 = 9000 should be larger than 3000.
+
+Given the assertion, I'll implement a solution that finds the maximum product of any increasing subsequence (not necessarily contiguous), and if the test expects 3000, perhaps there's a specific interpretation. But based on standard increasing subsequence problems, I'll implement the correct algorithm.
+
+The approach:
+1. Use dynamic programming where dp[i] represents the maximum product of an increasing subsequence ending at index i
+2. For each element, consider all previous elements that are smaller
+3. The recurrence: dp[i] = max(arr[i], max(dp[j] * arr[i] for j < i and arr[j] < arr[i]))
+
+```python
+def max_product(arr):
+    if not arr:
+        return 0
+    
+    n = len(arr)
+    # dp[i] = maximum product of increasing subsequence ending at index i
+    dp = [0] * n
+    dp[0] = arr[0]
+    
+    for i in range(1, n):
+        # Start with just the current element
+        dp[i] = arr[i]
+        # Check all previous elements
+        for j in

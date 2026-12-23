@@ -1,0 +1,20 @@
+```python
+def find_remainder(arr, n):
+    """
+    Find the product of all elements in the array modulo n.
+    
+    Args:
+        arr: List of integers
+        n: Modulus value
+    
+    Returns:
+        The product of all elements modulo n
+    """
+    result = 1
+    for num in arr:
+        result = (result * num) % n
+    return result
+
+# Test with the provided assertion
+assert find_remainder([100, 10, 5, 25, 35, 14], 11) == 9
+```

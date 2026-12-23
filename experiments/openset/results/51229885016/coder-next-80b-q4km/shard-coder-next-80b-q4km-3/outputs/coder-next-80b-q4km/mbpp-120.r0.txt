@@ -1,0 +1,52 @@
+Looking at this problem, I need to find the maximum absolute product between numbers in pairs of tuples.
+
+Let me analyze the example:
+- List: `[(2, 7), (2, 6), (1, 8), (4, 9)]`
+- The function returns `36`
+
+If I consider products within each tuple:
+- (2, 7) → |2×7| = 14
+- (2, 6) → |2×6| = 12  
+- (1, 8) → |1×8| = 8
+- (4, 9) → |4×9| = 36
+
+So the maximum is 36, which matches the expected output.
+
+The function should:
+1. Iterate through each tuple in the list
+2. Calculate the absolute product of the two numbers in each tuple
+3. Return the maximum of these absolute products
+
+Here's the Python script:
+
+```python
+def max_product_tuple(tuples_list):
+    """
+    Find the maximum absolute product between numbers in pairs of tuples.
+    
+    Args:
+        tuples_list: List of tuples containing two numbers each
+        
+    Returns:
+        The maximum absolute product among all tuples
+    """
+    if not tuples_list:
+        return 0
+    
+    max_product = 0
+    for tuple_pair in tuples_list:
+        product = abs(tuple_pair[0] * tuple_pair[1])
+        if product > max_product:
+            max_product = product
+    
+    return max_product
+
+# Test with the provided assertion
+assert max_product_tuple([(2, 7), (2, 6), (1, 8), (4, 9)]) == 36
+
+# Additional test cases
+print(max_product_tuple([(2, 7), (2, 6), (1, 8), (4, 9)]))  # 36
+print(max_product_tuple([(-3, 4), (2, 5)]))  # 12 (|-3*4| = 12)
+print(max_product_tuple([(0, 5), (1, 1)]))  # 5
+print(max_product_tuple([]))  # 0
+```

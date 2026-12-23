@@ -1,0 +1,50 @@
+Looking at the problem, I need to understand what "colon of a tuple" means in this context. Based on the assertion:
+
+```python
+assert colon_tuplex(("HELLO", 5, [], True), 2, 50) == ("HELLO", 5, [50], True)
+```
+
+The function takes a tuple, an index (2), and a value (50), and returns a new tuple where the element at index 2 is modified. Specifically, the element at index 2 is `[]` (an empty list), and it becomes `[50]` (a list containing 50).
+
+This suggests that for the element at the given index:
+- If it's a list, replace it with a new list containing the given value
+- Otherwise, keep the element unchanged
+
+Let me verify this pattern:
+- Index 2 of the original tuple is `[]`
+- After the function call, index 2 becomes `[50]`
+- Other elements remain the same: `"HELLO"`, `5`, and `True`
+
+Here's the solution:
+
+```python
+def colon_tuplex(tup, index, value):
+    """
+    Modify a tuple by replacing the element at the given index.
+    If the element is a list, replace it with a new list containing the value.
+    Otherwise, keep the element unchanged.
+    
+    Args:
+        tup: The original tuple
+        index: The index of the element to modify
+        value: The value to use for modification
+    
+    Returns:
+        A new tuple with the modified element
+    """
+    # Convert tuple to list for mutability
+    result_list = list(tup)
+    
+    # Check if the element at the given index is a list
+    if isinstance(result_list[index], list):
+        result_list[index] = [value]
+    else:
+        # Keep the element unchanged (though based on the example, 
+        # we only modify list elements)
+        pass
+    
+    return tuple(result_list)
+
+# Test case
+assert colon_tuplex(("HELLO", 5, [], True), 2, 50) == ("HELLO", 5, [50], True)
+```

@@ -1,0 +1,35 @@
+```python
+import math
+
+def zero_count(arr):
+    """
+    Find the ratio of zeroes to non-zeroes in an array of integers.
+    
+    Args:
+        arr: List of integers
+        
+    Returns:
+        float: Ratio of number of zeroes to number of non-zeroes
+    """
+    if not arr:
+        return 0.0
+        
+    zero_count = sum(1 for x in arr if x == 0)
+    non_zero_count = len(arr) - zero_count
+    
+    # Handle case where there are no non-zero elements
+    if non_zero_count == 0:
+        return float('inf') if zero_count > 0 else 0.0
+        
+    return zero_count / non_zero_count
+
+# Test with the provided assertion
+result = zero_count([0, 1, 2, -1, -5, 6, 0, -3, -2, 3, 4, 6, 8])
+assert math.isclose(result, 0.181818, rel_tol=0.001), f"Expected ~0.181818, got {result}"
+
+# Additional test cases
+assert math.isclose(zero_count([]), 0.0, rel_tol=0.001)
+assert math.isclose(zero_count([0, 0, 0]), float('inf'), rel_tol=0.001)
+assert math.isclose(zero_count([1, 2, 3]), 0.0, rel_tol=0.001)
+assert math.isclose(zero_count([0, 1, 2]), 0.5, rel_tol=0.001)
+```

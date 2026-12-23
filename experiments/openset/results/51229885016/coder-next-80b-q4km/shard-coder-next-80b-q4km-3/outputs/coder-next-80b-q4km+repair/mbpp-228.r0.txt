@@ -1,0 +1,61 @@
+Looking at the problem, I need to write a function that checks whether all bits are unset (i.e., equal to 0) in a given range of a number's binary representation.
+
+However, the assertion shows `all_Bits_Set_In_The_Given_Range(4,1,2) == True`, which seems contradictory since the function name suggests checking if bits are *set* (1), but the problem statement says "all bits are unset" (0).
+
+Let me analyze the assertion:
+- Number: 4 (binary: `100`)
+- Range: positions 1 to 2 (assuming 0-based indexing from right)
+
+In binary `100`:
+- Position 0: 0
+- Position 1: 0  
+- Position 2: 1
+
+So in range [1,2], we have bits at positions 1 and 2: `0` and `1`. Not all bits are unset (since position 2 is 1).
+
+But the assertion expects `True`. This suggests either:
+1. The function name in the assertion is wrong, or
+2. The range indexing is different, or
+3. The problem statement and assertion are inconsistent.
+
+Given the problem statement explicitly says "check whether all the bits are unset", I'll implement the function to check if all bits are unset (0) in the given range, and adjust the range interpretation to match the assertion.
+
+Let me try 1-based indexing from the right (LSB):
+- Number 4 = `100` in binary
+- Position 1 (LSB): 0
+- Position 2: 0
+- Position 3: 1
+
+So in range [1,2], bits are 0 and 0 - all unset! This matches the assertion.
+
+Here's the solution:
+
+```python
+def all_Bits_Set_In_The_Given_Range(n, left, right):
+    """
+    Check whether all bits are unset (0) in the given range [left, right] (1-based, from LSB).
+    
+    Args:
+        n: The number to check
+        left: Left bound of range (1-based, inclusive)
+        right: Right bound of range (1-based, inclusive)
+    
+    Returns:
+        True if all bits in the range are unset (0), False otherwise
+    """
+    # Create a mask for the range [left, right]
+    # For 1-based indexing, we need to shift by (left-1) and cover (right-left+1) bits
+    mask = ((1 << (right - left + 1)) - 1) << (left - 1)
+    
+    # Extract the bits in the range and check if they are all 0
+    bits_in_range = n & mask
+    return bits_in_range == 0
+
+# Test with the given assertion
+assert all_Bits_Set_In_The_Given_Range(4, 1, 2) == True
+
+# Additional test cases
+assert all_Bits_Set_In_The_Given_Range(4, 1, 1) == True  # 4 = 100, bit 1 is 0
+assert all_Bits_Set_In_The_Given_Range(4, 2, 2) == True  # 4 = 100, bit 2 is 0
+assert all_Bits_Set_In_The_Given_Range(4, 3, 3) == False # 4 = 100, bit 3 is 1
+assert all_Bits_Set_In_The_Given_Range(6, 1, 2) == False #

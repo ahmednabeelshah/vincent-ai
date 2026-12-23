@@ -1,0 +1,66 @@
+Looking at this problem, I need to implement the Eulerian number function. Eulerian numbers count the number of permutations of {1, 2, ..., n} with exactly m descents (a descent is a position i where π(i) > π(i+1)).
+
+The Eulerian numbers satisfy the recurrence relation:
+- a(0, m) = 0 for m ≥ 0
+- a(n, 0) = 1 for n ≥ 1
+- a(n, m) = 0 if m ≥ n or m < 0
+- a(n, m) = (n-m) * a(n-1, m-1) + (m+1) * a(n-1, m) for n ≥ 1 and 0 ≤ m < n
+
+Let me verify with the example: a(3, 1) should be 4.
+
+For n=3, the permutations of {1,2,3} are:
+- 123: 0 descents
+- 132: 1 descent (3>2)
+- 213: 1 descent (2>1)
+- 231: 1 descent (3>1)
+- 312: 1 descent (3>1)
+- 321: 2 descents (3>2, 2>1)
+
+So there are 4 permutations with exactly 1 descent, which matches a(3,1) = 4.
+
+Here's the Python implementation:
+
+```python
+def eulerian_num(n, m):
+    """
+    Calculate the Eulerian number a(n, m), which counts the number of permutations
+    of {1, 2, ..., n} with exactly m descents.
+    
+    Args:
+        n: positive integer (size of permutation)
+        m: non-negative integer (number of descents)
+    
+    Returns:
+        The Eulerian number a(n, m)
+    """
+    # Base cases
+    if n <= 0:
+        return 0
+    if m < 0 or m >= n:
+        return 0
+    if m == 0:
+        return 1
+    
+    # Use dynamic programming with the recurrence relation:
+    # a(n, m) = (n-m) * a(n-1, m-1) + (m+1) * a(n-1, m)
+    
+    # Build a table to store intermediate results
+    # dp[i][j] represents a(i, j)
+    dp = [[0] * n for _ in range(n + 1)]
+    
+    # Base case: a(1, 0) = 1
+    dp[1][0] = 1
+    
+    # Fill the table using the recurrence
+    for i in range(2, n + 1):
+        for j in range(min(i, n)):
+            if j == 0:
+                dp[i][j] = 1
+            else:
+                dp[i][j] = (i - j) * dp[i-1][j-1] + (j + 1) * dp[i-1][j]
+    
+    return dp[n][m]
+
+# Test case
+assert eulerian_num(3, 1) == 4
+```

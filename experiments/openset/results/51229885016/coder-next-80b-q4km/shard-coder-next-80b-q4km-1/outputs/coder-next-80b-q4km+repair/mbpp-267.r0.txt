@@ -1,0 +1,31 @@
+```python
+def square_Sum(n):
+    """
+    Calculate the sum of the squares of the first n odd natural numbers.
+    
+    Args:
+        n (int): The number of odd natural numbers to consider
+        
+    Returns:
+        int: The sum of the squares of the first n odd natural numbers
+        
+    Examples:
+        The first 2 odd natural numbers are 1 and 3
+        1^2 + 3^2 = 1 + 9 = 10
+    """
+    # Using the mathematical formula: sum of squares of first n odd numbers = n(2n-1)(2n+1)/3
+    # But we'll also show the iterative approach for clarity
+    total = 0
+    for i in range(n):
+        odd_number = 2 * i + 1
+        total += odd_number ** 2
+    return total
+
+# Test case
+assert square_Sum(2) == 10
+
+# Additional test cases to verify correctness
+assert square_Sum(1) == 1   # 1^2 = 1
+assert square_Sum(3) == 35  # 1^2 + 3^2 + 5^2 = 1 + 9 + 25 = 35
+assert square_Sum(4) == 84  # 1^2 + 3^2 + 5^2 + 7^2 = 1 + 9 + 25 + 49 = 84
+```

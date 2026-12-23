@@ -1,0 +1,45 @@
+```python
+import re
+
+def find_adverb_position(sentence):
+    """
+    Find the first adverb and its position in a given sentence.
+    
+    Args:
+        sentence (str): The input sentence to search for adverbs
+        
+    Returns:
+        tuple: (start_position, end_position, adverb) or None if no adverb found
+    """
+    # Common adverb patterns - words ending in 'ly' (most common English adverbs)
+    # Using regex to find words ending with 'ly' that are at least 3 characters long
+    pattern = r'\b[a-zA-Z]+ly\b'
+    
+    # Search for matches
+    match = re.search(pattern, sentence)
+    
+    if match:
+        adverb = match.group()
+        start_pos = match.start()
+        end_pos = match.end()
+        return (start_pos, end_pos, adverb)
+    
+    # If no adverb found, return None or raise an exception
+    # Based on the test case, we'll return None when no adverb is found
+    return None
+
+# Test the function
+if __name__ == "__main__":
+    # Test case from the problem
+    result = find_adverb_position("clearly!! we can see the sky")
+    print(f"Result: {result}")
+    assert result == (0, 7, 'clearly'), f"Expected (0, 7, 'clearly'), got {result}"
+    
+    # Additional test cases
+    assert find_adverb_position("He runs quickly") == (8, 15, 'quickly')
+    assert find_adverb_position("She speaks softly.") == (9, 14, 'softly')
+    assert find_adverb_position("No adverbs here") is None
+    assert find_adverb_position("Very quickly now") == (4, 12, 'Quickly'.lower())
+    
+    print("All tests passed!")
+```

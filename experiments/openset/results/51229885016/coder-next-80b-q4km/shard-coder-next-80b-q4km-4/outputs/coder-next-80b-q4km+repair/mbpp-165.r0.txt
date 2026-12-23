@@ -1,0 +1,29 @@
+```python
+def count_char_position(s):
+    """
+    Count the number of characters in a string that occur at the same position 
+    in the string as in the English alphabet (case insensitive).
+    
+    Args:
+        s (str): The input string
+        
+    Returns:
+        int: Count of characters matching their position in the alphabet
+    """
+    count = 0
+    for i, char in enumerate(s):
+        # Convert character to lowercase and get its ASCII value
+        char_lower = char.lower()
+        # Only consider alphabetic characters
+        if 'a' <= char_lower <= 'z':
+            # Calculate position in alphabet (a=1, b=2, ..., z=26)
+            position = ord(char_lower) - ord('a') + 1
+            # Check if position matches the 1-based index in the string
+            # Since enumerate gives 0-based index, we need to add 1 to get 1-based position
+            if position == i + 1:
+                count += 1
+    return count
+
+# Test case
+assert count_char_position("xbcefg") == 2
+```

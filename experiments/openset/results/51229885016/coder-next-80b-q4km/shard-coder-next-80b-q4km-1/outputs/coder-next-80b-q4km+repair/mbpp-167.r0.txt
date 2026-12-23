@@ -1,0 +1,36 @@
+```python
+def next_power_of_2(n):
+    """
+    Find the smallest power of 2 greater than or equal to n.
+    
+    Args:
+        n: A non-negative integer
+        
+    Returns:
+        The smallest power of 2 >= n
+    """
+    if n <= 0:
+        return 1
+    
+    # If n is already a power of 2, return it
+    if (n & (n - 1)) == 0:
+        return n
+    
+    # Find the next power of 2
+    result = 1
+    while result < n:
+        result *= 2
+    
+    return result
+
+# Test cases
+assert next_power_of_2(0) == 1
+assert next_power_of_2(1) == 1
+assert next_power_of_2(2) == 2
+assert next_power_of_2(3) == 4
+assert next_power_of_2(4) == 4
+assert next_power_of_2(5) == 8
+assert next_power_of_2(15) == 16
+assert next_power_of_2(16) == 16
+assert next_power_of_2(17) == 32
+```

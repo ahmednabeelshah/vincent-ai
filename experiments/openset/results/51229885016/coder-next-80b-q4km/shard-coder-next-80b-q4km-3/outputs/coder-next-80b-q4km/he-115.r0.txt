@@ -1,0 +1,22 @@
+```python
+def max_fill(grid, capacity):
+    import math
+    
+    # If grid is empty, return 0
+    if not grid or not grid[0]:
+        return 0
+    
+    total_trips = 0
+    
+    # For each well (row in the grid)
+    for well in grid:
+        # Count the amount of water in this well
+        water_units = sum(well)
+        
+        # Calculate how many bucket trips are needed for this well
+        # We need to round up the division of water_units by capacity
+        trips_for_well = math.ceil(water_units / capacity)
+        total_trips += trips_for_well
+    
+    return total_trips
+```

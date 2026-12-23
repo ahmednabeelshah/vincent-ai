@@ -1,0 +1,37 @@
+```python
+def sum_range_list(numbers, start_index, end_index):
+    """
+    Calculate the sum of numbers in a list within a range specified by two indices.
+    
+    Args:
+        numbers: List of numbers
+        start_index: Starting index (inclusive)
+        end_index: Ending index (inclusive)
+    
+    Returns:
+        Sum of numbers from start_index to end_index (inclusive)
+    """
+    # Ensure indices are within valid bounds
+    if start_index < 0:
+        start_index = 0
+    if end_index >= len(numbers):
+        end_index = len(numbers) - 1
+    
+    # Calculate sum from start_index to end_index (inclusive)
+    return sum(numbers[start_index:end_index + 1])
+
+# Test case
+assert sum_range_list([2,1,5,6,8,3,4,9,10,11,8,12], 8, 10) == 29
+```
+
+The function works by:
+1. Taking a list of numbers and two indices (start and end)
+2. Ensuring the indices are within valid bounds (non-negative and within list length)
+3. Using Python's slice notation with `end_index + 1` to include the element at `end_index`
+4. Calculating the sum of the sliced portion
+
+For the test case: `sum_range_list([2,1,5,6,8,3,4,9,10,11,8,12], 8, 10)`:
+- Index 8 contains 10
+- Index 9 contains 11
+- Index 10 contains 8
+- Sum: 10 + 11 + 8 = 29

@@ -1,0 +1,8 @@
+```python
+def count(lst):
+    """Count the number of True boolean values in the given list."""
+    return sum(1 for item in lst if item is True)
+
+# Test case
+assert count([True, False, True]) == 2
+```

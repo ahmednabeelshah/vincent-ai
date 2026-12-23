@@ -1,0 +1,71 @@
+Looking at this problem, I need to find the number of ways to paint a fence with `n` posts and `k` colors, where at most 2 adjacent posts can have the same color.
+
+Let me break down the logic:
+- For each post, I can either choose the same color as the previous post (if the previous two posts are different) or a different color
+- I'll use dynamic programming to track two states:
+  - `same`: number of ways where the last two posts have the same color
+  - `diff`: number of ways where the last two posts have different colors
+
+The recurrence relations:
+- `same[i] = diff[i-1]` (I can only make the current post same as previous if previous two were different)
+- `diff[i] = (same[i-1] + diff[i-1]) * (k-1)` (I can choose any of the other k-1 colors)
+
+Base cases:
+- For n=1: `same = 0`, `diff = k` (only one post, so no "same" case)
+- For n=2: `same = k`, `diff = k * (k-1)`
+
+Let me verify with the test case: `count_no_of_ways(2, 4)`
+- n=2, k=4
+- same = 4 (both posts same color: 4 choices)
+- diff = 4 * 3 = 12 (posts different colors: 4 choices for first, 3 for second)
+- Total = 4 + 12 = 16 ✓
+
+```python
+def count_no_of_ways(n, k):
+    """
+    Find the number of ways to paint n fence posts with k colors
+    such that at most 2 adjacent posts have the same color.
+    
+    Args:
+        n: number of fence posts
+        k: number of available colors
+    
+    Returns:
+        Number of valid painting ways
+    """
+    # Handle edge cases
+    if n == 0:
+        return 0
+    if n == 1:
+        return k
+    
+    # For n >= 2
+    # same: number of ways where last two posts have same color
+    # diff: number of ways where last two posts have different colors
+    same = k  # For n=2: k ways to have same color (choose 1 color for both)
+    diff = k * (k - 1)  # For n=2: k choices for first, (k-1) for second
+    
+    # If n == 2, we're done
+    if n == 2:
+        return same + diff
+    
+    # For n >= 3, use dynamic programming
+    for i in range(3, n + 1):
+        new_same = diff  # Can only make same if previous two were different
+        new_diff = (same + diff) * (k - 1)  # Can choose any of (k-1) different colors
+        
+        same, diff = new_same, new_diff
+    
+    return same + diff
+
+# Test case
+assert count_no_of_ways(2, 4) == 16
+
+# Additional test cases to verify correctness
+assert count_no_of_ways(1, 4) == 4
+assert count_no_of_ways(3, 2) == 6  # For 3 posts, 2 colors: 6 valid ways
+assert count_no_of_ways(3, 3) == 18
+assert count_no_of_ways(0, 5) == 0
+
+print("All tests passed!")
+```

@@ -1,0 +1,60 @@
+```python
+def closest_integer(value):
+    '''
+    Create a function that takes a value (string) representing a number
+    and returns the closest integer to it. If the number is equidistant
+    from two integers, round it away from zero.
+
+    Examples
+    >>> closest_integer("10")
+    10
+    >>> closest_integer("15.3")
+    15
+
+    Note:
+    Rounding away from zero means that if the given number is equidistant
+    from two integers, the one you should return is the one that is the
+    farthest from zero. For example closest_integer("14.5") should
+    return 15 and closest_integer("-14.5") should return -15.
+    '''
+    num = float(value)
+    
+    # Get the floor and ceiling integers
+    lower = int(num // 1) if num >= 0 else int(num // 1)
+    upper = lower + 1 if num >= 0 else lower + 1
+    
+    # For negative numbers, we need to be careful with floor/ceiling
+    if num < 0:
+        lower = int(num) - 1 if num != int(num) else int(num)
+        upper = int(num)
+    else:
+        lower = int(num)
+        upper = int(num) + 1 if num != int(num) else int(num)
+    
+    # Actually, let's use a more straightforward approach:
+    # Calculate the distance to the floor and ceiling integers
+    floor_val = int(num // 1) if num >= 0 else int(num // 1) - (1 if num % 1 != 0 and num < 0 else 0)
+    ceil_val = floor_val + 1 if num >= 0 else floor_val + 1
+    
+    # Better approach: use math.floor and math.ceil
+    import math
+    floor_val = math.floor(num)
+    ceil_val = math.ceil(num)
+    
+    # Calculate distances
+    dist_to_floor = abs(num - floor_val)
+    dist_to_ceil = abs(ceil_val - num)
+    
+    # If equidistant, round away from zero
+    if dist_to_floor == dist_to_ceil:
+        if num >= 0:
+            return ceil_val
+        else:
+            return floor_val
+    
+    # Otherwise return the closer one
+    if dist_to_floor < dist_to_ceil:
+        return floor_val
+    else:
+        return ceil_val
+```

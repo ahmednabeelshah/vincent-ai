@@ -1,0 +1,30 @@
+Looking at this problem, I need to count "bidirectional tuple pairs" - meaning pairs of tuples where one is the reverse of the other.
+
+Let me analyze the example:
+- `(5, 6)` and `(6, 5)` form a bidirectional pair
+- `(1, 2)` and `(2, 1)` form a bidirectional pair  
+- There are two occurrences of `(6, 5)`, so `(5, 6)` pairs with both `(6, 5)` instances
+
+The expected output is 3, which suggests we're counting the total number of matching reverse pairs, not unique pairs.
+
+Here's my approach:
+1. For each tuple, check if its reverse exists in the list
+2. Count all such matches (including duplicates)
+
+```python
+def count_bidirectional(tuples_list):
+    count = 0
+    n = len(tuples_list)
+    
+    # For each tuple, check all subsequent tuples for its reverse
+    for i in range(n):
+        for j in range(i + 1, n):
+            # Check if tuples_list[i] is the reverse of tuples_list[j]
+            if tuples_list[i][0] == tuples_list[j][1] and tuples_list[i][1] == tuples_list[j][0]:
+                count += 1
+    
+    return count
+
+# Test with the provided example
+assert count_bidirectional([(5, 6), (1, 2), (6, 5), (9, 1), (6, 5), (2, 1)]) == 3
+```

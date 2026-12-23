@@ -1,0 +1,28 @@
+```python
+def sum_even_and_even_index(lst):
+    """
+    Find the sum of even numbers at even positions (0-indexed) in a list.
+    
+    Args:
+        lst: A list of numbers
+        
+    Returns:
+        The sum of even numbers that are at even indices (0, 2, 4, etc.)
+    """
+    total = 0
+    for i in range(0, len(lst), 2):  # Iterate through even indices only
+        if lst[i] % 2 == 0:  # Check if the number at this index is even
+            total += lst[i]
+    return total
+
+# Test with the provided assertion
+assert sum_even_and_even_index([5, 6, 12, 1, 18, 8]) == 30
+
+# Let's verify the calculation:
+# List: [5, 6, 12, 1, 18, 8]
+# Indices: 0, 1, 2, 3, 4, 5
+# Even indices: 0, 2, 4
+# Values at even indices: 5 (index 0), 12 (index 2), 18 (index 4)
+# Even numbers among these: 12 and 18
+# Sum: 12 + 18 = 30
+```

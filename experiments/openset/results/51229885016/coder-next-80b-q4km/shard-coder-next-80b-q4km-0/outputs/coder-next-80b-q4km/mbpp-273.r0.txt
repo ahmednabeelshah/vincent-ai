@@ -1,0 +1,24 @@
+```python
+def substract_elements(tuple1, tuple2):
+    """
+    Subtracts the elements of the second tuple from the elements of the first tuple.
+    
+    Args:
+        tuple1: First tuple (minuends)
+        tuple2: Second tuple (subtrahends)
+    
+    Returns:
+        A tuple containing the result of element-wise subtraction
+    
+    Raises:
+        ValueError: If tuples have different lengths
+    """
+    if len(tuple1) != len(tuple2):
+        raise ValueError("Tuples must have the same length")
+    
+    result = tuple(a - b for a, b in zip(tuple1, tuple2))
+    return result
+
+# Test the function
+assert substract_elements((10, 4, 5), (2, 5, 18)) == (8, -1, -13)
+```

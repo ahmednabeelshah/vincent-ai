@@ -1,0 +1,22 @@
+```python
+import re
+
+def text_lowercase_underscore(s):
+    """
+    Returns True if the input string contains sequences of lowercase letters joined with an underscore.
+    Specifically, it checks for at least one occurrence of lowercase letters followed by an underscore
+    and then more lowercase letters (e.g., "abc_def").
+    
+    Args:
+        s (str): The input string to check
+        
+    Returns:
+        bool: True if the pattern is found, False otherwise
+    """
+    # Pattern: one or more lowercase letters, underscore, one or more lowercase letters
+    pattern = r'[a-z]+_[a-z]+'
+    return bool(re.search(pattern, s))
+
+# Test case
+assert text_lowercase_underscore("aab_cbbbc") == True
+```

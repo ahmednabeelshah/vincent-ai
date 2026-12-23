@@ -1,0 +1,20 @@
+```python
+def frequency(lst, num):
+    """
+    Count the number of occurrences of a number in a given list.
+    
+    Args:
+        lst: The list to search in
+        num: The number to count occurrences of
+        
+    Returns:
+        int: The number of times num appears in lst
+    """
+    return lst.count(num)
+
+# Test cases
+assert frequency([1,2,3], 4) == 0
+assert frequency([1,2,2,3,2], 2) == 3
+assert frequency([], 5) == 0
+assert frequency([1,1,1], 1) == 3
+```

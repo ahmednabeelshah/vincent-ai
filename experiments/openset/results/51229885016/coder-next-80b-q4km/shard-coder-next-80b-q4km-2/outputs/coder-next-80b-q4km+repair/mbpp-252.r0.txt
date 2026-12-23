@@ -1,0 +1,28 @@
+```python
+import cmath
+
+def convert(z):
+    """
+    Convert a complex number to polar coordinates.
+    
+    Args:
+        z: A complex number (can be int, float, or complex)
+        
+    Returns:
+        tuple: (r, theta) where r is the magnitude and theta is the phase angle in radians
+    """
+    # Convert input to complex number if it isn't already
+    if not isinstance(z, complex):
+        z = complex(z)
+    
+    # Use cmath.polar to get magnitude and phase
+    r, theta = cmath.polar(z)
+    
+    return (r, theta)
+
+# Test cases
+assert convert(1) == (1.0, 0.0)
+assert convert(1j) == (1.0, 1.5707963267948966)  # π/2
+assert convert(-1) == (1.0, 3.141592653589793)   # π
+assert convert(1+1j) == (1.4142135623730951, 0.7853981633974483)  # (√2, π/4)
+```

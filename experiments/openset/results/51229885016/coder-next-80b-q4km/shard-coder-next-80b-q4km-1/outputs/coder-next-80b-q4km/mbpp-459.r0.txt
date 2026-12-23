@@ -1,0 +1,8 @@
+```python
+def remove_uppercase(s):
+    """Remove all uppercase letters from the given string."""
+    return ''.join(char for char in s if not char.isupper())
+
+# Test the function
+assert remove_uppercase('cAstyoUrFavoRitETVshoWs') == 'cstyoravoitshos'
+```

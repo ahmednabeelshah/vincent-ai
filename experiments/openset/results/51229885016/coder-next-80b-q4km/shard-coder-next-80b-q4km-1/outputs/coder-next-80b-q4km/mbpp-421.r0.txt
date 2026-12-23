@@ -1,0 +1,18 @@
+```python
+def concatenate_tuple(tup, delimiter='-'):
+    """
+    Concatenates each element of a tuple into a string with the specified delimiter.
+    
+    Args:
+        tup: A tuple containing elements of any type
+        delimiter: The delimiter to use between elements (default: '-')
+        
+    Returns:
+        A string with all elements converted to strings and joined by the delimiter
+    """
+    # Convert each element to string and join with delimiter
+    return delimiter.join(str(element) for element in tup)
+
+# Test the function
+assert concatenate_tuple(("ID", "is", 4, "UTS")) == 'ID-is-4-UTS'
+```

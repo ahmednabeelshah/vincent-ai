@@ -1,0 +1,13 @@
+{
+ "engine": "llama",
+ "cpu": "AMD EPYC 9V74 80-Core Processor",
+ "avx512_vnni": 1,
+ "threads_logical": 4,
+ "model_bytes": 48528320544,
+ "load_seconds": 167,
+ "peak_rss_anon_gib": 0.38,
+ "peak_rss_gib": 13.69,
+ "major_faults": 20788854,
+ "draft_accepted": 0,
+ "draft_generated": 0
+}

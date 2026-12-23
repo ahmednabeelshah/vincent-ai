@@ -1,0 +1,42 @@
+```python
+def is_undulating(n):
+    """
+    Check whether a number is undulating or not.
+    A number is undulating if it has at least 3 digits and follows the pattern ababab... 
+    where a != b, and a and b are digits.
+    
+    Args:
+        n: An integer to check
+        
+    Returns:
+        bool: True if the number is undulating, False otherwise
+    """
+    # Convert number to string to easily access digits
+    s = str(n)
+    
+    # Must have at least 3 digits
+    if len(s) < 3:
+        return False
+    
+    # Check if pattern alternates between two different digits
+    a = s[0]
+    b = s[1]
+    
+    # First two digits must be different
+    if a == b:
+        return False
+    
+    # Check the entire pattern
+    for i in range(len(s)):
+        if i % 2 == 0:  # even positions (0, 2, 4, ...) should be 'a'
+            if s[i] != a:
+                return False
+        else:  # odd positions (1, 3, 5, ...) should be 'b'
+            if s[i] != b:
+                return False
+    
+    return True
+
+# Test case
+assert is_undulating(1212121) == True
+```

@@ -1,0 +1,34 @@
+```python
+def is_Monotonic(arr):
+    """
+    Check if an array is monotonic (either monotonic increasing or monotonic decreasing).
+    
+    An array is monotonic if it is either:
+    - Monotonic increasing: for all i <= j, arr[i] <= arr[j]
+    - Monotonic decreasing: for all i <= j, arr[i] >= arr[j]
+    
+    Args:
+        arr: List of integers
+        
+    Returns:
+        bool: True if the array is monotonic, False otherwise
+    """
+    if len(arr) <= 2:
+        return True
+    
+    # Check if monotonic increasing
+    increasing = all(arr[i] <= arr[i+1] for i in range(len(arr)-1))
+    
+    # Check if monotonic decreasing
+    decreasing = all(arr[i] >= arr[i+1] for i in range(len(arr)-1))
+    
+    return increasing or decreasing
+
+# Test cases
+assert is_Monotonic([6, 5, 4, 4]) == True
+assert is_Monotonic([1, 2, 2, 3]) == True
+assert is_Monotonic([1, 3, 2]) == False
+assert is_Monotonic([1, 1, 1]) == True
+assert is_Monotonic([]) == True
+assert is_Monotonic([5]) == True
+```

@@ -1,0 +1,33 @@
+```python
+import math
+
+def multiply_num(numbers):
+    """
+    Multiply all numbers in a list/tuple and divide by the length of the list.
+    
+    Args:
+        numbers: A list or tuple of numbers
+        
+    Returns:
+        The product of all numbers divided by the length of the list
+    """
+    if not numbers:
+        return 0.0  # Handle empty list case
+    
+    product = 1
+    for num in numbers:
+        product *= num
+    
+    return product / len(numbers)
+
+# Test with the given assertion
+assert math.isclose(multiply_num((8, 2, 3, -1, 7)), -67.2, rel_tol=0.001)
+
+# Additional verification
+result = multiply_num((8, 2, 3, -1, 7))
+print(f"Result: {result}")
+print(f"Expected: -67.2")
+print(f"Product of (8, 2, 3, -1, 7): {8 * 2 * 3 * -1 * 7}")
+print(f"Length: {len((8, 2, 3, -1, 7))}")
+print(f"Calculation: {8 * 2 * 3 * -1 * 7} / {len((8, 2, 3, -1, 7))} = {result}")
+```

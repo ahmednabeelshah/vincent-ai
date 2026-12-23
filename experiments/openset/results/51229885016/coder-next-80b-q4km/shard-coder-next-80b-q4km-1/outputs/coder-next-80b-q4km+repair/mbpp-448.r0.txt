@@ -1,0 +1,63 @@
+Looking at the problem, I need to understand what Perrin numbers are and then create a function to calculate their sum.
+
+The Perrin sequence is defined as:
+- P(0) = 3
+- P(1) = 0
+- P(2) = 2
+- P(n) = P(n-2) + P(n-3) for n > 2
+
+The problem asks for `cal_sum(9) == 49`, which likely means the sum of the first 9 Perrin numbers (from P(0) to P(8)).
+
+Let me verify:
+- P(0) = 3
+- P(1) = 0
+- P(2) = 2
+- P(3) = P(1) + P(0) = 0 + 3 = 3
+- P(4) = P(2) + P(1) = 2 + 0 = 2
+- P(5) = P(3) + P(2) = 3 + 2 = 5
+- P(6) = P(4) + P(3) = 2 + 3 = 5
+- P(7) = P(5) + P(4) = 5 + 2 = 7
+- P(8) = P(6) + P(5) = 5 + 5 = 10
+
+Sum: 3 + 0 + 2 + 3 + 2 + 5 + 5 + 7 + 10 = 37
+
+That's not 49, so maybe it means sum of first 10 Perrin numbers (P(0) to P(9)):
+- P(9) = P(7) + P(6) = 7 + 5 = 12
+
+Sum: 37 + 12 = 49 ✓
+
+So `cal_sum(9)` means sum of first 10 Perrin numbers (indices 0 through 9).
+
+Here's the solution:
+
+```python
+def cal_sum(n):
+    """
+    Calculate the sum of the first (n+1) Perrin numbers.
+    Perrin sequence: P(0)=3, P(1)=0, P(2)=2, P(n)=P(n-2)+P(n-3) for n>2
+    """
+    if n < 0:
+        return 0
+    
+    # Generate Perrin numbers up to index n
+    if n == 0:
+        return 3
+    elif n == 1:
+        return 3  # P(0) + P(1) = 3 + 0 = 3
+    elif n == 2:
+        return 5  # P(0) + P(1) + P(2) = 3 + 0 + 2 = 5
+    
+    # Initialize first three Perrin numbers
+    perrin = [3, 0, 2]
+    
+    # Generate remaining Perrin numbers up to index n
+    for i in range(3, n + 1):
+        next_val = perrin[i-2] + perrin[i-3]
+        perrin.append(next_val)
+    
+    # Return sum of all generated Perrin numbers
+    return sum(perrin)
+
+# Test
+assert cal_sum(9) == 49
+```

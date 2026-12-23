@@ -1,0 +1,39 @@
+```python
+def count_nums(arr):
+    """
+    Write a function count_nums which takes an array of integers and returns
+    the number of elements which has a sum of digits > 0.
+    If a number is negative, then its first signed digit will be negative:
+    e.g. -123 has signed digits -1, 2, and 3.
+    >>> count_nums([]) == 0
+    >>> count_nums([-1, 11, -11]) == 1
+    >>> count_nums([1, 1, 2]) == 3
+    """
+    count = 0
+    
+    for num in arr:
+        # Convert number to string to process digits
+        num_str = str(num)
+        
+        # Handle negative numbers
+        if num_str[0] == '-':
+            # For negative numbers, first digit is negative
+            digits = []
+            # First digit (after the minus sign) gets the negative sign
+            digits.append(-int(num_str[1]))
+            # Remaining digits are positive
+            for digit_char in num_str[2:]:
+                digits.append(int(digit_char))
+        else:
+            # For positive numbers, all digits are positive
+            digits = [int(digit_char) for digit_char in num_str]
+        
+        # Calculate sum of digits
+        digit_sum = sum(digits)
+        
+        # Count if sum > 0
+        if digit_sum > 0:
+            count += 1
+    
+    return count
+```

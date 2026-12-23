@@ -1,0 +1,32 @@
+```python
+def re_arrange_array(arr, n):
+    """
+    Re-arranges the first n elements of the given array so that all negative elements
+    appear before positive ones, while preserving the relative order among negative
+    and positive elements.
+    
+    Args:
+        arr: List of integers
+        n: Number of elements from the beginning of the array to rearrange
+        
+    Returns:
+        The modified array (in-place modification)
+    """
+    # Extract the first n elements
+    first_n = arr[:n]
+    
+    # Separate negative and positive numbers while preserving order
+    negatives = [x for x in first_n if x < 0]
+    positives = [x for x in first_n if x >= 0]
+    
+    # Combine them: negatives first, then positives
+    rearranged = negatives + positives
+    
+    # Replace the first n elements in the original array
+    arr[:n] = rearranged
+    
+    return arr
+
+# Test case
+assert re_arrange_array([-1, 2, -3, 4, 5, 6, -7, 8, 9], 9) == [-1, -3, -7, 4, 5, 6, 2, 8, 9]
+```

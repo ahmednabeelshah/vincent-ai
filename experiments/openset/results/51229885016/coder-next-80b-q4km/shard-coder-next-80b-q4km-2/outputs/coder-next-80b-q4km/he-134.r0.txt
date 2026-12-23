@@ -1,0 +1,35 @@
+```python
+def check_if_last_char_is_a_letter(txt):
+    '''
+    Create a function that returns True if the last character
+    of a given string is an alphabetical character and is not
+    a part of a word, and False otherwise.
+    Note: "word" is a group of characters separated by space.
+
+    Examples:
+    check_if_last_char_is_a_letter("apple pie") ➞ False
+    check_if_last_char_is_a_letter("apple pi e") ➞ True
+    check_if_last_char_is_a_letter("apple pi e ") ➞ False
+    check_if_last_char_is_a_letter("") ➞ False 
+    '''
+    # Handle empty string case
+    if not txt:
+        return False
+    
+    # Strip trailing whitespace to handle cases with trailing spaces
+    # but we need to check if the last non-whitespace character is a letter
+    # and is not part of a word (meaning it should be a single letter word)
+    
+    # Split the string by spaces and get the last non-empty token
+    tokens = txt.split()
+    
+    # If there are no tokens (empty string or only whitespace)
+    if not tokens:
+        return False
+    
+    # Get the last token
+    last_token = tokens[-1]
+    
+    # Check if the last token is exactly one character long and that character is alphabetical
+    return len(last_token) == 1 and last_token.isalpha()
+```

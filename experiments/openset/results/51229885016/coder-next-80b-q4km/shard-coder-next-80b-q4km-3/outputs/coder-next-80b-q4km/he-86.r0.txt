@@ -1,0 +1,52 @@
+Looking at the problem, I need to:
+1. Split the string into words (separated by spaces)
+2. For each word, sort its characters by ASCII value
+3. Keep the spaces and word order intact
+4. Handle punctuation as part of the words
+
+Let me analyze the examples:
+- `'Hi'` → `'Hi'` (H=72, i=105, so sorted would be 'Hi' - already correct)
+- `'hello'` → `'ehllo'` (e=101, h=104, l=108, l=108, o=111)
+- `'Hello World!!!'` → `'Hello !!!Wdlor'`
+
+Wait, the third example shows `'Hello'` stays as `'Hello'` (H=72, e=101, l=108, l=108, o=111 - already sorted), and `'World!!!'` becomes `'!!!Wdlor'` (the exclamation marks come first in ASCII, then W, d, l, o, r).
+
+So I need to sort all characters in each word by their ASCII values, keeping the words in the same order and preserving spaces.
+
+```python
+def anti_shuffle(s):
+    """
+    Write a function that takes a string and returns an ordered version of it.
+    Ordered version of string, is a string where all words (separated by space)
+    are replaced by a new word where all the characters arranged in
+    ascending order based on ascii value.
+    Note: You should keep the order of words and blank spaces in the sentence.
+
+    For example:
+    anti_shuffle('Hi') returns 'Hi'
+    anti_shuffle('hello') returns 'ehllo'
+    anti_shuffle('Hello World!!!') returns 'Hello !!!Wdlor'
+    """
+    # Split by spaces but preserve the spaces structure
+    result = []
+    current_word = ""
+    
+    for char in s:
+        if char == ' ':
+            # Process the current word if it exists
+            if current_word:
+                sorted_word = ''.join(sorted(current_word))
+                result.append(sorted_word)
+                current_word = ""
+            # Add the space
+            result.append(char)
+        else:
+            current_word += char
+    
+    # Process the last word if exists
+    if current_word:
+        sorted_word = ''.join(sorted(current_word))
+        result.append(sorted_word)
+    
+    return ''.join(result)
+```

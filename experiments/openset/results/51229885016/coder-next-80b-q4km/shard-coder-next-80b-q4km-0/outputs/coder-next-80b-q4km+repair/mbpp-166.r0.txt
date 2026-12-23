@@ -1,0 +1,33 @@
+Looking at this problem, I need to find pairs of integers whose XOR is even.
+
+Key insight: The XOR of two numbers is even if and only if both numbers have the same parity (both even or both odd). This is because:
+- Even numbers have LSB = 0, odd numbers have LSB = 1
+- XOR of two bits is 0 (even) when bits are the same
+- So XOR is even when both numbers are even (0 XOR 0 = 0) or both odd (1 XOR 1 = 0)
+
+For a list with `e` even numbers and `o` odd numbers:
+- Number of pairs of even numbers = C(e, 2) = e*(e-1)/2
+- Number of pairs of odd numbers = C(o, 2) = o*(o-1)/2
+- Total pairs with even XOR = e*(e-1)/2 + o*(o-1)/2
+
+Let me verify with the example [5, 4, 7, 2, 1]:
+- Even numbers: [4, 2] → e = 2 → C(2,2) = 1
+- Odd numbers: [5, 7, 1] → o = 3 → C(3,2) = 3
+- Total = 1 + 3 = 4 ✓
+
+```python
+def find_even_pair(nums):
+    # Count even and odd numbers
+    even_count = sum(1 for num in nums if num % 2 == 0)
+    odd_count = len(nums) - even_count
+    
+    # Calculate number of pairs with even XOR
+    # Pairs within even numbers + pairs within odd numbers
+    even_pairs = even_count * (even_count - 1) // 2
+    odd_pairs = odd_count * (odd_count - 1) // 2
+    
+    return even_pairs + odd_pairs
+
+# Test case
+assert find_even_pair([5, 4, 7, 2, 1]) == 4
+```

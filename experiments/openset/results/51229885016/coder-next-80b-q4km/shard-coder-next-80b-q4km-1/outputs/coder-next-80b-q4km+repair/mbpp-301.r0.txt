@@ -1,0 +1,28 @@
+```python
+def dict_depth(d):
+    """
+    Calculate the depth of a nested dictionary.
+    
+    Args:
+        d: A dictionary (potentially nested)
+        
+    Returns:
+        int: The maximum depth of nesting
+        
+    Note:
+        - An empty dictionary has depth 1
+        - A non-dictionary input returns 0
+        - Each level of nesting adds 1 to the depth
+    """
+    if not isinstance(d, dict):
+        return 0
+    
+    if not d:  # empty dictionary
+        return 1
+    
+    # Calculate depth for each value and add 1 for current level
+    return 1 + max(dict_depth(v) for v in d.values())
+
+# Test the function
+assert dict_depth({'a':1, 'b': {'c': {'d': {}}}}) == 4
+```

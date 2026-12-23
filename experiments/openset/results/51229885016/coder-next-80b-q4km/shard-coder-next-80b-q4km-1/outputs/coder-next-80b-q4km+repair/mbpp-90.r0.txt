@@ -1,0 +1,19 @@
+```python
+def len_log(words):
+    """
+    Find the length of the longest word in a list of words.
+    
+    Args:
+        words: A list of strings
+        
+    Returns:
+        The length of the longest word as an integer
+    """
+    if not words:
+        return 0
+    
+    return max(len(word) for word in words)
+
+# Test case
+assert len_log(["python","PHP","bigdata"]) == 7
+```

@@ -1,0 +1,16 @@
+```python
+def multiply_int(a, b):
+    """Multiply two integers and return the result."""
+    return a * b
+
+# Test the function with the given assertion
+assert multiply_int(10, 20) == 200
+
+# Additional test cases to verify correctness
+assert multiply_int(0, 5) == 0
+assert multiply_int(-3, 4) == -12
+assert multiply_int(-2, -5) == 10
+assert multiply_int(1, 100) == 100
+
+print("All tests passed!")
+```

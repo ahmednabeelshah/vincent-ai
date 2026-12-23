@@ -1,0 +1,46 @@
+Looking at this problem, I need to:
+
+1. Calculate the sum of magnitudes of all integers in the array
+2. Calculate the product of all signs (1 for positive, -1 for negative, 0 for zero)
+3. Multiply these two values together
+4. Return None for empty array
+
+Let me break down the example:
+- `[1, 2, 2, -4]`: magnitudes are [1, 2, 2, 4], sum = 9
+- signs are [1, 1, 1, -1], product = 1 * 1 * 1 * (-1) = -1
+- result = 9 * (-1) = -9 ✓
+
+Here's the solution:
+
+```python
+def prod_signs(arr):
+    """
+    You are given an array arr of integers and you need to return
+    sum of magnitudes of integers multiplied by product of all signs
+    of each number in the array, represented by 1, -1 or 0.
+    Note: return None for empty arr.
+
+    Example:
+    >>> prod_signs([1, 2, 2, -4]) == -9
+    >>> prod_signs([0, 1]) == 0
+    >>> prod_signs([]) == None
+    """
+    if not arr:
+        return None
+    
+    # Calculate sum of magnitudes
+    magnitude_sum = sum(abs(num) for num in arr)
+    
+    # Calculate product of signs
+    sign_product = 1
+    for num in arr:
+        if num > 0:
+            sign = 1
+        elif num < 0:
+            sign = -1
+        else:
+            sign = 0
+        sign_product *= sign
+    
+    return magnitude_sum * sign_product
+```

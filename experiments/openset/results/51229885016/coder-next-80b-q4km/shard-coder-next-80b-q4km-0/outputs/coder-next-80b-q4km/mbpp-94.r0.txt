@@ -1,0 +1,20 @@
+```python
+def index_minimum(tuples_list):
+    """
+    Returns the first value of the tuple with the smallest second value.
+    
+    Args:
+        tuples_list: A list of tuples, where each tuple contains at least two elements
+        
+    Returns:
+        The first element of the tuple with the smallest second element
+    """
+    if not tuples_list:
+        raise ValueError("Input list cannot be empty")
+    
+    # Find the tuple with the minimum second value and return its first element
+    return min(tuples_list, key=lambda x: x[1])[0]
+
+# Test the function
+assert index_minimum([('Rash', 143), ('Manjeet', 200), ('Varsha', 100)]) == 'Varsha'
+```

@@ -1,0 +1,25 @@
+```python
+def median_trapezium(a, b, h):
+    """
+    Calculate the median length of a trapezium (trapezoid).
+    
+    The median (or midline) of a trapezium is the line segment that connects
+    the midpoints of the non-parallel sides. Its length is the average of
+    the lengths of the two parallel sides.
+    
+    Args:
+        a: length of first parallel side
+        b: length of second parallel side
+        h: height (not used in calculation, but included for consistency with test)
+    
+    Returns:
+        The median length of the trapezium
+    
+    Note: The height parameter is included to match the test signature but
+    is not needed for calculating the median length.
+    """
+    return (a + b) / 2
+
+# Test case
+assert median_trapezium(15, 25, 35) == 20
+```

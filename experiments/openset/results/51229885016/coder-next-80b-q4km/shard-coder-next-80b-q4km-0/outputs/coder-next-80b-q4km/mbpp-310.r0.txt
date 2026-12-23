@@ -1,0 +1,8 @@
+```python
+def string_to_tuple(s):
+    """Convert a string to a tuple of characters."""
+    return tuple(s)
+
+# Test the function
+assert string_to_tuple("python 3.0") == ('p', 'y', 't', 'h', 'o', 'n', '3', '.', '0')
+```

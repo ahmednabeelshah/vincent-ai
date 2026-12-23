@@ -1,0 +1,48 @@
+```python
+from collections import Counter
+
+def validate(n: int) -> bool:
+    """
+    Check whether the frequency of each digit in the integer is less than or equal to the digit itself.
+    
+    Args:
+        n: An integer (can be positive, negative, or zero)
+        
+    Returns:
+        True if for every digit d in n, the count of d in n is <= d, False otherwise
+        
+    Examples:
+        >>> validate(1234)
+        True
+        >>> validate(1123)  # digit '1' appears twice, but 2 > 1, so False
+        False
+        >>> validate(0)     # digit '0' appears once, but 1 > 0, so False
+        False
+        >>> validate(22)    # digit '2' appears twice, and 2 <= 2, so True
+        True
+    """
+    # Convert to string and remove negative sign if present
+    num_str = str(abs(n))
+    
+    # Count frequency of each digit
+    digit_counts = Counter(num_str)
+    
+    # Check each digit's frequency against the digit value
+    for digit_str, count in digit_counts.items():
+        digit = int(digit_str)
+        if count > digit:
+            return False
+    
+    return True
+
+# Test cases
+if __name__ == "__main__":
+    assert validate(1234) == True
+    assert validate(1123) == False  # '1' appears twice, but 2 > 1
+    assert validate(0) == False     # '0' appears once, but 1 > 0
+    assert validate(22) == True     # '2' appears twice, and 2 <= 2
+    assert validate(100) == False   # '0' appears twice, but 2 > 0
+    assert validate(1) == True      # '1' appears once, and 1 <= 1
+    assert validate(-1234) == True  # negative numbers work the same
+    print("All tests passed!")
+```

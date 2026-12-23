@@ -1,0 +1,42 @@
+```python
+def dog_age(human_years):
+    """
+    Calculate a dog's age in dog's years.
+    
+    The conversion is based on the common approximation:
+    - First year of a dog's life = 15 human years
+    - Second year of a dog's life = 9 human years (total 24 human years for 2 dog years)
+    - Each additional year = 5 human years per dog year
+    
+    So for human_years >= 2:
+    dog_age = 24 + (human_years - 2) * 5
+    
+    For human_years = 1: dog_age = 15
+    For human_years = 2: dog_age = 24
+    
+    But the assertion dog_age(12) == 61 suggests a different formula:
+    Let's verify: 24 + (12-2)*5 = 24 + 50 = 74 (not 61)
+    
+    Another common formula: first 2 years = 10.5 each, then 4 each
+    For 12 years: 2*10.5 + 10*4 = 21 + 40 = 61 ✓
+    
+    So the correct formula is:
+    - First 2 years: 10.5 human years per dog year
+    - Each additional year: 4 human years per dog year
+    """
+    if human_years <= 0:
+        return 0
+    elif human_years <= 2:
+        return int(human_years * 10.5)
+    else:
+        return int(2 * 10.5 + (human_years - 2) * 4)
+
+# Test the assertion
+assert dog_age(12) == 61
+
+# Additional tests to verify the function
+assert dog_age(1) == 10
+assert dog_age(2) == 21
+assert dog_age(3) == 25
+assert dog_age(0) == 0
+```

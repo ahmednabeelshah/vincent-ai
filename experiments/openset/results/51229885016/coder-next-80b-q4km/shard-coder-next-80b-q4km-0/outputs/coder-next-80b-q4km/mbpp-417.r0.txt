@@ -1,0 +1,35 @@
+Looking at this problem, I need to find tuples that share the same first element and group them together, combining their second elements.
+
+Let me analyze the example:
+- Input: `[('x', 'y'), ('x', 'z'), ('w', 't')]`
+- Output: `[('x', 'y', 'z'), ('w', 't')]`
+
+The tuples `('x', 'y')` and `('x', 'z')` both have first element `'x'`, so they get grouped into `('x', 'y', 'z)`. The tuple `('w', 't')` has a unique first element `'w'`, so it stays as `('w', 't')`.
+
+Here's the solution:
+
+```python
+def group_tuples(tuples_list):
+    if not tuples_list:
+        return []
+    
+    # Group tuples by their first element
+    grouped = {}
+    for first, second in tuples_list:
+        if first not in grouped:
+            grouped[first] = [first]  # Start with the first element
+        grouped[first].append(second)
+    
+    # Convert to list of tuples
+    result = [tuple(values) for values in grouped.values()]
+    return result
+
+# Test with the given assertion
+assert group_tuples([('x', 'y'), ('x', 'z'), ('w', 't')]) == [('x', 'y', 'z'), ('w', 't')]
+
+# Additional test cases
+print(group_tuples([('a', 'b'), ('a', 'c'), ('a', 'd')]))  # [('a', 'b', 'c', 'd')]
+print(group_tuples([('x', 'y')]))  # [('x', 'y')]
+print(group_tuples([]))  # []
+print(group_tuples([('a', 'b'), ('c', 'd'), ('e', 'f')]))  # [('a', 'b'), ('c', 'd'), ('e', 'f')]
+```

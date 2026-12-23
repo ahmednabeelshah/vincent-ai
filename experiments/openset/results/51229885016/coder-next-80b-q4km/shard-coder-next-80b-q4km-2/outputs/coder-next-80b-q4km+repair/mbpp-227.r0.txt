@@ -1,0 +1,13 @@
+```python
+def min_of_three(a, b, c):
+    """Find the minimum of three numbers."""
+    return min(a, b, c)
+
+# Test the function
+assert min_of_three(10, 20, 0) == 0
+assert min_of_three(-5, -10, -3) == -10
+assert min_of_three(7, 7, 7) == 7
+assert min_of_three(0, 0, 1) == 0
+
+print("All tests passed!")
+```

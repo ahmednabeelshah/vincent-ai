@@ -1,0 +1,418 @@
+{
+ "arm": "coder-next-80b-q4km",
+ "shard": 2,
+ "shards": 5,
+ "coding": [
+  {
+   "id": "he-103",
+   "repaired": 0,
+   "seconds": 355.55,
+   "finish": "stop",
+   "prompt_n": 174,
+   "prompt_tps": 2.081594683367915,
+   "gen_n": 365,
+   "gen_tps": 1.339887192762256
+  },
+  {
+   "id": "he-113",
+   "repaired": 1,
+   "seconds": 622.27,
+   "finish": "stop",
+   "prompt_n": 206,
+   "prompt_tps": 2.9938012038103707,
+   "gen_n": 709,
+   "gen_tps": 1.2798660030910933,
+   "repair_seconds": 265.48
+  },
+  {
+   "id": "he-126",
+   "repaired": 0,
+   "seconds": 339.45,
+   "finish": "stop",
+   "prompt_n": 273,
+   "prompt_tps": 3.5296478655210883,
+   "gen_n": 348,
+   "gen_tps": 1.3253125772629542
+  },
+  {
+   "id": "he-134",
+   "repaired": 0,
+   "seconds": 296.09,
+   "finish": "stop",
+   "prompt_n": 161,
+   "prompt_tps": 2.2659905570121466,
+   "gen_n": 296,
+   "gen_tps": 1.3127085023306475
+  },
+  {
+   "id": "he-150",
+   "repaired": 0,
+   "seconds": 232.48,
+   "finish": "stop",
+   "prompt_n": 114,
+   "prompt_tps": 1.8134142162734743,
+   "gen_n": 187,
+   "gen_tps": 1.0982133238287104
+  },
+  {
+   "id": "he-23",
+   "repaired": 0,
+   "seconds": 86.07,
+   "finish": "stop",
+   "prompt_n": 67,
+   "prompt_tps": 1.4788994162982663,
+   "gen_n": 47,
+   "gen_tps": 1.1349535238999253,
+   "repair_seconds": 76.3
+  },
+  {
+   "id": "he-30",
+   "repaired": 0,
+   "seconds": 195.5,
+   "finish": "stop",
+   "prompt_n": 142,
+   "prompt_tps": 2.114227986077541,
+   "gen_n": 131,
+   "gen_tps": 1.0149303277655035,
+   "repair_seconds": 180.42
+  },
+  {
+   "id": "he-36",
+   "repaired": 0,
+   "seconds": 233.35,
+   "finish": "stop",
+   "prompt_n": 108,
+   "prompt_tps": 1.178534435684975,
+   "gen_n": 130,
+   "gen_tps": 0.9119046844988992,
+   "repair_seconds": 215.72
+  },
+  {
+   "id": "he-53",
+   "repaired": 0,
+   "seconds": 157.94,
+   "finish": "stop",
+   "prompt_n": 78,
+   "prompt_tps": 0.9744217172516256,
+   "gen_n": 78,
+   "gen_tps": 0.9916228474540212,
+   "repair_seconds": 149.96
+  },
+  {
+   "id": "he-68",
+   "repaired": 0,
+   "seconds": 630.85,
+   "finish": "stop",
+   "prompt_n": 339,
+   "prompt_tps": 2.65448069489763,
+   "gen_n": 482,
+   "gen_tps": 0.9566980654242446
+  },
+  {
+   "id": "he-82",
+   "repaired": 0,
+   "seconds": 302.03,
+   "finish": "stop",
+   "prompt_n": 105,
+   "prompt_tps": 1.1819216506163959,
+   "gen_n": 189,
+   "gen_tps": 0.8830313225301026
+  },
+  {
+   "id": "he-92",
+   "repaired": 0,
+   "seconds": 337.51,
+   "finish": "stop",
+   "prompt_n": 159,
+   "prompt_tps": 1.431949375276061,
+   "gen_n": 205,
+   "gen_tps": 0.9018932862179565
+  },
+  {
+   "id": "he-99",
+   "repaired": 0,
+   "seconds": 662.84,
+   "finish": "stop",
+   "prompt_n": 188,
+   "prompt_tps": 1.581013441389435,
+   "gen_n": 521,
+   "gen_tps": 0.9565368685685139
+  },
+  {
+   "id": "mbpp-108",
+   "repaired": 0,
+   "seconds": 269.79,
+   "finish": "stop",
+   "prompt_n": 190,
+   "prompt_tps": 1.800908213177448,
+   "gen_n": 203,
+   "gen_tps": 1.2314592531226454
+  },
+  {
+   "id": "mbpp-133",
+   "repaired": 0,
+   "seconds": 207.41,
+   "finish": "stop",
+   "prompt_n": 88,
+   "prompt_tps": 1.0558289092602278,
+   "gen_n": 117,
+   "gen_tps": 0.9368797840685935
+  },
+  {
+   "id": "mbpp-161",
+   "repaired": 0,
+   "seconds": 292.22,
+   "finish": "stop",
+   "prompt_n": 111,
+   "prompt_tps": 1.2700828852658268,
+   "gen_n": 209,
+   "gen_tps": 1.0167497545930264
+  },
+  {
+   "id": "mbpp-168",
+   "repaired": 0,
+   "seconds": 207.07,
+   "finish": "stop",
+   "prompt_n": 62,
+   "prompt_tps": 0.8230650219243283,
+   "gen_n": 139,
+   "gen_tps": 1.0495272518573058
+  },
+  {
+   "id": "mbpp-227",
+   "repaired": 0,
+   "seconds": 167.14,
+   "finish": "stop",
+   "prompt_n": 54,
+   "prompt_tps": 0.9066064563575853,
+   "gen_n": 116,
+   "gen_tps": 1.07130701467985
+  },
+  {
+   "id": "mbpp-238",
+   "repaired": 0,
+   "seconds": 323.06,
+   "finish": "stop",
+   "prompt_n": 59,
+   "prompt_tps": 0.9356447819193592,
+   "gen_n": 248,
+   "gen_tps": 0.9509318034444751
+  },
+  {
+   "id": "mbpp-252",
+   "repaired": 0,
+   "seconds": 318.51,
+   "finish": "stop",
+   "prompt_n": 57,
+   "prompt_tps": 0.8560457540536095,
+   "gen_n": 283,
+   "gen_tps": 1.1205488521391604
+  },
+  {
+   "id": "mbpp-270",
+   "repaired": 0,
+   "seconds": 410.25,
+   "finish": "stop",
+   "prompt_n": 78,
+   "prompt_tps": 0.9417626304676293,
+   "gen_n": 295,
+   "gen_tps": 0.8986144593754161
+  },
+  {
+   "id": "mbpp-281",
+   "repaired": 0,
+   "seconds": 204.93,
+   "finish": "stop",
+   "prompt_n": 60,
+   "prompt_tps": 0.7961801822631597,
+   "gen_n": 137,
+   "gen_tps": 1.0516474989862232
+  },
+  {
+   "id": "mbpp-305",
+   "repaired": 0,
+   "seconds": 358.79,
+   "finish": "stop",
+   "prompt_n": 71,
+   "prompt_tps": 0.9700560237411784,
+   "gen_n": 278,
+   "gen_tps": 0.9707910832145085
+  },
+  {
+   "id": "mbpp-401",
+   "repaired": 0,
+   "seconds": 418.39,
+   "finish": "stop",
+   "prompt_n": 129,
+   "prompt_tps": 1.2424025040285382,
+   "gen_n": 304,
+   "gen_tps": 0.9644939136662017
+  },
+  {
+   "id": "mbpp-422",
+   "repaired": 0,
+   "seconds": 363.76,
+   "finish": "stop",
+   "prompt_n": 61,
+   "prompt_tps": 0.8082797420675989,
+   "gen_n": 313,
+   "gen_tps": 1.0832271093749202
+  },
+  {
+   "id": "mbpp-432",
+   "repaired": 0,
+   "seconds": 283.18,
+   "finish": "stop",
+   "prompt_n": 63,
+   "prompt_tps": 0.8852001117094439,
+   "gen_n": 204,
+   "gen_tps": 0.9586842824226659
+  },
+  {
+   "id": "mbpp-451",
+   "repaired": 0,
+   "seconds": 155.55,
+   "finish": "stop",
+   "prompt_n": 57,
+   "prompt_tps": 0.8256551986829149,
+   "gen_n": 79,
+   "gen_tps": 0.9042252812833285
+  },
+  {
+   "id": "mbpp-460",
+   "repaired": 0,
+   "seconds": 199.1,
+   "finish": "stop",
+   "prompt_n": 81,
+   "prompt_tps": 1.002499404286388,
+   "gen_n": 112,
+   "gen_tps": 0.9403047209082828
+  },
+  {
+   "id": "mbpp-474",
+   "repaired": 0,
+   "seconds": 193.43,
+   "finish": "stop",
+   "prompt_n": 53,
+   "prompt_tps": 0.7938551536979219,
+   "gen_n": 122,
+   "gen_tps": 0.9571734796877425
+  },
+  {
+   "id": "mbpp-82",
+   "repaired": 0,
+   "seconds": 223.87,
+   "finish": "stop",
+   "prompt_n": 78,
+   "prompt_tps": 0.983672759918281,
+   "gen_n": 143,
+   "gen_tps": 0.9840501206386544
+  },
+  {
+   "id": "mbpp-91",
+   "repaired": 0,
+   "seconds": 223.01,
+   "finish": "stop",
+   "prompt_n": 73,
+   "prompt_tps": 0.908834884758056,
+   "gen_n": 135,
+   "gen_tps": 0.9410300235137419
+  },
+  {
+   "id": "mbpp-97",
+   "repaired": 0,
+   "seconds": 281.76,
+   "finish": "stop",
+   "prompt_n": 144,
+   "prompt_tps": 1.4650026732229335,
+   "gen_n": 198,
+   "gen_tps": 1.077072662591308
+  }
+ ],
+ "reasoning": [
+  {
+   "id": "gsm8k-02",
+   "pass": 1,
+   "seconds": 339.98,
+   "finish": "stop",
+   "prompt_n": 131,
+   "prompt_tps": 1.264959155917282,
+   "gen_n": 249,
+   "gen_tps": 1.050263564488495
+  },
+  {
+   "id": "gsm8k-07",
+   "pass": 1,
+   "seconds": 424.37,
+   "finish": "stop",
+   "prompt_n": 86,
+   "prompt_tps": 1.0813821688706262,
+   "gen_n": 408,
+   "gen_tps": 1.1811005467616236
+  },
+  {
+   "id": "gsm8k-12",
+   "pass": 1,
+   "seconds": 266.75,
+   "finish": "stop",
+   "prompt_n": 99,
+   "prompt_tps": 1.1984599426567182,
+   "gen_n": 220,
+   "gen_tps": 1.1908597824922338
+  },
+  {
+   "id": "gsm8k-17",
+   "pass": 1,
+   "seconds": 267.36,
+   "finish": "stop",
+   "prompt_n": 101,
+   "prompt_tps": 1.229002686831072,
+   "gen_n": 216,
+   "gen_tps": 1.1626397179974644
+  },
+  {
+   "id": "gsm8k-22",
+   "pass": 1,
+   "seconds": 243.09,
+   "finish": "stop",
+   "prompt_n": 81,
+   "prompt_tps": 1.3020875195715007,
+   "gen_n": 302,
+   "gen_tps": 1.6662466913101417
+  },
+  {
+   "id": "gsm8k-27",
+   "pass": 1,
+   "seconds": 434.79,
+   "finish": "stop",
+   "prompt_n": 94,
+   "prompt_tps": 1.2286633460340526,
+   "gen_n": 518,
+   "gen_tps": 1.4439907076823895
+  },
+  {
+   "id": "gsm8k-32",
+   "pass": 1,
+   "seconds": 242.28,
+   "finish": "stop",
+   "prompt_n": 73,
+   "prompt_tps": 1.0790404043427504,
+   "gen_n": 214,
+   "gen_tps": 1.2213954069798445
+  },
+  {
+   "id": "gsm8k-37",
+   "pass": 1,
+   "seconds": 366.69,
+   "finish": "stop",
+   "prompt_n": 87,
+   "prompt_tps": 1.1370610070478833,
+   "gen_n": 388,
+   "gen_tps": 1.3347422509245075
+  }
+ ],
+ "tools": [],
+ "agent": [],
+ "skipped": 0,
+ "elapsed_s": 13029.8
+}

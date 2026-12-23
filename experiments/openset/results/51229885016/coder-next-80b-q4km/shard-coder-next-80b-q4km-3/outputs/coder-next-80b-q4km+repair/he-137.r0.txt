@@ -1,0 +1,33 @@
+```python
+def compare_one(a, b):
+    """
+    Create a function that takes integers, floats, or strings representing
+    real numbers, and returns the larger variable in its given variable type.
+    Return None if the values are equal.
+    Note: If a real number is represented as a string, the floating point might be . or ,
+    """
+    def to_number(value):
+        if isinstance(value, (int, float)):
+            return float(value)
+        elif isinstance(value, str):
+            # Replace comma with dot for decimal separator
+            normalized = value.replace(',', '.')
+            try:
+                return float(normalized)
+            except ValueError:
+                raise ValueError(f"Cannot convert '{value}' to a number")
+        else:
+            raise TypeError(f"Unsupported type: {type(value)}")
+    
+    # Convert both values to numbers for comparison
+    num_a = to_number(a)
+    num_b = to_number(b)
+    
+    # Compare the numeric values
+    if num_a > num_b:
+        return a
+    elif num_b > num_a:
+        return b
+    else:
+        return None
+```

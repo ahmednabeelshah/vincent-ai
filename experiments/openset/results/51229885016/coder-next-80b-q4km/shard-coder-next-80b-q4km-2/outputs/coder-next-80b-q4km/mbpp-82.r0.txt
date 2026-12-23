@@ -1,0 +1,20 @@
+```python
+import math
+
+def volume_sphere(radius):
+    """
+    Calculate the volume of a sphere given its radius.
+    
+    The formula for the volume of a sphere is V = (4/3) * π * r^3
+    
+    Args:
+        radius (float): The radius of the sphere
+        
+    Returns:
+        float: The volume of the sphere
+    """
+    return (4/3) * math.pi * (radius ** 3)
+
+# Test the function with the provided assertion
+assert math.isclose(volume_sphere(10), 4188.790204786391, rel_tol=0.001)
+```

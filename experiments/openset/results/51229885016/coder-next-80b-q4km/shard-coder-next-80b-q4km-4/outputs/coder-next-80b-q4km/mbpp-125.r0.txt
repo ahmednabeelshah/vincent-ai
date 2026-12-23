@@ -1,0 +1,57 @@
+Looking at this problem, I need to find the maximum difference between the number of 0s and number of 1s in any substring.
+
+The key insight is to transform this into a maximum subarray problem:
+- Treat '0' as +1 (since we want to maximize 0s)
+- Treat '1' as -1 (since we want to minimize 1s)
+- Then find the maximum sum subarray, which represents the substring with maximum (count of 0s - count of 1s)
+
+I'll use Kadane's algorithm to find the maximum subarray sum.
+
+```python
+def find_length(s):
+    """
+    Find the maximum difference between the number of 0s and number of 1s
+    in any substring of the given binary string.
+    
+    Args:
+        s: A binary string consisting of '0's and '1's
+        
+    Returns:
+        The maximum difference (count of 0s - count of 1s) in any substring
+    """
+    if not s:
+        return 0
+    
+    max_diff = float('-inf')
+    current_sum = 0
+    
+    for char in s:
+        # Convert '0' to +1 and '1' to -1
+        value = 1 if char == '0' else -1
+        
+        # Kadane's algorithm: extend current subarray or start new one
+        current_sum = max(value, current_sum + value)
+        max_diff = max(max_diff, current_sum)
+    
+    return max_diff
+
+# Test with the given assertion
+assert find_length("11000010001") == 6
+
+# Let's verify the logic with the example:
+# String: "11000010001"
+# For substring "00001000" (indices 2-9): 
+#   0s: 6, 1s: 2, difference = 6 - 2 = 4
+# Actually, let's check "0000" (indices 2-5): 4 zeros, 0 ones, diff = 4
+# Check "00001000" (indices 2-8): 6 zeros, 1 one, diff = 5
+# Check "00001000" (indices 2-9): 6 zeros, 1 one, diff = 5
+# Check "00001000" (indices 3-9): 5 zeros, 1 one, diff = 4
+# Let's check "00001000" (indices 2-9): 6 zeros, 1 one, diff = 5
+# Actually, let's check "00001000" (indices 2-9): 6 zeros, 1 one, diff = 5
+# Wait, let me recalculate: "00001000" has 6 zeros and 1 one = 5
+# The answer should be 6, so let's check other substrings
+# "0000" = 4 zeros, 0 ones = 4
+# "00001000" = 6 zeros, 1 one = 5
+# "000010001" = 6 zeros, 2 ones = 4
+# "00001000" = 6 zeros, 1 one = 5
+# "0000100" = 5 zeros, 1 one =

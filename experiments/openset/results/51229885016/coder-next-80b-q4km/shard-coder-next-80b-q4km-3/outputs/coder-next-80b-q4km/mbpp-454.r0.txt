@@ -1,0 +1,22 @@
+```python
+import re
+
+def text_match_wordz(text):
+    """
+    Matches a word containing 'z' (case-insensitive).
+    A word is defined as a sequence of alphanumeric characters.
+    
+    Args:
+        text (str): The input string to search for a word containing 'z'
+    
+    Returns:
+        bool: True if a word containing 'z' is found, False otherwise
+    """
+    # Use regex to find words containing 'z' (case-insensitive)
+    # \b represents word boundaries, \w* matches zero or more word characters
+    pattern = r'\b\w*z\w*\b'
+    return bool(re.search(pattern, text, re.IGNORECASE))
+
+# Test case
+assert text_match_wordz("pythonz.") == True
+```

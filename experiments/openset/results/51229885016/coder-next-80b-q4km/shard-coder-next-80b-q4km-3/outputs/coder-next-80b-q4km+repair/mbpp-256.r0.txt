@@ -1,0 +1,31 @@
+```python
+def count_Primes_nums(n):
+    """
+    Count the number of prime numbers less than a given non-negative number n.
+    
+    Args:
+        n: A non-negative number
+        
+    Returns:
+        The count of prime numbers less than n
+    """
+    if n <= 2:
+        return 0
+    
+    # Sieve of Eratosthenes
+    is_prime = [True] * n
+    is_prime[0] = is_prime[1] = False
+    
+    # Mark multiples of each prime as composite
+    for i in range(2, int(n**0.5) + 1):
+        if is_prime[i]:
+            # Mark all multiples of i starting from i*i
+            for j in range(i*i, n, i):
+                is_prime[j] = False
+    
+    # Count the primes
+    return sum(is_prime)
+
+# Test case
+assert count_Primes_nums(5) == 2  # Primes less than 5 are 2 and 3
+```
