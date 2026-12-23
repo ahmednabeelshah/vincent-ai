@@ -41,7 +41,8 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install pinned Databricks SDK
-        run: python -m pip install --quiet --only-binary=:all: 'databricks-sdk==0.180.0'
+        run: |
+          python -m pip install --quiet --only-binary=:all: 'databricks-sdk==0.180.0'
       - name: Poll pinned Databricks run (GET only)
         run: |
           if [ "${{ inputs.probe_only }}" = "true" ]; then
