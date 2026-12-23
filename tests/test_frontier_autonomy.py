@@ -142,6 +142,13 @@ class FrontierAutonomyContractsTest(unittest.TestCase):
         )
         self.assertTrue(any(x.endswith("-RETFIX") for x in f_rej))
 
+        # Regression: follow-ups/replications/confirmations/repairs must never spawn recursive chains.
+        rep_h = mem["hypotheses"][f_acc[0]]
+        self.assertEqual(hypotheses.generate_followups(mem, reg, rep_h, {"status": "ACCEPTED", "mean_delta_pp": 5.0, "checks": {}}), [])
+        self.assertEqual(hypotheses.generate_followups(mem, reg, rep_h, {"status": "INCONCLUSIVE", "mean_delta_pp": 1.0, "checks": {}}), [])
+        conf_h = mem["hypotheses"][f_inc[0]]
+        self.assertEqual(hypotheses.generate_followups(mem, reg, conf_h, {"status": "ACCEPTED", "mean_delta_pp": 4.0, "checks": {}}), [])
+
         # Drained queue automatically replenishes (never permanently stalls).
         mem["queue"].clear()
         repl = hypotheses.replenish_frontier_queue(mem, reg)
