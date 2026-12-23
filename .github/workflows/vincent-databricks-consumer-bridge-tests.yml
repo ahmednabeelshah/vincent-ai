@@ -1,0 +1,40 @@
+name: Vincent Databricks consumer bridge contracts
+on:
+  pull_request:
+    paths:
+      - 'research/__init__.py'
+      - 'research/controller/**'
+      - '.github/workflows/vincent-databricks-result-consumer.yml'
+      - '.github/workflows/vincent-databricks-consumer-bridge-tests.yml'
+  push:
+    branches:
+      - feature/databricks-consumer-bridge-main-20261223
+    paths:
+      - 'research/__init__.py'
+      - 'research/controller/**'
+      - '.github/workflows/vincent-databricks-result-consumer.yml'
+      - '.github/workflows/vincent-databricks-consumer-bridge-tests.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Run isolated bridge and trigger tests
+        run: |
+          python3 -m unittest research.controller.consumer.test_consumer_bridge -v
+          python3 -m unittest research.controller.consumer.test_claude_routine_trigger -v
+      - name: Verify YAML and import graph without optional dependencies
+        run: |
+          python3 - <<'PY'
+          import ast, pathlib
+          for p in pathlib.Path('research/controller/consumer').glob('*.py'):
+              ast.parse(p.read_text(encoding='utf-8'), filename=str(p))
+          import research.controller.consumer.consumer_bridge
+          print('consumer import graph OK')
+          PY
