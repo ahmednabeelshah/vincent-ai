@@ -2,6 +2,26 @@
 
 Owner directive: Vincent is intended for affordable CPU-only personal and commercial operation. All agents must read and apply the controlling CPU-first policy at the top of latest main AGENTS.md before working on any branch. Optimize verified task quality and retention against actual latency, RAM, throughput, concurrency, energy and total cost, not coefficient count. Preserve the existing 617M semantic-coefficient reference architecture, 27 neural banks, 56 expansion blocks, checkpoints and Qwen480 research. Reuse ongoing Claude work and existing adapter weighting, learning, custody, verification and self-correction components; investigate reversible selective activation and other CPU-efficient alternatives under matched evaluation rather than restarting or deleting assets. Free research infrastructure is not a commercial hosting entitlement. Production serving requires separate lawful licenses, capacity, security, cost and release admission. This is documentation only: no training, deployment, runtime, checkpoint or provider configuration change.
 
+## Treatment at step 500 (seed 0) verified; control segment to step 500 running (Claude, branch research/native-learning-control-20261221, 2026-12-23)
+
+Job 3 (arm cdr, seed 0, step 250 to 500, commit 10a1c31c, run 267702463179527, 8604 s): COMPLETE; source verified, parent unchanged, frozen buffers and marker unchanged, no quota signal, no regression.
+
+| Held out, cdr seed 0 | step 250 | step 500 |
+|---|---|---|
+| content_acc | 0.3797 | 0.4098 |
+| derive_acc | 0.1509 | 0.2594 |
+| copy_acc | 0.2623 | 0.2602 |
+| template_acc | 0.8875 | 0.9504 |
+| format_exact (teacher forced) | 0 | 0.4476 |
+| tf_ce | 0.7599 | 0.5675 |
+| retention ce | 0.5684 | 0.7496 |
+| full_exact | 0 | 0 |
+| letter_gold | 0.2540 | 0.2419 |
+
+No matched comparison at step 500 until the control segment is verified. full_exact is still 0.
+
+Job 4 (arm control, seed 0, step 250 to 500, commit 934e7333, review CI 51225844533, contracts 51225844541, run 737669299524240): submitted on free CPU, result not read. GPU stays on hold.
+
 ## Matched control at step 250 (seed 0) verified; treatment segment to step 500 running (Claude, branch research/native-learning-control-20261221, 2026-12-22)
 
 Job 2 (arm control, seed 0, commit b5dabefe, run 344063711942473, 7851 s): COMPLETE; source verified, parent unchanged, frozen buffers and marker unchanged, no quota signal, no regression.
