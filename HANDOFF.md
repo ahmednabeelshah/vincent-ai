@@ -229,3 +229,13 @@ Lessons for the no-clone variant:
 | 2026-12-07 | scratch reconstruction of cdacf94 sources (torch 2.15 CPU, scipy, sympy) | `tests/test_ws_mathaudit.py`: 32 passed, 1 warning (float() on a requires_grad tensor in `dml_loss`). Only the audited modules were present; `vincent.verifiers` and `vincent.evalab.tasks` were stubbed. |
 | 2026-12-07 | scratch trees with the real training dependencies (torch CPU) | `test_ws_improve.py` + `test_ws_improve_engine.py`: 21 passed. `test_ws_algolab.py`: 33 passed. `test_ws_merge.py`: 15 passed. `test_ws_memory.py`: 16 passed. |
 | 2026-12-07 | claude/admiring-hypatia-iloc4j (full suite) | NOT yet run on a complete checkout of the integration branch. |
+
+## Scheduler repair, next-generation research and local self code correction (2026-12-23)
+
+Scheduler. Cause of the skipped research: `scripts/vincent_autonomy.py` read the per-run flag `campaign_finished` as campaign exhaustion. Fixed (commit 2279bd9c). Legacy evolution stays off on evidence (3,438 trials, last 50 accepted 0). Audited run 51221384606 succeeded but skipped the campaign steps (receipt: research/scheduler-audit/ on research/continuous-nextgen-20261223).
+
+Research cycle. `.github/workflows/vincent-nextgen-research.yml` chains to the unified cycle, runs pre-registered stand-in units on free CPU with per-unit persistence, and lets verdicts pick the next one. Source pinned at 0545aa58 (research/native-learning-control-20261221), state on research/vincent-nextgen-state. Verified runs: 51233847273 (branch, 20 units), 51235871897 (main, chained trigger), 51237361630 (main, 10 units). Verdicts on content_acc, all NOT_SUPPORTED: cdr -0.030; cd +0.053 (template guard failed, -0.053); cd2 follow-up +0.027 (below 0.03). No native or 617M claim. The registry is now exhausted: the cycle idles until a new pre-registration.
+
+Self code correction. `.github/workflows/vincent-self-correct.yml` runs two stdlib test modules in a container sandbox; only on failure the local 27B backend proposes a diff (artifact, never applied). Main run 51237024750: both pass, propose skipped. Live repair of one seeded one-line bug: run 51235311312, PROPOSED_FIX, 334 s (one data point). Tool source: research/openset-cpu-backend-20261223 at f36cf284.
+
+Databricks. CPU segment job 4 (run 737669299524240, commit 934e7333, no paid compute) was still RUNNING at 70 minutes; record it before preparing job 5. Do not submit a duplicate.

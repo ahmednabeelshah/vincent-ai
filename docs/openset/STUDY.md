@@ -64,3 +64,17 @@ The full run results are added below when the run completes.
 
 - GitHub Actions is used to test this project, not as a serving backend. Serving needs a machine you control with the RAM and disk above.
 - Small benchmark sets; HumanEval and MBPP are public and may be in training data.
+
+## Sandbox and self correction (2026-12-23)
+
+- All model written code now runs only in `vincent/security/container_jail.py` (no network, read-only, no capabilities, uid 65534, limits; no host fallback). This replaces the "no sandbox" line above. Tests: run 51234611430, 11 passed.
+- Full evaluation run 51229885016 started before the sandbox: it executes model code on throwaway runners without a write token but with network access.
+- `vincent/agents/self_correct.py`: proposes a diff, accepted only if a fresh sandbox passes. Live 27B run 51235311312: seeded one-line bug fixed in 4 steps, 334 s, 1,442 completion tokens.
+- Full 160 problem results and any 80B and 120B conclusions are pending run 51229885016.
+
+## DeepSeek V4.1 feasibility (2026-12-23, from Hugging Face listings, not run here)
+
+- deepseek-ai/DeepSeek-V4.1-Flash: MIT, 763 billion parameters, 510 GB safetensors.
+- Smallest GGUF files listed: 110.6 GB (ISTA-DASLab Engram IQ4_NL), 120.7 GB (same repo, IQ1_M), 233 GB (unsloth UD-IQ1_S).
+- Free runner (probe 51218718979): 15 GiB RAM, about 114 GB free disk after cleanup, 154 to 389 MB/s reads.
+- Judgment: not feasible on this budget. The smallest file is about 7 times RAM and nearly fills the disk. Not downloaded or benchmarked.
