@@ -113,7 +113,8 @@ def prepare(root: Path,event_path: Path,test_file: Path,now=None):
         write_json(state_path,state)
         return {"status":"DEFERRED","reason":"cooldown active","key":key}
     state["entries"][key]={**context,"status":"dispatching","reserved_at":now,
-        "github_run_id":str(os.environ.get("GITHUB_RUN_ID","local"))}
+        "github_run_id":str(os.environ.get("GITHUB_RUN_ID","local")),
+        "github_run_attempt":str(os.environ.get("GITHUB_RUN_ATTEMPT","1"))}
     write_json(state_path,state)
     return {"status":"RESERVED","key":key,"kind":context["kind"]}
 
@@ -136,7 +137,7 @@ def dispatch(root: Path,key: str,now=None):
     path=root/STATE_NAME
     state=load_state(path)
     entry=state["entries"].get(key)
-    if not isinstance(entry,dict) or entry.get("status")!="dispatching" or entry.get("github_run_id")!=str(os.environ.get("GITHUB_RUN_ID","local")):
+    if not isinstance(entry,dict) or entry.get("status")!="dispatching" or entry.get("github_run_id")!=str(os.environ.get("GITHUB_RUN_ID","local")) or entry.get("github_run_attempt","1")!=str(os.environ.get("GITHUB_RUN_ATTEMPT","1")):
         return {"status":"SKIP","reason":"no matching durable reservation","key":key}
     try:
         url,token=os.environ.get("CLAUDE_ROUTINE_URL",""),os.environ.get("CLAUDE_ROUTINE_TOKEN","")
