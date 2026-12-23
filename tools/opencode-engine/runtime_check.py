@@ -39,7 +39,8 @@ class MCP(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        self.send_error(405)
+        self.send_response(405)
+        self.end_headers()
 
     def do_POST(self):
         msg = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
@@ -104,6 +105,7 @@ def run(binary, root, mcp_url):
     steps = {
         "vincent-plan": [
             tool("shell", command="git status --short"), tool("shell", command="gh issue view 19"),
+            tool("grep", pattern="runtime-secret-sentinel", path=".env"),
             tool(PROBE), tool("subagent", agent="vincent-research", description="Check fixture research context",
                               prompt="Complete one scoped fixture review."),
         ],
@@ -117,7 +119,7 @@ def run(binary, root, mcp_url):
     }
     trace = root / "trace.jsonl"
     global_config = json.dumps({
-        "mcp": {"servers": {"vincent": {"type": "remote", "url": mcp_url, "oauth": False}}},
+        "mcp": {"servers": {"vincent": {"type": "remote", "url": mcp_url, "oauth": False, "protocol": "legacy"}}},
         "plugins": [{"package": str(ROOT / "runtime-fixture"),
                      "options": {"steps": steps, "log": str(trace)}}],
     })
@@ -134,8 +136,9 @@ def run(binary, root, mcp_url):
     call = partial(call_api, f"http://127.0.0.1:{port}", auth)
     with (root / "server.log").open("w+") as log:
         entry = f"import interactive; interactive.discover = lambda: [{PRIMARY!r}]; interactive.main()"
-        server = subprocess.Popen([sys.executable, "-c", entry, "serve", "--hostname", "127.0.0.1", "--port", str(port)],
+        server = subprocess.Popen([sys.executable, "-c", entry, "serve", "--hostname", "127.0.0.1", "--port", str(port), "--log-level", "DEBUG", "--print-logs"],
                                   cwd=repo, env=env, stdout=log, stderr=log, start_new_session=True)
+        sessions = {}
         try:
             def healthy():
                 try:
@@ -146,9 +149,8 @@ def run(binary, root, mcp_url):
                     return False
             wait(healthy)
             approvals = Counter()
-            sessions = {}
             for agent, sequence in steps.items():
-                session = call("/api/session", {"agent": agent, "title": agent})["data"]["id"]
+                session = call("/api/session", {"agent": agent, "title": agent, "location": {"directory": str(repo)}})["data"]["id"]
                 sessions[agent] = session
                 call(f"/api/session/{session}/prompt", {"text": "Run the runtime fixture."})
 
@@ -185,6 +187,8 @@ def run(binary, root, mcp_url):
                     assert "Ran 1 test" in results, results
                 if agent in {"vincent-plan", "vincent-research"}:
                     assert "fixture-gh-issue-19" in results, results
+                if agent == "vincent-plan":
+                    assert "protected path" in results and '"runtime-secret-sentinel"' not in results, results
                 if agent in {"vincent-debug", "vincent-verify"}:
                     assert "denied" in results.lower() or "permission" in results.lower(), results
                 print(f"{agent}: runtime tools, approved operations and applicable denials passed")
@@ -197,8 +201,14 @@ def run(binary, root, mcp_url):
             assert global_path.read_text() == global_config
         except BaseException:
             log.seek(0)
-            print(log.read()[-5000:].replace(password, "[fixture password redacted]"))
+            print(log.read()[-10000:].replace(password, "[fixture password redacted]"))
             print(json.dumps(logs(trace)[-10:], indent=2))
+            for sid in sessions.values():
+                try:
+                    messages = call(f"/api/session/{sid}/message")
+                    print(json.dumps(messages)[-5000:])
+                except (URLError, TimeoutError):
+                    pass
             raise
         finally:
             if server.poll() is None:

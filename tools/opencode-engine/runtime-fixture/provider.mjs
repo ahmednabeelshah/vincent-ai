@@ -5,6 +5,7 @@ export default {
   id: 'vincent-runtime-fixture',
   async setup(ctx) {
     const calls = new Map();
+    appendFileSync(ctx.options.log, JSON.stringify({kind: "setup"}) + "\n");
     await ctx.session.hook('http.request', async event => {
       const {agent, kind, sessionID} = event;
       const input = await event.request.json();

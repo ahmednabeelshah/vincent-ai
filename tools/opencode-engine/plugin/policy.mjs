@@ -5,6 +5,9 @@ import {execFileSync} from 'node:child_process';
 const minimumDelay = 120_000;
 const modelCooldown = 900_000;
 const quotaHold = 86_400_000;
+// Native grep searches hidden files. Remove matches in sensitive paths before
+// any model sees the result, even when the requested search root was public.
+const privatePath = /(?:^|[\/\\])(?:\.env[^/\\]*|\.git(?:-credentials)?|\.ssh|\.config|\.netrc|auth\.json|credentials\.json|checkpoints|[^/\\]+\.(?:pem|safetensors|ckpt))(?:$|[\/\\])/i;
 const quotaCodes = /FreeLimit[A-Za-z]*Error|insufficient_quota|billing_hard_limit|free_limit_reached/i;
 
 export default {
@@ -57,6 +60,12 @@ export default {
         : { retry: false };
     });
     if (!ctx.options.automated) {
+      await ctx.tool.hook('execute.after', event => {
+        if (event.tool !== 'grep' || event.status !== 'completed' || !Array.isArray(event.result.output)) return;
+        if (event.result.output.some(match => privatePath.test(match.entry?.path ?? ''))) {
+          event.result = {output: [], content: 'Search matched a protected path. Narrow the search to source files.'};
+        }
+      });
       await ctx.permission.hook('evaluate', event => {
         if (event.action !== 'edit') return;
         let branch = '';

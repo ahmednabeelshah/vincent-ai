@@ -17,6 +17,7 @@ test('interactive HTTP 429 waits, then resolves another free model; hard quota h
         remove: () => assert.fail('free fixture unexpectedly removed'),
       }) },
       permission: { hook: async () => {} },
+      tool: { hook: async () => {} },
       session: { hook: (name, fn) => { hooks[name] = fn; } },
     });
     const event = { model: { providerID, id: first }, attempt: 1,
