@@ -82,229 +82,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          read_values=$(python3 - <<'PY'
+          python3 - <<'PY'
           import json
+          import os
           import re
           from pathlib import Path
           config = json.loads(Path("research/controller/ACTIVE_RUN.json").read_text(encoding="utf-8"))
           branch = config.get("source_branch")
           commit = config.get("source_commit")
-          if not isinstance(branch, str) or not branch or not isinstance(commit, str) or not re.fullmatch(r"[a-f0-9]{40}", commit):
-              raise SystemExit("missing pinned source branch or commit")
-          print(commit + "\\t" + branch)
+          if not isinstance(branch, str) or not re.fullmatch(r"[A-Za-z0-9._/-]{1,255}", branch):
+              raise SystemExit("missing or invalid pinned source branch")
+          if not isinstance(commit, str) or not re.fullmatch(r"[a-f0-9]{40}", commit):
+              raise SystemExit("missing or invalid pinned source commit")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write("VINCENT_SOURCE_BRANCH=" + branch + "\n")
+              env.write("VINCENT_SOURCE_COMMIT=" + commit + "\n")
           PY
-          )
-          commit="${read_values%%        if: ${{ success() && github.event_name == 'push' && (steps.poll.outputs.status == 'RUNNING' || steps.poll.outputs.status == 'VALIDATED_PROBE') }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh variable set VINCENT_DATABRICKS_WATCHER_ENABLED --body true
-
-      - name: Enable Claude trigger after terminal output validation
-        if: ${{ success() && ((github.event_name == 'push' && steps.poll.outputs.status == 'VALIDATED_PROBE' && steps.poll.outputs.result_status == 'RESEARCH_CONTROLLER_CPU_V1_COMPLETE') || (github.event_name != 'push' && inputs.probe_only != true && steps.poll.outputs.status == 'PUBLISHED' && steps.poll.outputs.result_status == 'RESEARCH_CONTROLLER_CPU_V1_COMPLETE')) }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh variable set VINCENT_CLAUDE_TRIGGER_ENABLED --body true
-
-      - name: Publish validated result and watcher receipt
-        id: publish
-        if: ${{ success() && inputs.probe_only != true && github.event_name != 'push' }}
-        run: |
-          set -euo pipefail
-          result_path=$(python3 - <<'PY'
-          import json
-          config = json.load(open("research/controller/ACTIVE_RUN.json", encoding="utf-8"))
-          print(f"research/controller/results/{config['batch']}_{config['run_id']}.json")
-          PY
-          )
-          state="research/controller/WATCHER_STATE.json"
-          active="research/controller/ACTIVE_RUN.json"
-          echo "dispatch_candidate=false" >> "$GITHUB_OUTPUT"
-          if [ -f "$state" ] || [ -f "$result_path" ] || [ -f "$active" ]; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            [ ! -f "$result_path" ] || git add "$result_path"
-            [ ! -f "$state" ] || git add "$state"
-            git add "$active"
-            if ! git diff --cached --quiet; then
-              git commit -m 'controller: publish validated Databricks run receipt'
-              git push origin HEAD:main
-            fi
-          fi
-          if [ -f "$state" ] && [ -f "$result_path" ]; then
-            status=$(python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); print(s.get("status",""))' "$state")
-            if [ "$status" = "PUBLISHED" ]; then
-              key=$(python3 - "$state" <<'PY'
-          import json,sys
-          state = json.load(open(sys.argv[1], encoding="utf-8"))
-          print(f"{state['batch']}_{state['run_id']}")
-          PY
-          )
-              seen=$(python3 - "$key" <<'PY'
-          import json,sys
-          try:
-              obj=json.load(open("research/controller/CONSUMER_DISPATCHED.json"))
-          except FileNotFoundError:
-              obj={"schema":1,"entries":{}}
-          print("yes" if sys.argv[1] in obj.get("entries",{}) else "no")
-          PY
-          )
-              if [ "$seen" = "no" ]; then
-                echo "dispatch_candidate=true" >> "$GITHUB_OUTPUT"
-              fi
-            fi
-          fi
-
-      - name: Dispatch main-branch result consumer after successful publication
-        if: ${{ steps.publish.outputs.dispatch_candidate == 'true' && success() && inputs.probe_only != true && github.event_name != 'push' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          state="research/controller/WATCHER_STATE.json"
-          active="research/controller/ACTIVE_RUN.json"
-          batch=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["batch"])' "$active")
-          run_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_id"])' "$active")
-          status=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$state")
-          if [ "$status" != "PUBLISHED" ]; then
-            echo "No terminal-success result to dispatch"
-            exit 0
-          fi
-          key="${batch}_${run_id}"
-          publication_sha=$(git rev-parse HEAD)
-          gh workflow run vincent-databricks-result-consumer.yml --ref main \
-            -f batch="$batch" -f run_id="$run_id" \
-            -f publication_sha="$publication_sha" -f fire=true
-          python3 - "$key" "$publication_sha" <<'PY'
-          import json,sys,time
-          from pathlib import Path
-          p=Path("research/controller/CONSUMER_DISPATCHED.json")
-          obj=json.loads(p.read_text()) if p.is_file() else {"schema":1,"entries":{}}
-          if obj.get("schema") != 1 or not isinstance(obj.get("entries"),dict):
-              raise SystemExit("invalid consumer dispatch ledger")
-          obj["entries"][sys.argv[1]]={"publication_sha":sys.argv[2],"dispatched_at":int(time.time())}
-          tmp=p.with_name(p.name+".tmp")
-          tmp.write_text(json.dumps(obj,sort_keys=True,indent=2)+"\n",encoding="utf-8")
-          tmp.replace(p)
-          PY
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add research/controller/CONSUMER_DISPATCHED.json
-          git commit -m 'controller: record result consumer dispatch'
-          git push origin HEAD:main
-\\t'*}"
-          branch="${read_values#*        if: ${{ success() && github.event_name == 'push' && (steps.poll.outputs.status == 'RUNNING' || steps.poll.outputs.status == 'VALIDATED_PROBE') }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh variable set VINCENT_DATABRICKS_WATCHER_ENABLED --body true
-
-      - name: Enable Claude trigger after terminal output validation
-        if: ${{ success() && ((github.event_name == 'push' && steps.poll.outputs.status == 'VALIDATED_PROBE' && steps.poll.outputs.result_status == 'RESEARCH_CONTROLLER_CPU_V1_COMPLETE') || (github.event_name != 'push' && inputs.probe_only != true && steps.poll.outputs.status == 'PUBLISHED' && steps.poll.outputs.result_status == 'RESEARCH_CONTROLLER_CPU_V1_COMPLETE')) }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh variable set VINCENT_CLAUDE_TRIGGER_ENABLED --body true
-
-      - name: Publish validated result and watcher receipt
-        id: publish
-        if: ${{ success() && inputs.probe_only != true && github.event_name != 'push' }}
-        run: |
-          set -euo pipefail
-          result_path=$(python3 - <<'PY'
-          import json
-          config = json.load(open("research/controller/ACTIVE_RUN.json", encoding="utf-8"))
-          print(f"research/controller/results/{config['batch']}_{config['run_id']}.json")
-          PY
-          )
-          state="research/controller/WATCHER_STATE.json"
-          active="research/controller/ACTIVE_RUN.json"
-          echo "dispatch_candidate=false" >> "$GITHUB_OUTPUT"
-          if [ -f "$state" ] || [ -f "$result_path" ] || [ -f "$active" ]; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            [ ! -f "$result_path" ] || git add "$result_path"
-            [ ! -f "$state" ] || git add "$state"
-            git add "$active"
-            if ! git diff --cached --quiet; then
-              git commit -m 'controller: publish validated Databricks run receipt'
-              git push origin HEAD:main
-            fi
-          fi
-          if [ -f "$state" ] && [ -f "$result_path" ]; then
-            status=$(python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); print(s.get("status",""))' "$state")
-            if [ "$status" = "PUBLISHED" ]; then
-              key=$(python3 - "$state" <<'PY'
-          import json,sys
-          state = json.load(open(sys.argv[1], encoding="utf-8"))
-          print(f"{state['batch']}_{state['run_id']}")
-          PY
-          )
-              seen=$(python3 - "$key" <<'PY'
-          import json,sys
-          try:
-              obj=json.load(open("research/controller/CONSUMER_DISPATCHED.json"))
-          except FileNotFoundError:
-              obj={"schema":1,"entries":{}}
-          print("yes" if sys.argv[1] in obj.get("entries",{}) else "no")
-          PY
-          )
-              if [ "$seen" = "no" ]; then
-                echo "dispatch_candidate=true" >> "$GITHUB_OUTPUT"
-              fi
-            fi
-          fi
-
-      - name: Dispatch main-branch result consumer after successful publication
-        if: ${{ steps.publish.outputs.dispatch_candidate == 'true' && success() && inputs.probe_only != true && github.event_name != 'push' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          state="research/controller/WATCHER_STATE.json"
-          active="research/controller/ACTIVE_RUN.json"
-          batch=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["batch"])' "$active")
-          run_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["run_id"])' "$active")
-          status=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$state")
-          if [ "$status" != "PUBLISHED" ]; then
-            echo "No terminal-success result to dispatch"
-            exit 0
-          fi
-          key="${batch}_${run_id}"
-          publication_sha=$(git rev-parse HEAD)
-          gh workflow run vincent-databricks-result-consumer.yml --ref main \
-            -f batch="$batch" -f run_id="$run_id" \
-            -f publication_sha="$publication_sha" -f fire=true
-          python3 - "$key" "$publication_sha" <<'PY'
-          import json,sys,time
-          from pathlib import Path
-          p=Path("research/controller/CONSUMER_DISPATCHED.json")
-          obj=json.loads(p.read_text()) if p.is_file() else {"schema":1,"entries":{}}
-          if obj.get("schema") != 1 or not isinstance(obj.get("entries"),dict):
-              raise SystemExit("invalid consumer dispatch ledger")
-          obj["entries"][sys.argv[1]]={"publication_sha":sys.argv[2],"dispatched_at":int(time.time())}
-          tmp=p.with_name(p.name+".tmp")
-          tmp.write_text(json.dumps(obj,sort_keys=True,indent=2)+"\n",encoding="utf-8")
-          tmp.replace(p)
-          PY
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add research/controller/CONSUMER_DISPATCHED.json
-          git commit -m 'controller: record result consumer dispatch'
-          git push origin HEAD:main
-\\t'}"
-          encoded_branch=$(python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$branch")
-          comparison=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${commit}...${encoded_branch}" --jq '.status')
+          encoded_branch=$(python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$VINCENT_SOURCE_BRANCH")
+          comparison=$(gh api "repos/$GITHUB_REPOSITORY/compare/$VINCENT_SOURCE_COMMIT...$encoded_branch" --jq '.status')
           case "$comparison" in
             ahead|identical) echo "Pinned run commit is reachable from configured Git branch." ;;
             *) echo "::error::Pinned run commit is not on the configured Git branch (compare status: $comparison)."; exit 1 ;;
           esac
-
       - name: Enable recurring watcher after live M2M status probe
         if: ${{ success() && github.event_name == 'push' && (steps.poll.outputs.status == 'RUNNING' || steps.poll.outputs.status == 'VALIDATED_PROBE') }}
         env:
