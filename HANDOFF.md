@@ -260,3 +260,17 @@ against the unmodified dense step. Not a native model result.
 - Later phases, including MeZO, data selection, reuse, algorithm selection, consolidation, growth, amortized and incremental folding:
   docs/research_intelligence/CPU_EFFICIENCY_ROADMAP_20261223.md. 10x, 50x and 100x are hypotheses only; the metric is CPU time to
   an equal held-out target with retention, not throughput.
+
+### Addendum 2026-12-23 04:45Z
+
+- Actual parent parity PASSED (Databricks free CPU, run 624421911137904, commit 4372f71c): exact at 768 and 3,072 tokens per update
+  (gradient relative L2 at most 1e-4, one AdamW update at most 1e-2, loss at most 1e-4), parent inventory and frozen buffers unchanged,
+  parameters restored, 73,586,059 trainable, peak RSS 5.39 GB. Per batch values and speedup were dropped by the bounded report
+  (nested fields); a flat rerun is prepared and runs after chain job 5.
+- Clean GitHub runner, first code version (run 51243236225, Xeon Platinum 8573C, 4 vCPU): 2.39x at 768, 5.74x at 3,072, gradient
+  relative L2 3.9e-7. bf16 was 4x slower than fp32 on that runner for the dense step, so bf16 is hardware dependent.
+- Stand-in quality (same run, 3 seeds): fold fp32 identical content accuracy; fold bf16 mean +0.0003. Both non-inferior.
+- Chain job 4 (control seed 0, step 500, run 737669299524240) verified and recorded. At step 500 control leads cdr on content accuracy
+  (0.4385 vs 0.4098) while cdr keeps retention far better; one seed, not replicated. Job 5 (cdr seed 1, run 508726587682215) running.
+- OpenSet run 51229885016, partial (2 of 4 arms): openset-27b-ternary coding 135/160, reasoning 39/40; coder-next-80b-tq1 coding 129/160
+  (130 after repair), reasoning 36/40; paired coding: 13 tasks only 27B passed, 7 only 80B. External pretrained models, not Vincent native.
