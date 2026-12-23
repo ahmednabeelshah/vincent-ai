@@ -1,0 +1,1 @@
+The consumer verifies the result JSON, WATCHER_STATE.json and ACTIVE_RUN.json blob identities against the same publication commit and current main. A result cannot be paired with a later or substituted watcher receipt.
