@@ -27,21 +27,24 @@ To verify permissions without submitting a job, grant `CAN_VIEW` on the exact jo
 
 ## Poll and publication
 
-The script and mocked tests live under `research/controller/` rather than the broad `scripts/**` and `tests/**` paths. This deliberately avoids triggering the existing main-branch self-correction workflow (which can launch its local 27B CPU backend when selected checks fail). The watcher script uses only Databricks SDK `jobs.get_run` and `jobs.get_run_output` (both GET operations). It verifies parent/job/task identity and optional source commit. It never submits, repairs, cancels, edits, or starts compute. It does not read or write Databricks checkpoints.
+The script and mocked tests live under `research/controller/` rather than the broad `scripts/**` and `tests/**` paths. This deliberately avoids triggering the existing main-branch self-correction workflow (which can launch its local 27B CPU backend when selected checks fail). The watcher script uses only Databricks SDK `jobs.get_run` and `jobs.get_run_output` (both GET operations). It verifies parent/job/task identity and requires the exact pinned source commit. It never submits, repairs, cancels, edits, or starts compute. It does not read or write Databricks checkpoints.
 
-While RUNNING, it records watcher state only and never reads task output. On TERMINATED/SUCCESS, it reads the pinned task output, validates the CPU-only and non-promotion safety envelope, exact batch number, required quality-gate fields and numeric invariants, then atomically writes the result to `research/controller/results/1_715219516282053.json`. Failed terminal states never publish. Existing results are validated before deduplication.
+While RUNNING, it records watcher state only and never reads task output. On TERMINATED/SUCCESS, it reads the pinned task output, validates the CPU-only and non-promotion safety envelope, exact batch number, required quality-gate fields and numeric invariants, then atomically writes the result to `research/controller/results/1_715219516282053.json`. The watcher receipt records schema, run ID, job ID, task run ID, source commit, terminal state and result path. Failed terminal states never publish. An existing result is deduplicated only when its full identity/terminal receipt is already present; otherwise the watcher rechecks the live run and task output before restoring a receipt.
 
-## Main-branch integration blocker
+## Main-branch consumer integration
 
-At the time this PR was prepared, `main` does not contain:
-- `.github/workflows/vincent-research-controller.yml`
-- `scripts/claude_routine_trigger.py`
-- `research/controller/STATE.json` or `research/controller/CLAUDE_TRIGGER_STATE.json`
-- `vincent/learning_control/controller.py` or its research notebook/source dependencies.
+The isolated consumer bridge is staged in [PR #37](https://github.com/ahmednabeelshah/vincent-ai/pull/37), based directly on main. It ports only the existing result reporter, chain planner, Claude routine trigger and durable trigger ledger. It does not merge unrelated research-branch notebooks, experiments, registries or checkpoint code.
 
-Those files exist on `research/cpu-bridge-folding-20261223`, not on `main`. Therefore a result pushed by this watcher to main would not invoke the existing report/Claude controller. GitHub also suppresses downstream workflow runs caused by pushes made with the default `GITHUB_TOKEN`; a future integration must explicitly dispatch the consumer workflow or use an appropriately scoped GitHub App token, and retain the durable one-event trigger ledger. This PR intentionally does not invent or port that separate controller stack.
+This watcher branch now includes the explicit post-publication caller:
+- After the result and terminal-success watcher receipt are committed to main, the watcher checks both files and dispatches `vincent-databricks-result-consumer.yml` using `gh workflow run` with `batch`, `run_id`, `publication_sha` and `fire=true`.
+- The caller requests `actions:write` only to create this explicit workflow_dispatch. GitHub documents workflow_dispatch as an exception to GITHUB_TOKEN's normal suppression of downstream workflow runs; the consumer workflow must already exist on the default branch.
+- Merge order, only after explicit owner approval: PR #37 first, then PR #36. Both PRs remain draft.
 
-Consequently this PR is a guarded staging proposal, not an end-to-end activation. Do not set the enable variable until the main-branch result consumer and exactly-once dispatch path are integrated and verified.
+The consumer validates the exact active-run pin, watcher PUBLISHED/TERMINATED/SUCCESS state, publication commit ancestry and result/watcher/active-run blob identity, latest batch, controller COMPLETE status, safety envelope and every unit's class-0 integrity receipt. It preserves the existing ledger, commits a write-ahead reservation before any Claude request, and fences workflow reruns with both GitHub run ID and run attempt. Ambiguous partial failures require manual reconciliation and are never automatically replayed.
+
+Claude remains disabled by the separate `VINCENT_CLAUDE_TRIGGER_ENABLED` variable, which remains unset/false. Watcher polling remains disabled by `VINCENT_DATABRICKS_WATCHER_ENABLED`, also unset/false. The explicit caller is staged but cannot run until the bridge workflow exists on main. No Claude API request has been made.
+
+The published result payload does not contain a raw checkpoint digest. The bridge validates the controller's class-0 checkpoint-integrity attestation and exact source/run/task identity, but does not independently hash checkpoint bytes. An independent digest requires a separate reviewed notebook/result-schema change.
 
 ## Schedule compatibility
 
@@ -51,4 +54,4 @@ The repository workflow inventory did not expose a separate 12-hour backup workf
 
 ## Verification
 
-Mocked tests cover RUNNING, successful terminal publication, deduplication, failed terminal state, job/task identity mismatch, source-commit mismatch, malformed output, batch mismatch, missing configuration, validation of an existing result and non-mutating probe mode. Local pytest execution: 11 passed. GitHub Actions run 51367420477 also passed all 11 mocked tests on the isolated PR branch. An initial workflow YAML parsing issue was corrected before this successful run. These tests do not call Databricks. Live status is verified through the existing MCP; task-output authorization remains unverified until the WIF principal is configured and a read-only API check succeeds.
+Mocked watcher tests cover RUNNING, successful terminal publication, deduplication, failed terminal state, job/task identity mismatch, required source commit, malformed output, batch mismatch, missing configuration, existing-result recovery and non-mutating probe mode. GitHub Actions run [51370276113](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51370276113) passed 15 tests and parsed the watcher workflow YAML. Consumer bridge CI [51370962971](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51370962971) passed 25 tests and parsed both bridge workflow YAML files. These are mocked/offline tests and do not call Databricks or Claude. Live parent run status is verified through the existing MCP; task-output authorization remains unverified until the WIF principal is configured and a read-only API check succeeds.
