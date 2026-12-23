@@ -185,8 +185,8 @@ def command_propose(args) -> int:
     fingerprint = make_fingerprint(str(task["task"]), base_sha, editable, context_hashes, test_command)
     journal = _read_json(state / "journal.json", {"entries": {}})
     duplicate = journal.get("entries", {}).get(fingerprint, {})
-    if duplicate.get("status") in ("TESTED_CANDIDATE_PUSHED", "COMPLETED"):
-        raise CodingEngineError("Task fingerprint already has a verified candidate receipt; duplicate execution refused")
+    if duplicate.get("status") in ("AWAITING_HUMAN_REVIEW", "TESTED_CANDIDATE_PUSHED", "COMPLETED", "ACCEPTED", "REJECTED"):
+        raise CodingEngineError("Task fingerprint already has a terminal candidate/review receipt; duplicate execution refused")
     prior = _read_json(state / "pending" / f"{task['task_id']}.json", {})
     prior_patch_file = state / "pending" / f"{task['task_id']}.patch"
     prior_patch = prior_patch_file.read_text(encoding="utf-8") if prior_patch_file.is_file() else ""
@@ -387,13 +387,15 @@ def command_record(args) -> int:
             and published.get("status") == "TESTED_CANDIDATE_PUSHED"
             and published.get("patch_sha256") == candidate.get("patch_sha256")
             and published.get("base_sha") == candidate.get("base_sha")
+            and published.get("task_id") == candidate.get("task_id")
+            and published.get("fingerprint") == candidate.get("fingerprint")
             and published.get("commit_sha")):
-        task["status"] = "COMPLETED"
+        task["status"] = "AWAITING_HUMAN_REVIEW"
         entries[fingerprint] = {
-            "status": "TESTED_CANDIDATE_PUSHED", "task_id": task_id,
+            "status": "AWAITING_HUMAN_REVIEW", "task_id": task_id,
             "patch_sha256": candidate.get("patch_sha256"),
             "candidate_branch": published.get("branch"), "candidate_commit": published.get("commit_sha"),
-            "base_sha": candidate.get("base_sha"), "completed_at": now,
+            "base_sha": candidate.get("base_sha"), "published_at": now,
             "models": candidate.get("models", {}), "usage": candidate.get("usage", {}),
             "test_metrics": {
                 "wall_seconds": test_result.get("test", {}).get("wall_seconds"),
@@ -404,7 +406,6 @@ def command_record(args) -> int:
                 "benchmark_throughput_change_percent": ((test_result.get("benchmark") or {}).get("comparison") or {}).get("throughput_change_percent"),
             },
         }
-        queue["tasks"] = [x for x in queue["tasks"] if x.get("task_id") != task_id]
         pending = state / "pending" / f"{task_id}.json"
         pending.unlink(missing_ok=True)
         (state / "pending" / f"{task_id}.patch").unlink(missing_ok=True)

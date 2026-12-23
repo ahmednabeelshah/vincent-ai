@@ -12,7 +12,7 @@ from vincent.external_coding.pipeline import (
     split_source_file, validate_context_paths, validate_editable_paths, validate_patch,
 )
 from vincent.external_coding.sandbox import run_isolated_tests, validate_python_source, _benchmark_measurement
-from vincent.external_coding.worker import _validate_task_id, command_claim, command_commit
+from vincent.external_coding.worker import _validate_task_id, command_claim, command_commit, command_record
 
 def make_diff(old, new, path="src/sample.py"):
     return (f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n"
@@ -119,6 +119,46 @@ class PatchContextContracts(unittest.TestCase):
             self.assertEqual(journal["active"]["run_id"],"run-one")
             args.run_id="run-two"
             with self.assertRaises(CodingEngineError): command_claim(args)
+
+    def test_passing_candidate_waits_for_human_review_and_is_not_reclaimed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); state=root/"state"; state.mkdir()
+            candidate_dir=root/"candidate"; candidate_dir.mkdir()
+            task={"task_id":"review-001","task":"Public test task","status":"QUEUED",
+                  "editable_paths":["src/sample.py"],"test_command":["python3","-m","pytest"]}
+            (state/"queue.json").write_text(json.dumps({"schema_version":1,"tasks":[task]}))
+            (state/"journal.json").write_text(json.dumps({"schema_version":1,"entries":{},
+                "active":{"task_id":"review-001","run_id":"run-1","expires_at":9999999999}}))
+            candidate={"task_id":"review-001","fingerprint":"f"*64,"patch_sha256":"a"*64,
+                       "base_sha":"b"*40,"models":{"coding":"qwen"},"usage":{}}
+            (candidate_dir/"candidate.json").write_text(json.dumps(candidate))
+            (candidate_dir/"candidate.patch").write_text("diff --git a/src/sample.py b/src/sample.py\n")
+            test_path=root/"test-result.json"
+            test_path.write_text(json.dumps({"passed":True,"task_id":"review-001",
+                "fingerprint":"f"*64,"patch_sha256":"a"*64,"base_sha":"b"*40,
+                "test":{"wall_seconds":1.0,"cpu_seconds":0.5,"peak_child_rss_bytes":1024},
+                "benchmark":None}))
+            published_path=root/"published.json"
+            published_path.write_text(json.dumps({"status":"TESTED_CANDIDATE_PUSHED",
+                "task_id":"review-001","fingerprint":"f"*64,"patch_sha256":"a"*64,
+                "base_sha":"b"*40,"commit_sha":"c"*40,"branch":"research/databricks-candidate-review"}))
+            args=type("Args",(),{"state_dir":str(state),"task_id":"review-001","run_id":"run-1",
+                "candidate_dir":str(candidate_dir),"test_result":str(test_path),
+                "published":str(published_path),"failure":None})()
+            from contextlib import redirect_stdout
+            from io import StringIO
+            with redirect_stdout(StringIO()):
+                command_record(args)
+            queue=json.loads((state/"queue.json").read_text())
+            journal=json.loads((state/"journal.json").read_text())
+            self.assertEqual(queue["tasks"][0]["status"],"AWAITING_HUMAN_REVIEW")
+            self.assertEqual(journal["entries"]["f"*64]["status"],"AWAITING_HUMAN_REVIEW")
+            self.assertIsNone(journal["active"])
+            # The owner must explicitly accept/reject; the task is never silently re-claimed.
+            claim_args=type("Args",(),{"state_dir":str(state),"run_id":"run-2","lease_seconds":900})()
+            with redirect_stdout(StringIO()):
+                command_claim(claim_args)
+            self.assertIsNone(json.loads((state/"journal.json").read_text())["active"])
 
     def test_task_ids_are_safe_for_state_filenames(self):
         self.assertEqual(_validate_task_id("repair-001_v2"), "repair-001_v2")
