@@ -1,7 +1,7 @@
 name: Vincent native V9B executor contracts
 on:
   push:
-    branches: [research/native-v9b-executor-20261223]
+    branches: [research/native-v9b-executor-merge-20261223]
     paths:
       - 'scripts/vincent_native_v9b.py'
       - '.github/workflows/vincent-native-v9b-cpu.yml'
