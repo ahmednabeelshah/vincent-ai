@@ -40,7 +40,8 @@ def main(root: str, out: str):
             "gen_tps_median": med([x.get("gen_tps") for x in a["coding"]]),
             "prompt_tps_median": med([x.get("prompt_tps") for x in a["coding"]]),
             "seconds_per_problem_median": med([x.get("seconds") for x in a["coding"]]),
-            "server": a["server"][:1],
+            "server": a["server"][:1], "cpus": sorted({s["cpu"] for s in a["server"]}),
+            "draft_accepted": sum(s.get("draft_accepted", 0) for s in a["server"]), "draft_generated": sum(s.get("draft_generated", 0) for s in a["server"]),
             "peak_rss_anon_gib_max": max((s.get("peak_rss_anon_gib", 0) for s in a["server"]), default=None),
             "passed_ids": sorted(k for k, v in first.items() if v),
         }

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One evaluation job on a throwaway runner: engine, pinned model, local server, harness, grading. No secrets in scope.
-# Env: ARM ENGINE(openset|llama) MODEL_ID MODEL_REPO MODEL_REV MODEL_FILE MODEL_SHA256 SHARD SHARDS LIMIT REASONING EXTRAS
+# Env: ARM ENGINE(openset|llama) MODEL_ID MODEL_REPO MODEL_REV MODEL_FILE MODEL_SHA256 SHARD SHARDS LIMIT REASONING EXTRAS MAX_TOKENS TEMPLATE_KWARGS
 set -euo pipefail
 ROOT=$PWD
 OUT=$ROOT/out; mkdir -p "$OUT" "$HOME/work"
@@ -26,7 +26,7 @@ else
   MODEL_PATH=$HOME/work/$MODEL_FILE
   # repacking would copy the whole file into anonymous memory; keep the weights memory mapped
   LLAMA_ARG_REPACK=0 ./llama/build/bin/llama-server -m "$MODEL_PATH" -c 8192 -np 1 -t "$(nproc)" --jinja --cache-ram 0 \
-    --chat-template-kwargs '{"enable_thinking":false}' --host 127.0.0.1 --port 8080 > "$OUT/server.log" 2>&1 &
+    --chat-template-kwargs "$TEMPLATE_KWARGS" --host 127.0.0.1 --port 8080 > "$OUT/server.log" 2>&1 &
 fi
 READY=$(date +%s)
 for i in $(seq 1 360); do
@@ -46,7 +46,7 @@ PID=$(pgrep -x llama-server | head -1)
   done ) &
 SPENT=$(( $(date +%s) - T0 ))
 python3 "$ROOT/experiments/openset/harness.py" --arm "$ARM" --openset "$HOME/work/openset" --out "$OUT" --shard "$SHARD" --shards "$SHARDS" \
-  --limit "$LIMIT" --reasoning "$REASONING" --extras "$EXTRAS" --deadline $(( 20400 - SPENT ))
+  --limit "$LIMIT" --reasoning "$REASONING" --extras "$EXTRAS" --max-tokens "$MAX_TOKENS" --deadline $(( 20400 - SPENT ))
 read -r ANON RSS FLT < "$OUT/mem.txt"
 ARM=$ARM ENGINE=$ENGINE MODEL_PATH=$MODEL_PATH LOAD=$LOAD ANON=$ANON RSS=$RSS FLT=$FLT python3 - "$OUT" <<'PY'
 import json, os, re, sys
@@ -54,14 +54,14 @@ out = sys.argv[1]
 log = open(out + "/server.log", errors="replace").read()
 cpu = open("/proc/cpuinfo").read()
 e = os.environ
-acc = re.findall(r"acceptance rate\s*=\s*([0-9.]+)", log) or re.findall(r"accepted\s+(\d+/\s*\d+)", log)
+acc = [(int(a), int(g)) for a, g in re.findall(r"draft acceptance = [0-9.]+ \(\s*(\d+) accepted /\s*(\d+) generated", log)]
 json.dump({"engine": e["ENGINE"], "cpu": re.search(r"model name\s*:\s*(.+)", cpu).group(1), "avx512_vnni": int(" avx512_vnni" in cpu),
            "threads_logical": os.cpu_count(), "model_bytes": os.path.getsize(os.path.realpath(e["MODEL_PATH"])), "load_seconds": int(e["LOAD"]),
            "peak_rss_anon_gib": round(int(e["ANON"]) / 1048576, 2), "peak_rss_gib": round(int(e["RSS"]) / 1048576, 2), "major_faults": int(e["FLT"]),
-           "draft_acceptance_last": acc[-1] if acc else None}, open(out + "/server.json", "w"), indent=1)
+           "draft_accepted": sum(a for a, _ in acc), "draft_generated": sum(g for _, g in acc)}, open(out + "/server.json", "w"), indent=1)
 PY
 kill "$PID" || true
 env -i PATH="$PATH" HOME="$HOME" python3 "$HOME/work/openset/bench/evaluate.py" "$HOME/work/openset/bench/problems_q160.jsonl" "$OUT" > "$OUT/graded.jsonl"
 grep -E 'serving on|error|out of memory' "$OUT/server.log" | head -5 || true
-tail -c 20000 "$OUT/server.log" > "$OUT/server.tail" && mv "$OUT/server.tail" "$OUT/server.log"
+tail -c 6000 "$OUT/server.log" > "$OUT/server.tail" && mv "$OUT/server.tail" "$OUT/server.log"
 rm -f "$OUT/mem.txt"

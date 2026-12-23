@@ -1,41 +1,65 @@
 {
- "stage": "pilot",
+ "stage": "full",
  "arms": [
   {
-   "arm": "openset-27b-ternary",
    "engine": "openset",
    "model_id": "27b",
+   "limit": 0,
+   "reasoning": 40,
+   "extras": 1,
+   "max_tokens": 768,
+   "template_kwargs": "{\"enable_thinking\":false}",
+   "arm": "openset-27b-ternary",
    "repo": "",
    "rev": "",
    "file": "",
    "sha256": "",
-   "shards": 1,
-   "limit": 2,
-   "reasoning": 1
+   "shards": 2
   },
   {
    "engine": "llama",
    "model_id": "",
-   "repo": "unsloth/Qwen3-Coder-Next-GGUF",
-   "rev": "ce09c67b53bc8739eef83fe67b2f5d293c270632",
-   "arm": "coder-next-80b-q4km",
-   "file": "Qwen3-Coder-Next-Q4_K_M.gguf",
-   "sha256": "9e6032d2f3b50a60f17ce8bf5a1d85c71af9b53b89c7978020ae7c660f29b090",
-   "shards": 1,
-   "limit": 2,
-   "reasoning": 1
-  },
-  {
-   "engine": "llama",
-   "model_id": "",
+   "limit": 0,
+   "reasoning": 40,
+   "extras": 1,
+   "max_tokens": 768,
+   "template_kwargs": "{\"enable_thinking\":false}",
    "repo": "unsloth/Qwen3-Coder-Next-GGUF",
    "rev": "ce09c67b53bc8739eef83fe67b2f5d293c270632",
    "arm": "coder-next-80b-tq1",
    "file": "Qwen3-Coder-Next-UD-TQ1_0.gguf",
    "sha256": "352049921f1dc861bf33fd03f5d2c25a08f248ee808179fe63ce16307357551c",
-   "shards": 1,
-   "limit": 2,
-   "reasoning": 1
+   "shards": 3
+  },
+  {
+   "engine": "llama",
+   "model_id": "",
+   "limit": 0,
+   "reasoning": 40,
+   "extras": 1,
+   "max_tokens": 768,
+   "template_kwargs": "{\"enable_thinking\":false}",
+   "repo": "unsloth/Qwen3-Coder-Next-GGUF",
+   "rev": "ce09c67b53bc8739eef83fe67b2f5d293c270632",
+   "arm": "coder-next-80b-q4km",
+   "file": "Qwen3-Coder-Next-Q4_K_M.gguf",
+   "sha256": "9e6032d2f3b50a60f17ce8bf5a1d85c71af9b53b89c7978020ae7c660f29b090",
+   "shards": 5
+  },
+  {
+   "engine": "llama",
+   "model_id": "",
+   "limit": 4,
+   "reasoning": 2,
+   "extras": 0,
+   "max_tokens": 1536,
+   "template_kwargs": "{\"reasoning_effort\":\"low\"}",
+   "arm": "gpt-oss-120b-mxfp4",
+   "repo": "ggml-org/gpt-oss-120b-GGUF",
+   "rev": "f59990363fbbb67f01bce03e5e7bf0929e3e320b",
+   "file": "gpt-oss-120b-MXFP4.gguf",
+   "sha256": "582bd40f6886200101f4c4ed9f25f3fe80cc14c86e9e2b37746cd8904a0c622d",
+   "shards": 1
   }
  ]
 }

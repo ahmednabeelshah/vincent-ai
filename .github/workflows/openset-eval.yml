@@ -9,72 +9,22 @@ jobs:
   plan:
     runs-on: ubuntu-24.04
     outputs:
-      matrix: ${{ steps.m.outputs.matrix }}
+      arms: ${{ steps.m.outputs.arms }}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - run: python3 -m pip install -q pytest && python3 -m pytest -q tests/test_coding_loop.py
       - id: m
         run: |
-          python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json
-          c = json.load(open("experiments/openset/config.json"))
-          rows = [dict(a, shard=i) for a in c["arms"] for i in range(a["shards"])]
-          print("matrix=" + json.dumps({"include": rows}))
-          PY
-  evaluate:
+          python3 -c 'import json; print("arms=" + json.dumps(json.load(open("experiments/openset/config.json"))["arms"]))' >> "$GITHUB_OUTPUT"
+  arm:
     needs: plan
-    runs-on: ubuntu-24.04
-    timeout-minutes: 355
     strategy:
       fail-fast: false
-      max-parallel: 12
-      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - name: Run one shard (model output is executed here; this job holds no write token)
-        env:
-          ARM: ${{ matrix.arm }}
-          ENGINE: ${{ matrix.engine }}
-          MODEL_ID: ${{ matrix.model_id }}
-          MODEL_REPO: ${{ matrix.repo }}
-          MODEL_REV: ${{ matrix.rev }}
-          MODEL_FILE: ${{ matrix.file }}
-          MODEL_SHA256: ${{ matrix.sha256 }}
-          SHARD: ${{ matrix.shard }}
-          SHARDS: ${{ matrix.shards }}
-          LIMIT: ${{ matrix.limit }}
-          REASONING: ${{ matrix.reasoning }}
-          EXTRAS: ${{ matrix.shard == 0 && '1' || '0' }}
-        run: bash experiments/openset/run_job.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: shard-${{ matrix.arm }}-${{ matrix.shard }}
-          path: out/
-          if-no-files-found: ignore
-  report:
-    needs: evaluate
-    if: always()
-    runs-on: ubuntu-24.04
+      matrix:
+        arm: ${{ fromJSON(needs.plan.outputs.arms) }}
     permissions:
       contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: research/openset-cpu-backend-20261223
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: shard-*
-          path: shards
-      - name: Summarize and commit (executes no model output)
-        run: |
-          R=experiments/openset/results/$GITHUB_RUN_ID; mkdir -p $R
-          cp -r shards/. $R/ 2>/dev/null || true
-          python3 experiments/openset/summarize.py $R $R/summary.json
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add $R
-          git commit -m "OpenSet evaluation receipts, run $GITHUB_RUN_ID"
-          for i in 1 2 3 4 5; do git pull --rebase && git push && break; sleep 15; done
+    uses: ./.github/workflows/openset-arm.yml
+    with:
+      spec: ${{ toJSON(matrix.arm) }}
