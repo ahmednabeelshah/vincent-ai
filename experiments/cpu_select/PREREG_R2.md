@@ -22,3 +22,15 @@ representative). Two runs per seed: reuse_eq_examples (cosine to 2,560 examples,
 thresholds. A pass makes R2 a candidate for a native folded run with its own pre-registration (after the folded b4 candidate passes), and the
 interaction with F3 (batch 16, lr x2) is then a separate pre-registered arm, never a multiplied claim. A failure is recorded and R2 stops in this
 form. Stand-in only; the retention probe is near constant here and is reported, not judged.
+
+## Result (local sandbox run, code at commit f882b88d, seeds 0 to 4; raw values in results_reuse_local.json)
+
+| comparison | mean content_acc difference against b4 | seeds at the last point |
+|---|---|---|
+| equal examples, 640 / 1,280 / 2,560 | -0.006 / -0.008 / +0.001 | -0.011, +0.058, -0.079, -0.020, +0.054 |
+| equal worst case CPU time, 596 v 640 / 1,192 v 1,280 / 2,392 v 2,560 | -0.006 / -0.021 / -0.011 | -0.015, +0.044, -0.075, -0.036, +0.028 |
+
+Verdict: R2 FAILS its pre-registered rule, at equal examples as well. Sampling by stale losses from earlier passes gives no sample efficiency
+gain (every task was still visited: 1,589 to 1,598 of 1,600 by the end), while R1's fresh scoring with the current model gave +0.090. The gain
+in R1 therefore comes from scoring with the current weights, not from loss weighted sampling as such. R2 stops in this form. The stand-in
+measured overhead was 1.6 % to 1.9 % of training time.
