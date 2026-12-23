@@ -1,6 +1,6 @@
 """Fail-closed Claude Code routine trigger for Vincent research batches."""
 from __future__ import annotations
-import argparse, json, os, re, time
+import argparse, json, os, re, subprocess, time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
@@ -44,6 +44,16 @@ def changed_paths(event_path: Path):
         if not isinstance(commit,dict): continue
         for field in ("added","modified"):
             paths.update(x for x in (commit.get(field,[]) or []) if isinstance(x,str))
+    # GitHub push payloads delivered by some API-created commits omit the file list.
+    # Checkout fetch-depth=2 makes the current commit's tree diff authoritative.
+    if not paths and os.environ.get("GITHUB_SHA"):
+        try:
+            out=subprocess.check_output(
+                ["git","diff-tree","--no-commit-id","--name-only","-r",os.environ["GITHUB_SHA"]],
+                text=True,stderr=subprocess.DEVNULL)
+            paths.update(x for x in out.splitlines() if x)
+        except (OSError,subprocess.CalledProcessError):
+            pass
     return paths
 
 def batch_context(root: Path, changed: set[str]):
