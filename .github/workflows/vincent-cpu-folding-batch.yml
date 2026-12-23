@@ -1,0 +1,69 @@
+name: Vincent CPU folding batch curve
+# Free GitHub CPU only. Roadmap F3 on the stand-in testbed (experiments/cpu_folding_batch/BATCH_PREREG.md). No private weights, no secrets, no GPU.
+on:
+  push:
+    branches: [research/cpu-bridge-folding-20261223]
+    paths:
+      - 'experiments/cpu_folding_batch/batch_curve.py'
+      - 'experiments/cpu_folding_batch/batch_summary.py'
+      - '.github/workflows/vincent-cpu-folding-batch.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vincent-cpu-folding-batch-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  VINCENT_CPU_PROFILE: github-public
+  CUDA_VISIBLE_DEVICES: ''
+  PYTHONPATH: .
+jobs:
+  curve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [0, 1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, lfs: false, submodules: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Pinned CPU dependencies
+        run: |
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock
+      - name: Batch arms
+        run: python -m experiments.cpu_folding_batch.batch_curve --seeds ${{ matrix.seed }} --out batch_${{ matrix.seed }}.json
+      - uses: actions/upload-artifact@v4
+        with: {name: 'batch-${{ matrix.seed }}', path: 'batch_${{ matrix.seed }}.json'}
+  receipt:
+    needs: curve
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, lfs: false, submodules: false}
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: {path: results}
+      - name: Post receipt to the receipt issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURVE: ${{ needs.curve.result }}
+        run: |
+          {
+            echo "workflow: $GITHUB_WORKFLOW"
+            echo "run_id: $GITHUB_RUN_ID sha: $GITHUB_SHA curve: $CURVE"
+            echo "scope: stand-in testbed only; actual_model: false"
+            echo '```'
+            python3 -m experiments.cpu_folding_batch.batch_summary results
+            echo '```'
+          } > body.md
+          cat body.md
+          gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body-file body.md
