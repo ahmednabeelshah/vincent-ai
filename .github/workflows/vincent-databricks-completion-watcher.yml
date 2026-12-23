@@ -45,9 +45,9 @@ jobs:
       - name: Poll pinned Databricks run (GET only)
         run: |
           if [ "${{ inputs.probe_only }}" = "true" ]; then
-            python scripts/databricks_completion_watcher.py --probe-only
+            python research/controller/databricks_completion_watcher.py --probe-only
           else
-            python scripts/databricks_completion_watcher.py
+            python research/controller/databricks_completion_watcher.py
           fi
       - name: Publish validated result to the controller result path
         if: ${{ success() && inputs.probe_only != true }}
