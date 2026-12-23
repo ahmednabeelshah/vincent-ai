@@ -137,3 +137,11 @@ def test_existing_result_is_validated_before_deduplication(tmp_path):
         pass
     else:
         assert False, "invalid pre-existing result must fail closed"
+
+def test_probe_only_does_not_write_state_or_result(tmp_path):
+    jobs = FakeJobs(base_run())
+    state, results = tmp_path/"state.json", tmp_path/"results"
+    r = m.poll(config(), state, results, client=FakeClient(jobs), probe_only=True)
+    assert r["status"] == "RUNNING" and r["probe_only"] is True
+    assert not state.exists() and not results.exists()
+    assert jobs.get_run_calls == 1 and jobs.get_output_calls == 0
