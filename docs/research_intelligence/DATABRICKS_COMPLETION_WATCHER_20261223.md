@@ -15,7 +15,7 @@ The watcher uses OAuth 2.0 machine-to-machine authentication with the dedicated 
 - Repository variables: `DATABRICKS_HOST` (HTTPS workspace origin) and `DATABRICKS_CLIENT_ID` (service-principal application ID).
 - Repository secret: `DATABRICKS_CLIENT_SECRET` (OAuth M2M client secret).
 
-The pinned Databricks SDK is configured explicitly with `auth_type="oauth-m2m"`; it does not fall back to a PAT or GitHub OIDC. The client secret is read only from the GitHub Actions secret context and is never printed or persisted to repository files. The watcher workflow no longer requests `id-token: write`. Its job retains `contents: write` for result receipts and `actions: write` for repository-variable updates and the explicit consumer workflow dispatch.
+The pinned Databricks SDK is configured explicitly with `auth_type="oauth-m2m"` and requests only the `jobs:read` OAuth scope (GET/HEAD operations). This matches a service-principal OAuth secret scoped to Jobs → Read and prevents the SDK default `all-apis` request. It does not fall back to a PAT or GitHub OIDC. The client secret is read only from the GitHub Actions secret context and is never printed or persisted to repository files. The watcher workflow no longer requests `id-token: write`. Its job retains `contents: write` for result receipts and `actions: write` for repository-variable updates and the explicit consumer workflow dispatch.
 
 Databricks authorization is limited to `CAN_VIEW` on job 791539388474967. The watcher calls only Jobs `get_run`, `list_runs` and `get_run_output` GET operations. It does not submit, repair, cancel, edit, or start a Databricks job; it has no checkpoint access and does not use a training service principal.
 
