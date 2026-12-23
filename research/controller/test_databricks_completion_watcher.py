@@ -446,6 +446,16 @@ def test_probe_stage_receipt_identifies_failed_read_operation(tmp_path):
         jobs = Jobs()
 
     diag = {}
-    result = m.poll(config(), tmp_path/"state.json", tmp_path/"results",
-                    client=Client(), probe_only=True, diagnostic=diag)
-    assert result is None if False else True
+    try:
+        m.poll(config(), tmp_path/"state.json", tmp_path/"results",
+               client=Client(), probe_only=True, diagnostic=diag)
+    except ValueError as exc:
+        receipt = m.safe_error_receipt(exc, diag.get("stage"))
+    else:
+        raise AssertionError("expected a read-probe failure")
+    assert receipt == {
+        "status": "ERROR", "reason": "ValueError", "stage": "jobs.get_run"
+    }
+    assert "unsafe response body" not in json.dumps(receipt)
+    assert not (tmp_path/"state.json").exists()
+    assert not (tmp_path/"results").exists()
