@@ -16,3 +16,15 @@ measured at 1,016 and 2,036, which cost at most what b4 pays for 1,280 and 2,560
 at least +0.02 at 2,036 v 2,560, and no seed below -0.03 at the second point. hard2_eq_examples is reported and judged by the same thresholds
 at equal examples. A pass makes R1b a candidate for a native folded run with its own pre-registration; a failure closes fresh loss selection at
 batch 4 on this testbed. Stand-in only; retention reported, not judged.
+
+## Result (local sandbox run, code at commit 2d3ac7f7, seeds 0 to 4; raw values in results_r1b_local.json)
+
+| comparison | mean content_acc difference against b4 | seeds at the last point |
+|---|---|---|
+| equal examples, 640 / 1,280 / 2,560 | +0.023 / +0.029 / +0.068 | +0.093, +0.113, +0.058, +0.027, +0.051 |
+| equal projected CPU time, 1,016 v 1,280 / 2,036 v 2,560 | -0.024 / +0.006 | +0.037, +0.036, -0.015, -0.023, -0.003 |
+
+Verdict: R1b FAILS its pre-registered rule (first point -0.024, last point +0.006 against the required +0.02). Halving the candidate pool kept
+most of the sample efficiency (+0.068 against R1's +0.090 at 2,560 examples) and moved the equal time result from -0.028 to +0.006, close to
+break even but not a gain. Fresh loss selection at batch 4 is closed on this testbed, as pre-registered. Across F3, R1, R2 and R1b the only
+measured equal time gain beyond folding itself remains F3 (batch 16, lr x2).
