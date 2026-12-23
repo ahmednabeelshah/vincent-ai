@@ -1,6 +1,6 @@
 """Read-only Databricks completion watcher for one pinned CPU research run.
 
-Databricks access is authenticated with GitHub Actions OIDC via databricks-sdk.
+Databricks access uses OAuth M2M with a dedicated watcher service principal.
 The only Databricks operations used are Jobs GET run metadata and GET task output.
 """
 from __future__ import annotations
@@ -157,23 +157,26 @@ def discover_next_run(config: dict, state: dict, client):
     next_config.update(batch=last_batch + 1, run_id=run_id, task_run_id=task_run_id, source_commit=commit)
     return next_config
 
-def build_client(host: str, client_id: str):
-    if not host or not client_id:
+def build_client(host: str, client_id: str, client_secret: str):
+    if not host or not client_id or not client_secret:
         return None
     validate_host(host)
-    # GitHub OIDC federation exchanges the runner's short-lived identity token.
-    # No Databricks PAT or client secret is stored in GitHub.
+    # Explicit M2M selection prevents fallback to an ambient PAT or OIDC identity.
     from databricks.sdk import WorkspaceClient
-    return WorkspaceClient(host=host, client_id=client_id, auth_type="github-oidc")
+    return WorkspaceClient(
+        host=host, client_id=client_id, client_secret=client_secret,
+        auth_type="oauth-m2m",
+    )
 
 
-def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host=None, client_id=None, probe_only=False, config_path=None):
+def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host=None, client_id=None, client_secret=None, probe_only=False, config_path=None):
     host = host if host is not None else os.environ.get("DATABRICKS_HOST", "")
     client_id = client_id if client_id is not None else os.environ.get("DATABRICKS_CLIENT_ID", "")
+    client_secret = client_secret if client_secret is not None else os.environ.get("DATABRICKS_CLIENT_SECRET", "")
     if client is None:
-        if not host or not client_id:
-            return {"status": "BLOCKED_CONFIGURATION", "required": ["DATABRICKS_HOST", "DATABRICKS_CLIENT_ID"]}
-        client = build_client(host, client_id)
+        if not host or not client_id or not client_secret:
+            return {"status": "BLOCKED_CONFIGURATION", "required": ["DATABRICKS_HOST", "DATABRICKS_CLIENT_ID", "DATABRICKS_CLIENT_SECRET"]}
+        client = build_client(host, client_id, client_secret)
 
     run_id, job_id = config.get("run_id"), config.get("job_id")
     task_run_id, batch = config.get("task_run_id"), config.get("batch")
@@ -229,7 +232,8 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
             and state.get("result_state") == SUCCESS
             and state.get("result_path") == str(result_path)
         ):
-            return {"status": "PUBLISHED", "path": str(result_path), "deduplicated": True}
+            return {"status": "PUBLISHED", "path": str(result_path), "deduplicated": True,
+                    "result_status": existing_payload.get("status")}
     if not probe_only and state.get("status") == "PUBLISHED" and existing_payload is None:
         raise ValueError("watcher state says PUBLISHED but result file is missing")
     if not probe_only and state.get("status") == "FAILED" and existing_payload is None:
@@ -282,7 +286,8 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
     state.update(identity, status="PUBLISHED", life_cycle_state=life, result_state=outcome,
                  result_path=str(result_path), last_completed_batch=batch, last_run_id=run_id)
     atomic_json(state_path, state)
-    return {"status": "PUBLISHED", "path": str(result_path), "deduplicated": deduplicated}
+    return {"status": "PUBLISHED", "path": str(result_path), "deduplicated": deduplicated,
+            "result_status": payload["status"]}
 
 
 def main():
