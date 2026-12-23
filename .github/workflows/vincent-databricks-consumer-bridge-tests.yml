@@ -8,6 +8,7 @@ on:
       - '.github/workflows/vincent-databricks-consumer-bridge-tests.yml'
   push:
     branches:
+      - main
       - feature/databricks-consumer-bridge-main-20261223
     paths:
       - 'research/__init__.py'
