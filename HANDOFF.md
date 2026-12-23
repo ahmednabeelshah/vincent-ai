@@ -1138,3 +1138,19 @@ against the unmodified dense step. Not a native model result.
   (0.4385 vs 0.4098) while cdr keeps retention far better; one seed, not replicated. Job 5 (cdr seed 1, run 508726587682215) running.
 - OpenSet run 51229885016, partial (2 of 4 arms): openset-27b-ternary coding 135/160, reasoning 39/40; coder-next-80b-tq1 coding 129/160
   (130 after repair), reasoning 36/40; paired coding: 13 tasks only 27B passed, 7 only 80B. External pretrained models, not Vincent native.
+
+### Addendum 2026-12-23 05:20Z (CPU bridge folding)
+
+- Clean GitHub runner, current block wise code (run 51249819872, Xeon Platinum 8573C, 4 vCPU, random full size weights): training step
+  3.21x faster at 768 tokens (7.29 s to 2.27 s) and 6.14x at 3,072 tokens (28.37 s to 4.62 s); forward 11.7x to 12.8x; peak RSS
+  5.18 to 2.95 GiB; gradient relative L2 3.9e-7. The production recompute path is 0.95x of the plain step. Stand-in quality: fold fp32
+  identical, fold bf16 -0.0001 mean content accuracy, both non-inferior. Pre-registered 2x target: met on random weights.
+- Actual parent parity (run 624421911137904): exact, parent and frozen buffers unchanged. Per batch speed on actual weights is pending the
+  flat rerun (commit fcabe318, CI 51253986483, review digest 53afbb78...).
+- Isolated native candidate prepared, not yet run: vincent/learning_control/folded_cumulative.py (chain segment with only the trainer
+  swapped, own directory cumulative_cpu_v1_fold_<arm>_s<seed>), tests/test_folded_cumulative.py (folded and chain segments give identical
+  held out points on the stand-in), notebook commit beadf0d9 (CI 51254087859, review digest 7a038498...). Pre-registration:
+  docs/research_intelligence/FOLDED_CANDIDATE_PREREG_20261223.md (must match recorded control seed 0 within 0.01 at steps 250 and 500).
+- Roadmap F3 (larger folded batches) pre-registered: experiments/cpu_folding_batch/BATCH_PREREG.md, stand-in, 5 seeds, workflow
+  "Vincent CPU folding batch curve". Running.
+- Order on the single free CPU slot: chain job 5 (running), parity rerun, folded candidate to 250, next chain job, folded candidate to 500.
