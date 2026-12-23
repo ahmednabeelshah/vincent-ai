@@ -1,0 +1,49 @@
+name: Vincent research controller reports
+# Deterministic: tests the batch controller, and turns a raw batch result pushed to research/controller/results/ into REPORT.md and STATE.json.
+# It never contacts Databricks and submits nothing. Doc: docs/research_intelligence/RESEARCH_CONTROLLER.md
+on:
+  push:
+    branches: [research/cpu-bridge-folding-20261223]
+    paths:
+      - '.github/workflows/vincent-research-controller.yml'
+      - 'vincent/learning_control/controller.py'
+      - 'tests/test_research_controller.py'
+      - 'research/controller/results/**'
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: vincent-research-controller
+  cancel-in-progress: false
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Sync the chain ledger from the chain branch (bytes copied, never edited)
+        run: |
+          set -euo pipefail
+          git fetch -q --depth=1 origin research/native-learning-control-20261221
+          git checkout FETCH_HEAD -- research/cumulative/segments.jsonl
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'controller: sync chain ledger (generated)'
+          git push -q origin "HEAD:${GITHUB_REF_NAME}"
+      - name: Test the controller
+        run: |
+          python3 -m pip install --quiet --only-binary=:all: 'pytest==9.2.0'
+          python3 -m pytest tests/test_research_controller.py -q -p no:cacheprovider
+      - name: Ingest batch results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ls research/controller/results/*.json >/dev/null 2>&1 || exit 0
+          python3 -m vincent.learning_control.controller research/controller
+          git add research/controller/REPORT.md research/controller/STATE.json
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'controller: report and state (generated)'
+          git push -q origin "HEAD:${GITHUB_REF_NAME}"
+          if python3 -c 'import json,sys; sys.exit(0 if json.load(open("research/controller/STATE.json"))["attention"] else 1)'; then
+            gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body "Research controller needs attention: $(cat research/controller/STATE.json)"
+          fi
