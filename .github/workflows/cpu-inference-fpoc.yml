@@ -91,4 +91,4 @@ jobs:
           PY
       - name: Measure dequantized unfolded FP32 baseline against folded incremental path
         if: steps.isa.outputs.supported == 'true'
-        run: /tmp/vincpu/bin/python experiments/v9b_r3/cpu_inference_unfolded_baseline.py
+        run: PYTHONPATH="$GITHUB_WORKSPACE" /tmp/vincpu/bin/python experiments/v9b_r3/cpu_inference_unfolded_baseline.py
