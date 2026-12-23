@@ -27,10 +27,15 @@ def result(batch=1):
 def base_run(life="RUNNING", outcome=None):
     return SimpleNamespace(
         run_id=715219516282053, job_id=791539388474967,
-        tasks=[SimpleNamespace(run_id=886977148969384)],
+        tasks=[SimpleNamespace(
+            run_id=886977148969384, task_key="vincent",
+            git_source=SimpleNamespace(
+                git_commit=None, git_branch="research/cpu-bridge-folding-20261223",
+                git_snapshot=SimpleNamespace(used_commit="8c28288c764f7e7876bd663c1b03bebe057f3e01"),
+            ),
+        )],
         state=SimpleNamespace(life_cycle_state=life, result_state=outcome),
-        git_source=SimpleNamespace(git_commit=None, git_branch="research/cpu-bridge-folding-20261223",
-                                   git_snapshot=SimpleNamespace(used_commit="8c28288c764f7e7876bd663c1b03bebe057f3e01")),
+        git_source=None,
     )
 
 
@@ -100,7 +105,7 @@ def test_wrong_job_or_task_fails_closed(tmp_path):
 
 def test_source_commit_mismatch_fails_closed(tmp_path):
     bad = base_run("TERMINATED", "SUCCESS")
-    bad.git_source.git_snapshot.used_commit = "0"*40
+    bad.tasks[0].git_source.git_snapshot.used_commit = "0"*40
     try:
         m.poll(config(), tmp_path/"state.json", tmp_path/"results", client=FakeClient(FakeJobs(bad)))
     except ValueError:
@@ -216,10 +221,15 @@ def future_run(run_id=715219516282054, task_run_id=886977148969385, branch="rese
                task_key="vincent", life="RUNNING", outcome=None, commit="b"*40):
     return SimpleNamespace(
         run_id=run_id, job_id=791539388474967,
-        tasks=[SimpleNamespace(run_id=task_run_id, task_key=task_key)],
+        tasks=[SimpleNamespace(
+            run_id=task_run_id, task_key=task_key,
+            git_source=SimpleNamespace(
+                git_commit=None, git_branch=branch,
+                git_snapshot=SimpleNamespace(used_commit=commit),
+            ),
+        )],
         state=SimpleNamespace(life_cycle_state=life, result_state=outcome),
-        git_source=SimpleNamespace(git_commit=None, git_branch=branch,
-                                   git_snapshot=SimpleNamespace(used_commit=commit)),
+        git_source=None,
     )
 
 
