@@ -2,6 +2,8 @@ name: Vincent Databricks completion watcher tests
 on:
   push:
     paths:
+      - 'research/__init__.py'
+      - 'research/controller/__init__.py'
       - 'research/controller/databricks_completion_watcher.py'
       - 'research/controller/test_databricks_completion_watcher.py'
       - 'research/controller/ACTIVE_RUN.json'
