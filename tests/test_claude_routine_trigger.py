@@ -97,6 +97,15 @@ def test_429_has_one_safe_retry(tmp_path,monkeypatch):
     monkeypatch.setattr(m,"urlopen",fake); monkeypatch.setattr(m.time,"sleep",lambda _:None)
     assert m.dispatch(root,"batch:"+latest,now=1001)["status"]=="FIRED" and len(calls)==2
 
+
+def test_reconciled_unknown_entry_allows_new_event_without_replaying_old_key(tmp_path,monkeypatch):
+    root,latest=batch_root(tmp_path)
+    m.write_json(root/m.STATE_NAME,{"schema":1,"last_success_at":0,"entries":{"test:old":{"status":"reconciled"}}})
+    ev=event(tmp_path,["research/controller/results/"+latest+".json"])
+    monkeypatch.setenv("GITHUB_RUN_ID","108")
+    assert m.prepare(root,ev,tmp_path/"none.json",now=1000)["status"]=="RESERVED"
+    assert m.prepare(root,event(tmp_path,["research/controller/results/"+latest+".json"]),tmp_path/"none.json",now=1001)["status"]=="SKIP"
+
 def test_bad_endpoint_fails_closed(tmp_path,monkeypatch):
     root,latest=batch_root(tmp_path); ev=event(tmp_path,["research/controller/results/"+latest+".json"]); monkeypatch.setenv("GITHUB_RUN_ID","107")
     m.prepare(root,ev,tmp_path/"none.json",now=1000); monkeypatch.setenv("CLAUDE_ROUTINE_URL","https://example.com/fire"); monkeypatch.setenv("CLAUDE_ROUTINE_TOKEN","secret")
