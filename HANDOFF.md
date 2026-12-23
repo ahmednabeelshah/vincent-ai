@@ -327,3 +327,13 @@ against the unmodified dense step. Not a native model result.
   pre-registered before any run.
 - Flat actual parent parity rerun submitted (run 986995079637521); its result could not be read because the Databricks connector sign-in
   expired. Folded native candidate (commit beadf0d9) and chain job 6 wait for the owner to sign in again.
+
+
+## Databricks completion watcher activation (2026-12-23 IST)
+
+- Merged watcher OAuth M2M authentication with explicit least-privilege `jobs:read` scope; removed GitHub OIDC and `id-token: write`. The client secret is consumed only from `DATABRICKS_CLIENT_SECRET`; no credential values belong in logs or handoffs.
+- The watcher workflow is active on main (workflow ID 465603697), with its 15-minute schedule (`*/15 * * * *`). Activation uses workflow-native event gates rather than Actions repository-variable writes; GitHub's `GITHUB_TOKEN` received HTTP 403 on the variables endpoint, so those writes were removed.
+- Post-merge read-only probe: [run 51409768184](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51409768184) completed successfully. OAuth M2M `jobs:read` returned parent run 715219516282053 as RUNNING; task key `vincent`, task run 886977148969384, and job 791539388474967 matched. The task snapshot's resolved commit matched the existing pin `8c28288c764f7e7876bd663c1b03bebe057f3e01`; GitHub compare confirmed it is reachable from `research/cpu-bridge-folding-20261223`.
+- The 15-minute watcher polls status only while RUNNING. Task output is read only after TERMINATED/SUCCESS. As of this handoff, the run is still RUNNING, so terminal output access has not yet been exercised.
+- Claude is dispatched only after a PUBLISHED terminal-success result; the consumer independently validates the publication, COMPLETE status, CPU/safety envelope and unit integrity receipts, then commits its write-ahead exactly-once reservation before firing the existing routine. No Claude API request has been made.
+- Preserve future-batch discovery and duplicate dispatch ledgers, the separate frontier autonomy workflow, and the existing 12-hour backup. No Databricks job mutation, checkpoint read/write or compute submission was made during watcher activation.
