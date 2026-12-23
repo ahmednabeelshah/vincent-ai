@@ -11,6 +11,8 @@ on:
       - 'research/controller/results/**'
       - 'scripts/claude_routine_trigger.py'
       - 'tests/test_claude_routine_trigger.py'
+      - 'scripts/databricks_completion_watcher.py'
+      - 'tests/test_databricks_completion_watcher.py'
       - '.github/claude-routine-test.json'
       - 'notebooks/research/cpu_research_controller_v1.py'
 permissions:
@@ -40,6 +42,7 @@ jobs:
         run: |
           python3 -m pip install --quiet --only-binary=:all: 'pytest==9.2.0'
           python3 -m pytest tests/test_research_controller.py tests/test_claude_routine_trigger.py -q -p no:cacheprovider
+          python3 -m unittest discover -s tests -p 'test_databricks_completion_watcher.py' -v
       - name: Ingest batch results
         env:
           GH_TOKEN: ${{ github.token }}
