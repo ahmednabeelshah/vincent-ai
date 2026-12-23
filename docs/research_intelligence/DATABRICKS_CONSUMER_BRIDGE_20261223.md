@@ -64,6 +64,6 @@ The current published controller result schema does not include a raw checkpoint
 
 PR #37 was merged first (`da4020e22eea89c682d61460a7c03946632336f5`), then PR #36 (`bd2b3e42ed13c28457b29e734822c8938d556350`). Consumer/watcher main-branch serialization uses the shared `vincent-databricks-completion-watcher` concurrency group.
 
-- Consumer contract CI [51376773715](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51376773715): 29 passed, including schema-1 compatibility, schema-2 rolling receipt verification, rolling-run Claude prompt metadata, duplicate suppression, delayed/malformed/failed events, checkpoint-integrity rejection, and partial-failure recovery.
+- Consumer contract CI [51377327015](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51377327015): 29 passed, including schema-1 compatibility, schema-2 rolling receipt verification, rolling-run Claude prompt metadata, duplicate suppression, delayed/malformed/failed events, checkpoint-integrity rejection, and partial-failure recovery.
 - Watcher CI [51375818714](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51375818714): 22 passed, including automatic next-run discovery, task/branch identity, ambiguous-run rejection, and YAML/shell syntax.
 - No Databricks output read or Claude API call has been made. Current pinned Databricks run remains RUNNING.
