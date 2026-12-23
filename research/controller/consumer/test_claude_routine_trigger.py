@@ -115,12 +115,12 @@ def test_bad_endpoint_fails_closed(tmp_path,monkeypatch):
 def test_reconciled_not_fired_entry_is_terminal(tmp_path,monkeypatch):
     root,_=batch_root(tmp_path)
     m.write_json(root/m.STATE_NAME,{"schema":1,"last_success_at":0,"entries":{
-        "batch:old":{"status":"reconciled_not_fired"}}})
+        "batch:4_715219516282055":{"status":"reconciled_not_fired"}}})
     latest="4_715219516282055"
     (root/"STATE.json").write_text(json.dumps({"latest":latest,"attention":0,"work_remaining":1}))
     (root/"results"/(latest+".json")).write_text("{}")
     ev=event(tmp_path,["research/controller/results/"+latest+".json"])
     monkeypatch.setenv("GITHUB_RUN_ID","109")
-    assert m.prepare(root,ev,tmp_path/"none.json",now=1000)["status"]=="RESERVED"
+    assert m.prepare(root,ev,tmp_path/"none.json",now=1000)["status"]=="SKIP"
     state=m.load_state(root/m.STATE_NAME)
-    assert state["entries"]["batch:old"]["status"]=="reconciled_not_fired"
+    assert state["entries"]["batch:4_715219516282055"]["status"]=="reconciled_not_fired"
