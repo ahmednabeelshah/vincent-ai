@@ -1,0 +1,39 @@
+name: CPU inference FPOC validation
+on:
+  push:
+    branches:
+      - research/cpu-inference-fpoc-20261224
+    paths:
+      - '.github/workflows/cpu-inference-fpoc.yml'
+      - 'experiments/v9b_r3/**'
+      - 'vincent/neural_fusion/bridge_fold.py'
+      - 'vincent/neural_fusion/**'
+      - 'tests/test_bridge_fold.py'
+      - 'vercel.json'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-cpu-inference-fpoc-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  CUDA_VISIBLE_DEVICES: ""
+  OPENBLAS_NUM_THREADS: "2"
+  OMP_NUM_THREADS: "2"
+jobs:
+  synthetic-validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Enforce deployment isolation
+        run: python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+      - name: Install CPU-only test dependencies
+        run: |
+          python3 -m venv /tmp/vincpu
+          /tmp/vincpu/bin/pip install --disable-pip-version-check numpy==2.2.6 safetensors==0.6.2 torch==2.11.0+cpu --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+      - name: Test incremental decoder and compiled bridge parity (synthetic weights only)
+        run: /tmp/vincpu/bin/python -m unittest experiments.v9b_r3.test_cpu_inference_acceleration -v

@@ -80,6 +80,24 @@ class TestCPUInferenceAcceleration(unittest.TestCase):
         self.assertGreater(report["audited_rows"], 0)
         self.assertLess(report["max_abs_deviation"], report["atol"])
 
+    def test_folded_incremental_decode_matches_untouched_reference(self):
+        before = {k: v.detach().clone() for k, v in self.model.state_dict().items()}
+        ref = batch_greedy(self.model, self.tok, self.prompts[:6], max_new_tokens=6, batch_size=2)
+        report = {}
+        got = exact_batch_greedy(self.model, self.tok, self.prompts[:6], max_new_tokens=6, batch_size=2,
+                                 audit="all", fold_bridges=True, report=report)
+        self.assertEqual(ids(got), ids(ref))
+        self.assertEqual(report["mode"], "incremental")
+        self.assertTrue(report["fold_bridges"])
+        self.assertGreater(report["folded_branches"], 0)
+        self.assertGreater(report["folded_bytes"], 0)
+        self.assertLessEqual(report["max_abs_deviation"], report["atol"])
+        self.assertFalse(any("forward" in m.__dict__ for m in self.model.modules()
+                             if isinstance(m, HeterogeneousPeerBranch)))
+        after = self.model.state_dict()
+        self.assertEqual(list(before), list(after))
+        self.assertTrue(all(torch.equal(before[k], after[k]) for k in before))
+
     def test_whole_group_waves(self):
         ref = batch_greedy(self.model, self.tok, self.prompts, max_new_tokens=8, batch_size=3)
         report = {}
@@ -118,7 +136,8 @@ class TestCPUInferenceAcceleration(unittest.TestCase):
         new.load_state_dict(old.state_dict())
         layer.peers[1] = new
         report = {}
-        out = exact_batch_greedy(model, self.tok, self.prompts[:4], max_new_tokens=5, report=report)
+        out = exact_batch_greedy(model, self.tok, self.prompts[:4], max_new_tokens=5,
+                                 fold_bridges=True, report=report)
         self.assertEqual(report["mode"], "reference_fallback")
         self.assertEqual(ids(out), ids(batch_greedy(model, self.tok, self.prompts[:4], max_new_tokens=5)))
 

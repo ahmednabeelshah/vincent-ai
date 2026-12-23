@@ -1,0 +1,144 @@
+# Vincent AI CPU inference programme, stage 1
+
+Date: 24 December 2026  
+Research branch: \`research/cpu-inference-fpoc-20261224\`  
+Base: \`research/cpu-bridge-folding-20261223@2582903f174259ca3f57a2761438014d7d0ad8e1\`
+
+## Scope and status
+
+This is an isolated, CPU-only post-training inference research branch. It does not modify the parent branch, the original checkpoint, the 27 source banks, any training optimizer state, the Claude Databricks controller, the 15-minute autonomy scheduler, the Vercel configuration, or production aliases.
+
+Stage 1 integrates **exact bridge operator compilation** with the existing incremental native decoder. The default decoder path is unchanged. The new path is explicitly opt-in through \`exact_batch_greedy(..., fold_bridges=True)\`.
+
+The compiler has a non-mutating mode:
+- It composes supported frozen operators once and calls them directly from the incremental runner.
+- It does not monkey-patch a model's \`forward\`, alter its \`state_dict\`, or change checkpoint tensors.
+- The decoder's full reference path remains the original, unfolded model. Ambiguity fallbacks and \`audit="all"\` therefore do not compare the folded model against itself.
+- Unsupported module graphs, unsupported branch types, compilation errors, or an empty fold set fail closed to reference \`batch_greedy\`.
+- The first implementation stores FP32 derived operators in memory for the lifetime of a call. It does not yet persist a reusable artifact to disk, and compilation is repeated for each call.
+
+This is a code integration, not yet a performance acceptance. The branch-scoped CPU test workflow is the verification gate. No benchmark or trained-checkpoint result is claimed until a run receipt is inspected.
+
+## Exact operator compilation
+
+For a peer with input bridge \(B_{in}\), frozen matrices \(G,U,D\), and output bridge \(B_{out}\):
+
+\[
+G'=GB_{in},\quad U'=UB_{in},\quad D'=B_{out}D.
+\]
+
+The original SwiGLU map
+
+\[
+B_{out}D\{\operatorname{SiLU}(GB_{in}x)\odot(UB_{in}x)\}
+\]
+
+becomes
+
+\[
+D'\{\operatorname{SiLU}(G'x)\odot(U'x)\}.
+\]
+
+This is exact in real arithmetic because the bridges and frozen projections are linear and the nonlinearity remains in its original location. FP32 accumulation changes rounding order, so it is classified as **numerically equivalent**, not bitwise identical. The native RMSNorm and branch scale remain after the compiled operator.
+
+Other supported transformations:
+- SiTU: compile the two input projections and output projection; preserve the SiTU activation and its constants exactly.
+- Matrix projection: compile \(G'=WB_{in}\), keep SiLU after \(G'\), and retain \(B_{out}\) after SiLU. The output bridge cannot cross that nonlinearity.
+- Linear slice: compile \(M=B_{out}WB_{in}\).
+- Spectral normalization: do not fold across the nonlinear activation. The original branch implementation remains in use.
+
+The inference compiler reuses the existing blockwise frozen-weight dequantization and scale handling. It uses FP32 matrices only in this stage. BF16/INT8 compiled matrices are not promoted: the supplied prototype's INT8 result changed the top token at 2 of 576 positions.
+
+## Verification contract
+
+The new regression test uses the repository's V9B-shaped **synthetic fixture** (27 peers, 56 expansion blocks, real native module classes, random synthetic weights). It checks:
+1. Full greedy output against the unchanged reference decoder.
+2. Full per-step reference auditing, not just final text.
+3. That at least one bridge operator compiled and derived bytes are reported.
+4. That model state tensors are bitwise unchanged.
+5. That no branch instance has a replacement \`forward\` method after the run.
+6. That an unsupported branch still returns through reference fallback.
+
+These tests are not a trained-checkpoint test. The required 50 real prompts, held-out suites, sampling-distribution checks, task accuracy, memory and latency comparison remain blocked by private checkpoint custody and the repository's public-runner security rule. Keep \`actual_model: false\`.
+
+## Claude prototype: independent source audit
+
+The uploaded ZIP contains a standalone AVX-512 C runtime and Python exporter. It is useful as a research prototype but is not ready to become Vincent's serving ABI without hardening. Static inspection found:
+- AVX-512 intrinsics are compiled unconditionally; no CPUID dispatch, AVX2 implementation or scalar fallback.
+- Hidden size, head dimensions, maximum banks/peers/blocks/latent size and cache capacity are fixed in the C source.
+- The latent array is fixed-size, and the token/context indices are not comprehensively checked before indexing.
+- The matrix row interleave path requires a fixed row multiple and exits rather than selecting a portable fallback.
+- The binary weight stream has no self-describing versioned manifest, complete shape contract or content digest.
+- There is no complete public model/cache destruction API.
+- OpenMP is entered for small peer operations; thread-start and oversubscription costs need measurement.
+- The C cache retains projected values, so it does not yet exploit latent-value pullback.
+
+The original proposal's headline timings and the prototype's raw result JSON are not identical. The raw \`results/e1.json\` receipt reports: unfolded current engine 391.069 ms/token; existing engine with bridge folding 12.838 ms/token; C FP32 2.568 ms/token; C BF16 1.502 ms/token; C INT8 1.107 ms/token. The report's rounded headline lists different values (2.24/1.25/0.95 ms). The raw file is still a **submitted result**, not an independent reproduction. Its 576-position synthetic parity shows FP32 top-1 agreement 576/576, BF16 576/576, and INT8 574/576. Folded storage was reported as 114.5 MB FP32, 58.1 MB BF16 and 30.8 MB INT8, compared with an 808 MB synthetic original inventory. None of those numbers is a trained-checkpoint result or a result of this branch's CI.
+
+The 391 ms baseline is not a fair optimized baseline. The prototype itself estimates roughly 12–27x over a well-built unfolded path. The large headline ratio against 391 ms primarily measures removed implementation waste. No 100x or 1,000x end-to-end speedup is established.
+
+## Mechanism disposition
+
+| Mechanism | Mathematical status | Stage-1 decision |
+|---|---|---|
+| FPOC / rank-collapsed bridge operators | Exact over real arithmetic for compatible linear chains; FP32 is order-changed | Integrated as an opt-in FP32 compiler; benchmark gate pending |
+| LVPA | Exact reassociation \(\sum_s\alpha_s W_v c_s=W_v\sum_s\alpha_s c_s\) | Queue for a context-length break-even experiment; 128-wide model with 64-wide latent implies only 25% KV bytes saved if keys remain full-width, while value aggregation becomes 2x wider per head than a 32-wide value head |
+| CRCE | A final-layer-only peer omission can preserve greedy argmax if a rigorous logit perturbation bound is smaller than the top-two margin | Research only; earlier-layer pruning needs downstream Lipschitz propagation; no sampling-equivalence claim |
+| CATE / CSTP | Softmax-tail omission can be bounded if skipped score upper bounds and value norms are available before loading/scoring the block | Not promoted; norm-only bounds may be too loose and metadata must actually avoid KV reads and score computation |
+| RCAP | Adaptive precision is useful only with a conservative residual-to-logit bound and selective refinement | Not promoted; margin heuristics alone are not certificates |
+| ASODD | Exact only for binary active masks and linear bank addition | Reject as exact for Vincent's continuous softmax router; binning continuous gates is approximate |
+| BGSE | Greedy verification can accept matching target tokens; exact sampling requires the \(p/q\) rejection correction and residual distribution | Queue only if a much cheaper draft exists and measured acceptance compensates for draft + verifier cost |
+| LR-KV-SR | Exact if residuals are fully retained; approximate when residuals are discarded | Not promoted until residual sparsity and reconstruction cost are measured |
+| VGAD | External correctness checks can validate domain-specific outputs but not reproduce the target token distribution | Not an inference-equivalence optimization; keep out of generic serving |
+
+For attention-tail pruning, if retained and omitted normalized outputs are \(y_H\) and \(y_T\), and omitted mass is \(\rho\), then \(y=(1-\rho)y_H+\rho y_T\). If both value mixtures have norm at most \(V_{max}\), the safe output bound is \(\|y-y_H\|\le 2\rho V_{max}\). A useful logit certificate must further propagate this error through all downstream operators. A bound on unnormalized tail mass alone is insufficient.
+
+## New falsifiable hypothesis
+
+**Exact cross-bank subexpression sharing (ECSS).** Hash the exact FP32 bytes and shapes of frozen bridge/projection operators during the same compile pass. If two banks contain bitwise-identical linear suboperators, compute the shared projection once and reuse it. This is common-subexpression elimination, not a new algebraic identity. It is exact only for identical operands, dtypes and execution semantics. Prediction: if no duplicate operators exist, the hash pass produces no inference gain and should be disabled; if repeated projections exist, measured operator count and weight traffic fall in proportion to reused calls. The hypothesis must be tested on the real checkpoint and against exact output parity.
+
+## Scaling bounds (stored parameters, not active parameters)
+
+For a dense model with all parameters resident, raw weight storage is approximately \(P\) bytes at INT8, \(2P\) at BF16 and \(4P\) at FP32, before scales, metadata, KV cache and runtime overhead.
+
+| Stored parameters | INT8 | BF16 | FP32 |
+|---:|---:|---:|---:|
+| 617M | 0.617 GB | 1.234 GB | 2.468 GB |
+| 1B | 1 GB | 2 GB | 4 GB |
+| 7B | 7 GB | 14 GB | 28 GB |
+| 10B | 10 GB | 20 GB | 40 GB |
+| 70B | 70 GB | 140 GB | 280 GB |
+| 100B | 100 GB | 200 GB | 400 GB |
+| 1T | 1,000 GB | 2,000 GB | 4,000 GB |
+
+These are decimal raw-storage calculations, not serving benchmarks. A 512 MB machine cannot hold 617M dense INT8 weights, even before overhead. A 32 GB machine cannot hold dense INT8 70B weights. Sparse active computation may change bytes/token, but Vincent's 20.6x prototype arithmetic reduction must not be extrapolated to conventional dense models. The decode lower bound remains
+
+\[
+T_{token}\geq \frac{B_{active\ weights}+B_{KV}}{BW_{effective}},
+\]
+
+and the compute lower bound is also relevant:
+
+\[
+T_{token}\geq \max\left(\frac{F_{token}}{F_{CPU}},\frac{B_{active\ weights}+B_{KV}}{BW_{effective}}\right).
+\]
+
+No vCPU/RAM tok/s table is reported here because there is no measured bandwidth or full-checkpoint run on the target runner. At 1/2/4/8/16 vCPU, the number of threads is not a substitute for measured sustainable bandwidth. TTFT, decode latency, batching throughput, energy and cost must be measured separately.
+
+## Acceptance and stop rules
+
+1. Keep bridge compilation opt-in until the synthetic integration CI passes and a fair unfolded incremental baseline is measured on the same runner.
+2. Require FP64 algebraic parity, FP32 logit error distributions, full audited greedy token agreement, exact model-state immutability and no fallback-path regression.
+3. Reject BF16/INT8 as exact paths if any held-out token differs; low-precision paths need a separate approximate classification and sampling-distribution gate.
+4. Promote only if end-to-end decode improves by at least 1.5x over the optimized unfolded incremental decoder at the target concurrency, after including compile time, memory and cache costs. If the compilation break-even exceeds the intended serving lifetime or peak RAM erases the benefit, keep the unfolded path.
+5. Do not enable CRCE/CATE/RCAP until their error certificates include normalization, accumulation and downstream propagation. Greedy token agreement alone is not a full distribution guarantee.
+6. Do not run the 50-prompt real-checkpoint suite on a public runner. Actual-model validation requires a separately authorized private execution path with verified checkpoint SHA256s and no overlap with the active Claude CPU job.
+
+## Remaining work
+
+- Independently reproduce the C prototype in a bounded public synthetic CI job, first fixing portable SIMD dispatch, shape and index validation, safe cache lifetime, and binary artifact integrity.
+- Benchmark this branch's FP32 compiled decoder against the existing optimized unfolded incremental decoder, separately reporting prefill, time-to-first-token, per-token decode, compile time, peak RSS and 1/2/4/8/16-thread scaling.
+- Add persistent, digest-bound compiled artifacts; current matrices are in-memory only.
+- Implement LVPA behind a separate flag and measure its latency/memory break-even by context length.
+- Revisit final-layer CRCE and block CATE only with rigorous certificates and measurable compute avoidance.
+- Keep CPU inference evaluation independent from the training folding campaign. No new scheduler or Databricks submission is approved by this branch.

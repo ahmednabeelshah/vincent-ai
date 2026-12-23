@@ -20,6 +20,7 @@ unfold and are never saved for backward. Checkpoints and state_dict are unchange
 from __future__ import annotations
 
 import types
+import time
 from typing import Dict, List, Optional
 
 import torch
@@ -54,10 +55,24 @@ class _Entry:
 
 
 class BridgeFolder:
-    def __init__(self, model: nn.Module, *, compute_dtype: Optional[torch.dtype] = None, activation_checkpoint: bool = False):
-        """compute_dtype=torch.bfloat16 runs only the folded products in bf16 (not exact); None keeps the parameter dtype."""
+    def __init__(
+        self,
+        model: nn.Module,
+        *,
+        compute_dtype: Optional[torch.dtype] = None,
+        activation_checkpoint: bool = False,
+        install: bool = True,
+    ):
+        """Compile exact bridge products.
+
+        install=True preserves the training-time monkey-patched path.
+        install=False creates a read-only inference compiler: model modules and
+        state_dict are never modified, and compiled branch calls use forward_branch.
+        """
         self.compute_dtype, self.activation_checkpoint = compute_dtype, activation_checkpoint
+        self._install_forward = bool(install)
         self.entries: List[_Entry] = []
+        self._by_id = {}
         self._buf: Optional[torch.Tensor] = None
         branches = [m for m in model.modules() if isinstance(m, HeterogeneousPeerBranch)]
         for b in branches:                                  # validate everything before touching anything
@@ -69,8 +84,39 @@ class BridgeFolder:
                 raise ValueError("branch forward is already replaced; disable the other mode first")
             if kind in FOLDABLE:
                 self.entries.append(_Entry(kind, b))
+        self._by_id = {id(e.branch): e for e in self.entries}
+        if self._install_forward:
+            for e in self.entries:
+                e.branch.forward = types.MethodType(lambda _self, x, _e=e: self._forward(_e, x), e.branch)
+
+    def prepare(self) -> Dict[str, float]:
+        """Compile all foldable branches once and report derived memory/time."""
+        started = time.perf_counter()
+        total_bytes = 0
         for e in self.entries:
-            e.branch.forward = types.MethodType(lambda _self, x, _e=e: self._forward(_e, x), e.branch)
+            for tensor in self._current(e).values():
+                total_bytes += tensor.numel() * tensor.element_size()
+        return {
+            "folded_branches": len(self.entries),
+            "folded_bytes": total_bytes,
+            "fold_compile_seconds": time.perf_counter() - started,
+        }
+
+    def close(self) -> None:
+        if self._install_forward:
+            for e in self.entries:
+                e.branch.__dict__.pop("forward", None)
+        for e in self.entries:
+            e.key, e.mats = None, {}
+        self._by_id.clear()
+        self._buf = None
+
+    def forward_branch(self, branch: nn.Module, x: torch.Tensor) -> torch.Tensor:
+        """Run one branch through its compiled operator, or use its original forward."""
+        entry = self._by_id.get(id(branch))
+        if entry is None:
+            return branch(x)
+        return self._apply(entry, x)
 
     def close(self) -> None:
         for e in self.entries:
@@ -147,7 +193,10 @@ class BridgeFolder:
             mats = {"g": (self._w_x(b, "weight", wi), gin)}
         else:
             mats = {"m": (self._x_w(wo, b, "weight") @ wi, gin or gout)}
-        return {k: v.requires_grad_(need) for k, (v, need) in mats.items()}
+        if self._install_forward:
+            return {k: v.requires_grad_(need) for k, (v, need) in mats.items()}
+        # Inference compilation is detached and remains safe inside inference_mode().
+        return {k: v for k, (v, _) in mats.items()}
 
     def pending(self) -> bool:
         return any(t.grad is not None for e in self.entries for t in e.mats.values())
@@ -207,7 +256,7 @@ class BridgeFolder:
             return F.linear(situ(F.linear(x, g), F.linear(x, u), SITU_BETA, SITU_LINEAR_BETA), d)
         return F.linear(x, mats[0])
 
-    def _forward(self, e: _Entry, x: torch.Tensor) -> torch.Tensor:
+    def _apply(self, e: _Entry, x: torch.Tensor) -> torch.Tensor:
         b = e.branch
         m = self._current(e)
         mats = (m["g"], m["u"], m["d"]) if e.kind in ("swiglu", "situ") else (m["m" if e.kind == "slice" else "g"],)
@@ -219,6 +268,9 @@ class BridgeFolder:
         if e.kind == "matrix_proj":
             y = b.out_bridge(F.silu(y))
         return b.branch_scale * b.branch_norm(y)
+
+    def _forward(self, e: _Entry, x: torch.Tensor) -> torch.Tensor:
+        return self._apply(e, x)
 
 
 def arithmetic(model: nn.Module, tokens: int, d_model: Optional[int] = None) -> Dict[str, float]:

@@ -192,13 +192,19 @@ def _mla_finish(blk, attn):
 
 
 class _Runner:
-    def __init__(self, model, plan) -> None:
+    def __init__(self, model, plan, operator_compiler=None) -> None:
         self.model = model
         self.plan = plan
+        self.operator_compiler = operator_compiler
+
+    def _positionwise(self, mod, x):
+        if self.operator_compiler is not None:
+            return self.operator_compiler.forward_branch(mod, x)
+        return mod(x)
 
     def _branch(self, kind, mod, key, x, st, rows, pos, mask, last, prefill):
         if kind == "pos":
-            return mod(x)
+            return self._positionwise(mod, x)
         if kind == "mamba":
             if prefill:
                 out, final = _mamba_full(mod, x, last)
@@ -266,12 +272,13 @@ class _Runner:
                 w = gates[..., pi: pi + 1]
                 if layer.top_k < layer.num_peers and float(w.max().item()) == 0.0:
                     continue
-                if kind in ("pos", "bank_pos"):
-                    y = peer(m)
-                elif kind == "bank_mixed":
-                    y = peer.base(m)
+                if kind == "pos":
+                    y = self._branch("pos", peer, (li, pi, -1), m, st, rows, pos, mask, last, prefill)
+                elif kind in ("bank_pos", "bank_mixed"):
+                    y = self._branch("pos", peer.base, (li, pi, -1), m, st, rows, pos, mask, last, prefill)
                     for bi, (gain, block) in enumerate(zip(peer.gains, peer.blocks)):
-                        y = y + gain.to(y.dtype) * self._branch(kinds[bi + 1], block, (li, pi, bi), m, st, rows, pos, mask, last, prefill)
+                        block_kind = "pos" if kind == "bank_pos" else kinds[bi + 1]
+                        y = y + gain.to(y.dtype) * self._branch(block_kind, block, (li, pi, bi), m, st, rows, pos, mask, last, prefill)
                 else:
                     y = self._branch(kind, peer, (li, pi, -1), m, st, rows, pos, mask, last, prefill)
                 mixed = mixed + w * y
@@ -298,7 +305,7 @@ def _guard(logits, atol, rtol):
 @torch.inference_mode()
 def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, progress_check=None,
                        decode_rows=None, prefill_rows=8, atol=1e-3, rtol=1e-4, audit=None,
-                       report=None):
+                       report=None, fold_bridges=False):
     """Token-exact accelerated batch_greedy. Same arguments, same return value.
 
     decode_rows: prompts decoded together (rounded down to whole reference groups;
@@ -322,6 +329,22 @@ def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, 
         report.update(mode="reference_fallback", reason=str(exc))
         return batch_greedy(model, tok, prompts, max_new_tokens=max_new_tokens, batch_size=batch_size,
                             progress_check=progress_check)
+    operator_compiler = None
+    fold_info = {}
+    if fold_bridges:
+        try:
+            from vincent.neural_fusion.bridge_fold import BridgeFolder
+            operator_compiler = BridgeFolder(model, install=False)
+            fold_info = operator_compiler.prepare()
+            if not fold_info["folded_branches"]:
+                raise NotImplementedError("No compatible frozen bridge operators were found")
+        except Exception as exc:
+            if operator_compiler is not None:
+                operator_compiler.close()
+            report.update(mode="reference_fallback", fold_status="rejected",
+                          fold_reason=f"{type(exc).__name__}: {exc}")
+            return batch_greedy(model, tok, prompts, max_new_tokens=max_new_tokens, batch_size=batch_size,
+                                progress_check=progress_check)
     stop = {tok.eos_token_id, tok.special_to_id["<|vincent_end|>"]}
     encoded = [tok.encode(tok.render_chat([{"role": "user", "content": p}], add_generation_prompt=True)) for p in prompts]
     if any(not ids or len(ids) + max_new_tokens > model.max_seq_len for ids in encoded):
@@ -331,13 +354,17 @@ def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, 
     groups = [order[s:s + batch_size] for s in range(0, n, batch_size)]
     group_of = {i: g for g, members in enumerate(groups) for i in members}
     per_wave = len(groups) if decode_rows is None else max(1, int(decode_rows) // batch_size)
-    runner = _Runner(model, plan)
+    runner = _Runner(model, plan, operator_compiler)
     outputs: List[List[int]] = [[] for _ in range(n)]
     pad = tok.pad_token_id
     stats = dict(mode="incremental", prompts=n, groups=len(groups), waves=0, fallbacks=[], audited_steps=0,
                  audited_rows=0, max_abs_deviation=0.0, max_rel_deviation=0.0, min_margin=None,
                  decode_steps=0, kv_cache_bytes=0, prefill_seconds=0.0, decode_seconds=0.0,
-                 reference_seconds=0.0, atol=atol, rtol=rtol, decode_rows=decode_rows)
+                 reference_seconds=0.0, atol=atol, rtol=rtol, decode_rows=decode_rows,
+                 fold_bridges=operator_compiler is not None,
+                 folded_branches=fold_info.get("folded_branches", 0),
+                 folded_bytes=fold_info.get("folded_bytes", 0),
+                 fold_compile_seconds=fold_info.get("fold_compile_seconds", 0.0))
 
     def reference_logits(group: int, step: int) -> torch.Tensor:
         """Exactly the reference's logits for one group at one step."""
@@ -428,6 +455,8 @@ def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, 
             logits = runner.forward(torch.tensor(nxt)[:, None], st, None, pos, None, False)
             stats["decode_seconds"] += time.perf_counter() - t0
     stats["fallback_count"] = len(stats["fallbacks"])
+    if operator_compiler is not None:
+        operator_compiler.close()
     report.update(stats)
     return [{"generated_ids": outputs[i], "generated_text": tok.decode(outputs[i], skip_special_tokens=True)}
             for i in range(n)]

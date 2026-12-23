@@ -1230,3 +1230,13 @@ Implementation on `research/cpu-bridge-folding-20261223`:
 
 - Workflow run 51363963408, head commit 9bcfb3a1e9340c91c4e25f880e606529f547ba5a: controller/Claude-trigger tests 20 passed; watcher mocked tests 6 passed. This rerun includes pinned batch-number validation. The existing Claude-trigger step reported SKIP for the tests-only change; no routine was fired.
 - The later standalone watcher workflow also installs the pinned pytest runner before executing its tests. It has not been manually dispatched because no Databricks read-only secret availability or permissions have been verified.
+
+
+## CPU inference FPOC integration, 2026-12-24
+
+- Isolated child branch: `research/cpu-inference-fpoc-20261224`, based on `2582903f174259ca3f57a2761438014d7d0ad8e1` from `research/cpu-bridge-folding-20261223`. The active parent branch and its Databricks job were not modified or resubmitted.
+- Integrated a non-mutating inference compilation mode in `vincent/neural_fusion/bridge_fold.py` and an opt-in path in `experiments/v9b_r3/cpu_inference_acceleration.py`. It compiles supported peer bridges once into FP32 operators and routes them through the existing incremental decoder. Reference logits and ambiguity fallback continue to use the untouched unfolded model.
+- Default `exact_batch_greedy` behavior remains unchanged. `fold_bridges=True` is explicit; errors and unsupported module graphs fail closed to reference generation. The new test compares every greedy step with the original reference and checks bitwise `state_dict` immutability plus no branch-method monkey-patches.
+- Added branch-scoped, read-only CPU synthetic CI only. No schedule, workflow dispatch, credentials, public checkpoint data, main merge, deployment or Databricks call.
+- C prototype benchmark numbers remain submitted synthetic results, not independently reproduced. C kernel is not integrated; hardening requirements and the research triage are recorded in `docs/research_intelligence/CPU_INFERENCE_PROGRAMME_20261224.md`.
+- Real 617M checkpoint validation remains blocked by the existing private-custody/public-runner boundary. `actual_model: false`; 50-prompt validation not run. Original checkpoint, 27 banks, 56 blocks and Claude's active research controller remain unchanged.
