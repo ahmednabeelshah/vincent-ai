@@ -19,6 +19,7 @@ from typing import Any, Callable, Dict, Optional, Tuple
 import yaml
 
 from .backends import BackendBase, MockBackend, TransformersBackend, UpstreamBackend
+from .local_backend import DEFAULT_MODEL, DEFAULT_URL, LocalCoderBackend
 
 
 class RegistryError(KeyError):
@@ -32,6 +33,7 @@ class ModelRegistry:
             "mock": lambda **kw: MockBackend(**{k: v for k, v in kw.items() if k == "reply"}),
             "transformers": lambda **kw: TransformersBackend(kw["path"], **{k: v for k, v in kw.items() if k in ("dtype", "device")}),
             "upstream": lambda **kw: UpstreamBackend(kw["base_url"], kw["served_model"], kw.get("api_key", "")),
+            "local": lambda **kw: LocalCoderBackend(kw.get("base_url", DEFAULT_URL), kw.get("served_model", DEFAULT_MODEL)),
             **(factories or {})}
         self._cache: Dict[Tuple[str, str], BackendBase] = {}
         self._lock = threading.Lock()

@@ -13,3 +13,8 @@ models:
       #   base: Qwen/Qwen3-32B
       #   eval: {macro_acc: 0.0}           # filled by notebooks/08_eval.py
       #   promoted: false
+  # CPU coding backend served on this machine (OpenSet ./serve or llama.cpp llama-server on 127.0.0.1:8080):
+  # vincent-local:
+  #   default: v1
+  #   versions:
+  #     v1: {backend: local, served_model: openset-llm}
