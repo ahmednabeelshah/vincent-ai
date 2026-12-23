@@ -828,3 +828,12 @@ against the unmodified dense step. Not a native model result.
   pre-registered before any run.
 - Flat actual parent parity rerun submitted (run 986995079637521); its result could not be read because the Databricks connector sign-in
   expired. Folded native candidate (commit beadf0d9) and chain job 6 wait for the owner to sign in again.
+
+## Claude Code routine API trigger (2026-12-23)
+
+- Extend the existing `.github/workflows/vincent-research-controller.yml`; do not create a competing scheduler. A push containing a new `research/controller/results/<batch>_<run_id>.json` is ingested into REPORT.md and STATE.json, then triggers the existing Claude Code routine. `attention=1` is an intervention event; otherwise it is a completed-batch event. The isolated `.github/claude-routine-test.json` marker is only for the one controlled test and only fires when that path changes.
+- API request is the official Claude Code routine-fire endpoint, not the Messages API: POST to the configured URL, `Authorization: Bearer` with the per-routine token, `anthropic-version: 2026-10-21`, JSON body `{"text":"..."}`. Never print or commit either secret. Accept success only when the response is `type=routine_fire` and contains a valid session ID and Claude session URL.
+- The API has no idempotency key. Persist `research/controller/CLAUDE_TRIGGER_STATE.json` reservation before POST. The existing workflow concurrency group serializes triggers; deduplicate permanently by batch/run key; 5-minute cooldown. Only one bounded retry is allowed after an explicit 429 with Retry-After <=30 seconds. Never retry a timeout, connection loss, malformed response or 5xx because creation may have succeeded; record UNKNOWN and stop for reconciliation.
+- Keep the Claude 12-hour backup schedule unchanged. This workflow does not call Databricks or submit jobs; the routine must read current AGENTS.md, HANDOFF.md and RESEARCH_CONTROLLER.md, collect the terminal result, update the registry, and submit the next batch only under the exact existing review, CI, CPU PREPARE and owner authorization gates.
+- Do not edit or schedule the separate 15-minute frontier workflow or its state. No Vercel deployment, paid API, GPU, checkpoint mutation or Databricks resource change is permitted.
+- Implementation is staged on this branch; verify the GitHub Actions contract tests and one controlled real routine session before marking the integration verified.
