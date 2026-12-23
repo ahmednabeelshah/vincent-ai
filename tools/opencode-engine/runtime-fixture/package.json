@@ -1,0 +1,1 @@
+{"name":"vincent-runtime-fixture","private":true,"type":"module","exports":{"./server":"./provider.mjs"}}

@@ -35,8 +35,20 @@ jobs:
           node --test tools/opencode-engine/plugin/policy.test.mjs
           bash -n tools/opencode-engine/bootstrap.sh
           python3 -c 'import json; assert json.load(open("vercel.json"))["git"]["deploymentEnabled"] is False'
+  runtime:
+    if: github.repository == 'ahmednabeelshah/vincent-ai' && github.ref == 'refs/heads/research/opencode-autonomous-engine-20261223'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exercise five agents in the installed OpenCode runtime
+        run: |
+          python3 tools/opencode-engine/install.py --prefix "$RUNNER_TEMP/vincent-runtime"
+          python3 tools/opencode-engine/runtime_check.py "$RUNNER_TEMP/vincent-runtime/current/opencode"
   receipt:
-    needs: contracts
+    needs: [contracts, runtime]
     if: always() && needs.contracts.result != 'skipped'
     permissions:
       issues: write
@@ -47,7 +59,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RESULT: ${{ needs.contracts.result }}
+          RUNTIME: ${{ needs.runtime.result }}
         run: |
-          printf 'workflow: Vincent OpenCode engineering contracts\nrun_id: %s\nattempt: %s\nsha: %s\nref: %s\ncontracts: %s\nscope: offline fixtures and protected admission security regressions; actual_model: false\n' \
-            "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" "$RESULT" |
+          printf 'workflow: Vincent OpenCode engineering contracts\nrun_id: %s\nattempt: %s\nsha: %s\nref: %s\ncontracts: %s\nruntime: %s\nscope: offline fixtures and protected admission security regressions; actual_model: false\n' \
+            "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" "$GITHUB_REF" "$RESULT" "$RUNTIME" |
             gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body-file -

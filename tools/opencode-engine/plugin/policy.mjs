@@ -54,10 +54,11 @@ export default {
         ? { retry: true, delay: providerUntil - now }
         : { retry: false };
     });
-    if (ctx.options.automated) {
-      await ctx.session.hook('context', event => {
-        for (const id of Object.keys(event.tools)) delete event.tools[id];
-      });
-    }
+    await ctx.session.hook('context', event => {
+      const tools = new Set(ctx.options.roleTools?.[event.agent] ?? []);
+      for (const id of Object.keys(event.tools)) {
+        if (!tools.has(id)) delete event.tools[id];
+      }
+    });
   },
 };
