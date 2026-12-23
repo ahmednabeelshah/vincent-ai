@@ -51,3 +51,10 @@ The isolated standard-library test suite covers valid identity, duplicate reserv
 ## Separation and cost
 
 Only free GitHub Actions CPU is used for small contract tests and the manually dispatched consumer. No model weights, checkpoints, private data, GPU, paid compute, external model API or Databricks execution is involved. Workflow paths and concurrency are separate from the 15-minute frontier workflow.
+
+
+## Verification and integrity boundary
+
+GitHub Actions run [51369794555](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51369794555) passed 23 tests (bridge contracts plus the existing Claude trigger suite), including the rerun-attempt fence. Watcher-side identity tests [51369975119](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51369975119) passed 15 tests. These are mocked/offline contract tests only; no live Databricks output read or Claude request was performed.
+
+The current published controller result schema does not include a raw checkpoint SHA-256 or checkpoint bytes. Therefore this bridge validates the existing controller's per-unit class-0 integrity attestation, exact source/run/task pins and publication blob, but it does not independently hash the private checkpoint itself. If an independent checkpoint digest is required, that requires a separately reviewed notebook/result-schema change and new live evidence. This PR fails closed when class-0 integrity evidence is missing or nonzero.
