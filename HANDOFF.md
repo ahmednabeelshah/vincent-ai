@@ -1194,3 +1194,7 @@ Current Databricks run at the time of implementation: run `715219516282053`, job
 - Because the official routine-fire API has no idempotency key, do not retry this event. A 200 response alone is not proof of a usable session or completed Claude execution. The unknown ledger entry intentionally blocks subsequent automatic triggers until the owner checks Claude Code routine history around 2026-12-23 14:32 UTC and reconciles it.
 - Databricks run `715219516282053` remains RUNNING (job `791539388474967`, task `886977148969384`), CPU-only, A10=false, no quota denial, no terminal report. Therefore the real batch-completion trigger has not fired.
 - The test marker was removed. No Databricks submission, checkpoint write, paid compute, GPU, deployment, 12-hour backup change, or 15-minute frontier-system change occurred.
+
+### Manual reconciliation procedure for the one ambiguous API response
+
+Inspect Claude Code > Routines > the configured routine's recent sessions around 2026-12-23 14:32 UTC. Do not send another POST for the same test key. If a session exists, edit its entry in `research/controller/CLAUDE_TRIGGER_STATE.json` to `status: fired` and record its session ID. If no session exists, set that entry to `status: reconciled` (keep the key and HTTP status) and commit the state file. The trigger treats `reconciled` as consumed but no longer as a global in-flight lock, so subsequent unique batch events can proceed without replaying the test. Never delete the ambiguous key.
