@@ -1,0 +1,127 @@
+name: Vincent next-generation research
+# Chained to the unified research cycle. Picks the next pre-registered experiment unit, executes it with checkpoint recovery, evaluates it, and lets
+# the verdict choose the next cycle. Stand-in testbed, free public CPU, no private weights, no Databricks, no GPU, no deployment.
+# Native 617M segments stay with the protected executor. State: branch research/vincent-nextgen-state. Owner pause: close issue 17.
+on:
+  workflow_run:
+    workflows: ["Vincent Unified continuous research"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/vincent-nextgen-research.yml']
+permissions:
+  contents: read
+concurrency:
+  group: vincent-nextgen-research
+  cancel-in-progress: false
+env:
+  NEXTGEN_SOURCE: ac13165c2d503f3f627e88cc28a44902995cac7a
+  STATE_BRANCH: research/vincent-nextgen-state
+  VINCENT_CPU_PROFILE: github-public
+  CUDA_VISIBLE_DEVICES: ''
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      pending: ${{ steps.plan.outputs.pending }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {ref: '${{ env.NEXTGEN_SOURCE }}', path: src, persist-credentials: false}
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {ref: '${{ env.STATE_BRANCH }}', path: state, persist-credentials: false}
+      - name: Owner pause and evidence gate, then select the next unit
+        id: plan
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          gate=$(python3 -m scripts.vincent_autonomy --legacy-proxy-gate | tail -1)
+          echo "$gate"
+          state=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["state"])' "$gate")
+          case "$state" in OWNER_PAUSED|EVIDENCE_HOLD) echo "pending=false" >> "$GITHUB_OUTPUT"; exit 0 ;; esac
+          plan=$(cd src && python3 -m vincent.learning_control.nextgen plan --state ../state/research_state/nextgen.json)
+          echo "$plan" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 -c 'import json,sys; print("pending=" + str(json.loads(sys.argv[1])["pending"]).lower())' "$plan" >> "$GITHUB_OUTPUT"
+  research:
+    needs: plan
+    if: needs.plan.outputs.pending == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {ref: '${{ env.NEXTGEN_SOURCE }}', path: src, persist-credentials: false}
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {ref: '${{ env.STATE_BRANCH }}', path: state, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned CPU dependencies and cycle contracts
+        run: |
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: -r src/experiments/v9b_next/requirements.lock
+          python -m pip install --only-binary=:all: 'pytest==9.2.0'
+          cd src && python -m pytest tests/test_learning_control_nextgen.py -q -p no:cacheprovider
+      - uses: actions/cache/restore@v4
+        with:
+          path: ckpt
+          key: nextgen-ckpt-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: nextgen-ckpt-
+      - name: Execute units, persist each one before the next
+        env:
+          GIT_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          deadline=$(( $(date +%s) + 2700 ))
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GIT_TOKEN" | base64 -w0)"
+          git -C state config user.name 'github-actions[bot]'
+          git -C state config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          : > done.txt
+          while :; do
+            left=$(( deadline - $(date +%s) ))
+            [ "$left" -ge 60 ] || break
+            out=$(cd src && env -u GIT_TOKEN -u GH_TOKEN python -m vincent.learning_control.nextgen step --state ../state/research_state/nextgen.json \
+              --checkpoints ../ckpt --budget-seconds "$left" --source "$NEXTGEN_SOURCE" | tail -1)
+            echo "$out" | tee -a done.txt
+            action=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["action"])' "$out")
+            if [ -n "$(git -C state status --porcelain research_state)" ]; then
+              git -C state add research_state/nextgen.json
+              git -C state commit -q -m "Next-generation research state: run $GITHUB_RUN_ID"
+              git -C state -c "http.https://github.com/.extraheader=$auth" push -q origin "HEAD:$STATE_BRANCH"
+            fi
+            [ "$action" = RECORDED ] || break
+          done
+          {
+            echo "workflow: $GITHUB_WORKFLOW"
+            echo "run_id: $GITHUB_RUN_ID"
+            echo "source: $NEXTGEN_SOURCE"
+            echo "state_commit: $(git -C state rev-parse HEAD)"
+            echo "scope: stand-in testbed, free public CPU; actual_model: false"
+            echo '```json'
+            head -c 20000 done.txt
+            echo '```'
+          } > body.md
+          cat body.md >> "$GITHUB_STEP_SUMMARY"
+          gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body-file body.md
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('ckpt/*.pt') != ''
+        with:
+          path: ckpt
+          key: nextgen-ckpt-${{ github.run_id }}-${{ github.run_attempt }}
