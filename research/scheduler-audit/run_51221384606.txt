@@ -1,0 +1,50 @@
+# run
+.github/workflows/vincent-unified-experiment-queue.yml event=workflow_dispatch branch=main sha=68a57c97 status=completed conclusion=success created=2026-12-23T01:45:13Z title=Vincent Unified continuous research
+# jobs
+158212035869 cycle success
+  Set up job: success
+  Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683: success
+  Check evidence-based legacy campaign gate: success
+  Prepare public CPU environment: skipped
+  Run bounded adaptive neural campaign, save every completed trial: skipped
+  Sync public native numerical feedback: success
+  Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683: success
+  Complete job: success
+158212038183 contracts skipped
+
+# log lines
+the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway
+gh: HTTP 404
+ng="utf-8"?><Error><Code>BlobNotFound</Code><Message>The specified blob does not exist.
+6c89-9209f0000000
+807Z</Message></Error>
+# recent runs of vincent-unified-experiment-queue.yml on main
+51231068821 workflow_dispatch success 2026-12-23T02:45:13Z 68a57c97
+51228676738 workflow_dispatch success 2026-12-23T02:30:19Z 68a57c97
+51226199385 workflow_dispatch success 2026-12-23T02:15:13Z 68a57c97
+51223781116 workflow_dispatch success 2026-12-23T02:00:25Z 68a57c97
+51221384606 workflow_dispatch success 2026-12-23T01:45:13Z 68a57c97
+51218975529 workflow_dispatch success 2026-12-23T01:30:19Z 68a57c97
+51216486538 workflow_dispatch success 2026-12-23T01:15:13Z 68a57c97
+51213960001 workflow_dispatch success 2026-12-23T01:00:24Z 68a57c97
+51211403157 workflow_dispatch success 2026-12-23T00:45:13Z 68a57c97
+51208799557 workflow_dispatch success 2026-12-23T00:30:19Z 68a57c97
+51206149261 workflow_dispatch success 2026-12-23T00:15:13Z 68a57c97
+51203483337 workflow_dispatch success 2026-12-23T00:00:25Z 68a57c97
+# schedule runs
+8
+# recent runs of vincent-autonomous-controller.yml on main
+51232235859 schedule success 2026-12-23T02:52:38Z 68a57c97
+51187145970 schedule success 2026-12-22T22:31:31Z 68a57c97
+51126719718 schedule success 2026-12-22T17:44:24Z a8d3d26c
+51049281269 push success 2026-12-22T11:46:05Z d1093d1e
+51048825621 push success 2026-12-22T11:43:40Z d741fd1c
+51044859480 push success 2026-12-22T11:22:58Z c7ca49b9
+51037707323 schedule success 2026-12-22T10:46:18Z ce567d12
+51034278405 workflow_dispatch success 2026-12-22T10:28:53Z ce567d12
+51007366330 push success 2026-12-22T08:09:04Z 7438438f
+50964271352 schedule success 2026-12-22T03:34:25Z 2d4f4a6e
+50917323404 schedule success 2026-12-21T22:43:17Z 2d4f4a6e
+50833969208 schedule success 2026-12-21T15:27:02Z 2d4f4a6e
+# schedule runs
+27
