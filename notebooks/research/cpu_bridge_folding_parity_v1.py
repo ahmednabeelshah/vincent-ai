@@ -87,9 +87,15 @@ try:
     status["stage"]="PARITY"
     save()
     report=FP.run_parity(model,tok,cfg,log=log,guard=lambda:guard(int(cfg["step_free_gib"])*GIB))
+    for bs,row in report.pop("batches").items():
+        for k in ("tokens","loss_abs_diff","grad_rel_l2","update_rel_l2","speedup"):
+            status["b"+bs+"_"+k]=row[k]
+        for mode in ("recompute","fold"):
+            status["b"+bs+"_"+mode+"_step_s"]=row[mode]["step_s"]
+        status["batches_reported"]=status.get("batches_reported",0)+1
     status.update(report)
     status["memory_only_optimizer_steps"]=len(cfg["batches"])*2*(1+cfg["timed_steps"])
-    status["report_complete"]=int(len(report["batches"])==len(cfg["batches"]))
+    status["report_complete"]=int(status["batches_reported"]==len(cfg["batches"]))
     ok=report["exact"] and report["state_keys_unchanged"] and report["frozen_unchanged"] and report["parameters_restored"]
     status["status"]="COMPLETE" if ok else "HOLD"
 except BaseException as exc:
