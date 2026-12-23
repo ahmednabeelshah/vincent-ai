@@ -37,7 +37,10 @@ def changed_paths(event_path: Path):
     event=read_json(event_path,{})
     paths=set()
     if not isinstance(event,dict): return paths
-    for commit in event.get("commits",[]):
+    commits=event.get("commits",[]) or []
+    if isinstance(commits,list):
+        commits=[*commits,event.get("head_commit")]
+    for commit in commits:
         if not isinstance(commit,dict): continue
         for field in ("added","modified"):
             paths.update(x for x in (commit.get(field,[]) or []) if isinstance(x,str))
