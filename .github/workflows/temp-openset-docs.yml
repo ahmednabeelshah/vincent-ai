@@ -1,0 +1,41 @@
+name: temp openset docs apply
+on:
+  push:
+    branches: [research/openset-cpu-backend-20261223]
+    paths: ['.github/workflows/temp-openset-docs.yml']
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/openset-cpu-backend-20261223
+      - name: Apply, verify, commit
+        run: |
+          cat > "$RUNNER_TEMP/apply.py" <<'PYEOF'
+          import pathlib
+          sec = """## OpenSet CPU coding backend study (Claude, branch research/openset-cpu-backend-20261223, 2026-12-23)
+
+          Details and receipts: `docs/openset/STUDY.md`, `experiments/openset/results/`. OpenSet cannot exceed 27B (its kernels read only PrismML `PTQ1_0` files). Larger models run through memory mapped llama.cpp: Qwen3-Coder-Next 80B passed the pilot at 4.64 (ternary) and 1.54 (Q4_K_M) output tok/s on a free 4 vCPU / 16 GB runner, against 8.0 for the 27B baseline. The pilot is too small for a quality claim. Full evaluation running. Vincent integration: registry backend `local` and `vincent/agents/coding_loop.py` (runs model written code, throwaway containers only). Free CPU only, no Databricks jobs from this study, no merge to main.
+
+          """
+          for f in ("AGENTS.md", "HANDOFF.md"):
+              p = pathlib.Path(f); t = p.read_text()
+              heads = [i for i in range(len(t)) if t.startswith("## ", i) and (i == 0 or t[i-1] == "\n")]
+              at = heads[1] if f == "AGENTS.md" else heads[0]
+              p.write_text(t[:at] + sec + t[at:])
+          PYEOF
+          python3 "$RUNNER_TEMP/apply.py"
+          sha256sum -c <<'SUMS'
+          a2165e40fed34c41cc27452677b98105837d614125349c490758ec2a901d252c  AGENTS.md
+          4bb94a79cceacbbb2520cb27262d0e6070dccd27b9ef96ebee37a493d6f54a51  HANDOFF.md
+          SUMS
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add AGENTS.md HANDOFF.md
+          git commit -m 'Record the OpenSet backend study in AGENTS.md and HANDOFF.md' -m 'Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+          Claude-Session: https://claude.ai/code/session_01SQpfB7xj84xEBYQyXBivbW'
+          for i in 1 2 3 4 5; do git pull --rebase && git push && break; sleep 10; done
