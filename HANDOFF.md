@@ -1171,3 +1171,11 @@ against the unmodified dense step. Not a native model result.
   pre-registered before any run.
 - Flat actual parent parity rerun submitted (run 986995079637521); its result could not be read because the Databricks connector sign-in
   expired. Folded native candidate (commit beadf0d9) and chain job 6 wait for the owner to sign in again.
+
+## Claude routine trigger integration (2026-12-23)
+
+Implementation branch: `research/cpu-bridge-folding-20261223`. Reused the existing `.github/workflows/vincent-research-controller.yml`; added `scripts/claude_routine_trigger.py` and `tests/test_claude_routine_trigger.py`. The workflow tests both controller modules and, after result ingestion, reserves and calls the configured Claude Code routine. Persistent dedup ledger: `research/controller/CLAUDE_TRIGGER_STATE.json`. No new cron or competing workflow. The separate 15-minute frontier system and the existing Claude 12-hour backup schedule are unchanged.
+
+The routine-fire API is distinct from Anthropic Messages: authenticated POST to the secret URL, Bearer per-routine token, `anthropic-version: 2026-10-21`, JSON `{"text":"..." }`. The script validates the official Anthropic routine URL and the `routine_fire` response/session fields without printing secrets. Because the endpoint has no idempotency key, the workflow commits a durable reservation before POST; duplicate batch/run keys are suppressed. Cooldown is 300 seconds. One retry is permitted only after explicit HTTP 429 and Retry-After <=30 seconds. Ambiguous transport/response outcomes are recorded UNKNOWN and never retried automatically.
+
+Current Databricks run at the time of implementation: run `715219516282053`, job `791539388474967`, task run `886977148969384`, source commit `8c28288c764f7e7876bd663c1b03bebe057f3e01`; last read showed RUNNING, CPU-only, A10=false, quota_denied=false, and no terminal report. Do not fire the batch-completion trigger until its final report JSON is pushed. Do not submit another Databricks job or repeat this run. End-to-end and CI verification are pending; do not infer success from the API response alone.
