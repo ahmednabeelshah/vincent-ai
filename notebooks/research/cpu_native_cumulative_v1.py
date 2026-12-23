@@ -14,10 +14,10 @@ dbutils.library.restartPython()
 
 import hashlib,json,os,resource,subprocess,sys,tempfile,time
 from pathlib import Path
-SEGMENT=3
+SEGMENT=4
 BUDGET_SECONDS=10800
 RESERVE_SECONDS=1200
-ARM="cdr"
+ARM="control"
 SEED=0
 EXPECT_STEP=250
 SOURCE_FILES=311
