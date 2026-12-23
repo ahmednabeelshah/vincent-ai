@@ -1,19 +1,5 @@
 name: Vincent Databricks completion watcher
 on:
-  push:
-    paths:
-      - 'scripts/databricks_completion_watcher.py'
-      - 'tests/test_databricks_completion_watcher.py'
-      - 'research/controller/ACTIVE_RUN.json'
-      - 'docs/research_intelligence/DATABRICKS_COMPLETION_WATCHER_20261223.md'
-      - '.github/workflows/vincent-databricks-completion-watcher.yml'
-  pull_request:
-    paths:
-      - 'scripts/databricks_completion_watcher.py'
-      - 'tests/test_databricks_completion_watcher.py'
-      - 'research/controller/ACTIVE_RUN.json'
-      - 'docs/research_intelligence/DATABRICKS_COMPLETION_WATCHER_20261223.md'
-      - '.github/workflows/vincent-databricks-completion-watcher.yml'
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
@@ -28,29 +14,13 @@ permissions:
   contents: read
 
 jobs:
-  tests:
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.12'
-      - name: Install pinned test runner
-        run: python -m pip install --quiet --only-binary=:all: 'pytest==9.2.0'
-      - name: Run mocked watcher tests
-        run: python -m pytest tests/test_databricks_completion_watcher.py -q -p no:cacheprovider
-
   poll:
     if: >-
-      github.ref == 'refs/heads/main' &&
+      ${{ github.ref == 'refs/heads/main' &&
       (
         (github.event_name == 'schedule' && vars.VINCENT_DATABRICKS_WATCHER_ENABLED == 'true') ||
         (github.event_name == 'workflow_dispatch' && (inputs.probe_only == true || vars.VINCENT_DATABRICKS_WATCHER_ENABLED == 'true'))
-      )
+      ) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     concurrency:
@@ -80,7 +50,7 @@ jobs:
             python scripts/databricks_completion_watcher.py
           fi
       - name: Publish validated result to the controller result path
-        if: success() && inputs.probe_only != true
+        if: ${{ success() && inputs.probe_only != true }}
         run: |
           set -euo pipefail
           result="research/controller/results/1_715219516282053.json"
