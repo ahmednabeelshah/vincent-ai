@@ -2,15 +2,16 @@
 
 The model gets a small workspace and four tools (list_files, read_file, write_file, run_tests). The loop ends when the
 model stops calling tools or the step limit is reached. Success is decided by the caller's own check, never by the model.
-The workspace runs model written code, so use it only on a throwaway machine (CI runner or container)."""
+run_tests executes model written code only inside vincent.security.container_jail (no network, read-only, unprivileged). Without a working docker the
+tool reports an error and nothing runs."""
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
 import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Dict, List
+
+from ..security import container_jail
 
 MAX_BYTES = 20000
 SYSTEM = ("You are a coding agent working in a small repository. Inspect files with the tools, fix the problem, "
@@ -55,11 +56,10 @@ class Workspace:
         return "written"
 
     def run_tests(self) -> str:
-        try:
-            r = subprocess.run([sys.executable, "-B", "test.py"], cwd=self.root, capture_output=True, text=True, timeout=20, env={"PATH": "/usr/bin:/bin"})
-        except subprocess.TimeoutExpired:
+        r = container_jail.run(self.root, ["python", "-B", "test.py"], timeout=20)
+        if r.returncode is None:
             return "FAILED: timeout"
-        return ("PASSED" if r.returncode == 0 else "FAILED") + "\n" + (r.stdout + r.stderr)[-3000:]
+        return ("PASSED" if r.ok else "FAILED") + "\n" + (r.stdout + r.stderr)[-3000:]
 
     def call(self, name: str, args: Dict[str, Any]) -> str:
         try:

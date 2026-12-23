@@ -1,0 +1,5 @@
+run_id=51234461239
+ERROR tests/test_local_backend.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 4.19s
+docker=28.0.4

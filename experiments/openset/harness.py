@@ -7,7 +7,6 @@ import doctest
 import json
 import os
 import re
-import subprocess
 import sys
 import tempfile
 import time
@@ -16,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from vincent.agents.coding_loop import TOOLS, Workspace, chat, run_agent   # noqa: E402
+from vincent.security import container_jail                                 # noqa: E402
 from agent_tasks import TASKS                                              # noqa: E402
 
 FENCE = re.compile(r"```(?:python|py)?[ \t]*\n(.*?)(?:```|\Z)", re.S)
@@ -51,10 +51,9 @@ def visible_failures(problem, reply):
     header = problem["src_prompt"].split("def " + entry)[0]
     with tempfile.TemporaryDirectory() as d:
         Path(d, "p.py").write_text(header + "\n" + code + "\n\n" + "\n".join(lines) + "\n")
-        try:
-            r = subprocess.run([sys.executable, "-I", "p.py"], cwd=d, capture_output=True, text=True, timeout=10)
-        except subprocess.TimeoutExpired:
-            return ["the examples timed out"]
+        r = container_jail.run(Path(d), ["python", "-I", "p.py"], timeout=15)
+    if r.returncode is None:
+        return ["the examples timed out"]
     if r.returncode:
         return [r.stderr.strip().splitlines()[-1][:300] if r.stderr.strip() else "the program crashed"]
     return [f"{s} should give {w} but gives {g}" for s, w, g in (json.loads(x) for x in r.stdout.splitlines() if x.startswith("["))]
@@ -116,10 +115,7 @@ def main():
                 except Exception as exc:
                     r = {"error": type(exc).__name__}
                 Path(d, "hidden_check.py").write_text(t["hidden"])
-                try:
-                    ok = all(subprocess.run([sys.executable, "-B", f], cwd=d, capture_output=True, timeout=20).returncode == 0 for f in ("test.py", "hidden_check.py"))
-                except subprocess.TimeoutExpired:
-                    ok = False
+                ok = all(container_jail.run(Path(d), ["python", "-B", f], timeout=20).ok for f in ("test.py", "hidden_check.py"))
                 m["agent"].append({"id": t["id"], "pass": int(ok), "seconds": round(time.time() - t0, 1), **r})
                 save()
 

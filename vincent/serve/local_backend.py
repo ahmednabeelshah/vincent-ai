@@ -2,7 +2,7 @@
 
 models.yaml:  backend: local, base_url: http://127.0.0.1:8080/v1, served_model: openset-llm
 Agent use:    python3 -m vincent.serve.local_backend --root DIR "fix the failing test"
-The agent executes model written code (DIR/test.py). Run it only in a throwaway container or CI runner."""
+Model written code (DIR/test.py) runs only in the container sandbox (vincent.security.container_jail); without docker no test runs."""
 from __future__ import annotations
 
 import argparse

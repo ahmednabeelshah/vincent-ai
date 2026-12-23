@@ -9,6 +9,9 @@ LLAMA_TAG=b13639
 T0=$(date +%s)
 sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/.ghcup /usr/share/swift
 sudo docker image prune -af >/dev/null 2>&1 || true
+# pull the sandbox image before any model output exists; fail the job if the sandbox cannot run
+python3 -c 'from vincent.security import container_jail as j; print(j.IMAGE)' | xargs docker pull -q
+python3 -c 'import tempfile; from vincent.security import container_jail as j; assert j.run(tempfile.mkdtemp(), ["python", "-c", "print(1)"], timeout=60).stdout == "1\n"'
 sudo apt-get update -qq && sudo apt-get install -y -qq aria2 ninja-build >/dev/null
 git clone -q https://github.com/opensetlabs/openset-llm "$HOME/work/openset"
 git -C "$HOME/work/openset" checkout -q $OPENSET_SHA
@@ -61,7 +64,7 @@ json.dump({"engine": e["ENGINE"], "cpu": re.search(r"model name\s*:\s*(.+)", cpu
            "draft_accepted": sum(a for a, _ in acc), "draft_generated": sum(g for _, g in acc)}, open(out + "/server.json", "w"), indent=1)
 PY
 kill "$PID" || true
-env -i PATH="$PATH" HOME="$HOME" python3 "$HOME/work/openset/bench/evaluate.py" "$HOME/work/openset/bench/problems_q160.jsonl" "$OUT" > "$OUT/graded.jsonl"
+(cd "$ROOT" && python3 experiments/openset/grade.py "$HOME/work/openset/bench" "$OUT") > "$OUT/graded.jsonl"
 grep -E 'serving on|error|out of memory' "$OUT/server.log" | head -5 || true
 tail -c 6000 "$OUT/server.log" > "$OUT/server.tail" && mv "$OUT/server.tail" "$OUT/server.log"
 rm -f "$OUT/mem.txt"
