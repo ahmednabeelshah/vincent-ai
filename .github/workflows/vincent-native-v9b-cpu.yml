@@ -24,10 +24,6 @@ jobs:
       OPENBLAS_NUM_THREADS: "1"
       NUMBA_THREADING_LAYER: workqueue
       NUMBA_NUM_THREADS: "4"
-      VINCENT_ENGINE_DIR: "${{ github.workspace }}/v9b-engine"
-      VINCENT_PRIVATE_WORK_ROOT: "${{ runner.temp }}/vincent-native-v9b"
-      VINCENT_PARENT_RUN_ID: "${{ github.event.workflow_run.id }}"
-      PYTHONPATH: "${{ github.workspace }}/v9b-engine:${{ github.workspace }}/v9b-bridge/bridge"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -66,6 +62,10 @@ jobs:
         shell: bash
         env:
           GITHUB_TOKEN: "${{ github.token }}"
+          VINCENT_ENGINE_DIR: "${{ github.workspace }}/v9b-engine"
+          VINCENT_PRIVATE_WORK_ROOT: "${{ runner.temp }}/vincent-native-v9b"
+          VINCENT_PARENT_RUN_ID: "${{ github.event.workflow_run.id }}"
+          PYTHONPATH: "${{ github.workspace }}/v9b-engine:${{ github.workspace }}/v9b-bridge/bridge"
         run: |
           set -euo pipefail
           timeout --signal=TERM --kill-after=10s 840s \
