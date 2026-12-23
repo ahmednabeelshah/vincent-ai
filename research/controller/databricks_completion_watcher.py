@@ -149,16 +149,16 @@ def discover_next_run(config: dict, state: dict, client):
     run = client.jobs.get_run(run_id=run_id)
     if _field(run, "run_id") != run_id or _field(run, "job_id") != job_id:
         raise ValueError("new Databricks run identity mismatch")
+    tasks = _field(run, "tasks")
+    matching = [task for task in tasks or () if _field(task, "task_key") == task_key]
+    if len(matching) != 1:
+        raise ValueError("new Databricks run does not contain exactly one pinned controller task")
     task_git_source = _field(matching[0], "git_source")
     git_source = task_git_source or _field(run, "git_source")
     branch = _field(git_source, "git_branch") if git_source else None
     commit = _resolved_git_commit(git_source)
     if branch != source_branch or not isinstance(commit, str) or not re.fullmatch(r"[a-f0-9]{40}", commit):
         raise ValueError("new Databricks run source branch/commit is not the pinned controller source")
-    tasks = _field(run, "tasks")
-    matching = [task for task in tasks or () if _field(task, "task_key") == task_key]
-    if len(matching) != 1:
-        raise ValueError("new Databricks run does not contain exactly one pinned controller task")
     task_run_id = _field(matching[0], "run_id")
     if isinstance(task_run_id, bool) or not isinstance(task_run_id, int) or task_run_id <= 0:
         raise ValueError("new Databricks task run ID is invalid")
