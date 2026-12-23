@@ -1,3 +1,7 @@
+## Databricks result consumer bridge staged, 2026-12-23 IST
+
+Owner authorized an isolated consumer-bridge PR against main. Branch: `feature/databricks-consumer-bridge-main-20261223`. It ports only the existing result reporter, chain planner, Claude routine trigger and existing durable `CLAUDE_TRIGGER_STATE.json`; no unrelated research-branch changes. The bridge is `workflow_dispatch` only and validates exact ACTIVE_RUN identity, WATCHER_STATE terminal success, publication commit/blob identity, controller completion envelope, and per-unit class 0 integrity receipt before reservation. Class 0 is the existing controller's OK classification, requiring actual_model, parent-from-vault, parent/frozen/marker unchanged flags and reviewed source verification. A write-ahead reservation is committed before any provider request; ambiguous dispatch is never automatically retried and requires manual reconciliation with a provider session receipt or authoritative non-creation evidence. `VINCENT_CLAUDE_TRIGGER_ENABLED` defaults unset/false; dispatch input `fire` also must be true. No Databricks API, job, checkpoint, Claude API, polling, schedule or production action is authorized. PR #36 remains draft. Explicit dispatch-after-publication caller is a separate pending update to PR #36. Tests and workflow receipts to be added after CI verification. Frontier 15-minute workflow remains path/concurrency isolated.
+
 
 ## Native 617M Activation Blocker and Legacy Nextgen Retirement, 2026-12-23 UTC
 
