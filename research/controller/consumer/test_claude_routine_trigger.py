@@ -139,3 +139,21 @@ def test_github_rerun_attempt_cannot_replay_durable_reservation(tmp_path,monkeyp
     monkeypatch.setattr(m,"urlopen",forbidden)
     assert m.dispatch(root,"batch:"+latest,now=1001)["status"]=="SKIP"
     assert m.load_state(root/m.STATE_NAME)["entries"]["batch:"+latest]["status"]=="dispatching"
+
+def test_rolling_monitor_context_names_existing_job_task_and_source_branch(tmp_path):
+    root=tmp_path/"research"/"controller"
+    (root/"results").mkdir(parents=True)
+    latest="2_715219516282053"
+    (root/"STATE.json").write_text(json.dumps({"latest":latest,"attention":0,"work_remaining":1}))
+    (root/"results"/(latest+".json")).write_text(json.dumps({"quality_gate":{"result":{"batch":2}}}))
+    (root/"ACTIVE_RUN.json").write_text(json.dumps({
+        "schema":2,"job_id":791539388474967,"task_key":"vincent",
+        "source_branch":"research/cpu-bridge-folding-20261223","monitor_future_runs":True
+    }))
+    ctx=m.batch_context(root,{"research/controller/results/"+latest+".json"})
+    assert ctx["key"]=="batch:"+latest
+    assert "automatic" in ctx["text"]
+    assert "791539388474967" in ctx["text"]
+    assert "task key vincent" in ctx["text"]
+    assert "research/cpu-bridge-folding-20261223" in ctx["text"]
+    assert "do not edit ACTIVE_RUN.json" in ctx["text"]
