@@ -51,43 +51,79 @@ jobs:
           else
             python research/controller/databricks_completion_watcher.py
           fi
-      - name: Publish validated result to the controller result path
+      - name: Publish validated result and watcher receipt
+        id: publish
         if: ${{ success() && inputs.probe_only != true }}
         run: |
           set -euo pipefail
-          result="research/controller/results/1_715219516282053.json"
+          result_path=$(python3 -c 'import json; c=json.load(open("research/controller/ACTIVE_RUN.json")); print(f"research/controller/results/{c['"'"'batch'"'"']}_{c['"'"'run_id'"'"']}.json")')
           state="research/controller/WATCHER_STATE.json"
-          if [ -f "$result" ] || [ -f "$state" ]; then
+          active="research/controller/ACTIVE_RUN.json"
+          echo "dispatch_candidate=false" >> "$GITHUB_OUTPUT"
+          if [ -f "$state" ] || [ -f "$result_path" ] || [ -f "$active" ]; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            [ ! -f "$result" ] || git add "$result"
+            [ ! -f "$result_path" ] || git add "$result_path"
             [ ! -f "$state" ] || git add "$state"
+            git add "$active"
             if ! git diff --cached --quiet; then
-              git commit -m 'controller: publish validated Databricks completion result'
+              git commit -m 'controller: publish validated Databricks run receipt'
               git push origin HEAD:main
+            fi
+          fi
+          if [ -f "$state" ] && [ -f "$result_path" ]; then
+            status=$(python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); print(s.get("status",""))' "$state")
+            if [ "$status" = "PUBLISHED" ]; then
+              key=$(python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); print(f"{s['"'"'batch'"'"']}_{s['"'"'run_id'"'"']}")' "$state")
+              seen=$(python3 - "$key" <<'PY'
+          import json,sys
+          try:
+              obj=json.load(open("research/controller/CONSUMER_DISPATCHED.json"))
+          except FileNotFoundError:
+              obj={"schema":1,"entries":{}}
+          print("yes" if sys.argv[1] in obj.get("entries",{}) else "no")
+          PY
+          )
+              if [ "$seen" = "no" ]; then
+                echo "dispatch_candidate=true" >> "$GITHUB_OUTPUT"
+              fi
             fi
           fi
 
       - name: Dispatch main-branch result consumer after successful publication
-        if: ${{ success() && inputs.probe_only != true }}
+        if: ${{ steps.publish.outputs.dispatch_candidate == 'true' && success() && inputs.probe_only != true }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          result="research/controller/results/1_715219516282053.json"
           state="research/controller/WATCHER_STATE.json"
-          if [ ! -f "$result" ] || [ ! -f "$state" ]; then
-            echo "No published result to dispatch"
+          active="research/controller/ACTIVE_RUN.json"
+          batch=$(python3 -c 'import json; print(json.load(open(sys.argv[1]))["batch"])' "$active")
+          run_id=$(python3 -c 'import json; print(json.load(open(sys.argv[1]))["run_id"])' "$active")
+          status=$(python3 -c 'import json; print(json.load(open(sys.argv[1]))["status"])' "$state")
+          if [ "$status" != "PUBLISHED" ]; then
+            echo "No terminal-success result to dispatch"
             exit 0
           fi
-          published=$(python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); print("yes" if s.get("status")=="PUBLISHED" and s.get("life_cycle_state")=="TERMINATED" and s.get("result_state")=="SUCCESS" else "no")' "$state")
-          if [ "$published" != "yes" ]; then
-            echo "Watcher state is not terminal-success PUBLISHED; consumer not dispatched"
-            exit 0
-          fi
-          batch=$(python3 -c 'import json; print(json.load(open("research/controller/ACTIVE_RUN.json"))["batch"])')
-          run_id=$(python3 -c 'import json; print(json.load(open("research/controller/ACTIVE_RUN.json"))["run_id"])')
+          key="${batch}_${run_id}"
           publication_sha=$(git rev-parse HEAD)
           gh workflow run vincent-databricks-result-consumer.yml --ref main \
             -f batch="$batch" -f run_id="$run_id" \
             -f publication_sha="$publication_sha" -f fire=true
+          python3 - "$key" "$publication_sha" <<'PY'
+          import json,sys,time
+          from pathlib import Path
+          p=Path("research/controller/CONSUMER_DISPATCHED.json")
+          obj=json.loads(p.read_text()) if p.is_file() else {"schema":1,"entries":{}}
+          if obj.get("schema") != 1 or not isinstance(obj.get("entries"),dict):
+              raise SystemExit("invalid consumer dispatch ledger")
+          obj["entries"][sys.argv[1]]={"publication_sha":sys.argv[2],"dispatched_at":int(time.time())}
+          tmp=p.with_name(p.name+".tmp")
+          tmp.write_text(json.dumps(obj,sort_keys=True,indent=2)+"\n",encoding="utf-8")
+          tmp.replace(p)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add research/controller/CONSUMER_DISPATCHED.json
+          git commit -m 'controller: record result consumer dispatch'
+          git push origin HEAD:main
