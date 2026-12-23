@@ -131,23 +131,32 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
         raise ValueError("invalid pinned active-run configuration")
     if state_path.is_symlink():
         raise ValueError("refusing symlink watcher state")
-    state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() else {"schema": 1, "run_id": run_id}
-    if state.get("schema") != 1 or state.get("run_id") != run_id:
+    identity = {"schema": 1, "run_id": run_id, "job_id": job_id, "task_run_id": task_run_id,
+                "source_commit": config.get("source_commit")}
+    state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() else dict(identity)
+    if state.get("schema") != 1 or state.get("run_id") != run_id or any(
+        key in state and state[key] != value for key, value in identity.items()
+    ):
         raise ValueError("watcher state does not match pinned run")
 
     result_path = results_dir / f"{batch}_{run_id}.json"
     if result_path.is_symlink():
         raise ValueError("refusing symlink result")
+    existing_payload = None
     if result_path.is_file():
-        existing = json.loads(result_path.read_text(encoding="utf-8"))
-        validate_result(json.dumps(existing, allow_nan=False), batch)
-        if not probe_only:
-            state.update(status="PUBLISHED", result_path=str(result_path))
-            atomic_json(state_path, state)
-        return {"status": "PUBLISHED", "path": str(result_path), "deduplicated": True}
-    if not probe_only and state.get("status") == "PUBLISHED":
+        existing_payload = json.loads(result_path.read_text(encoding="utf-8"))
+        validate_result(json.dumps(existing_payload, allow_nan=False), batch)
+        if (
+            not probe_only and state.get("status") == "PUBLISHED"
+            and all(state.get(key) == value for key, value in identity.items())
+            and state.get("life_cycle_state") == "TERMINATED"
+            and state.get("result_state") == SUCCESS
+            and state.get("result_path") == str(result_path)
+        ):
+            return {"status": "PUBLISHED", "path": str(result_path), "deduplicated": True}
+    if not probe_only and state.get("status") == "PUBLISHED" and existing_payload is None:
         raise ValueError("watcher state says PUBLISHED but result file is missing")
-    if not probe_only and state.get("status") == "FAILED":
+    if not probe_only and state.get("status") == "FAILED" and existing_payload is None:
         return {"status": "FAILED", "deduplicated": True}
 
     run = client.jobs.get_run(run_id=run_id)
@@ -155,26 +164,27 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
         raise ValueError("Databricks run identity mismatch")
     git_source = _field(run, "git_source")
     source_commit = _field(git_source, "git_commit") if git_source else None
-    if source_commit and source_commit != config.get("source_commit"):
-        raise ValueError("Databricks source commit mismatch")
+    if not source_commit or source_commit != config.get("source_commit"):
+        raise ValueError("Databricks source commit missing or mismatched")
     tasks = _field(run, "tasks")
     if not isinstance(tasks, (list, tuple)) or not any(
         _field(task, "run_id") == task_run_id for task in tasks
     ):
         raise ValueError("Databricks task identity mismatch")
 
+    state.update(identity)
     run_state = _field(run, "state")
     life = _enum_text(_field(run_state, "life_cycle_state"))
     outcome = _enum_text(_field(run_state, "result_state"))
     if life not in TERMINAL:
         if not probe_only:
-            state.update(status="RUNNING", life_cycle_state=life, result_state=outcome)
+            state.update(identity, status="RUNNING", life_cycle_state=life, result_state=outcome)
             atomic_json(state_path, state)
         return {"status": "RUNNING", "life_cycle_state": life, "probe_only": bool(probe_only)}
 
     if life != "TERMINATED" or outcome != SUCCESS:
         if not probe_only:
-            state.update(status="FAILED", life_cycle_state=life, result_state=outcome)
+            state.update(identity, status="FAILED", life_cycle_state=life, result_state=outcome)
             atomic_json(state_path, state)
         return {"status": "FAILED", "life_cycle_state": life, "result_state": outcome, "probe_only": bool(probe_only)}
 
@@ -184,10 +194,15 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
     payload = validate_result(raw, batch)
     if probe_only:
         return {"status": "VALIDATED_PROBE", "result_status": payload["status"], "published": False}
-    atomic_json(result_path, payload)
-    state.update(status="PUBLISHED", life_cycle_state=life, result_state=outcome, result_path=str(result_path))
+    deduplicated = existing_payload is not None
+    if existing_payload is not None:
+        if existing_payload != payload:
+            raise ValueError("existing published result conflicts with verified Databricks output")
+    else:
+        atomic_json(result_path, payload)
+    state.update(identity, status="PUBLISHED", life_cycle_state=life, result_state=outcome, result_path=str(result_path))
     atomic_json(state_path, state)
-    return {"status": "PUBLISHED", "path": str(result_path), "deduplicated": False}
+    return {"status": "PUBLISHED", "path": str(result_path), "deduplicated": deduplicated}
 
 
 def main():
