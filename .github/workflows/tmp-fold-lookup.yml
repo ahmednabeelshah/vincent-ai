@@ -1,0 +1,30 @@
+name: tmp fold lookup
+on:
+  push:
+    branches: [research/cpu-bridge-folding-20261223]
+    paths: ['.github/workflows/tmp-fold-lookup.yml']
+permissions:
+  actions: read
+  issues: write
+jobs:
+  lookup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Wait for the reviewed research runs and report their ids
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -u
+          out=""
+          for sha in fcabe318e9fef46936220cb7b3c40abc14d1a974 beadf0d937a7bd1e3bb98eae66308695200da20d; do
+            line="none"
+            for i in $(seq 1 70); do
+              line=$(gh api "repos/$REPO/actions/runs?head_sha=$sha&per_page=50" --jq '.workflow_runs[] | select(.name=="Vincent reviewed research") | "\(.id) \(.status) \(.conclusion)"' | head -1)
+              case "$line" in *" completed "*) break;; esac
+              sleep 30
+            done
+            out="$out fold lookup: reviewed-research for $sha: ${line:-none};"
+          done
+          gh issue comment 19 --repo "$REPO" --body "$out"
