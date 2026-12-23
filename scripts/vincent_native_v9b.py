@@ -229,6 +229,21 @@ def _encoded_batches(tokenizer, train_rows, val_rows, seed):
     return batches, heldout, prompts, truths
 
 
+def _native_newton_schulz(g, steps=3):
+    if g.ndim != 2 or min(g.shape) < 2:
+        return g / g.norm().clamp_min(1e-8)
+    x = g.float()
+    transposed = x.shape[0] > x.shape[1]
+    if transposed:
+        x = x.T
+    x = x / x.norm().clamp_min(1e-8)
+    a, b, d = 3.4445, -4.7750, 2.0315
+    for _ in range(steps):
+        gram = x @ x.T
+        x = a * x + (b * gram + d * (gram @ gram)) @ x
+    return x.T if transposed else x
+
+
 class _Muon:
     """MuonLite update for 2-D matrices, normalized momentum for vectors."""
     def __init__(self, model, lr=0.02, storage="ram", scratch=None):
@@ -252,7 +267,6 @@ class _Muon:
 
     @torch.no_grad()
     def step(self, active, audit=False):
-        from vincent.frontier_autonomy.cpu_engine import newton_schulz_orthogonalize
         changed = []
         for name in active:
             p = self.params[name]
@@ -263,7 +277,7 @@ class _Muon:
             buf = state["momentum"]
             buf.mul_(0.9).add_(g)
             if p.ndim == 2 and min(p.shape) >= 2:
-                update = newton_schulz_orthogonalize(buf, steps=3)
+                update = _native_newton_schulz(buf, steps=3)
                 scale = math.sqrt(max(1.0, p.shape[0] / p.shape[1]))
                 p.add_(update, alpha=-self.lr * scale)
             else:
