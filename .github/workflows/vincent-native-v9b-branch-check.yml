@@ -1,0 +1,100 @@
+name: Vincent native V9B executor contracts
+on:
+  push:
+    branches: [research/native-v9b-executor-20261223]
+    paths:
+      - 'scripts/vincent_native_v9b.py'
+      - '.github/workflows/vincent-native-v9b-cpu.yml'
+      - '.github/workflows/vincent-native-v9b-branch-check.yml'
+permissions:
+  contents: read
+env:
+  CUDA_VISIBLE_DEVICES: ""
+  PYTHONDONTWRITEBYTECODE: "1"
+  OMP_NUM_THREADS: "4"
+  MKL_NUM_THREADS: "4"
+  OPENBLAS_NUM_THREADS: "1"
+  NUMBA_THREADING_LAYER: workqueue
+  NUMBA_NUM_THREADS: "4"
+  VINCENT_CPU_PROFILE: github-public
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ahmednabeelshah/vincent-ai
+          ref: 957dec79aaf5c074a188f443831b72f6526f76b5
+          path: v9b-engine
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ahmednabeelshah/vincent-ai
+          ref: a678eb175d2fc31075ca190d53d858fcde3146e8
+          path: v9b-bridge
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Install pinned CPU environment without cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -m venv "$RUNNER_TEMP/v9b-venv"
+          "$RUNNER_TEMP/v9b-venv/bin/pip" install --disable-pip-version-check --no-cache-dir \
+            --index-url https://download.pytorch.org/whl/cpu \
+            --extra-index-url https://pypi.org/simple \
+            -r "$GITHUB_WORKSPACE/v9b-engine/experiments/v9b_next/requirements.lock"
+          "$RUNNER_TEMP/v9b-venv/bin/pip" install --disable-pip-version-check --no-cache-dir \
+            requests==2.32.5 pytest==9.0.2
+      - name: Validate isolated executor and ephemeral-data contract
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/v9b-venv/bin/python" - <<'PY'
+          import ast
+          from pathlib import Path
+          source = Path("scripts/vincent_native_v9b.py").read_text()
+          ast.parse(source)
+          workflow = Path(".github/workflows/vincent-native-v9b-cpu.yml").read_text()
+          assert "ubuntu-24.04" in workflow
+          assert "workflow_run:" in workflow
+          assert "timeout-minutes: 15" in workflow
+          assert "actions/upload-artifact" not in workflow
+          assert "actions/cache" not in workflow
+          assert "actual_model" in source and "EXPIRES_UTC" in source
+          assert 'Accept": "application/octet-stream' in source
+          assert "sha256_verified" in source
+          assert "shutil.rmtree" in source
+          assert "checkpoint_writes" in source
+          assert "GITHUB_TOKEN" in source
+          print("NATIVE_EXECUTOR_STATIC_CONTRACT_OK")
+          PY
+      - name: Run CPU engine and native restore regression tests
+        shell: bash
+        env:
+          PYTHONPATH: "${{ github.workspace }}/v9b-engine:${{ github.workspace }}/v9b-bridge/bridge"
+          VINCENT_ENGINE_DIR: "${{ github.workspace }}/v9b-engine"
+        run: |
+          cd "$GITHUB_WORKSPACE/v9b-engine"
+          "$RUNNER_TEMP/v9b-venv/bin/python" - <<'PY'
+          import sys
+          from experiments.v9b_engine.resources import enter
+          enter(4)
+          import unittest
+          import pytest
+          from experiments.v9b_engine import tests as engine_tests
+          result = unittest.TextTestRunner(verbosity=2).run(
+              unittest.defaultTestLoader.loadTestsFromModule(engine_tests)
+          )
+          if not result.wasSuccessful():
+              raise SystemExit(1)
+          raise SystemExit(pytest.main(["-q", "-p", "no:cacheprovider",
+                                       "../v9b-bridge/bridge/test_recovery.py"]))
+          PY
