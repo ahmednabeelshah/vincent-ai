@@ -169,13 +169,19 @@ def build_client(host: str, client_id: str, client_secret: str):
     )
 
 
-def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host=None, client_id=None, client_secret=None, probe_only=False, config_path=None):
+def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host=None, client_id=None, client_secret=None, probe_only=False, config_path=None, diagnostic=None):
+    def set_stage(value):
+        if diagnostic is not None:
+            diagnostic["stage"] = value
+
+    set_stage("oauth.client_config")
     host = host if host is not None else os.environ.get("DATABRICKS_HOST", "")
     client_id = client_id if client_id is not None else os.environ.get("DATABRICKS_CLIENT_ID", "")
     client_secret = client_secret if client_secret is not None else os.environ.get("DATABRICKS_CLIENT_SECRET", "")
     if client is None:
         if not host or not client_id or not client_secret:
             return {"status": "BLOCKED_CONFIGURATION", "required": ["DATABRICKS_HOST", "DATABRICKS_CLIENT_ID", "DATABRICKS_CLIENT_SECRET"]}
+        set_stage("oauth.client_init")
         client = build_client(host, client_id, client_secret)
 
     run_id, job_id = config.get("run_id"), config.get("job_id")
@@ -239,23 +245,29 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
     if not probe_only and state.get("status") == "FAILED" and existing_payload is None:
         return {"status": "FAILED", "deduplicated": True}
 
+    set_stage("jobs.get_run")
     run = client.jobs.get_run(run_id=run_id)
+    set_stage("validate.run_identity")
     if _field(run, "run_id") != run_id or _field(run, "job_id") != job_id:
         raise ValueError("Databricks run identity mismatch")
     git_source = _field(run, "git_source")
     source_commit = _field(git_source, "git_commit") if git_source else None
+    set_stage("validate.source_commit")
     if not source_commit or source_commit != config.get("source_commit"):
         raise ValueError("Databricks source commit missing or mismatched")
     source_branch = _field(git_source, "git_branch") if git_source else None
+    set_stage("validate.source_branch")
     if config.get("source_branch") and source_branch != config.get("source_branch"):
         raise ValueError("Databricks source branch missing or mismatched")
     tasks = _field(run, "tasks")
+    set_stage("validate.task_identity")
     if not isinstance(tasks, (list, tuple)) or not any(
         _field(task, "run_id") == task_run_id for task in tasks
     ):
         raise ValueError("Databricks task identity mismatch")
 
     state.update(identity)
+    set_stage("validate.run_state")
     run_state = _field(run, "state")
     life = _enum_text(_field(run_state, "life_cycle_state"))
     outcome = _enum_text(_field(run_state, "result_state"))
@@ -271,9 +283,11 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
             atomic_json(state_path, state)
         return {"status": "FAILED", "life_cycle_state": life, "result_state": outcome, "probe_only": bool(probe_only)}
 
+    set_stage("jobs.get_run_output")
     output = client.jobs.get_run_output(run_id=task_run_id)
     notebook = _field(output, "notebook_output")
     raw = _field(notebook, "result") if notebook else None
+    set_stage("validate.task_output")
     payload = validate_result(raw, batch)
     if probe_only:
         return {"status": "VALIDATED_PROBE", "result_status": payload["status"], "published": False}
@@ -290,9 +304,11 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
             "result_status": payload["status"]}
 
 
-def safe_error_receipt(exc: Exception) -> dict:
+def safe_error_receipt(exc: Exception, stage: str = None) -> dict:
     """Expose only token error class/status/code, never provider messages or response bodies."""
     receipt = {"status": "ERROR", "reason": type(exc).__name__}
+    if isinstance(stage, str) and re.fullmatch(r"[a-z][a-z0-9_.]{0,63}", stage):
+        receipt["stage"] = stage
     if type(exc).__name__ == "_TokenRequestError":
         status_code = getattr(exc, "status_code", None)
         oauth_error = getattr(exc, "error", None)
@@ -309,6 +325,7 @@ def main():
     parser.add_argument("--probe-only", action="store_true", help="read-only status/output validation; do not write state or results")
     args = parser.parse_args()
     root = Path(args.root)
+    diagnostic = {}
     try:
         config = json.loads((root / "ACTIVE_RUN.json").read_text(encoding="utf-8"))
         if config.get("schema") not in (1, 2) or not re.fullmatch(r"[a-f0-9]{40}", config.get("source_commit", "")):
@@ -319,7 +336,7 @@ def main():
         ):
             raise ValueError("invalid future-run monitoring policy")
         outcome = poll(config, root / "WATCHER_STATE.json", root / "results", probe_only=args.probe_only,
-                       config_path=root / "ACTIVE_RUN.json")
+                       config_path=root / "ACTIVE_RUN.json", diagnostic=diagnostic)
         print(json.dumps(outcome, sort_keys=True))
         if outcome["status"] == "BLOCKED_CONFIGURATION":
             raise SystemExit(2)
@@ -330,7 +347,7 @@ def main():
         raise
     except Exception as exc:
         # Do not print response bodies, bearer tokens, or provider error payloads.
-        print(json.dumps(safe_error_receipt(exc), sort_keys=True))
+        print(json.dumps(safe_error_receipt(exc, diagnostic.get("stage")), sort_keys=True))
         raise SystemExit(1)
 
 
