@@ -19,6 +19,14 @@ def test_head_commit_paths_are_detected(tmp_path):
     p.write_text(json.dumps({"commits": [], "head_commit": {"added": [m.TEST_FILE], "modified": [], "removed": []}}))
     assert m.changed_paths(p) == {m.TEST_FILE}
 
+
+def test_git_commit_diff_fallback_when_push_payload_omits_paths(tmp_path,monkeypatch):
+    p=tmp_path/"event.json"
+    p.write_text(json.dumps({"commits":[],"head_commit":None}))
+    monkeypatch.setenv("GITHUB_SHA","abc123")
+    monkeypatch.setattr(m.subprocess,"check_output",lambda *a,**k:m.TEST_FILE+"\n")
+    assert m.changed_paths(p)=={m.TEST_FILE}
+
 def test_reservation_and_duplicate_suppression(tmp_path,monkeypatch):
     root,latest=batch_root(tmp_path); ev=event(tmp_path,["research/controller/results/"+latest+".json"]); monkeypatch.setenv("GITHUB_RUN_ID","100")
     assert m.prepare(root,ev,tmp_path/"none.json",now=1000)["status"]=="RESERVED"
