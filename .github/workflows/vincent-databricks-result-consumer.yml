@@ -15,7 +15,7 @@ on:
         required: true
         type: string
       fire:
-        description: Permit Claude trigger only when repository variable is also enabled
+        description: Permit Claude trigger only after the watcher requests a validated terminal COMPLETE publication
         required: false
         default: false
         type: boolean
@@ -60,7 +60,7 @@ jobs:
             git push origin HEAD:main
           fi
       - name: Reserve exactly-once Claude event
-        if: ${{ inputs.fire == true && vars.VINCENT_CLAUDE_TRIGGER_ENABLED == 'true' }}
+        if: ${{ inputs.fire == true }}
         run: |
           set -euo pipefail
           python3 -m research.controller.consumer.consumer_bridge reserve \
@@ -68,7 +68,7 @@ jobs:
             --run-id "${{ inputs.run_id }}" \
             --publication-sha "${{ inputs.publication_sha }}"
       - name: Persist write-ahead Claude reservation
-        if: ${{ inputs.fire == true && vars.VINCENT_CLAUDE_TRIGGER_ENABLED == 'true' }}
+        if: ${{ inputs.fire == true }}
         run: |
           set -euo pipefail
           git add research/controller/CLAUDE_TRIGGER_STATE.json
@@ -77,7 +77,7 @@ jobs:
             git push origin HEAD:main
           fi
       - name: Fire existing Claude routine once and persist its receipt
-        if: ${{ inputs.fire == true && vars.VINCENT_CLAUDE_TRIGGER_ENABLED == 'true' }}
+        if: ${{ inputs.fire == true }}
         env:
           CLAUDE_ROUTINE_URL: ${{ secrets.CLAUDE_ROUTINE_URL }}
           CLAUDE_ROUTINE_TOKEN: ${{ secrets.CLAUDE_ROUTINE_TOKEN }}
@@ -95,6 +95,6 @@ jobs:
             git push origin HEAD:main
           fi
           exit "$rc"
-      - name: Keep Claude disabled unless both gates are explicitly enabled
-        if: ${{ inputs.fire != true || vars.VINCENT_CLAUDE_TRIGGER_ENABLED != 'true' }}
-        run: echo 'Result consumed; Claude routine was not reserved or called.'
+      - name: Keep Claude disabled unless watcher explicitly requests a validated completion
+        if: ${{ inputs.fire != true }}
+        run: echo 'Result consumed; watcher did not request Claude dispatch.'
