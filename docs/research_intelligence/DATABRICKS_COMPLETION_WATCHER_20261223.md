@@ -42,7 +42,7 @@ This watcher branch now includes the explicit post-publication caller:
 - The caller requests `actions:write` only to create this explicit workflow_dispatch. GitHub documents workflow_dispatch as an exception to GITHUB_TOKEN's normal suppression of downstream workflow runs; the consumer workflow must already exist on the default branch.
 - PR #37 is merged. PR #36 remains the watcher integration PR; it must be merged only after the dynamic-batch code, watcher CI, and conflict-free merge base are verified.
 
-The consumer validates the exact active-run pin, watcher PUBLISHED/TERMINATED/SUCCESS state, publication commit ancestry and result/watcher/active-run blob identity, latest batch, controller COMPLETE status, safety envelope and every unit's class-0 integrity receipt. It preserves the existing ledger, commits a write-ahead reservation before any Claude request, and fences workflow reruns with both GitHub run ID and run attempt. Ambiguous partial failures require manual reconciliation and are never automatically replayed.
+The consumer validates the exact active-run pin, watcher PUBLISHED/TERMINATED/SUCCESS state, publication commit ancestry and result/watcher/active-run blob identity, latest batch, controller COMPLETE status, safety envelope and every unit's class-0 integrity receipt. It accepts legacy schema 1 and rolling schema 2 receipts; schema 2 additionally requires exact task key, source branch and future-run monitor policy. It preserves the existing ledger, commits a write-ahead reservation before any Claude request, and fences workflow reruns with both GitHub run ID and run attempt. Consumer and watcher share the same GitHub concurrency group to serialize main-branch writes. Ambiguous partial failures require manual reconciliation and are never automatically replayed.
 
 Claude remains disabled by `VINCENT_CLAUDE_TRIGGER_ENABLED`, unset/false. Watcher polling remains disabled by `VINCENT_DATABRICKS_WATCHER_ENABLED`, also unset/false. No Claude API request has been made.
 
@@ -57,3 +57,14 @@ The repository workflow inventory did not expose a separate 12-hour backup workf
 ## Verification
 
 Mocked watcher tests cover RUNNING, successful terminal publication, deduplication, failed terminal state, job/task/source identity, malformed output, batch mismatch, missing configuration, result recovery, non-mutating probe, future-run discovery, idle polling, wrong branch/task and multiple unseen runs. GitHub Actions run [51375091830](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51375091830) passed 22 tests, plus YAML and embedded shell syntax checks. Consumer bridge CI [51370962971](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51370962971) passed 25 tests and parsed both bridge workflow YAML files. These are mocked/offline tests and do not call Databricks or Claude. Live parent run status is verified through the existing MCP; task-output authorization remains unverified until the WIF principal is configured and a read-only API check succeeds.
+
+
+## Integration verification and current activation state (2026-12-23 IST)
+
+- Main-branch watcher CI [51375818714](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51375818714): 22 tests passed; watcher workflow YAML and embedded shell scripts parsed.
+- Main-branch consumer CI [51376773715](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51376773715): 29 tests passed; Python import graph and both consumer workflow YAML files parsed.
+- That CI run inspected only presence/boolean status of repository config, never emitted any secret or variable values: `DATABRICKS_HOST` absent; `DATABRICKS_CLIENT_ID` absent; `VINCENT_DATABRICKS_WATCHER_ENABLED` false/unset; `VINCENT_CLAUDE_TRIGGER_ENABLED` false/unset; both existing Claude routine secrets are present.
+- Both workflows are enabled at the GitHub workflow-definition level, but the watcher poll job is skipped by its false activation variable. No automatic polling, output read, publication or Claude dispatch has occurred.
+- Latest authorized Databricks MCP status: run 715219516282053 and task 886977148969384 still RUNNING, CPU-only, A10 disabled, quota flags false. Task output cannot yet be tested until terminal SUCCESS.
+- The existing Vincent MCP read token is not exposed to GitHub and no Databricks account-admin/OIDC federation or job-permission administration methods are available through the connected tools. No watcher service principal, federation policy, or `CAN_VIEW` ACL was created. Do not substitute the training service principal.
+- No checkpoint contents or digests were read or modified. No Databricks job was submitted, repaired or canceled. The separate 15-minute frontier system and external 12-hour backup schedule were not edited.
