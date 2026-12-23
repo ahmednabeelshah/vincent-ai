@@ -21,7 +21,7 @@ Required Databricks setup:
    `repo:ahmednabeelshah@264768073/vincent-ai@1485417682:ref:refs/heads/main`.
 4. No Databricks PAT, OAuth client secret, or GitHub secret is needed. The workflow requests an ephemeral GitHub OIDC token only in the poll job.
 
-The workflow is fail-closed behind repository variable `VINCENT_DATABRICKS_WATCHER_ENABLED`. Leave it unset or false until owner approval. A manual `workflow_dispatch` with `probe_only=true` performs one read-only status poll without enabling recurring polling. The recurring schedule remains dormant while the variable is false.
+The workflow is fail-closed behind repository variable `VINCENT_DATABRICKS_WATCHER_ENABLED`. Leave it unset or false until owner approval. A manual `workflow_dispatch` with `probe_only=true` performs one read-only status poll and, if terminal-success, validates task output without writing watcher state or publishing results. It does not enable recurring polling. The recurring schedule remains dormant while the variable is false.
 
 ## Poll and publication
 
