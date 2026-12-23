@@ -1,35 +1,36 @@
 # Vincent AI Autonomous Frontier Research Dashboard
 
-- **Updated (UTC):** `2026-12-23T13:31:52.967893+00:00`
+- **Updated (UTC):** `2026-12-23T13:47:51.476028+00:00`
 - **Status:** `COMPLETED_MEANINGFUL` | **Scope:** `PUBLIC_SYNTHETIC_CPU_ONLY` (`actual_model: false`)
-- **Workflow Run ID:** `51344289191` | **Commit:** `0ec1124a3b5b312c21230b7b86ab985320c489fd`
+- **Workflow Run ID:** `51347297045` | **Commit:** `0ec1124a3b5b312c21230b7b86ab985320c489fd`
 - **Cost:** INR 0 | **Databricks calls:** `0` | **GPU used:** `false` | **External AI dependency:** `none`
 
 ## Summary Metrics
 
 | Metric | Value |
 |---|---:|
-| Hypotheses generated | 33 |
-| Queued / Running / Completed | 2 / 0 / 27 |
-| Accepted / Inconclusive / Rejected | 8 / 10 / 9 |
-| Cycles completed (consecutive meaningful) | 9 (9) |
-| CPU hours consumed | 0.176766 |
+| Hypotheses generated | 36 |
+| Queued / Running / Completed | 2 / 0 / 30 |
+| Accepted / Inconclusive / Rejected | 8 / 11 / 11 |
+| Cycles completed (consecutive meaningful) | 10 (10) |
+| CPU hours consumed | 0.202962 |
 | Peak RAM (MiB) | 835.1 |
-| Throughput (seeds/CPU-min) | 12.35 |
-| Permanent fingerprints (historical imports) | 37 (10) |
+| Throughput (seeds/CPU-min) | 11.99 |
+| Permanent fingerprints (historical imports) | 40 (10) |
 | Duplicates prevented (exact / semantic) | 3 / 0 |
 | Interrupted leases reclaimed | 0 |
 | Autonomous error corrections (deterministic rules) | 0 |
 
 ## Hardware Admission
-- CPU: `AMD EPYC 9V74 80-Core Processor` (4 vCPU), SIMD: `sse4_2,avx2,fma,avx512f,avx512_vnni,avx512_bf16`
-- Available RAM: `14864.6 MiB`, PyTorch: `2.11.0+cpu`
+- CPU: `AMD EPYC 7763 64-Core Processor` (4 vCPU), SIMD: `sse4_2,avx2,fma`
+- Available RAM: `14816.4 MiB`, PyTorch: `2.11.0+cpu`
 
 ## Completed Benchmark Results
 
 | Experiment ID | Track | Tier | Status | Delta (pp) | 95% CI (pp) | Retention Ratio | CPU (s) |
 |---|---|---|---|---:|---|---:|---:|
 | `COMBO-H-006-INT8-O-X-H-004-MUON-O` | `scientific_discovery` | `tier1_modular` | **INCONCLUSIVE** | +0.54 | [-3.24, +4.33] | 1.000 | 14.04 |
+| `COMBO-H-013-CODE-E-X-H-004-MUON-O` | `scientific_discovery` | `tier1_modular` | **INCONCLUSIVE** | +0.54 | [-3.24, +4.33] | 1.000 | 17.76 |
 | `H-001-NULL-BYPASS-SPARSE` | `adaptive_fusion` | `tier1_modular` | **REJECTED** | -2.28 | [-5.50, +0.93] | 0.911 | 43.31 |
 | `H-002-KD-NULLSPACE-PLAIN` | `scientific_discovery` | `tier1_modular` | **REJECTED** | -0.54 | [-5.29, +4.20] | 1.000 | 42.20 |
 | `H-003-FULL-617M-CPU-OPT` | `efficiency_cpu` | `tier4_617m_cpu` | **INCONCLUSIVE** | +0.00 | - | 1.000 | 8.51 |
@@ -54,13 +55,15 @@
 | `H-012-DYNAMIC-RANK-GROWTH-CONF` | `dynamic_growth` | `tier1_modular` | **REJECTED** | -3.70 | [-8.40, +1.01] | 1.009 | 36.44 |
 | `H-013-CODE-EXEC-SELF-REPAIR` | `self_code_correction` | `tier3_code_repair` | **ACCEPTED** | +27.66 | [+23.74, +31.57] | 1.000 | 11.59 |
 | `H-013-CODE-EXEC-SELF-REPAIR-REP-OOD` | `self_code_correction` | `tier3_code_repair` | **ACCEPTED** | +26.41 | [+21.49, +31.32] | 1.000 | 8.70 |
-| `COMBO-H-013-CODE-E-X-H-004-MUON-O` | `scientific_discovery` | `tier1_modular` | **INCONCLUSIVE** | +0.54 | [-3.24, +4.33] | 1.000 | 17.76 |
 | `H-014-REPLAY-NULLSPACE-CONTINUAL` | `continual_retention` | `tier2_multistep_ood` | **INCONCLUSIVE** | +2.01 | [-1.29, +5.31] | 0.984 | 16.52 |
+| `H-014-REPLAY-NULLSPACE-CONTINUAL-CONF` | `continual_retention` | `tier2_multistep_ood` | **REJECTED** | -0.45 | [-3.96, +3.07] | 0.930 | 31.00 |
+| `H-015-LOCAL-FWD-FWD` | `nonstandard_training` | `tier1_modular` | **REJECTED** | -1.96 | [-7.97, +4.05] | 0.961 | 20.39 |
+| `AUTO-ADAPTI-CEFD8D` | `adaptive_fusion` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.22 | [-4.16, +4.61] | 0.910 | 42.92 |
 
 ## Next Queued Research Directions
 
-- `H-014-REPLAY-NULLSPACE-CONTINUAL-CONF` (`continual_retention` / `tier2_multistep_ood`, priority 0.81)
-- `H-015-LOCAL-FWD-FWD` (`nonstandard_training` / `tier1_modular`, priority 0.70)
+- `AUTO-NOVEL_-AD1B46` (`novel_arch_learning` / `tier2_multistep_ood`, priority 0.74)
+- `AUTO-META_S-B8BDB8` (`meta_self_supervised` / `tier2_multistep_ood`, priority 0.73)
 
 ## Blockers & Separation
 
