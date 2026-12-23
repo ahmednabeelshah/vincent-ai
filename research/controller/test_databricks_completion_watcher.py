@@ -471,3 +471,24 @@ def test_branch_run_requires_matching_resolved_snapshot_commit(tmp_path):
         assert "source commit" in str(exc)
     else:
         assert False, "a mismatched resolved branch commit must fail closed"
+
+
+def test_safe_error_receipt_includes_only_source_pin_booleans():
+    diagnostic = {
+        "git_source_present": True,
+        "git_snapshot_present": True,
+        "source_commit_present": True,
+        "source_commit_matches": False,
+        "source_branch_present": True,
+        "source_branch_matches": True,
+        "source_commit": "must-not-be-disclosed",
+        "secret": "must-not-be-disclosed",
+    }
+    receipt = m.safe_error_receipt(ValueError("body not allowed"), "validate.source_commit", diagnostic)
+    assert receipt == {
+        "status": "ERROR", "reason": "ValueError", "stage": "validate.source_commit",
+        "git_source_present": True, "git_snapshot_present": True,
+        "source_commit_present": True, "source_commit_matches": False,
+        "source_branch_present": True, "source_branch_matches": True,
+    }
+    assert "must-not-be-disclosed" not in json.dumps(receipt)
