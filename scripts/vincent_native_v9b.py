@@ -36,6 +36,14 @@ ASSETS = {
     "v9b-part-003.bin": 209715200,
     "v9b-part-004.bin": 33385262,
 }
+ASSET_SHA256 = {
+    "v9b-bundle.json": "4224272fc253c015191cfbe4066bd157938ea57f4fb5ed4fe734990582cc8207",
+    "v9b-part-000.bin": "fb8d3b773dc8a7ed0026601a4a9c9fae31ef07edde8aa2ee1c4789bb785fa6a2",
+    "v9b-part-001.bin": "676b60c924965e7bb88e85d65b64754850b33994044c936a331f064fe528919a",
+    "v9b-part-002.bin": "4a25574d040d7be0cf95576118e1dc9aecf88a08885c2dd3181e18705b2317bb",
+    "v9b-part-003.bin": "ee67f10e720b7c1fd3934bcda9a9ead6e2ae68566bdc55e983c5aca1c88a95f1",
+    "v9b-part-004.bin": "d933b6f7e86a3f4ab252555f2d9facbeca652e5bb479b0fbbc1577abdacd35ab",
+}
 STATE_BRANCH = "research/vincent-frontier-autonomy-state"
 STATE_PATH = "frontier_state/native_v9b_activation.json"
 EXPIRES_UTC = datetime(2026, 12, 31, 18, 30, tzinfo=timezone.utc)
@@ -67,78 +75,46 @@ def _request(session, method, url, **kwargs):
 
 
 def download_release(bundle_dir):
-    """Fetch all six release assets and verify their bytes against GitHub SHA-256 digests."""
+    """Download exact immutable release assets via pinned browser URLs and verify SHA-256."""
     global _CURRENT_PHASE
-    _CURRENT_PHASE = "release_metadata"
-    api = f"https://api.github.com/repos/{REPO}/releases/{RELEASE_ID}"
+    if set(ASSETS) != set(ASSET_SHA256) or BUNDLE_SHA256 != ASSET_SHA256["v9b-bundle.json"]:
+        raise RuntimeError("release_static_inventory")
+    total = 0
+    verified = {}
     with requests.Session() as session:
         session.headers.update({
-            "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28",
             "User-Agent": "vincent-native-v9b-cpu-executor",
+            "Accept": "application/octet-stream",
         })
-        release = _request(session, "GET", api).json()
-        if (release.get("id") != RELEASE_ID or release.get("tag_name") != TAG
-                or release.get("draft") is not False
-                or release.get("immutable") is not True):
-            raise RuntimeError("release_identity")
-        assets = release.get("assets", [])
-        if len(assets) != len(ASSETS) or {a.get("name") for a in assets} != set(ASSETS):
-            raise RuntimeError("release_asset_inventory")
-        total = 0
-        verified = {}
-        for meta in assets:
+        for name, size_expected in ASSETS.items():
             _CURRENT_PHASE = "asset_download"
-            name = meta["name"]
-            size_expected = ASSETS[name]
-            digest = str(meta.get("digest", ""))
-            if (meta.get("state") != "uploaded" or meta.get("size") != size_expected
-                    or not digest.startswith("sha256:") or len(digest) != 71):
-                raise RuntimeError("release_asset_metadata")
-            expected_sha = digest.split(":", 1)[1]
+            expected_sha = ASSET_SHA256[name]
             if len(expected_sha) != 64:
-                raise RuntimeError("release_asset_digest")
+                raise RuntimeError("asset_digest_pin_shape")
+            # URL path is derived only from exact pinned repository, immutable tag and asset name.
+            url = f"https://github.com/{REPO}/releases/download/{TAG}/{name}"
             target = os.path.join(bundle_dir, name)
-            api_url = f"https://api.github.com/repos/{REPO}/releases/assets/{int(meta['id'])}"
-
-            def stream_to(url, destination):
-                count = 0
-                digestor = hashlib.sha256()
-                with _request(session, "GET", url,
-                              headers={"Accept": "application/octet-stream"},
-                              stream=True, allow_redirects=True) as response:
-                    with open(destination, "xb") as output:
-                        os.chmod(destination, 0o600)
-                        for chunk in response.iter_content(1024 * 1024):
-                            if not chunk:
-                                continue
-                            count += len(chunk)
-                            if count > size_expected:
-                                break
-                            digestor.update(chunk)
-                            output.write(chunk)
-                        output.flush()
-                        os.fsync(output.fileno())
-                return count, digestor.hexdigest()
-
-            size, actual_sha = stream_to(api_url, target)
+            size = 0
+            hasher = hashlib.sha256()
+            with _request(session, "GET", url, stream=True, allow_redirects=True) as response:
+                with open(target, "xb") as output:
+                    os.chmod(target, 0o600)
+                    for chunk in response.iter_content(1024 * 1024):
+                        if not chunk:
+                            continue
+                        size += len(chunk)
+                        if size > size_expected:
+                            raise RuntimeError("asset_size_overrun")
+                        hasher.update(chunk)
+                        output.write(chunk)
+                    output.flush()
+                    os.fsync(output.fileno())
             _CURRENT_PHASE = "asset_digest_verify"
-            if size != size_expected or actual_sha != expected_sha:
-                # Some GitHub API clients/proxy paths return a non-asset representation
-                # despite Accept: application/octet-stream. Retry once via the canonical
-                # browser_download_url, still pinned to this exact immutable release asset.
-                os.unlink(target)
-                browser_url = str(meta.get("browser_download_url", ""))
-                parsed = urlsplit(browser_url)
-                expected_path = f"/{REPO}/releases/download/{TAG}/{name}"
-                if (parsed.scheme != "https" or parsed.hostname != "github.com"
-                        or parsed.path != expected_path or parsed.query or parsed.fragment):
-                    raise RuntimeError("asset_browser_url_identity")
-                _CURRENT_PHASE = "asset_browser_fallback"
-                size, actual_sha = stream_to(browser_url, target)
-                _CURRENT_PHASE = "asset_digest_verify"
-                if size != size_expected or actual_sha != expected_sha:
-                    raise RuntimeError("asset_digest_mismatch")
+            actual_sha = hasher.hexdigest()
+            if size != size_expected:
+                raise RuntimeError("asset_size_mismatch")
+            if actual_sha != expected_sha:
+                raise RuntimeError("asset_digest_mismatch")
             if name == "v9b-bundle.json" and actual_sha != BUNDLE_SHA256:
                 raise RuntimeError("bundle_receipt_pin")
             verified[name] = {"size": size, "sha256_verified": True}
@@ -147,7 +123,6 @@ def download_release(bundle_dir):
         raise RuntimeError("release_total_size")
     return {"release_id": RELEASE_ID, "tag": TAG, "asset_count": len(verified),
             "total_bytes": total, "assets_verified": True}
-
 
 def restore_private_model(bundle_dir, volume, bridge_dir):
     """Validate the bundle and every original member, then restore actual native weights."""
