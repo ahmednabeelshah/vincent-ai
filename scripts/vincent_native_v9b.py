@@ -175,7 +175,7 @@ def run_h003(model, tokenizer, volume, provenance):
     tasks, evidence = build_panels(train_rows, validation_rows)
     if len(tasks) != 176 or evidence.get("exact_prompt_overlap") != 0:
         raise RuntimeError("native_eval_panel")
-    start = time.perf_counter()
+    restore_started = time.perf_counter()
     outputs = batch_greedy(model, tokenizer, [row["prompt"] for row in tasks],
                            batch_size=1, max_new_tokens=64)
     exact = 0
@@ -196,6 +196,7 @@ def run_h003(model, tokenizer, volume, provenance):
         "exact_accuracy": round(exact / len(tasks), 6),
         "historical_reference_exact": 12,
         "inference_seconds": round(elapsed, 4),
+        "restore_plus_inference_seconds": round(time.perf_counter() - restore_started + elapsed, 4),
         "process_peak_rss_bytes": _rss(),
         "process_cpu_seconds": round(time.process_time(), 4),
         "checkpoint_writes": 0,
@@ -207,12 +208,13 @@ def _encoded_batches(tokenizer, train_rows, val_rows, seed):
         select_pilot_rows, _collate_batch
     )
     training, _ = select_pilot_rows(tokenizer, train_rows, max_length=96,
-                                    per_kind=2, seed=seed)
+                                    per_kind=6, seed=seed)
     validation, _ = select_pilot_rows(tokenizer, val_rows, max_length=96,
-                                      per_kind=4, seed=seed + 1000)
-    if len(training) < 4 or len(validation) < 4:
+                                      per_kind=6, seed=seed + 1000)
+    if len(training) < 12 or len(validation) < 12 or len(training) % 2:
         raise RuntimeError("native_pilot_rows")
-    batches = [_collate_batch(training[i:i+2], tokenizer.pad_token_id) for i in (0, 2)]
+    batches = [_collate_batch(training[i:i+2], tokenizer.pad_token_id)
+               for i in range(0, len(training), 2)]
     heldout = _collate_batch(validation, tokenizer.pad_token_id)
     by_id = {row["id"]: row for row in val_rows}
     selected = [by_id[row["row_id"]] for row in validation]
@@ -424,9 +426,8 @@ def _arm(kind, model, tokenizer, batches, heldout, prompts, expected, engine_dir
 def run_hypothesis(kind, volume, bridge_dir, engine_dir, tokenizer, provenance):
     sys.path.insert(0, engine_dir)
     sys.path.insert(0, bridge_dir)
-    from native_recovery import restore_streamed
     from vincent.neural_fusion.vincent_native.training_and_datasets import (
-        load_verified_trading_corpus, load_pinned_validation, partition_pilot_rows
+        load_verified_trading_corpus, load_pinned_validation
     )
     from experiments.v9b_engine.train import graph
     root = os.path.join(volume, "native_unification_inputs_v2")
@@ -435,7 +436,6 @@ def run_hypothesis(kind, volume, bridge_dir, engine_dir, tokenizer, provenance):
     results = []
     for seed in (261213, 261214, 261215):
         train_rows, _ = load_verified_trading_corpus(os.path.join(root, "corpus"))
-        train_rows, _ = partition_pilot_rows(train_rows)
         batches, heldout, prompts, truths = _encoded_batches(tokenizer, train_rows, val_rows, seed)
         del train_rows
         model_ref, tok_ref, _, _ = _restore_fast(checkpoint, engine_dir)
@@ -482,14 +482,24 @@ def run_hypothesis(kind, volume, bridge_dir, engine_dir, tokenizer, provenance):
         "checkpoint_writes": 0,
         "seed_count": len(results),
     }
+    summary["retention_ratio"] = round(statistics.mean(
+        r["candidate"]["heldout_ce"] / max(r["baseline"]["heldout_ce"], 1e-12)
+        for r in results
+    ), 6)
     if kind == "H-006":
-        summary["status"] = "ACCEPTED" if (
-            abs(mean) <= 1.5 and summary["optimizer_state_ratio_vs_fp32_adam"] <= 0.35
-            and summary["finite"]
-        ) else "REJECTED"
-    elif ci[0] > 0 and mean >= 2.0:
+        ratio = summary["optimizer_state_ratio_vs_fp32_adam"]
+        retention_ok = summary["retention_ce_delta_mean"] <= 0.10
+        parity_ci = ci[0] >= -1.5 and ci[1] <= 1.5
+        if (not summary["finite"] or ratio > 0.35
+                or abs(mean) > 1.5 or summary["retention_ce_delta_mean"] > 0.25):
+            summary["status"] = "REJECTED"
+        elif parity_ci and retention_ok:
+            summary["status"] = "ACCEPTED"
+        else:
+            summary["status"] = "INCONCLUSIVE"
+    elif ci[0] > 0 and mean >= 2.0 and summary["retention_ce_delta_mean"] <= 0.10:
         summary["status"] = "ACCEPTED"
-    elif ci[1] < 0:
+    elif ci[1] < 0 or summary["retention_ce_delta_mean"] > 0.25:
         summary["status"] = "REJECTED"
     return summary
 
@@ -551,7 +561,7 @@ def update_dashboard(session, token, receipt):
         "status": receipt["status"],
         "mean_delta_pp": receipt.get("mean_delta_pp", 0.0),
         "t_ci95_pp": receipt.get("ci95_pp"),
-        "retention_ratio": 1.0,
+        "retention_ratio": receipt.get("retention_ratio", 1.0),
         "cpu_s": receipt.get("cpu_seconds", receipt.get("inference_seconds", 0.0)),
         "benchmark_617m": {
             "actual_model": True,
@@ -624,7 +634,7 @@ def main():
     stages = ["H-003", "H-004", "H-006"]
     index = int(state.get("stage_index", 0))
     if index >= len(stages):
-        print(json.dumps({"status": "NATIVE_SEQUENCE_COMPLETE", "actual_model": True}))
+        print(json.dumps({"status": "NATIVE_SEQUENCE_COMPLETE", "actual_model": False}))
         return 0
     stage = stages[index]
     provenance = download_release(bundle_dir)
@@ -635,7 +645,7 @@ def main():
         )
         if stage == "H-003":
             result = run_h003(model, tokenizer, volume, graph)
-            result["status"] = "ACCEPTED" if result["status"] == "BASELINE_MATCH" else "INCONCLUSIVE"
+            result["status"] = "BASELINE_MATCH" if result["status"] == "BASELINE_MATCH" else "BASELINE_DRIFT"
         else:
             del model
             model = None
@@ -658,10 +668,10 @@ def main():
             "authorization_expires_ist": "2027-01-01T00:00:00+05:30",
             "checkpoint_mutated": False,
         }
+        update_dashboard(state_session, token, result)
         put_file(state_session, token, STATE_PATH,
                  json.dumps(new_state, indent=2, sort_keys=True), state_sha,
                  f"Native V9B sanitized stage receipt: {stage}")
-        update_dashboard(state_session, token, result)
         print(json.dumps({
             "status": result["status"], "stage": stage, "actual_model": True,
             "coefficients": result.get("semantic_coefficients", EXPECTED_COEFFICIENTS),
@@ -680,5 +690,19 @@ def main():
         shutil.rmtree(root, ignore_errors=True)
 
 
+def _entrypoint():
+    try:
+        return main()
+    except Exception as exc:
+        # Never emit exception text: parsers and third-party exceptions can include private inputs.
+        print(json.dumps({"status": "FAILED", "error_type": type(exc).__name__,
+                          "actual_model": False}), flush=True)
+        return 2
+    finally:
+        private_root = os.environ.get("VINCENT_PRIVATE_WORK_ROOT")
+        if private_root:
+            shutil.rmtree(private_root, ignore_errors=True)
+
+
 if __name__ == "__main__":
-    main()
+    raise SystemExit(_entrypoint())
