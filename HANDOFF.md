@@ -1189,7 +1189,7 @@ Current Databricks run at the time of implementation: run `715219516282053`, job
 
 ### Controlled routine test result and final blocker (2026-12-23)
 
-- GitHub workflow `Vincent research controller reports`, workflow ID `465258501`, final code/test run `51357156002`: SUCCESS; 18 tests passed.
+- Latest GitHub workflow receipt: `Vincent research controller reports`, workflow ID `465258501`, run `51357480834`; 20 controller/trigger tests passed. The overall workflow is still in its existing reviewed-research ci_run lookup step. The test-marker deletion run `51357289276` completed SUCCESS with 19 tests and SKIP, confirming no second API request.
 - One controlled test event `databricks-claude-trigger-20261223d` ran as workflow run `51356858736`. The API request received HTTP 200, but the returned payload failed the session-field validation. The persistent ledger records `status=unknown`, `http_status=200`; no session ID or URL was captured. The requested test marker was not found in issue #19 comments.
 - Because the official routine-fire API has no idempotency key, do not retry this event. A 200 response alone is not proof of a usable session or completed Claude execution. The unknown ledger entry intentionally blocks subsequent automatic triggers until the owner checks Claude Code routine history around 2026-12-23 14:32 UTC and reconciles it.
 - Databricks run `715219516282053` remains RUNNING (job `791539388474967`, task `886977148969384`), CPU-only, A10=false, no quota denial, no terminal report. Therefore the real batch-completion trigger has not fired.
