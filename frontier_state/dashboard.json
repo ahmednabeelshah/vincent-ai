@@ -361,6 +361,54 @@
       ],
       "tier": "tier2_multistep_ood",
       "track": "adaptive_computation"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.30652,
+      "cpu_s": 26.235,
+      "ctrl_reasoning_mean": 0.29891,
+      "id": "H-012-DYNAMIC-RANK-GROWTH",
+      "mean_delta_pp": 0.761,
+      "retention_ratio": 0.9913,
+      "status": "INCONCLUSIVE",
+      "t_ci95_pp": [
+        -2.531,
+        4.053
+      ],
+      "tier": "tier1_modular",
+      "track": "dynamic_growth"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.27826,
+      "cpu_s": 36.439,
+      "ctrl_reasoning_mean": 0.31522,
+      "id": "H-012-DYNAMIC-RANK-GROWTH-CONF",
+      "mean_delta_pp": -3.696,
+      "retention_ratio": 1.0088,
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -8.405,
+        1.014
+      ],
+      "tier": "tier1_modular",
+      "track": "dynamic_growth"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.63438,
+      "cpu_s": 11.589,
+      "ctrl_reasoning_mean": 0.35781,
+      "id": "H-013-CODE-EXEC-SELF-REPAIR",
+      "mean_delta_pp": 27.656,
+      "retention_ratio": 1.0,
+      "status": "ACCEPTED",
+      "t_ci95_pp": [
+        23.74,
+        31.573
+      ],
+      "tier": "tier3_code_repair",
+      "track": "self_code_correction"
     }
   ],
   "actual_model_modified": false,
@@ -372,7 +420,7 @@
     "hypothesis_generation": "deterministic_evidence_driven_orchestration",
     "vincent_native_617m_intelligence_gain_claimed": false
   },
-  "commit_sha": "f8d956d2078a4120fb1117cb5fdee7c0096376ae",
+  "commit_sha": "0ec1124a3b5b312c21230b7b86ab985320c489fd",
   "current_blockers": [
     "Private 617M Databricks execution remains strictly separated on Claude's controller (zero Databricks usage here).",
     "543.84M persistent coefficients are frozen INT8 buffers; reversible trainable conversion requires separate reviewed experiment.",
@@ -381,17 +429,24 @@
   "deduplication": {
     "active_reservations": 0,
     "duplicates_prevented": 3,
-    "followups_allowed": 13,
+    "followups_allowed": 16,
     "historical_campaigns_imported": 10,
-    "permanent_fingerprints": 31,
+    "permanent_fingerprints": 34,
     "reclaimed_interrupted": 0,
-    "replications_allowed": 11,
+    "replications_allowed": 12,
     "semantic_duplicates_prevented": 0
   },
-  "experiments_completed": 21,
+  "experiments_completed": 24,
   "experiments_queued": 4,
   "experiments_running": 0,
   "frontier_candidates": [
+    {
+      "id": "H-013-CODE-EXEC-SELF-REPAIR",
+      "mean_delta_pp": 27.656,
+      "retention_ratio": 1.0,
+      "tier": "tier3_code_repair",
+      "track": "self_code_correction"
+    },
     {
       "id": "H-004-MUON-ORTHO-MOMENTUM",
       "mean_delta_pp": 5.543,
@@ -435,28 +490,28 @@
       "track": "efficiency_cpu"
     }
   ],
-  "hypotheses_accepted": 6,
-  "hypotheses_generated": 29,
-  "hypotheses_inconclusive": 7,
-  "hypotheses_rejected": 8,
+  "hypotheses_accepted": 7,
+  "hypotheses_generated": 32,
+  "hypotheses_inconclusive": 8,
+  "hypotheses_rejected": 9,
   "native_intelligence_improvements": {
     "actual_617m_latest_state": "REJECT_SCALE (0 exact generation, preserved from issue #8)",
     "actual_617m_latest_verified_run": 554421616622376,
     "note": "Public synthetic wins do NOT imply actual 617M promotion without separate protected validation.",
-    "public_proxy_accepted_count": 6
+    "public_proxy_accepted_count": 7
   },
   "next_research_directions": [
     {
-      "id": "H-012-DYNAMIC-RANK-GROWTH",
-      "priority": 0.76,
-      "tier": "tier1_modular",
-      "track": "dynamic_growth"
-    },
-    {
-      "id": "H-013-CODE-EXEC-SELF-REPAIR",
-      "priority": 0.74,
+      "id": "H-013-CODE-EXEC-SELF-REPAIR-REP-OOD",
+      "priority": 0.87,
       "tier": "tier3_code_repair",
       "track": "self_code_correction"
+    },
+    {
+      "id": "COMBO-H-013-CODE-E-X-H-004-MUON-O",
+      "priority": 0.85,
+      "tier": "tier1_modular",
+      "track": "scientific_discovery"
     },
     {
       "id": "H-014-REPLAY-NULLSPACE-CONTINUAL",
@@ -473,23 +528,20 @@
   ],
   "recent_error_corrections": [],
   "resources": {
-    "consecutive_meaningful_cycles": 7,
-    "cpu_hours_consumed": 0.144201,
-    "cycles_completed": 7,
+    "consecutive_meaningful_cycles": 8,
+    "cpu_hours_consumed": 0.16483,
+    "cycles_completed": 8,
     "peak_ram_bytes": 875667456,
     "peak_ram_mib": 835.1,
-    "runner_cpu_model": "Intel(R) Xeon(R) 6973P-C",
-    "runner_mem_available_mib": 14787.1,
+    "runner_cpu_model": "AMD EPYC 7763 64-Core Processor",
+    "runner_mem_available_mib": 14832.9,
     "runner_simd_flags": [
       "sse4_2",
       "avx2",
-      "fma",
-      "avx512f",
-      "avx512_vnni",
-      "avx512_bf16"
+      "fma"
     ],
     "runner_visible_cpus": 4,
-    "throughput_seeds_per_cpu_min": 11.67
+    "throughput_seeds_per_cpu_min": 11.73
   },
   "schema": "vincent-frontier-dashboard-v1",
   "scope": "PUBLIC_SYNTHETIC_CPU_ONLY",
@@ -502,6 +554,6 @@
     "paid_compute": false
   },
   "status": "COMPLETED_MEANINGFUL",
-  "updated_at_utc": "2026-12-23T13:02:27.122044+00:00",
-  "workflow_run_id": "51338376641"
+  "updated_at_utc": "2026-12-23T13:17:32.121471+00:00",
+  "workflow_run_id": "51341312033"
 }
