@@ -286,6 +286,7 @@ class _Muon:
             state = self.state.setdefault(name, {"momentum": torch.zeros_like(p)})
             buf = state["momentum"]
             buf.mul_(0.9).add_(g)
+            p.mul_(1.0 - self.lr * 0.01)
             if p.ndim == 2 and min(p.shape) >= 2:
                 update = _native_newton_schulz(buf, steps=3)
                 scale = math.sqrt(max(1.0, p.shape[0] / p.shape[1]))
