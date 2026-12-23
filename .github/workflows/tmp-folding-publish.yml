@@ -1,0 +1,58 @@
+name: tmp folding publish
+on:
+  push:
+    branches: [research/cpu-bridge-folding-20261223]
+    paths: ['.github/workflows/tmp-folding-publish.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild the parity notebook and append the addendum
+        run: |
+          set -euo pipefail
+          python3 experiments/cpu_folding/make_parity_notebook.py
+          echo "f2517cb0e1774a0a96f44d27fc48c11b464ee5d7269cd6beb8b1e1b36ed8344d  notebooks/research/cpu_bridge_folding_parity_v1.py" | sha256sum -c -
+          cat > /tmp/add.md <<'EOF'
+
+          ### Addendum 2026-12-23 04:45Z
+
+          - Actual parent parity PASSED (Databricks free CPU, run 624421911137904, commit 4372f71c): exact at 768 and 3,072 tokens per update
+            (gradient relative L2 at most 1e-4, one AdamW update at most 1e-2, loss at most 1e-4), parent inventory and frozen buffers unchanged,
+            parameters restored, 73,586,059 trainable, peak RSS 5.39 GB. Per batch values and speedup were dropped by the bounded report
+            (nested fields); a flat rerun is prepared and runs after chain job 5.
+          - Clean GitHub runner, first code version (run 51243236225, Xeon Platinum 8573C, 4 vCPU): 2.39x at 768, 5.74x at 3,072, gradient
+            relative L2 3.9e-7. bf16 was 4x slower than fp32 on that runner for the dense step, so bf16 is hardware dependent.
+          - Stand-in quality (same run, 3 seeds): fold fp32 identical content accuracy; fold bf16 mean +0.0003. Both non-inferior.
+          - Chain job 4 (control seed 0, step 500, run 737669299524240) verified and recorded. At step 500 control leads cdr on content accuracy
+            (0.4385 vs 0.4098) while cdr keeps retention far better; one seed, not replicated. Job 5 (cdr seed 1, run 508726587682215) running.
+          - OpenSet run 51229885016, partial (2 of 4 arms): openset-27b-ternary coding 135/160, reasoning 39/40; coder-next-80b-tq1 coding 129/160
+            (130 after repair), reasoning 36/40; paired coding: 13 tasks only 27B passed, 7 only 80B. External pretrained models, not Vincent native.
+          EOF
+          cat /tmp/add.md >> AGENTS.md
+          cat /tmp/add.md >> HANDOFF.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add notebooks/research/cpu_bridge_folding_parity_v1.py AGENTS.md HANDOFF.md
+          git commit -q -F - <<'EOF'
+          docs: parity result addendum and flat parity notebook
+
+          Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+          Claude-Session: https://claude.ai/code/session_01SQpfB7xj84xEBYQyXBivbW
+          EOF
+          git push
+          git fetch -q --depth 1 origin main
+          git checkout -q -B main FETCH_HEAD
+          cat /tmp/add.md >> AGENTS.md
+          cat /tmp/add.md >> HANDOFF.md
+          git add AGENTS.md HANDOFF.md
+          git commit -q -F - <<'EOF'
+          docs: CPU bridge folding parity result and chain job 4 verdict
+
+          Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+          Claude-Session: https://claude.ai/code/session_01SQpfB7xj84xEBYQyXBivbW
+          EOF
+          git push origin main
