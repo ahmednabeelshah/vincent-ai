@@ -83,7 +83,7 @@ def prepare(root: Path,event_path: Path,test_file: Path,now=None):
     now=time.time() if now is None else float(now)
     changed=changed_paths(event_path)
     context=test_context(changed,test_file) or batch_context(root,changed)
-    if context is None: return {"status":"SKIP","reason":"no relevant result or test marker changed"}
+    if context is None: return {"status":"SKIP","reason":"no relevant result or test marker changed","changed_paths":sorted(changed)}
     state_path=root/STATE_NAME
     state=load_state(state_path)
     key=context["key"]
