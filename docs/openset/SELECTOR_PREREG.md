@@ -20,3 +20,21 @@ problem from the run).
 **Rule.** A selector shows a complementary gain iff it passes at least 140/160 (27B + 5) while escalating at most 25 % of problems (40). The
 claim is limited to this public benchmark (HumanEval and MBPP, possible training data contamination) and this hardware; a pass makes a live,
 pre-registered measurement on a fresh problem set the next step, never a deployment.
+
+## Result (2026-12-23, computed after the rule above was published)
+
+**Deviation (found when the first computation escalated 160 of 160 problems).** The escalation proxy named above is invalid: the harness writes a
+`+repair` output file for every problem (160/160), whether or not a repair was attempted, so it would escalate everything. The intended signal,
+the visible example check, is recorded per problem in each shard's `metrics.json` (`repair_seconds` present means the visible examples failed and
+a repair turn ran). That field is used instead; the rule and thresholds are unchanged. For the record, the invalid proxy gave S_q4 143/160 with
+160 escalations, which fails the 25 % limit anyway.
+
+| Selector | Escalated | Passes | Gain over 27B (135) | Added time (escalations x median s) |
+|---|---|---|---|---|
+| S_q4 (27B, then 80B Q4_K_M) | 33 (21 %) | 135 | 0 | about 10,100 s |
+| S_tq1 (27B, then 80B TQ1) | 33 (21 %) | 134 | -1 | about 1,560 s |
+
+**Verdict: no complementary gain (FAIL by the rule, 135 < 140).** Why: the visible examples are a weak failure detector for the 27B. Of its 25
+hidden test failures only 2 fail the visible examples; 23 pass them, and 31 of the 33 escalations are answers that were already correct. The
+oracle union (147) is therefore not reachable with this signal. A selector would need a stronger serving time check (for example generated
+tests or agreement between two models), which is a new hypothesis and would need its own pre-registration.
