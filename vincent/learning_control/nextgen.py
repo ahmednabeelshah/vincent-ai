@@ -18,10 +18,12 @@ from typing import Any, Dict, List, Optional
 SCHEMA = 1
 CONTROL_RECORDS = "experiments/learning_control/results/gapb_gapB.json"
 WEIGHTS = {1: 3.0, 2: 3.0}                     # token classes number_copy and number_derived, the weights of the native cdr arm
+DOSE = {"cd2": 2.0, "cd2_null": 2.0}           # follow-up dose arm; every other arm uses WEIGHTS
 GAIN, MARGIN = 0.03, 0.015
 CHECKPOINT_EVERY = 100
 # arm -> (matched null flag, rehearsal). cdr mirrors the native campaign (weights plus true response rehearsal at one example per four).
-ARMS = {"cdr": (False, True), "cdr_null": (True, True), "cd": (False, False), "cd_null": (True, False)}
+ARMS = {"cdr": (False, True), "cdr_null": (True, True), "cd": (False, False), "cd_null": (True, False),
+        "cd2": (False, False), "cd2_null": (True, False)}
 SEEDS = {"native160": (0, 1, 2, 3, 4), "long": (0, 1, 2)}
 # order is priority. requires: (experiment, "DECIDED" or "SUPPORTED")
 EXPERIMENTS = (
@@ -29,7 +31,13 @@ EXPERIMENTS = (
     {"id": "cd-native160", "protocol": "native160", "arm": "cd", "null": "cd_null", "requires": ("cdr-native160", "DECIDED")},
     {"id": "cdr-long", "protocol": "long", "arm": "cdr", "null": "cdr_null", "requires": ("cdr-native160", "SUPPORTED")},
     {"id": "cd-long", "protocol": "long", "arm": "cd", "null": "cd_null", "requires": ("cd-native160", "SUPPORTED")},
+    {"id": "cd2-native160", "protocol": "native160", "arm": "cd2", "null": "cd2_null", "requires": ("cd-native160", "DECIDED")},
+    {"id": "cd2-long", "protocol": "long", "arm": "cd2", "null": "cd2_null", "requires": ("cd2-native160", "SUPPORTED")},
 )
+
+
+def weights(arm: str) -> Dict[int, float]:
+    return dict.fromkeys(WEIGHTS, DOSE[arm]) if arm in DOSE else dict(WEIGHTS)
 
 
 def new_state() -> Dict[str, Any]:
@@ -143,7 +151,7 @@ def _trainer(arm: str, model, cm, enc, enc_letter, pool, *, lr: float, bs: int, 
     class Trainer(GB.WeightTrainer):
         def __init__(self):
             G.GapTrainer.__init__(self, model, enc, cm, "control", lr=lr, bs=bs, seed=seed, extra_pool=pool, enc_letter=enc_letter)
-            self.wmap, self.null = dict(WEIGHTS), null
+            self.wmap, self.null = weights(arm), null
 
         def _loss(self, tasks, rots):
             rows, x, y = self._rows(tasks, rots, self.cm)

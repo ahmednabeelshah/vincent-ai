@@ -39,8 +39,8 @@ def test_controls_are_reused_and_complete():
 
 def test_rejected_hypotheses_do_not_climb_and_no_unit_repeats():
     state, seen = drive({})
-    assert len(seen) == len(set(seen)) == 20
-    assert set(state["verdicts"]) == {"cdr-native160", "cd-native160"}
+    assert len(seen) == len(set(seen)) == 30
+    assert set(state["verdicts"]) == {"cdr-native160", "cd-native160", "cd2-native160"}
     assert all(v["status"] == "NOT_SUPPORTED" for v in state["verdicts"].values())
     assert N.select(state) is None
 
@@ -50,7 +50,12 @@ def test_supported_hypothesis_climbs_to_long_horizon():
     assert state["verdicts"]["cdr-native160"]["status"] == "SUPPORTED"
     assert state["verdicts"]["cdr-long"]["status"] == "SUPPORTED"
     assert "cd-long" not in state["verdicts"]
-    assert len(seen) == len(set(seen)) == 26
+    assert len(seen) == len(set(seen)) == 36
+
+
+def test_follow_up_dose_is_only_the_new_arms():
+    assert N.weights("cd2") == N.weights("cd2_null") == {1: 2.0, 2: 2.0}
+    assert N.weights("cd") == N.weights("cdr") == {1: 3.0, 2: 3.0}
 
 
 def test_unmatched_start_holds():

@@ -18,3 +18,15 @@ cd weights number copy and number derived tokens 3.0. cdr adds true response reh
 SUPPORTED iff mean gain over control at least 0.03, positive on 4 of 5 seeds (3 of 3 long), mean margin over the null at least 0.015, positive on 4 of 5 (2 of 3 long), template accuracy not more than 0.03 below control (0.01 long), content_exact not more than 0.01 below, retention CE not more than 0.10 above (native160). Verdicts are final; no unit is rerun; when nothing is eligible the cycle is idle (registry_exhausted). New hypotheses need a new pre-registration.
 
 Disclosure: one local smoke run of cdr seed 0 (native160) was made before this file was committed, to check the matched start. The rule is the unchanged round B rule.
+
+## Follow-up pre-registration (2026-12-23, written after the first two verdicts)
+
+Seen before writing this: cdr-native160 NOT_SUPPORTED (content_acc -0.030, template -0.165); cd-native160 NOT_SUPPORTED with content_acc +0.053 over control, +0.074 over its null, and only the template guard failed (-0.053 against a limit of -0.03).
+
+| order | experiment | arms (matched null) | protocol, seeds | runs when |
+|---|---|---|---|---|
+| 5 | cd2-native160 | cd2 (cd2_null) | native160, 0 to 4 | cd-native160 decided |
+| 6 | cd2-long | cd2 (cd2_null) | long, 0 to 2 | cd2-native160 SUPPORTED |
+
+Hypothesis: the template loss is a dose effect, so weight 2.0 instead of 3.0 keeps a content_acc gain of at least 0.03 while template accuracy stays within the guard. Same decision rule, unchanged. Limitation: the dose was chosen after seeing results on the same five seeds and control records, so a SUPPORTED verdict is exploratory and needs confirmation on new seeds before any use.
+
