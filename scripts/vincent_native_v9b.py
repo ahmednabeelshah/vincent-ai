@@ -44,6 +44,14 @@ ASSET_SHA256 = {
     "v9b-part-003.bin": "ee67f10e720b7c1fd3934bcda9a9ead6e2ae68566bdc55e983c5aca1c88a95f1",
     "v9b-part-004.bin": "d933b6f7e86a3f4ab252555f2d9facbeca652e5bb479b0fbbc1577abdacd35ab",
 }
+ASSET_IDS = {
+    "v9b-bundle.json": 889381021,
+    "v9b-part-000.bin": 889381218,
+    "v9b-part-001.bin": 889383352,
+    "v9b-part-002.bin": 889386949,
+    "v9b-part-003.bin": 889389475,
+    "v9b-part-004.bin": 889391659,
+}
 STATE_BRANCH = "research/vincent-frontier-autonomy-state"
 STATE_PATH = "frontier_state/native_v9b_activation.json"
 EXPIRES_UTC = datetime(2026, 12, 31, 18, 30, tzinfo=timezone.utc)
@@ -116,6 +124,38 @@ def download_release(bundle_dir):
                 raise RuntimeError("asset_size_mismatch")
             _CURRENT_PHASE = f"asset_{asset_index}_sha256_verify"
             actual_sha = hasher.hexdigest()
+            if actual_sha != expected_sha and asset_index == 5:
+                # The final immutable segment has previously returned a length-correct
+                # but digest-mismatched browser representation. Retry this exact asset ID
+                # through GitHub's binary Release Asset API, then verify the same pins.
+                os.unlink(target)
+                _CURRENT_PHASE = "asset_5_api_fallback"
+                api_url = f"https://api.github.com/repos/{REPO}/releases/assets/{ASSET_IDS[name]}"
+                headers = {"Accept": "application/octet-stream"}
+                token = os.environ.get("GITHUB_TOKEN", "")
+                if token:
+                    headers["Authorization"] = "Bearer " + token
+                size = 0
+                hasher = hashlib.sha256()
+                with _request(session, "GET", api_url, headers=headers,
+                              stream=True, allow_redirects=True) as response:
+                    with open(target, "xb") as output:
+                        os.chmod(target, 0o600)
+                        for chunk in response.iter_content(1024 * 1024):
+                            if not chunk:
+                                continue
+                            size += len(chunk)
+                            if size > size_expected:
+                                raise RuntimeError("asset_size_overrun")
+                            hasher.update(chunk)
+                            output.write(chunk)
+                        output.flush()
+                        os.fsync(output.fileno())
+                _CURRENT_PHASE = "asset_5_api_size_verify"
+                if size != size_expected:
+                    raise RuntimeError("asset_size_mismatch")
+                _CURRENT_PHASE = "asset_5_api_sha256_verify"
+                actual_sha = hasher.hexdigest()
             if actual_sha != expected_sha:
                 raise RuntimeError("asset_digest_mismatch")
             if asset_index == 0:
