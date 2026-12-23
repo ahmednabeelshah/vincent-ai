@@ -365,7 +365,9 @@ def generate_followups(
     base_params = dict(hyp.get("params") or {})
 
     if status == "ACCEPTED":
-        # 1. Fresh-seed replication on harder tier (escalate tier1 -> tier2).
+        if hyp.get("kind") != "novel":
+            return added
+        # 1. One fresh-seed replication on harder tier (escalate tier1 -> tier2).
         next_tier = "tier2_multistep_ood" if hyp["tier"] == "tier1_modular" else hyp["tier"]
         rep_id = f"{hid}-REP-OOD"
         rep = _make_hyp(
@@ -380,7 +382,7 @@ def generate_followups(
             steps=hyp["steps"],
             kind="replication",
             parent_hypothesis_id=hid,
-            priority=min(0.98, hyp["priority"] + 0.02),
+            priority=0.87,
             weakness_id=hyp.get("weakness_id"),
         )
         ok, _ = enqueue_if_unique(memory, registry, rep)
@@ -388,10 +390,11 @@ def generate_followups(
             added.append(rep_id)
             memory.setdefault("escalations", []).append({"from": hyp["tier"], "to": next_tier, "trigger": hid, "at": time.time()})
 
-        # 2. Cross-track novel composition with another top accepted/promising mechanism.
+        # 2. Cross-track novel composition with another novel accepted/promising mechanism.
         accepted_peers = [
             other_id for other_id, v in memory.get("verdicts", {}).items()
             if other_id != hid and v.get("status") in ("ACCEPTED", "INCONCLUSIVE")
+            and memory["hypotheses"].get(other_id, {}).get("kind") == "novel"
             and memory["hypotheses"].get(other_id, {}).get("track") != hyp["track"]
             and memory["hypotheses"].get(other_id, {}).get("tier") != "tier4_617m_cpu"
         ]
@@ -411,7 +414,7 @@ def generate_followups(
                 steps=hyp["steps"],
                 kind="followup",
                 parent_hypothesis_id=hid,
-                priority=0.95,
+                priority=0.85,
             )
             ok, _ = enqueue_if_unique(memory, registry, combo)
             if ok:
@@ -419,30 +422,31 @@ def generate_followups(
 
     elif status == "INCONCLUSIVE":
         # Hardware topology benchmarks are deterministic measurements, not noisy multi-seed comparisons.
-        if hyp.get("tier") == "tier4_617m_cpu":
+        if hyp.get("tier") == "tier4_617m_cpu" or hyp.get("kind") != "novel":
             return added
-        # Higher-power confirmation on fresh seeds (once).
-        if hyp.get("kind") != "confirmation":
-            conf_id = f"{hid}-CONF"
-            conf = _make_hyp(
-                conf_id,
-                track=hyp["track"],
-                mechanism=hyp["mechanism"] + "_highpower",
-                tier=hyp["tier"],
-                statement=f"Higher-power fresh-seed confirmation of inconclusive {hid} (mean delta={result.get('mean_delta_pp', 0.0):+.2f}pp).",
-                params={**base_params, "lr": float(base_params.get("lr", 0.008)), "confirmation_round": 2},
-                optimizer=hyp["optimizer"],
-                seeds=CONFIRM_SEEDS,
-                steps=min(280, int(hyp["steps"] * 1.4)),
-                kind="confirmation",
-                parent_hypothesis_id=hid,
-                priority=0.88,
-            )
-            ok, _ = enqueue_if_unique(memory, registry, conf)
-            if ok:
-                added.append(conf_id)
+        # One higher-power confirmation on fresh seeds.
+        conf_id = f"{hid}-CONF"
+        conf = _make_hyp(
+            conf_id,
+            track=hyp["track"],
+            mechanism=hyp["mechanism"] + "_highpower",
+            tier=hyp["tier"],
+            statement=f"Higher-power fresh-seed confirmation of inconclusive {hid} (mean delta={result.get('mean_delta_pp', 0.0):+.2f}pp).",
+            params={**base_params, "lr": float(base_params.get("lr", 0.008)), "confirmation_round": 2},
+            optimizer=hyp["optimizer"],
+            seeds=CONFIRM_SEEDS,
+            steps=min(280, int(hyp["steps"] * 1.4)),
+            kind="confirmation",
+            parent_hypothesis_id=hid,
+            priority=0.81,
+        )
+        ok, _ = enqueue_if_unique(memory, registry, conf)
+        if ok:
+            added.append(conf_id)
 
     elif status == "REJECTED":
+        if hyp.get("kind") != "novel":
+            return added
         # Targeted repair when reasoning improved but a secondary guard (retention/exact) failed.
         checks = result.get("checks") or {}
         if result.get("mean_delta_pp", 0.0) >= 2.0 and not checks.get("retention_ge_95pct_ctrl", True):
@@ -459,7 +463,7 @@ def generate_followups(
                 steps=hyp["steps"],
                 kind="repair",
                 parent_hypothesis_id=hid,
-                priority=0.92,
+                priority=0.83,
             )
             ok, _ = enqueue_if_unique(memory, registry, fix)
             if ok:
