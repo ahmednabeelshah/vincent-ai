@@ -29,8 +29,8 @@ def base_run(life="RUNNING", outcome=None):
         run_id=715219516282053, job_id=791539388474967,
         tasks=[SimpleNamespace(run_id=886977148969384)],
         state=SimpleNamespace(life_cycle_state=life, result_state=outcome),
-        git_source=SimpleNamespace(git_commit="8c28288c764f7e7876bd663c1b03bebe057f3e01",
-                                   git_branch="research/cpu-bridge-folding-20261223"),
+        git_source=SimpleNamespace(git_commit=None, git_branch="research/cpu-bridge-folding-20261223",
+                                   git_snapshot=SimpleNamespace(used_commit="8c28288c764f7e7876bd663c1b03bebe057f3e01")),
     )
 
 
@@ -100,7 +100,7 @@ def test_wrong_job_or_task_fails_closed(tmp_path):
 
 def test_source_commit_mismatch_fails_closed(tmp_path):
     bad = base_run("TERMINATED", "SUCCESS")
-    bad.git_source.git_commit = "0"*40
+    bad.git_source.git_snapshot.used_commit = "0"*40
     try:
         m.poll(config(), tmp_path/"state.json", tmp_path/"results", client=FakeClient(FakeJobs(bad)))
     except ValueError:
@@ -218,7 +218,8 @@ def future_run(run_id=715219516282054, task_run_id=886977148969385, branch="rese
         run_id=run_id, job_id=791539388474967,
         tasks=[SimpleNamespace(run_id=task_run_id, task_key=task_key)],
         state=SimpleNamespace(life_cycle_state=life, result_state=outcome),
-        git_source=SimpleNamespace(git_commit=commit, git_branch=branch),
+        git_source=SimpleNamespace(git_commit=None, git_branch=branch,
+                                   git_snapshot=SimpleNamespace(used_commit=commit)),
     )
 
 
@@ -459,3 +460,14 @@ def test_probe_stage_receipt_identifies_failed_read_operation(tmp_path):
     assert "unsafe response body" not in json.dumps(receipt)
     assert not (tmp_path/"state.json").exists()
     assert not (tmp_path/"results").exists()
+
+
+def test_branch_run_requires_matching_resolved_snapshot_commit(tmp_path):
+    bad = base_run()
+    bad.git_source.git_snapshot.used_commit = "0"*40
+    try:
+        m.poll(config(), tmp_path/"state.json", tmp_path/"results", client=FakeClient(FakeJobs(bad)), probe_only=True)
+    except ValueError as exc:
+        assert "source commit" in str(exc)
+    else:
+        assert False, "a mismatched resolved branch commit must fail closed"
