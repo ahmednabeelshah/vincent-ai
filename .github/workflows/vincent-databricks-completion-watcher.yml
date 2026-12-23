@@ -61,7 +61,7 @@ jobs:
             args+=(--probe-only)
           fi
           result=$(python research/controller/databricks_completion_watcher.py "${args[@]}")
-          printf '%s\\n' "$result"
+          printf '%s\n' "$result"
           status=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("status",""))' "$result")
           result_status=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("result_status",""))' "$result")
           echo "status=$status" >> "$GITHUB_OUTPUT"
@@ -149,8 +149,8 @@ jobs:
           fi
           key="${batch}_${run_id}"
           publication_sha=$(git rev-parse HEAD)
-          gh workflow run vincent-databricks-result-consumer.yml --ref main \\
-            -f batch="$batch" -f run_id="$run_id" \\
+          gh workflow run vincent-databricks-result-consumer.yml --ref main \
+            -f batch="$batch" -f run_id="$run_id" \
             -f publication_sha="$publication_sha" -f fire=true
           python3 - "$key" "$publication_sha" <<'PY'
           import json,sys,time
@@ -161,7 +161,7 @@ jobs:
               raise SystemExit("invalid consumer dispatch ledger")
           obj["entries"][sys.argv[1]]={"publication_sha":sys.argv[2],"dispatched_at":int(time.time())}
           tmp=p.with_name(p.name+".tmp")
-          tmp.write_text(json.dumps(obj,sort_keys=True,indent=2)+"\\n",encoding="utf-8")
+          tmp.write_text(json.dumps(obj,sort_keys=True,indent=2)+"\n",encoding="utf-8")
           tmp.replace(p)
           PY
           git config user.name 'github-actions[bot]'
