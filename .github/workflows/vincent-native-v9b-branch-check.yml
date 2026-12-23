@@ -82,6 +82,7 @@ jobs:
           PYTHONPATH: "${{ github.workspace }}/v9b-engine:${{ github.workspace }}/v9b-bridge/bridge"
           VINCENT_ENGINE_DIR: "${{ github.workspace }}/v9b-engine"
         run: |
+          cd "$GITHUB_WORKSPACE/v9b-engine"
           "$RUNNER_TEMP/v9b-venv/bin/python" - <<'PY'
           import sys
           from experiments.v9b_engine.resources import enter
@@ -95,5 +96,5 @@ jobs:
           if not result.wasSuccessful():
               raise SystemExit(1)
           raise SystemExit(pytest.main(["-q", "-p", "no:cacheprovider",
-                                       "v9b-bridge/bridge/test_recovery.py"]))
+                                       "../v9b-bridge/bridge/test_recovery.py"]))
           PY
