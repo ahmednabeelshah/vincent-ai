@@ -1,0 +1,129 @@
+name: Vincent Databricks completion watcher
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      probe_only:
+        description: 'Run one read-only status check without enabling the recurring schedule'
+        required: false
+        default: 'false'
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  poll:
+    if: >-
+      ${{ github.ref == 'refs/heads/main' &&
+      (
+        (github.event_name == 'schedule' && vars.VINCENT_DATABRICKS_WATCHER_ENABLED == 'true') ||
+        (github.event_name == 'workflow_dispatch' && (inputs.probe_only == true || vars.VINCENT_DATABRICKS_WATCHER_ENABLED == 'true'))
+      ) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency:
+      group: vincent-databricks-completion-watcher
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      id-token: write
+      actions: write
+    env:
+      DATABRICKS_AUTH_TYPE: github-oidc
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install pinned Databricks SDK
+        run: |
+          python -m pip install --quiet --only-binary=:all: 'databricks-sdk==0.180.0'
+      - name: Poll pinned Databricks run (GET only)
+        run: |
+          if [ "${{ inputs.probe_only }}" = "true" ]; then
+            python research/controller/databricks_completion_watcher.py --probe-only
+          else
+            python research/controller/databricks_completion_watcher.py
+          fi
+      - name: Publish validated result and watcher receipt
+        id: publish
+        if: ${{ success() && inputs.probe_only != true }}
+        run: |
+          set -euo pipefail
+          result_path=$(python3 -c 'import json; c=json.load(open("research/controller/ACTIVE_RUN.json")); print(f"research/controller/results/{c['"'"'batch'"'"']}_{c['"'"'run_id'"'"']}.json")')
+          state="research/controller/WATCHER_STATE.json"
+          active="research/controller/ACTIVE_RUN.json"
+          echo "dispatch_candidate=false" >> "$GITHUB_OUTPUT"
+          if [ -f "$state" ] || [ -f "$result_path" ] || [ -f "$active" ]; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            [ ! -f "$result_path" ] || git add "$result_path"
+            [ ! -f "$state" ] || git add "$state"
+            git add "$active"
+            if ! git diff --cached --quiet; then
+              git commit -m 'controller: publish validated Databricks run receipt'
+              git push origin HEAD:main
+            fi
+          fi
+          if [ -f "$state" ] && [ -f "$result_path" ]; then
+            status=$(python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); print(s.get("status",""))' "$state")
+            if [ "$status" = "PUBLISHED" ]; then
+              key=$(python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); print(f"{s['"'"'batch'"'"']}_{s['"'"'run_id'"'"']}")' "$state")
+              seen=$(python3 - "$key" <<'PY'
+          import json,sys
+          try:
+              obj=json.load(open("research/controller/CONSUMER_DISPATCHED.json"))
+          except FileNotFoundError:
+              obj={"schema":1,"entries":{}}
+          print("yes" if sys.argv[1] in obj.get("entries",{}) else "no")
+          PY
+          )
+              if [ "$seen" = "no" ]; then
+                echo "dispatch_candidate=true" >> "$GITHUB_OUTPUT"
+              fi
+            fi
+          fi
+
+      - name: Dispatch main-branch result consumer after successful publication
+        if: ${{ steps.publish.outputs.dispatch_candidate == 'true' && success() && inputs.probe_only != true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          state="research/controller/WATCHER_STATE.json"
+          active="research/controller/ACTIVE_RUN.json"
+          batch=$(python3 -c 'import json; print(json.load(open(sys.argv[1]))["batch"])' "$active")
+          run_id=$(python3 -c 'import json; print(json.load(open(sys.argv[1]))["run_id"])' "$active")
+          status=$(python3 -c 'import json; print(json.load(open(sys.argv[1]))["status"])' "$state")
+          if [ "$status" != "PUBLISHED" ]; then
+            echo "No terminal-success result to dispatch"
+            exit 0
+          fi
+          key="${batch}_${run_id}"
+          publication_sha=$(git rev-parse HEAD)
+          gh workflow run vincent-databricks-result-consumer.yml --ref main \
+            -f batch="$batch" -f run_id="$run_id" \
+            -f publication_sha="$publication_sha" -f fire=true
+          python3 - "$key" "$publication_sha" <<'PY'
+          import json,sys,time
+          from pathlib import Path
+          p=Path("research/controller/CONSUMER_DISPATCHED.json")
+          obj=json.loads(p.read_text()) if p.is_file() else {"schema":1,"entries":{}}
+          if obj.get("schema") != 1 or not isinstance(obj.get("entries"),dict):
+              raise SystemExit("invalid consumer dispatch ledger")
+          obj["entries"][sys.argv[1]]={"publication_sha":sys.argv[2],"dispatched_at":int(time.time())}
+          tmp=p.with_name(p.name+".tmp")
+          tmp.write_text(json.dumps(obj,sort_keys=True,indent=2)+"\n",encoding="utf-8")
+          tmp.replace(p)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add research/controller/CONSUMER_DISPATCHED.json
+          git commit -m 'controller: record result consumer dispatch'
+          git push origin HEAD:main
