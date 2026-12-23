@@ -31,9 +31,9 @@ Chat Completions route: /chat/completions.
 | Independent review | system.ai.llama-4-maverick | Owner-reported tested |
 | Supplementary reasoning | system.ai.gpt-oss-20b | Catalog-listed; workspace entitlement/connectivity not verified |
 | Supplementary analysis | system.ai.gemma-3-12b | Catalog-listed; workspace entitlement/connectivity not verified |
-| Supplementary verification | system.ai.meta-llama-3-3-70b-instruct | Catalog-listed; workspace entitlement/connectivity not verified |
+| Supplementary long-context analysis | system.ai.grok-4-6 | Catalog-listed; workspace entitlement/connectivity not verified |
 
-Catalog presence is not workspace permission or endpoint-connectivity evidence. The module does not probe model IDs at import time. Fallback is only attempted when a requested primary model returns a model-not-found response. Authentication, permission, quota, rate-limit and transport errors stop the cycle; no quota bypass or alternative paid provider is used.
+Databricks also lists Meta Llama 3.3 70B Instruct (`system.ai.meta-llama-3-3-70b-instruct`), but its supported-model documentation schedules retirement in Asia Pacific on January 31, 2027, so it is not retained as an integration candidate for this India-based deployment. GPT OSS 120B is documented with a 128K context; Qwen3.5 122B A10B is public preview with 256K context and up to 25K output tokens; Qwen3-Next 80B A3B Instruct is public preview. Supplementary GPT OSS 20B, Gemma 3 12B and Grok 4.6 are catalog candidates only. Catalog presence is not workspace permission or endpoint-connectivity evidence. The module does not probe model IDs at import time. Fallback is only attempted when a requested primary model returns a model-not-found response. Authentication, permission, quota, rate-limit and transport errors stop the cycle; no quota bypass or alternative paid provider is used.
 
 The client does not send max_tokens or max_completion_tokens. It uses provider-native output/context limits and continues a response when the provider indicates a length-truncated completion. Reasoning-only responses are not returned or persisted; the client asks the endpoint for the final answer. Large repository context is split on line boundaries, summarized, and packed without silently truncating source files.
 

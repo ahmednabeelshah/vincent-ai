@@ -32,6 +32,9 @@ class ClientContracts(unittest.TestCase):
         self.assertEqual(MODEL_REGISTRY["debugging"],"system.ai.qwen3-next-80b-a3b-instruct")
         self.assertEqual(MODEL_REGISTRY["verification"],"system.ai.llama-4-maverick")
         self.assertIn("system.ai.gpt-oss-20b",SUPPLEMENTARY_MODELS)
+        self.assertIn("system.ai.gemma-3-12b",SUPPLEMENTARY_MODELS)
+        self.assertIn("system.ai.grok-4-6",SUPPLEMENTARY_MODELS)
+        self.assertNotIn("system.ai.meta-llama-3-3-70b-instruct",SUPPLEMENTARY_MODELS)
 
     def test_missing_secret_fails_closed(self):
         with patch.dict(os.environ,{},clear=True):

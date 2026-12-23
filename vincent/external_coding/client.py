@@ -12,10 +12,12 @@ MODEL_REGISTRY = {
     "verification": "system.ai.llama-4-maverick",
 }
 SUPPLEMENTARY_MODELS = ("system.ai.gpt-oss-20b", "system.ai.gemma-3-12b",
-                        "system.ai.meta-llama-3-3-70b-instruct")
+                        "system.ai.grok-4-6")
 CONTEXT_WINDOWS = {"system.ai.qwen35-122b-a10b": 262144,
                    "system.ai.gpt-oss-120b": 131072,
-                   "system.ai.gpt-oss-20b": 131072}
+                   "system.ai.gpt-oss-20b": 131072,
+                   "system.ai.gemma-3-12b": 131072,
+                   "system.ai.grok-4-6": 500000}
 FALLBACKS = {"reasoning": ("system.ai.gpt-oss-20b",),
              "coding": ("system.ai.qwen3-next-80b-a3b-instruct",),
              "debugging": ("system.ai.qwen35-122b-a10b",),
