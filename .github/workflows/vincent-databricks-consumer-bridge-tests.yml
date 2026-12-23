@@ -45,3 +45,17 @@ jobs:
       - name: Parse bridge workflow YAML
         run: |
           ruby -e 'require "yaml"; ARGV.each { |p| YAML.load_file(p); puts "workflow YAML parsed" }' .github/workflows/vincent-databricks-result-consumer.yml .github/workflows/vincent-databricks-consumer-bridge-tests.yml
+
+      - name: Check activation prerequisites without exposing values
+        env:
+          DATABRICKS_HOST_SET: ${{ vars.DATABRICKS_HOST != '' }}
+          DATABRICKS_CLIENT_ID_SET: ${{ vars.DATABRICKS_CLIENT_ID != '' }}
+          WATCHER_ENABLED: ${{ vars.VINCENT_DATABRICKS_WATCHER_ENABLED == 'true' }}
+          CLAUDE_ENABLED: ${{ vars.VINCENT_CLAUDE_TRIGGER_ENABLED == 'true' }}
+          CLAUDE_SECRETS_PRESENT: ${{ secrets.CLAUDE_ROUTINE_URL != '' && secrets.CLAUDE_ROUTINE_TOKEN != '' }}
+        run: |
+          printf 'databricks_host_set=%s\n' "$DATABRICKS_HOST_SET"
+          printf 'databricks_client_id_set=%s\n' "$DATABRICKS_CLIENT_ID_SET"
+          printf 'watcher_enabled=%s\n' "$WATCHER_ENABLED"
+          printf 'claude_enabled=%s\n' "$CLAUDE_ENABLED"
+          printf 'claude_routine_secrets_present=%s\n' "$CLAUDE_SECRETS_PRESENT"
