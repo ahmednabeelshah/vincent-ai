@@ -1,0 +1,100 @@
+name: Vincent Databricks result consumer bridge
+on:
+  workflow_dispatch:
+    inputs:
+      batch:
+        description: Pinned controller batch number
+        required: true
+        type: string
+      run_id:
+        description: Pinned Databricks parent run ID
+        required: true
+        type: string
+      publication_sha:
+        description: Main commit that published this result
+        required: true
+        type: string
+      fire:
+        description: Permit Claude trigger only when repository variable is also enabled
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vincent-databricks-result-consumer
+  cancel-in-progress: false
+
+jobs:
+  consume:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Validate publication and generate the existing controller report
+        run: |
+          set -euo pipefail
+          python3 -m research.controller.consumer.consumer_bridge consume \
+            --batch "${{ inputs.batch }}" \
+            --run-id "${{ inputs.run_id }}" \
+            --publication-sha "${{ inputs.publication_sha }}"
+      - name: Persist report and validated controller state
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add research/controller/REPORT.md research/controller/STATE.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'controller: consume validated Databricks result'
+            git push origin HEAD:main
+          fi
+      - name: Reserve exactly-once Claude event
+        if: ${{ inputs.fire == true && vars.VINCENT_CLAUDE_TRIGGER_ENABLED == 'true' }}
+        run: |
+          set -euo pipefail
+          python3 -m research.controller.consumer.consumer_bridge reserve \
+            --batch "${{ inputs.batch }}" \
+            --run-id "${{ inputs.run_id }}" \
+            --publication-sha "${{ inputs.publication_sha }}"
+      - name: Persist write-ahead Claude reservation
+        if: ${{ inputs.fire == true && vars.VINCENT_CLAUDE_TRIGGER_ENABLED == 'true' }}
+        run: |
+          set -euo pipefail
+          git add research/controller/CLAUDE_TRIGGER_STATE.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'controller: reserve exactly-once Claude event'
+            git push origin HEAD:main
+          fi
+      - name: Fire existing Claude routine once and persist its receipt
+        if: ${{ inputs.fire == true && vars.VINCENT_CLAUDE_TRIGGER_ENABLED == 'true' }}
+        env:
+          CLAUDE_ROUTINE_URL: ${{ secrets.CLAUDE_ROUTINE_URL }}
+          CLAUDE_ROUTINE_TOKEN: ${{ secrets.CLAUDE_ROUTINE_TOKEN }}
+        run: |
+          set +e
+          python3 -m research.controller.consumer.consumer_bridge dispatch \
+            --key "batch:${{ inputs.batch }}_${{ inputs.run_id }}"
+          rc=$?
+          set -e
+          git add research/controller/CLAUDE_TRIGGER_STATE.json
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'controller: record Claude routine receipt'
+            git push origin HEAD:main
+          fi
+          exit "$rc"
+      - name: Keep Claude disabled unless both gates are explicitly enabled
+        if: ${{ inputs.fire != true || vars.VINCENT_CLAUDE_TRIGGER_ENABLED != 'true' }}
+        run: echo 'Result consumed; Claude routine was not reserved or called.'
