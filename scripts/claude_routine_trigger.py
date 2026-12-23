@@ -101,7 +101,7 @@ def prepare(root: Path,event_path: Path,test_file: Path,now=None):
     state=load_state(state_path)
     key=context["key"]
     existing=state["entries"].get(key)
-    if existing and existing.get("status") in ("dispatching","fired","unknown","failed_http"):
+    if existing and existing.get("status") in ("dispatching","fired","unknown","failed_http","reconciled"):
         return {"status":"SKIP","reason":"event already reserved or consumed","key":key}
     for other,entry in state["entries"].items():
         if other!=key and isinstance(entry,dict) and entry.get("status") in ("dispatching","unknown"):
