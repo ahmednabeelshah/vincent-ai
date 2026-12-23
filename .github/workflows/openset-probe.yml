@@ -1,0 +1,37 @@
+name: openset runner probe
+on:
+  push:
+    branches: [research/openset-cpu-backend-20261223]
+    paths: ['.github/workflows/openset-probe.yml']
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Measure CPU, RAM and disk before and after cleanup
+        run: |
+          mkdir -p experiments/openset/results
+          O=experiments/openset/results/probe.txt
+          {
+            echo "run_id=$GITHUB_RUN_ID"
+            lscpu | grep -E 'Model name|^CPU\(s\)|Core|Thread'
+            echo "flags: $(grep -m1 '^flags' /proc/cpuinfo | grep -oE 'avx512[a-z_]*|avx_vnni|avx2|amx[a-z_0-9]*' | sort -u | tr '\n' ' ')"
+            free -g
+            echo before; df -h / /mnt 2>/dev/null
+            sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/.ghcup /usr/share/swift
+            sudo docker image prune -af >/dev/null 2>&1 || true
+            echo after; df -h / /mnt 2>/dev/null
+            if [ -d /mnt ]; then sudo mkdir -p /mnt/probe && sudo chown $USER /mnt/probe; fi
+            echo "disk read test:"; dd if=/dev/zero of=$HOME/ddtest bs=1M count=4096 oflag=direct 2>&1 | tail -1; dd if=$HOME/ddtest of=/dev/null bs=1M iflag=direct 2>&1 | tail -1; rm $HOME/ddtest
+            echo "hf throughput:"; curl -sS -L -r 0-1073741823 -o /dev/null -w '%{speed_download} B/s %{http_code}\n' https://huggingface.co/unsloth/Qwen3-Coder-Next-GGUF/resolve/ce09c67b53bc8739eef83fe67b2f5d293c270632/Qwen3-Coder-Next-UD-TQ1_0.gguf
+          } 2>&1 | tee $O
+      - name: Commit receipt
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add experiments/openset/results/probe.txt
+          git commit -m 'OpenSet probe receipt'
+          for i in 1 2 3 4 5; do git pull --rebase && git push && break; sleep 10; done
