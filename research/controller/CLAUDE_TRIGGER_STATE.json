@@ -1,11 +1,13 @@
 {
   "entries": {
     "batch:1_715219516282053": {
+      "finished_at": 1798061044.34061,
       "github_run_id": "51441434510",
+      "http_status": 200,
       "key": "batch:1_715219516282053",
       "kind": "intervention_required",
       "reserved_at": 1798061042.811343,
-      "status": "dispatching",
+      "status": "unknown",
       "text": "Vincent Databricks research controller event: intervention_required.\nBatch/run key: 1_715219516282053\nBatch: 1\nDatabricks run ID: 715219516282053\nattention=1; work_remaining=None\nResult: research/controller/results/1_715219516282053.json\nRead current AGENTS.md, HANDOFF.md and docs/research_intelligence/RESEARCH_CONTROLLER.md. Collect and independently validate the exact result, update the research registry and handoff. Prepare/submit the next registered batch only when work_remaining=1, attention=0, exact source review and owner-push CI pass, Databricks CPU PREPARE is READY, and the exact submission remains authorized. Never resubmit this run, bypass a gate, mutate the parent checkpoint, use GPU/paid compute or invent results. If attention=1 or evidence is missing, diagnose and stop for owner action. Preserve the separate 15-minute frontier system."
     },
     "test:databricks-claude-trigger-20261223d": {
