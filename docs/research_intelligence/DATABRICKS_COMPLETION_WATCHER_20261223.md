@@ -21,14 +21,13 @@ Databricks authorization is limited to `CAN_VIEW` on job 791539388474967. The wa
 
 ## Authentication and activation sequence
 
-1. A main-branch push changing the watcher workflow, watcher script or active-run pin causes one automatic `--probe-only` invocation. It uses the OAuth M2M secret and makes a read-only Jobs `get_run` request against the pinned parent/task identity.
-2. Only a successful `RUNNING` or `VALIDATED_PROBE` result enables `VINCENT_DATABRICKS_WATCHER_ENABLED=true` through the repository's Actions variables API. The first push probe never writes watcher state/results or invokes the consumer.
-3. If the read-only probe sees terminal `TERMINATED/SUCCESS`, it also validates notebook task output without publishing. The Claude gate is enabled only when that result is `RESEARCH_CONTROLLER_CPU_V1_COMPLETE`. Otherwise Claude remains disabled.
-4. When the run is still RUNNING, the newly enabled 15-minute schedule performs normal status polling. It reads task output only after terminal success, validates the payload and safety envelope, and publishes the result plus watcher receipt.
-5. After normal polling has published a validated COMPLETE result, the workflow enables `VINCENT_CLAUDE_TRIGGER_ENABLED=true` and invokes the already merged consumer bridge. The consumer retains its independent event validation, write-ahead reservation and durable exactly-once ledger. A HOLD result never enables the Claude gate.
-6. A manual `workflow_dispatch` with `probe_only=true` remains read-only and never flips activation variables. A failed authentication/status probe leaves the recurring watcher disabled.
-
-The scheduled watcher remains `*/15 * * * *` and is skipped unless its activation variable is true. The separate external 12-hour backup schedule is not part of this workflow and is not modified.
+1. A main-branch push changing the watcher workflow, watcher script or active-run pin causes one automatic `--probe-only` invocation. It uses OAuth M2M with the `jobs:read` scope and verifies the pinned parent/task identity and resolved source commit.
+2. Before any subsequent monitoring/publication step, a read-only GitHub compare request proves that the exact resolved Databricks run commit is an ancestor of the configured source branch (`ahead` or `identical`). This substitutes for `git_branch`, which the Databricks run/task and Job responses may omit. A reported mismatch or failed compare stops the workflow.
+3. The main-branch schedule is active at `*/15 * * * *`. Scheduled runs poll run status every 15 minutes using the dedicated watcher service principal. No repository-variable mutation is required; GitHub's provided `GITHUB_TOKEN` returned HTTP 403 for Actions variables update, so the workflow uses explicit event gates instead of pretending those variables were set.
+4. While the run is RUNNING, the watcher performs status-only reads and does not call `get_run_output`. It reads task output only after `TERMINATED/SUCCESS`, validates the CPU-only/non-promotion envelope, exact batch, source/task identity, quality gate and integrity receipts, then publishes the result and watcher receipt.
+5. Only a published terminal COMPLETE result is eligible for consumer dispatch. The watcher preserves the per-batch dispatch ledger and sends `fire=true` only after it has confirmed `WATCHER_STATE.json` is `PUBLISHED`. The consumer runs its own independent validation of publication ancestry/blob identity, active-run pin, terminal watcher receipt, COMPLETE payload and per-unit integrity receipts before any Claude action.
+6. The consumer's `fire` input defaults to false. When explicitly passed true by the validated watcher path, the consumer commits its durable write-ahead Claude reservation before invoking the existing Claude routine and then persists the outcome. Its existing exactly-once state ledger, cooldown, ambiguous-outcome fencing and shared concurrency group remain in force. A HOLD, invalid payload, failed run, missing terminal output, or failed publication never reaches the reserve/fire steps.
+7. A manual `workflow_dispatch` with `probe_only=true` remains read-only and does not publish or dispatch. The separate external 12-hour backup schedule is not part of this workflow and is not modified.
 
 ## Poll and publication
 
