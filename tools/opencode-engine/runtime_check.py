@@ -109,7 +109,8 @@ def run(binary, root, mcp_url):
             tool(PROBE), tool("subagent", agent="vincent-research", description="Check fixture research context",
                               prompt="Complete one scoped fixture review."),
         ],
-        "vincent-code": [tool("write", path="candidate.py", content="RESULT = 42\n"),
+        "vincent-code": [tool("write", path="candidate.py", content="RESULT = 0\n"),
+                         tool("edit", path="candidate.py", oldString="RESULT = 0", newString="RESULT = 42"),
                          tool("shell", command="python3 -m unittest discover -s tests"), tool(PROBE)],
         "vincent-debug": [tool("shell", command="python3 -m unittest discover -s tests"),
                           tool("write", path=str(outside), content="UNEXPECTED"), tool(PROBE)],
@@ -169,8 +170,12 @@ def run(binary, root, mcp_url):
                                 assert request["action"] == "edit" and resource == ["candidate.py"], request
                             call(f"/api/session/{sid}/permission/{request['id']}/reply", {"decision": "once"})
                             approvals[agent] += 1
-                    return any(row["kind"] == "primary" and row["sessionID"] == session
-                               and row["count"] >= len(sequence) for row in events)
+                    messages = call(f"/api/session/{session}/message")["data"]
+                    if messages and messages[0]["type"] == "idle":
+                        assert messages[0]["outcome"] == "succeeded", messages[0]
+                        return any(row["kind"] == "primary" and row["sessionID"] == session
+                                   and row["count"] >= len(sequence) for row in events)
+                    return False
 
                 wait(completed)
             events = [event for event in logs(trace) if event["kind"] == "primary"]
@@ -181,7 +186,10 @@ def run(binary, root, mcp_url):
                 assert ("subagent" in first["tools"]) == (agent != "vincent-verify"), first
                 assert "vincent_vincent_general_execute_job" not in first["tools"], first
                 assert approvals[agent] >= 1, approvals
-                results = json.dumps([row["result"] for row in events if row["sessionID"] == sid])
+                messages = call(f"/api/session/{sid}/message")["data"]
+                states = [part["state"] for message in messages if message["type"] == "assistant"
+                          for part in message.get("content", []) if part["type"] == "tool"]
+                results = json.dumps([state.get("content") or state.get("error") for state in states])
                 assert "probe-runtime-ok" in results, (agent, results)
                 if agent in {"vincent-code", "vincent-debug"}:
                     assert "Ran 1 test" in results, results

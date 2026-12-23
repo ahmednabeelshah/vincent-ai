@@ -16,9 +16,7 @@ export default {
       const count = calls.get(sessionID) ?? 0;
       const step = kind === 'primary' ? ctx.options.steps[agent]?.[count] : null;
       if (kind === 'primary') calls.set(sessionID, count + 1);
-      const messages = input.messages ?? [];
-      const result = messages.filter(m => m.role === 'tool').at(-1)?.content;
-      appendFileSync(ctx.options.log, JSON.stringify({agent, kind, sessionID, tools, count, result}) + '\n');
+      appendFileSync(ctx.options.log, JSON.stringify({agent, kind, sessionID, tools, count}) + '\n');
       const delta = step ? {tool_calls: [{
         index: 0, id: 'call_vincent_' + count, type: 'function',
         function: {name: step.name, arguments: JSON.stringify(step.args)},
