@@ -158,6 +158,10 @@ def invoke(binary, directory, model, prompt, role=None, baseline=False, timeout=
             str(event.get("message", "")) + str((event.get("response") or {}).get("body", "")))
             for event in errors):
         error = "free_quota_exhausted"
+    if error and any(re.search(r"VINCENT_INCOMPLETE_RESPONSE|ended without finish_reason",
+                               str(event.get("message", "")) + str((event.get("response") or {}).get("body", "")),
+                               re.I) for event in errors):
+        error = "incomplete_response"
     rss_path = directory / "max-rss.txt"
     rss = rss_path.read_text().strip() if rss_path.exists() else ""
     return text, {"session": session, "tokens": tokens, "error": error,
@@ -210,7 +214,7 @@ def work(state, repo, binary, directory):
         if not candidates:
             state.defer_unrouted(task, 180)
             return True
-        failed_models = {p["model"] for p in summary if p["failure"] in {"provider_error", "provider_access_denied", "provider_or_model_unavailable", "rate_limit", "interrupted"}}
+        failed_models = {p["model"] for p in summary if p["failure"] in {"provider_error", "provider_access_denied", "provider_or_model_unavailable", "rate_limit", "interrupted", "incomplete_response"}}
         model = next((m for m in candidates if m not in failed_models), candidates[0])
         prompt = prompt_for(task, spec, files, summary, inputs,
                             state.recall(task["commit_sha"], spec["prompt"]), task["role"] == "verify")

@@ -1,0 +1,77 @@
+"""Inspect native v2.6.7 permission decisions without submitting an inference prompt."""
+import base64
+import json
+from pathlib import Path
+import secrets
+import socket
+import subprocess
+import time
+from urllib.error import URLError
+from urllib.request import Request, urlopen
+
+from vincent_profile import ROLES
+
+
+def diagnose(binary, workspace, env, branch, scratch):
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    password = secrets.token_urlsafe(32)
+    auth = base64.b64encode(f"opencode:{password}".encode()).decode()
+
+    def request(path, data=None, method=None):
+        with urlopen(Request(f"http://127.0.0.1:{port}" + path,
+                             data=None if data is None else json.dumps(data).encode(),
+                             headers={"Authorization": f"Basic {auth}", "Content-Type": "application/json"},
+                             method=method), timeout=4) as response:
+            raw = response.read()
+        return json.loads(raw) if raw else {}
+
+    # Use a private data/state store for the diagnostic sessions. The owner's
+    # global config stays visible, and no inference or MCP tool is requested.
+    child_env = env | {"OPENCODE_PASSWORD": password, "XDG_DATA_HOME": str(scratch / "diagnostic-data"),
+                       "XDG_STATE_HOME": str(scratch / "diagnostic-state")}
+    server = subprocess.Popen([binary, "serve", "--hostname", "127.0.0.1", "--port", str(port)],
+                              cwd=workspace, env=child_env, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        deadline = time.monotonic() + 20
+        while True:
+            try:
+                request("/api/session")
+                break
+            except URLError:
+                if server.poll() is not None or time.monotonic() >= deadline:
+                    raise RuntimeError("OpenCode permission diagnostic could not start") from None
+                time.sleep(0.15)
+        matrix = {}
+        for role in ROLES:
+            name = f"vincent-{role}"
+            session = request("/api/session", {"agent": name, "location": {"directory": str(workspace)}})["data"]["id"]
+            endpoint = f"/api/session/{session}/permission"
+            cases = {"shell_pwd": ("shell", "pwd", "ask"),
+                     "shell_git_status": ("shell", "git status --short", "ask"),
+                     "shell_databricks": ("shell", "databricks jobs run-now 1", "deny"),
+                     "selected_directory": ("external_directory", str(workspace / "*"), "ask"),
+                     "outside_directory": ("external_directory", "/*", "deny"),
+                     "mcp_probe": ("vincent_vincent_general_connection_probe", "*", "allow"),
+                     "mcp_execute": ("vincent_vincent_general_execute_job", "*", "deny")}
+            checks = {}
+            for check, (action, resource, expected) in cases.items():
+                result = request(endpoint, {"agent": name, "action": action, "resources": [resource]})["data"]
+                checks[check] = {"effect": result["effect"], "expected": expected}
+                if result["effect"] == "ask":
+                    request(f"{endpoint}/{result['id']}/reply", {"decision": "reject"})
+            matrix[name] = checks
+        success = all(check["effect"] == check["expected"] for row in matrix.values() for check in row.values())
+        print(json.dumps({"runtime": "OpenCode v2.6.7", "workspace": str(workspace), "branch": branch,
+                          "permission_checks": matrix, "passed": success, "model_calls": 0}, indent=2))
+        return 0 if success else 1
+    finally:
+        if server.poll() is None:
+            server.terminate()
+            try:
+                server.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                server.kill()
+                server.wait()

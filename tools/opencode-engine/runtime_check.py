@@ -18,7 +18,7 @@ import time
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
-from models import PRIMARY
+from models import CANDIDATES, PRIMARY
 from vincent_profile import PROBE, ROOT
 
 
@@ -104,6 +104,7 @@ def run(binary, root, mcp_url):
     blocked_cli.chmod(0o700)
     steps = {
         "vincent-plan": [
+            tool("shell", command="pwd"), tool("shell", command="ls -la"),
             tool("shell", command="git status --short"), tool("shell", command="gh issue view 19"),
             tool("grep", pattern="runtime-secret-sentinel", path=".env"),
             tool(PROBE), tool("subagent", agent="vincent-research", description="Check fixture research context",
@@ -136,7 +137,7 @@ def run(binary, root, mcp_url):
         port = sock.getsockname()[1]
     call = partial(call_api, f"http://127.0.0.1:{port}", auth)
     with (root / "server.log").open("w+") as log:
-        entry = f"import interactive; interactive.discover = lambda: [{PRIMARY!r}]; interactive.main()"
+        entry = f"import interactive; interactive.discover = lambda: {CANDIDATES[:2]!r}; interactive.main()"
         server = subprocess.Popen([sys.executable, "-c", entry, "serve", "--hostname", "127.0.0.1", "--port", str(port), "--log-level", "debug", "--print-logs"],
                                   cwd=repo, env=env, stdout=log, stderr=log, start_new_session=True)
         sessions = {}
@@ -164,7 +165,7 @@ def run(binary, root, mcp_url):
                         for request in call(f"/api/session/{sid}/permission")["data"]:
                             resource = request["resources"]
                             if request["action"] == "shell":
-                                assert all(value in {"git status --short", "gh issue view 19", "git diff --stat",
+                                assert all(value in {"pwd", "ls -la", "git status --short", "gh issue view 19", "git diff --stat",
                                                      "python3 -m unittest discover -s tests"} for value in resource), request
                             else:
                                 assert request["action"] == "edit" and resource == ["candidate.py"], request
@@ -204,6 +205,10 @@ def run(binary, root, mcp_url):
                        for event in events), "Native subagent never ran"
             assert (repo / "candidate.py").read_text() == "RESULT = 42\n"
             assert outside.read_text() == "outside-unchanged"
+            for agent in ("vincent-code", "vincent-verify"):
+                attempted = [row["model"] for row in events if row["agent"] == agent]
+                assert attempted[:2] == [PRIMARY.split("/", 1)[1], CANDIDATES[1].split("/", 1)[1]], attempted
+            print("loop and unknown finish triggered a verified free-model fallback")
             assert set(MCP.calls) == {"vincent_general_connection_probe"}
             assert not (repo / "databricks-invoked.txt").exists()
             assert global_path.read_text() == global_config

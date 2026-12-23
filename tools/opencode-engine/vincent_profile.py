@@ -14,6 +14,7 @@ ROLES = {
 READ_TOOLS = ("read", "glob", "grep", "skill")
 PROBE = "vincent_vincent_general_connection_probe"
 READ_COMMANDS = (
+    "pwd", "ls", "ls -al", "ls -la", "git rev-parse --show-toplevel",
     "git status *", "git diff *", "git log *", "git show *", "git branch --show-current",
     "gh repo view *", "gh issue view *", "gh issue list *", "gh pr view *", "gh pr list *",
     "gh pr diff *", "gh pr checks *", "gh run view *", "gh run list *",
@@ -36,7 +37,7 @@ def rule(action, effect, resource="*"):
     return {"action": action, "resource": resource, "effect": effect}
 
 
-def profile(automated=False, allowed=CANDIDATES, allow_edits=False):
+def profile(automated=False, allowed=CANDIDATES, allow_edits=False, workspace=None):
     permissions = [rule("*", "deny")]
     role_tools, agents = {}, {}
     for role, instruction in ROLES.items():
@@ -46,6 +47,8 @@ def profile(automated=False, allowed=CANDIDATES, allow_edits=False):
             tools = [*READ_TOOLS, "shell", PROBE]
             rules.extend(rule(name, "allow") for name in (*READ_TOOLS, PROBE))
             rules.extend(rule("shell", "ask", command) for command in READ_COMMANDS)
+            if workspace:
+                rules.append(rule("external_directory", "ask", f"{workspace}/*"))
             if role in {"code", "debug", "verify"}:
                 rules.extend(rule("shell", "ask", command) for command in TEST_COMMANDS)
             if allow_edits and role in {"code", "debug"}:
@@ -64,7 +67,7 @@ def profile(automated=False, allowed=CANDIDATES, allow_edits=False):
     ]
     if not automated:
         policies.append(rule("mcp.use", "allow", "vincent"))
-        for scope in ("shell:*", "edit:*"):
+        for scope in ("shell:*", "edit:*", "external_directory:*"):
             policies.append(rule("experimental.tool.auto", "deny", scope))
             policies.append(rule("experimental.permission.save", "deny", scope))
         for action, names in (("read", PRIVATE_NAMES), ("edit", PRIVATE_NAMES + PROTECTED_EDITS)):
@@ -72,6 +75,8 @@ def profile(automated=False, allowed=CANDIDATES, allow_edits=False):
                 for pattern in (name, f"*/{name}"):
                     policies.append(rule("tool.use", "deny", f"{action}:{pattern}"))
         policies.append(rule("tool.use", "deny", "external_directory:*"))
+        if workspace:
+            policies.append(rule("tool.use", "allow", f"external_directory:{workspace}/*"))
     return {
         "$schema": "https://opencode.ai/config.json",
         "model": allowed[0],
@@ -82,7 +87,7 @@ def profile(automated=False, allowed=CANDIDATES, allow_edits=False):
         "compaction": {"auto": True, "background": False, "keep": {"tokens": 4000}},
         "experimental": {"full_codemode": False, "subagent_depth": 1},
         "plugins": [{"package": str(ROOT / "plugin"),
-                     "options": {"models": list(allowed), "automated": automated, "roleTools": role_tools}}],
+                     "options": {"models": list(allowed), "automated": automated, "roleTools": role_tools, "workspace": workspace}}],
         "skills": [str(ROOT / "skills")],
         "policies": policies,
         "permissions": permissions,
