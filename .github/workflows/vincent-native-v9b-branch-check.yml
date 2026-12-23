@@ -79,7 +79,7 @@ jobs:
       - name: Run CPU engine and native restore regression tests
         shell: bash
         env:
-          PYTHONPATH: "${{ github.workspace }}:${{ github.workspace }}/v9b-engine:${{ github.workspace }}/v9b-bridge/bridge"
+          PYTHONPATH: "${{ github.workspace }}/v9b-engine:${{ github.workspace }}/v9b-bridge/bridge"
           VINCENT_ENGINE_DIR: "${{ github.workspace }}/v9b-engine"
         run: |
           "$RUNNER_TEMP/v9b-venv/bin/python" - <<'PY'
