@@ -185,3 +185,28 @@ It checks per-logit parity and reports median/p95 token latency, derived operato
 - The public C kernel is AVX-512-only and is not a portable production runtime. No AVX2/scalar dispatch, runtime shape contract, self-describing artifact manifest, or robust cache-lifetime API has been implemented.
 - Claude's separate Databricks controller and its reserved compute were not invoked or changed. Databricks external coding access remains gated by missing service-principal/federation and job-level permissions.
 - No competing scheduler was created. The existing 15-minute autonomy system was inspected but this experiment lane has not yet been admitted into its persistent queue. It remains a branch-local, push-triggered synthetic validation workflow.
+
+
+## Fair unfolded-versus-folded baseline: verified
+
+GitHub Actions run `51438394449` on commit `d58fa7f254f4969a26aa5e43b9f51d2fa99d837d` passed the full branch validation sequence, including six selected incremental-decoder tests, eleven bridge-fold regression tests, AVX-512 prototype compilation, E1 parity and the fair baseline.
+
+The fair benchmark ran both inference paths through the same Python incremental runner, with two CPU threads, a synthetic random V9B-shaped model, context 64, 32 decode positions per measured pass, one warm-up and three measured repeats (96 token samples per path). Frozen INT8 peer matrices were dequantized to FP32 once for both routes. The unfolded route retained both bridges; the folded route used the non-mutating FP32 compiler.
+
+| Metric | Unfolded | Folded FP32 |
+|---|---:|---:|
+| Median decode latency | 120.413 ms/token | 12.978 ms/token |
+| P95 decode latency | 125.623 ms/token | 13.352 ms/token |
+| Peer operator storage | 2,074,312,704 bytes | 68,157,440 bytes |
+| Greedy positions | Reference | 32/32 identical |
+
+- **Measured speedup:** 9.278x.
+- **Maximum absolute logit deviation:** (5.9605	imes10^{-7}).
+- **Compilation time:** 0.8901 s.
+- **Break-even:** 8.285 decode tokens under the measured median-latency delta.
+- **One-time INT8-to-FP32 dequantization before the comparison:** 0.3855 s.
+- **Peak RSS:** 2.8415 GB.
+
+These measurements support a strong synthetic proof-of-concept for exact bridge compilation integrated into the incremental runner. They do not include prompt prefill/TTFT, multi-user batching, energy, storage loading or a trained checkpoint. The 68.2 MB value is the compiled peer-operator representation, not the complete model footprint. A single synthetic runner result does not establish production performance.
+
+**Stage-1 decision:** retain opt-in FP32 bridge compilation as a synthetic-validated research candidate. Do not enable it by default or promote BF16/INT8 as exact. The C prototype's INT8 route disagreed at 2/576 positions. Actual-checkpoint parity, broader held-out evaluation and repeated hardware measurements remain mandatory.
