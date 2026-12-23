@@ -1,5 +1,4 @@
-run_id=51234461239
-ERROR tests/test_local_backend.py
-!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
-1 error in 4.19s
+run_id=51234611430
+commit=876dedfcb2bb2882969a8c205668611de2788de0
+11 passed in 7.97s
 docker=28.0.4
