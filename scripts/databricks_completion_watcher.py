@@ -57,8 +57,8 @@ def validate_result(raw: str, batch: int, run_id: int):
     if not isinstance(raw, str) or len(raw.encode("utf-8")) > MAX_RESPONSE:
         raise ValueError("notebook result is missing or oversized")
     payload = json.loads(raw)
-    if not isinstance(payload, dict) or payload.get("status") != "RESEARCH_CONTROLLER_CPU_V1_COMPLETE":
-        raise ValueError("notebook result is not a successful controller completion")
+    if not isinstance(payload, dict) or not isinstance(payload.get("status"), str) or not re.fullmatch(r"RESEARCH_CONTROLLER_CPU_V1_(?:COMPLETE|HOLD_[A-Z0-9_]+)", payload["status"]):
+        raise ValueError("notebook result is not a recognized controller terminal result")
     if payload.get("execution_device") != "cpu" or payload.get("quality_claim_allowed") is not False or payload.get("promotion_allowed") is not False:
         raise ValueError("controller safety envelope mismatch")
     gate = payload.get("quality_gate")
@@ -123,7 +123,10 @@ def main():
     a = p.parse_args()
     root = Path(a.root)
     try:
-        outcome = poll(ACTIVE_RUN, root/"WATCHER_STATE.json", root/"results")
+        config = json.loads((root/"ACTIVE_RUN.json").read_text(encoding="utf-8"))
+        if config.get("schema") != 1 or not re.fullmatch(r"[a-f0-9]{40}", config.get("source_commit", "")):
+            raise ValueError("invalid active-run pin")
+        outcome = poll(config, root/"WATCHER_STATE.json", root/"results")
         print(json.dumps(outcome, sort_keys=True))
         if outcome["status"] == "BLOCKED_CREDENTIALS":
             return
