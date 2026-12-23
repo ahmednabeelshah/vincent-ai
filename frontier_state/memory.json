@@ -1,0 +1,931 @@
+{
+  "consecutive_meaningful_cycles": 1,
+  "cpu_hours_total": 0.02611611,
+  "cycles_completed": 1,
+  "error_corrections": [],
+  "escalations": [],
+  "generated_counter": 15,
+  "hypotheses": {
+    "H-001-NULL-BYPASS-SPARSE": {
+      "ablation_target": null,
+      "created_at": 1798027385.5936306,
+      "expected_gain_pp": 8.0,
+      "external_ai_used": false,
+      "fingerprint": "1db0fa2fe1866f27ec801b713e5015dd3ee15fc699c5dcb0be97b015e763cb91",
+      "id": "H-001-NULL-BYPASS-SPARSE",
+      "kind": "novel",
+      "literature_priors": [
+        "2401.04088",
+        "2408.15664"
+      ],
+      "mechanism": "null_bypass_sparse_top1_routing",
+      "optimizer": "adamw",
+      "origin": "deterministic_hypothesis_engine",
+      "params": {
+        "base_prior": 0.1,
+        "lr": 0.008,
+        "params_budget": 216,
+        "tau": 0.5
+      },
+      "parent_hypothesis_id": null,
+      "priority": 0.99,
+      "seeds": [
+        19,
+        41,
+        61,
+        83,
+        107
+      ],
+      "split_policy": "group_disjoint_v1",
+      "statement": "Adding a learned (K+1) null/parent-bypass route to sparse top-1 adaptive peer weighting preserves >=95% retention while cutting active specialist blocks to <=1 at eval.",
+      "status": "REJECTED",
+      "steps": 180,
+      "tier": "tier1_modular",
+      "topology": "compact_native_lm",
+      "track": "adaptive_fusion",
+      "weakness_id": "W1-RETENTION-UNDER-SPARSE-ROUTING"
+    },
+    "H-002-KD-NULLSPACE-PLAIN": {
+      "ablation_target": null,
+      "created_at": 1798027385.5936363,
+      "expected_gain_pp": 4.5,
+      "external_ai_used": false,
+      "fingerprint": "5f3f62a78bae52288610958cb3abeeda1e298f421acfa34059a83a777f7d302f",
+      "id": "H-002-KD-NULLSPACE-PLAIN",
+      "kind": "novel",
+      "literature_priors": [
+        "2212.01251"
+      ],
+      "mechanism": "functional_logit_kd_nullspace_plain_sum",
+      "optimizer": "adamw",
+      "origin": "deterministic_hypothesis_engine",
+      "params": {
+        "kd_alpha": 0.5,
+        "lr": 0.008,
+        "params_budget": 528,
+        "rank": 5
+      },
+      "parent_hypothesis_id": null,
+      "priority": 0.97,
+      "seeds": [
+        19,
+        41,
+        61,
+        83,
+        107
+      ],
+      "split_policy": "group_disjoint_v1",
+      "statement": "Donor-free functional answer-token logit KD combined with retention-nullspace readout and plain sum (removing harmful dual-cone norm matching) outperforms matched native-only training with zero donor cost at inference.",
+      "status": "REJECTED",
+      "steps": 180,
+      "tier": "tier1_modular",
+      "topology": "compact_native_lm",
+      "track": "scientific_discovery",
+      "weakness_id": "W2-ZERO-EXACT-GENERATION-617M"
+    },
+    "H-003-FULL-617M-CPU-OPT": {
+      "ablation_target": null,
+      "created_at": 1798027385.593641,
+      "expected_gain_pp": 0.0,
+      "external_ai_used": false,
+      "fingerprint": "f7aa6d410f8b07c136f32b2cee9871ff0c05e06814031f70eccc0b0a5db183a2",
+      "id": "H-003-FULL-617M-CPU-OPT",
+      "kind": "novel",
+      "literature_priors": [
+        "1804.04235",
+        "2110.02861"
+      ],
+      "mechanism": "mmap_bridge_fold_int8_factored_adamw_617m",
+      "optimizer": "adamw",
+      "origin": "deterministic_hypothesis_engine",
+      "params": {
+        "batch_size": 4,
+        "seq_len": 192,
+        "tokens": 768
+      },
+      "parent_hypothesis_id": null,
+      "priority": 0.96,
+      "seeds": [
+        0
+      ],
+      "split_policy": "group_disjoint_v1",
+      "statement": "Memory-mapped persistent 543.84M INT8 weights plus blockwise bridge folding plus Int8AdamW/FactoredAdamW achieve >=2x bank matmul speedup and >=3x optimizer RAM reduction on actual GitHub CPU runners.",
+      "status": "INCONCLUSIVE",
+      "steps": 3,
+      "tier": "tier4_617m_cpu",
+      "topology": "vincent_617m_mmap",
+      "track": "efficiency_cpu",
+      "weakness_id": "W4-CPU-TRAINING-THROUGHPUT-RAM"
+    },
+    "H-004-MUON-ORTHO-MOMENTUM": {
+      "ablation_target": null,
+      "created_at": 1798027385.5936446,
+      "expected_gain_pp": 3.5,
+      "external_ai_used": false,
+      "fingerprint": "93f54e4ddd23c3eeeea315de90c7a6ea7d22d1d01f976c04a9f38e15f1e472b9",
+      "id": "H-004-MUON-ORTHO-MOMENTUM",
+      "kind": "novel",
+      "literature_priors": [
+        "2402.09353",
+        "2410.01105"
+      ],
+      "mechanism": "muon_newton_schulz_lowrank_update",
+      "optimizer": "muon_lite",
+      "origin": "deterministic_hypothesis_engine",
+      "params": {
+        "lr": 0.03,
+        "ns_steps": 3,
+        "params_budget": 528,
+        "rank": 6
+      },
+      "parent_hypothesis_id": null,
+      "priority": 0.93,
+      "seeds": [
+        19,
+        41,
+        61,
+        83,
+        107
+      ],
+      "split_policy": "group_disjoint_v1",
+      "statement": "Orthogonalizing 2D low-rank momentum updates via Newton-Schulz iterations accelerates parity/carry reasoning over parameter-matched AdamW at equal steps.",
+      "status": "QUEUED",
+      "steps": 180,
+      "tier": "tier1_modular",
+      "topology": "compact_native_lm",
+      "track": "novel_arch_learning",
+      "weakness_id": "W3-PARITY-CARRY-OOD-FAILURE"
+    },
+    "H-005-SYMMETRY-SSL-CONSISTENCY": {
+      "ablation_target": null,
+      "created_at": 1798027385.593648,
+      "expected_gain_pp": 3.5,
+      "external_ai_used": false,
+      "fingerprint": "1cbc7bfc9c5162d3f1e9cb5bd18d3bc7a9d8467cf394f3e040e445c0a6a1944c",
+      "id": "H-005-SYMMETRY-SSL-CONSISTENCY",
+      "kind": "novel",
+      "literature_priors": [
+        "1703.03400",
+        "2212.01247"
+      ],
+      "mechanism": "algebraic_symmetry_ssl_consistency",
+      "optimizer": "adamw",
+      "origin": "deterministic_hypothesis_engine",
+      "params": {
+        "lr": 0.008,
+        "params_budget": 528,
+        "sym_weight": 0.5
+      },
+      "parent_hypothesis_id": null,
+      "priority": 0.91,
+      "seeds": [
+        19,
+        41,
+        61,
+        83,
+        107
+      ],
+      "split_policy": "group_disjoint_v1",
+      "statement": "Self-supervised KL consistency across commutative operand swaps f(a,b)=f(b,a) on symmetric domains improves sample efficiency and parity generalization without extra labels.",
+      "status": "QUEUED",
+      "steps": 180,
+      "tier": "tier1_modular",
+      "topology": "compact_native_lm",
+      "track": "meta_self_supervised",
+      "weakness_id": "W3-PARITY-CARRY-OOD-FAILURE"
+    },
+    "H-006-INT8-OPTIMIZER-PARITY": {
+      "ablation_target": null,
+      "created_at": 1798027385.5936503,
+      "expected_gain_pp": 0.0,
+      "external_ai_used": false,
+      "fingerprint": "282a2452ea71b72f21c1f0055a5228bcddaf731f7399e221050e1ef2e3ae38d4",
+      "id": "H-006-INT8-OPTIMIZER-PARITY",
+      "kind": "novel",
+      "literature_priors": [
+        "1804.04235",
+        "2110.02861"
+      ],
+      "mechanism": "int8_blockwise_vs_factored_adamw_quality",
+      "optimizer": "int8_adamw",
+      "origin": "deterministic_hypothesis_engine",
+      "params": {
+        "block_size": 32,
+        "lr": 0.008,
+        "params_budget": 528
+      },
+      "parent_hypothesis_id": null,
+      "priority": 0.89,
+      "seeds": [
+        19,
+        41,
+        61,
+        83,
+        107
+      ],
+      "split_policy": "group_disjoint_v1",
+      "statement": "Blockwise Int8AdamW matches FP32 AdamW reasoning accuracy within 1.5 pp while cutting optimizer state bytes by >=3.5x.",
+      "status": "QUEUED",
+      "steps": 160,
+      "tier": "tier1_modular",
+      "topology": "compact_native_lm",
+      "track": "efficiency_cpu",
+      "weakness_id": "W4-CPU-TRAINING-THROUGHPUT-RAM"
+    },
+    "H-007-FOURIER-PHASE-OOD": {
+      "ablation_target": null,
+      "created_at": 1798027385.5936532,
+      "expected_gain_pp": 3.0,
+      "external_ai_used": false,
+      "fingerprint": "c1b3b60a9502e1fcb7997c1ac4fe12dd598702e99fa2fdad073885d3a9fc045d",
+      "id": "H-007-FOURIER-PHASE-OOD",
+      "kind": "novel",
+      "literature_priors": [
+        "2307.03381",
+        "2305.18654"
+      ],
+      "mechanism": "fourier_phase_attention_bias_ood",
+      "optimizer": "adamw",
+      "origin": "deterministic_hypothesis_engine",
+      "params": {
+        "lr": 0.008,
+        "params_budget": 528
+      },
+      "parent_hypothesis_id": null,
+      "priority": 0.86,
+      "seeds": [
+        19,
+        41,
+        61,
+        83,
+        107
+      ],
+      "split_policy": "ood_range_v1",
+      "statement": "Periodic relative-phase attention bias improves multi-step modular arithmetic and OOD range extrapolation (train 0..10, test 12..15) over matched RoPE baseline.",
+      "status": "QUEUED",
+      "steps": 180,
+      "tier": "tier2_multistep_ood",
+      "topology": "compact_native_lm",
+      "track": "math_reasoning",
+      "weakness_id": "W3-PARITY-CARRY-OOD-FAILURE"
+    },
+    "H-008-MEZO-ZEROTH-ORDER": {
+      "ablation_target": null,
+      "created_at": 1798027385.5936565,
+      "expected_gain_pp": 3.0,
+      "external_ai_used": false,
+      "fingerprint": "6cea10dcb691cd87e36580d09fa887592e88e8882ebaab9f7f9fc78dca1ff933",
+      "id": "H-008-MEZO-ZEROTH-ORDER",
+      "kind": "novel",
+      "literature_priors": [
+        "2212.13345",
+        "2305.17333"
+      ],
+      "mechanism": "mezo_spsa_memory_free_finetune",
+      "optimizer": "mezo",
+      "origin": "deterministic_hypothesis_engine",
+      "params": {
+        "eps": 0.005,
+        "lr": 0.002,
+        "params_budget": 528
+      },
+      "parent_hypothesis_id": null,
+      "priority": 0.84,
+      "seeds": [
+        19,
+        41,
+        61,
+        83,
+        107
+      ],
+      "split_policy": "group_disjoint_v1",
+      "statement": "Zeroth-order MeZO forward-only perturbation updates achieve positive learning over frozen parent with zero backward-graph memory.",
+      "status": "QUEUED",
+      "steps": 220,
+      "tier": "tier1_modular",
+      "topology": "compact_native_lm",
+      "track": "nonstandard_training",
+      "weakness_id": "W4-CPU-TRAINING-THROUGHPUT-RAM"
+    },
+    "H-009-ALGO-DISCOVERY-LOSS-AST": {
+      "ablation_target": null,
+      "created_at": 1798027385.5936596,
+      "expected_gain_pp": 3.0,
+      "external_ai_used": false,
+      "fingerprint": "016570fcdc5848bd22e694eca2274fe7d462d7b7b6eb07962633457595c69e68",
+      "id": "H-009-ALGO-DISCOVERY-LOSS-AST",
+      "kind": "novel",
+      "literature_priors": [
+        "2302.06675",
+        "1806.03651"
+      ],
+      "mechanism": "sandboxed_ast_loss_program_search",
+      "optimizer": "adamw",
+      "origin": "deterministic_hypothesis_engine",
+      "params": {
+        "candidates": 6,
+        "lr": 0.008,
+        "params_budget": 528
+      },
+      "parent_hypothesis_id": null,
+      "priority": 0.82,
+      "seeds": [
+        19,
+        41,
+        61,
+        83,
+        107
+      ],
+      "split_policy": "group_disjoint_v1",
+      "statement": "Evolutionary search over safe AST-verified adaptive loss weighting formulas discovers an objective outperforming uniform CE on held-out dev and test.",
+      "status": "QUEUED",
+      "steps": 140,
+      "tier": "tier1_modular",
+      "topology": "compact_native_lm",
+      "track": "algorithm_discovery",
+      "weakness_id": "W5-LEGACY-SATURATION-CEILING"
+    },
+    "H-010-KV-SLOT-MEMORY": {
+      "ablation_target": null,
+      "created_at": 1798027385.5936625,
+      "expected_gain_pp": 3.0,
+      "external_ai_used": false,
+      "fingerprint": "642ff22f8a6d475e58e8994f96d2679f228d9956f1a7666e2441148eb2c2c8d6",
+      "id": "H-010-KV-SLOT-MEMORY",
+      "kind": "novel",
+      "literature_priors": [
+        "1907.05242"
+      ],
+      "mechanism": "associative_kv_slot_memory_retention",
+      "optimizer": "adamw",
+      "origin": "deterministic_hypothesis_engine",
+      "params": {
+        "lr": 0.008,
+        "num_slots": 8,
+        "params_budget": 528
+      },
+      "parent_hypothesis_id": null,
+      "priority": 0.8,
+      "seeds": [
+        19,
+        41,
+        61,
+        83,
+        107
+      ],
+      "split_policy": "group_disjoint_v1",
+      "statement": "Zero-initialized differentiable key-value slot memory attached before final_norm boosts reasoning accuracy while preserving retention.",
+      "status": "QUEUED",
+      "steps": 160,
+      "tier": "tier1_modular",
+      "topology": "compact_native_lm",
+      "track": "hierarchical_memory",
+      "weakness_id": "W1-RETENTION-UNDER-SPARSE-ROUTING"
+    },
+    "H-011-ADAPTIVE-HALT-PONDER": {
+      "ablation_target": null,
+      "created_at": 1798027385.593665,
+      "expected_gain_pp": 3.0,
+      "external_ai_used": false,
+      "fingerprint": "82237e11bd198eb66f551ac93aafd4e691c11c9f30288b7441139f709705f7d1",
+      "id": "H-011-ADAPTIVE-HALT-PONDER",
+      "kind": "novel",
+      "literature_priors": [
+        "2107.05407"
+      ],
+      "mechanism": "halting_gated_recursive_depth",
+      "optimizer": "adamw",
+      "origin": "deterministic_hypothesis_engine",
+      "params": {
+        "lr": 0.008,
+        "params_budget": 528
+      },
+      "parent_hypothesis_id": null,
+      "priority": 0.78,
+      "seeds": [
+        19,
+        41,
+        61,
+        83,
+        107
+      ],
+      "split_policy": "ood_range_v1",
+      "statement": "PonderNet-lite halting-gated recurrence improves multi-step reasoning over fixed-depth parameter-matched control.",
+      "status": "QUEUED",
+      "steps": 160,
+      "tier": "tier2_multistep_ood",
+      "topology": "compact_native_lm",
+      "track": "adaptive_computation",
+      "weakness_id": "W3-PARITY-CARRY-OOD-FAILURE"
+    },
+    "H-012-DYNAMIC-RANK-GROWTH": {
+      "ablation_target": null,
+      "created_at": 1798027385.593668,
+      "expected_gain_pp": 3.0,
+      "external_ai_used": false,
+      "fingerprint": "f5b66cd58bada1dc2a855028da7740cf45473770ff7555d585eb3cf3175e794c",
+      "id": "H-012-DYNAMIC-RANK-GROWTH",
+      "kind": "novel",
+      "literature_priors": [
+        "1511.05641",
+        "2307.05695"
+      ],
+      "mechanism": "net2net_progressive_rank_growth",
+      "optimizer": "adamw",
+      "origin": "deterministic_hypothesis_engine",
+      "params": {
+        "grow_frac": 0.5,
+        "lr": 0.008,
+        "params_budget": 528,
+        "rank_end": 6,
+        "rank_start": 2
+      },
+      "parent_hypothesis_id": null,
+      "priority": 0.76,
+      "seeds": [
+        19,
+        41,
+        61,
+        83,
+        107
+      ],
+      "split_policy": "group_disjoint_v1",
+      "statement": "Function-preserving progressive rank growth (r=2->r=6 mid-training) reduces conflict and matches or beats static r=6 training.",
+      "status": "QUEUED",
+      "steps": 180,
+      "tier": "tier1_modular",
+      "topology": "compact_native_lm",
+      "track": "dynamic_growth",
+      "weakness_id": "W5-LEGACY-SATURATION-CEILING"
+    },
+    "H-013-CODE-EXEC-SELF-REPAIR": {
+      "ablation_target": null,
+      "created_at": 1798027385.593671,
+      "expected_gain_pp": 3.0,
+      "external_ai_used": false,
+      "fingerprint": "c3def592b6a7c67d9113ff996fae654939fc205ea2b4b16f5e23c61f3a06eb3c",
+      "id": "H-013-CODE-EXEC-SELF-REPAIR",
+      "kind": "novel",
+      "literature_priors": [
+        "2303.11366",
+        "2306.09896"
+      ],
+      "mechanism": "execution_feedback_retry_tier3",
+      "optimizer": "adamw",
+      "origin": "deterministic_hypothesis_engine",
+      "params": {
+        "lr": 0.008,
+        "params_budget": 528
+      },
+      "parent_hypothesis_id": null,
+      "priority": 0.74,
+      "seeds": [
+        19,
+        41,
+        61,
+        83,
+        107
+      ],
+      "split_policy": "group_disjoint_v1",
+      "statement": "Execution-verified failed-check feedback conditioning outperforms single-pass decoding on Tier 3 micro-programs.",
+      "status": "QUEUED",
+      "steps": 160,
+      "tier": "tier3_code_repair",
+      "topology": "compact_native_lm",
+      "track": "self_code_correction",
+      "weakness_id": "W2-ZERO-EXACT-GENERATION-617M"
+    },
+    "H-014-REPLAY-NULLSPACE-CONTINUAL": {
+      "ablation_target": null,
+      "created_at": 1798027385.593674,
+      "expected_gain_pp": 3.0,
+      "external_ai_used": false,
+      "fingerprint": "e4ab7f7edaed2fc1741eeb6fd5cfbc3579b084cfbdc2a74a6dc284f302f7d5fb",
+      "id": "H-014-REPLAY-NULLSPACE-CONTINUAL",
+      "kind": "novel",
+      "literature_priors": [
+        "1612.00796",
+        "1902.10486"
+      ],
+      "mechanism": "replay_anchor_orthogonal_readout",
+      "optimizer": "adamw",
+      "origin": "deterministic_hypothesis_engine",
+      "params": {
+        "lr": 0.008,
+        "params_budget": 528,
+        "replay_weight": 1.0
+      },
+      "parent_hypothesis_id": null,
+      "priority": 0.72,
+      "seeds": [
+        19,
+        41,
+        61,
+        83,
+        107
+      ],
+      "split_policy": "ood_range_v1",
+      "statement": "Combining small retention replay anchors with orthogonal readout projection retains >=95% accuracy under multi-step shift.",
+      "status": "QUEUED",
+      "steps": 180,
+      "tier": "tier2_multistep_ood",
+      "topology": "compact_native_lm",
+      "track": "continual_retention",
+      "weakness_id": "W1-RETENTION-UNDER-SPARSE-ROUTING"
+    },
+    "H-015-LOCAL-FWD-FWD": {
+      "ablation_target": null,
+      "created_at": 1798027385.593676,
+      "expected_gain_pp": 2.0,
+      "external_ai_used": false,
+      "fingerprint": "6953bd072bdda88d50e1a8bd1d395728b1c8a88a4285b69c8bd6fdc95f31e66c",
+      "id": "H-015-LOCAL-FWD-FWD",
+      "kind": "novel",
+      "literature_priors": [
+        "2212.13345",
+        "2305.17333"
+      ],
+      "mechanism": "local_layerwise_goodness_update",
+      "optimizer": "local_ff",
+      "origin": "deterministic_hypothesis_engine",
+      "params": {
+        "lr": 0.01,
+        "params_budget": 528
+      },
+      "parent_hypothesis_id": null,
+      "priority": 0.7,
+      "seeds": [
+        19,
+        41,
+        61,
+        83,
+        107
+      ],
+      "split_policy": "group_disjoint_v1",
+      "statement": "Local layerwise contrastive goodness credit assignment demonstrates positive learning without global layer-0 backprop.",
+      "status": "QUEUED",
+      "steps": 160,
+      "tier": "tier1_modular",
+      "topology": "compact_native_lm",
+      "track": "nonstandard_training",
+      "weakness_id": "W4-CPU-TRAINING-THROUGHPUT-RAM"
+    }
+  },
+  "last_cycle_at": 1798027504.7458467,
+  "last_cycle_run_id": "51327200522",
+  "literature_cache": {
+    "nonstandard_training": [
+      {
+        "id": "2612.28713v1",
+        "principle": "Differentially private zeroth-order optimization (DPZO) has emerged as a promising approach to fine-tuning large language models (LLMs), which replaces the exact first-order gradients relying on back-propagation with its",
+        "source": "arxiv_live",
+        "title": "DP-ZAO: Differentially Private Zeroth-Order Adaptive Optimization for Fine-Tuning LLMs"
+      }
+    ]
+  },
+  "peak_rss_bytes": 875667456,
+  "queue": [
+    "H-004-MUON-ORTHO-MOMENTUM",
+    "H-005-SYMMETRY-SSL-CONSISTENCY",
+    "H-006-INT8-OPTIMIZER-PARITY",
+    "H-007-FOURIER-PHASE-OOD",
+    "H-008-MEZO-ZEROTH-ORDER",
+    "H-009-ALGO-DISCOVERY-LOSS-AST",
+    "H-010-KV-SLOT-MEMORY",
+    "H-011-ADAPTIVE-HALT-PONDER",
+    "H-012-DYNAMIC-RANK-GROWTH",
+    "H-013-CODE-EXEC-SELF-REPAIR",
+    "H-014-REPLAY-NULLSPACE-CONTINUAL",
+    "H-015-LOCAL-FWD-FWD"
+  ],
+  "schema": 1,
+  "verdicts": {
+    "H-001-NULL-BYPASS-SPARSE": {
+      "actual_model": false,
+      "cand_reasoning_mean": 0.425,
+      "cand_retention_mean": 0.8913,
+      "checks": {
+        "exact_reg_le_1_5pp": false,
+        "fold_err_ok": true,
+        "gain_ge_2_5pp": false,
+        "parent_untouched": true,
+        "positive_seeds_ge_4": false,
+        "retention_ge_95pct_ctrl": false,
+        "t_ci_lower_gt_0": false
+      },
+      "commit_sha": "6437e23bea9133385e625607c23e93922e540908",
+      "completed_seeds": 5,
+      "cpu_s": 43.313,
+      "ctrl_reasoning_mean": 0.44783,
+      "ctrl_retention_mean": 0.97826,
+      "exact_delta_pp": -2.717,
+      "fingerprint": "1db0fa2fe1866f27ec801b713e5015dd3ee15fc699c5dcb0be97b015e763cb91",
+      "id": "H-001-NULL-BYPASS-SPARSE",
+      "max_fold_err": 0.0,
+      "mean_delta_pp": -2.283,
+      "mechanism": "null_bypass_sparse_top1_routing",
+      "n_seeds": 5,
+      "opt_bytes_ratio": null,
+      "optimizer": "adamw",
+      "peak_rss_bytes": 323891200,
+      "positive_seeds": 1,
+      "resumed_seeds": 0,
+      "retention_ratio": 0.9111,
+      "run_id": "51327200522",
+      "scope": "PUBLIC_SYNTHETIC_CPU_ONLY",
+      "seeds_summary": [
+        {
+          "active_blocks_eval": 0.7418478429317474,
+          "cand_exact": 0.49457,
+          "cand_reasoning": 0.5,
+          "cand_retention": 1.0,
+          "cpu_s": 8.679,
+          "ctrl_exact": 0.54348,
+          "ctrl_reasoning": 0.55435,
+          "ctrl_retention": 1.0,
+          "discovered_loss": null,
+          "null_bypass_rate": 0.25815217196941376,
+          "seed": 19
+        },
+        {
+          "active_blocks_eval": 0.9619565010070801,
+          "cand_exact": 0.41848,
+          "cand_reasoning": 0.43478,
+          "cand_retention": 0.73913,
+          "cpu_s": 8.753,
+          "ctrl_exact": 0.46196,
+          "ctrl_reasoning": 0.46196,
+          "ctrl_retention": 0.97826,
+          "discovered_loss": null,
+          "null_bypass_rate": 0.038043477572500706,
+          "seed": 41
+        },
+        {
+          "active_blocks_eval": 0.6494565308094025,
+          "cand_exact": 0.39674,
+          "cand_reasoning": 0.41304,
+          "cand_retention": 0.95652,
+          "cpu_s": 8.729,
+          "ctrl_exact": 0.41848,
+          "ctrl_reasoning": 0.42935,
+          "ctrl_retention": 0.93478,
+          "discovered_loss": null,
+          "null_bypass_rate": 0.35054348409175873,
+          "seed": 61
+        },
+        {
+          "active_blocks_eval": 0.8342391550540924,
+          "cand_exact": 0.375,
+          "cand_reasoning": 0.375,
+          "cand_retention": 0.82609,
+          "cpu_s": 8.573,
+          "ctrl_exact": 0.3587,
+          "ctrl_reasoning": 0.3587,
+          "ctrl_retention": 1.0,
+          "discovered_loss": null,
+          "null_bypass_rate": 0.16576087102293968,
+          "seed": 83
+        },
+        {
+          "active_blocks_eval": 0.76902174949646,
+          "cand_exact": 0.39674,
+          "cand_reasoning": 0.40217,
+          "cand_retention": 0.93478,
+          "cpu_s": 8.579,
+          "ctrl_exact": 0.43478,
+          "ctrl_reasoning": 0.43478,
+          "ctrl_retention": 0.97826,
+          "discovered_loss": null,
+          "null_bypass_rate": 0.23097826540470123,
+          "seed": 107
+        }
+      ],
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -5.498,
+        0.933
+      ],
+      "tier": "tier1_modular",
+      "track": "adaptive_fusion",
+      "trainable_cand": 240,
+      "trainable_ctrl": 192,
+      "wall_s": 49.527
+    },
+    "H-002-KD-NULLSPACE-PLAIN": {
+      "actual_model": false,
+      "cand_reasoning_mean": 0.29348,
+      "cand_retention_mean": 1.0,
+      "checks": {
+        "exact_reg_le_1_5pp": true,
+        "fold_err_ok": true,
+        "gain_ge_2_5pp": false,
+        "parent_untouched": true,
+        "positive_seeds_ge_4": false,
+        "retention_ge_95pct_ctrl": true,
+        "t_ci_lower_gt_0": false
+      },
+      "commit_sha": "6437e23bea9133385e625607c23e93922e540908",
+      "completed_seeds": 5,
+      "cpu_s": 42.199,
+      "ctrl_reasoning_mean": 0.29891,
+      "ctrl_retention_mean": 1.0,
+      "exact_delta_pp": 0.109,
+      "fingerprint": "5f3f62a78bae52288610958cb3abeeda1e298f421acfa34059a83a777f7d302f",
+      "id": "H-002-KD-NULLSPACE-PLAIN",
+      "max_fold_err": 3.815e-06,
+      "mean_delta_pp": -0.543,
+      "mechanism": "functional_logit_kd_nullspace_plain_sum",
+      "n_seeds": 5,
+      "opt_bytes_ratio": 1.0009,
+      "optimizer": "adamw",
+      "peak_rss_bytes": 327491584,
+      "positive_seeds": 2,
+      "resumed_seeds": 0,
+      "retention_ratio": 1.0,
+      "run_id": "51327200522",
+      "scope": "PUBLIC_SYNTHETIC_CPU_ONLY",
+      "seeds_summary": [
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.27174,
+          "cand_reasoning": 0.27174,
+          "cand_retention": 1.0,
+          "cpu_s": 8.434,
+          "ctrl_exact": 0.29348,
+          "ctrl_reasoning": 0.29891,
+          "ctrl_retention": 1.0,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 19
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.31522,
+          "cand_reasoning": 0.31522,
+          "cand_retention": 1.0,
+          "cpu_s": 8.473,
+          "ctrl_exact": 0.24457,
+          "ctrl_reasoning": 0.26087,
+          "ctrl_retention": 1.0,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 41
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.29891,
+          "cand_reasoning": 0.29891,
+          "cand_retention": 1.0,
+          "cpu_s": 8.496,
+          "ctrl_exact": 0.27174,
+          "ctrl_reasoning": 0.28804,
+          "ctrl_retention": 1.0,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 61
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.28804,
+          "cand_reasoning": 0.29348,
+          "cand_retention": 1.0,
+          "cpu_s": 8.358,
+          "ctrl_exact": 0.31522,
+          "ctrl_reasoning": 0.32065,
+          "ctrl_retention": 1.0,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 83
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.27174,
+          "cand_reasoning": 0.28804,
+          "cand_retention": 1.0,
+          "cpu_s": 8.438,
+          "ctrl_exact": 0.31522,
+          "ctrl_reasoning": 0.32609,
+          "ctrl_retention": 1.0,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 107
+        }
+      ],
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -5.291,
+        4.204
+      ],
+      "tier": "tier1_modular",
+      "track": "scientific_discovery",
+      "trainable_cand": 528,
+      "trainable_ctrl": 528,
+      "wall_s": 47.561
+    },
+    "H-003-FULL-617M-CPU-OPT": {
+      "actual_model": false,
+      "benchmark_617m": {
+        "actual_model": false,
+        "bank_slice_dense_ms": 49.408,
+        "bank_slice_folded_ms": 60.937,
+        "bridge_fold_speedup": 0.811,
+        "d_model": 128,
+        "expansion_blocks": 56,
+        "factored_adamw_step_ms": 1.211,
+        "feasibility_73m_on_github_cpu": true,
+        "int8_adamw_step_ms": 9.79,
+        "mezo_fwd_only_ms": 33.378,
+        "mmap_load_s": 7.8399,
+        "optimizer_state_ratio_factored_vs_fp32": 0.0041,
+        "optimizer_state_ratio_int8_vs_fp32": 0.254,
+        "parameter_coefficients": 73586059,
+        "peer_banks": 27,
+        "persistent_543m_note": "Frozen INT8 buffers in reference architecture; reversible trainable conversion requires separate reviewed experiment.",
+        "persistent_543m_presently_trainable": false,
+        "persistent_coefficients": 543840384,
+        "persistent_coefficients_mmap_realized": 543840384,
+        "projected_73m_factored_adamw_mib": 2.33,
+        "projected_73m_fp32_adamw_mib": 561.42,
+        "projected_73m_int8_adamw_mib": 142.58,
+        "public_random_mmap_weights": true,
+        "rss_after_mmap_bytes": 875667456,
+        "rss_before_bytes": 327491584,
+        "rss_peak_bytes": 875667456,
+        "semantic_coefficients_target": 617426443,
+        "weights_total_mib": 799.36
+      },
+      "checks": {
+        "bridge_fold_speedup_ge_1_5x": false,
+        "fits_73m_on_github_cpu": true,
+        "int8_opt_ratio_le_0_35": true
+      },
+      "commit_sha": "6437e23bea9133385e625607c23e93922e540908",
+      "completed_seeds": 1,
+      "cpu_s": 8.506,
+      "fingerprint": "f7aa6d410f8b07c136f32b2cee9871ff0c05e06814031f70eccc0b0a5db183a2",
+      "id": "H-003-FULL-617M-CPU-OPT",
+      "mean_delta_pp": 0.0,
+      "mechanism": "mmap_bridge_fold_int8_factored_adamw_617m",
+      "peak_rss_bytes": 875667456,
+      "resumed_seeds": 0,
+      "retention_ratio": 1.0,
+      "run_id": "51327200522",
+      "scope": "PUBLIC_RANDOM_MMAP_617M_TOPOLOGY",
+      "status": "INCONCLUSIVE",
+      "tier": "tier4_617m_cpu",
+      "track": "efficiency_cpu",
+      "wall_s": 8.506
+    }
+  },
+  "weaknesses": [
+    {
+      "evidence": "Antigravity Study C: contextual_sparse_top1 hit 37.81% with 1 active block but retention fell to 88.33% (rejected).",
+      "id": "W1-RETENTION-UNDER-SPARSE-ROUTING",
+      "severity": 0.95,
+      "target_fix": "learned null/parent-bypass (K+1) route",
+      "track": "adaptive_fusion"
+    },
+    {
+      "evidence": "Databricks lane D run 554421616622376 (399/399 paths) and v3.1 run 353650053456587 both scored 0 exact generation.",
+      "id": "W2-ZERO-EXACT-GENERATION-617M",
+      "severity": 0.92,
+      "target_fix": "donor-free functional KD + nullspace readout + plain sum (no dual-cone norm inflation)",
+      "track": "reasoning_generalization"
+    },
+    {
+      "evidence": "and_mod captured 33.9% grad norm while xor_mod parity stalled 15-30% and add_mod carry stalled 18-29%.",
+      "id": "W3-PARITY-CARRY-OOD-FAILURE",
+      "severity": 0.9,
+      "target_fix": "symmetry SSL, Fourier phase attention bias, orthogonalized Muon momentum",
+      "track": "math_reasoning"
+    },
+    {
+      "evidence": "Full 617M fp32 training took 21.5s/step and 4.69 GiB on Databricks CPU; fp32 AdamW needs ~561 MiB for 73.6M params.",
+      "id": "W4-CPU-TRAINING-THROUGHPUT-RAM",
+      "severity": 0.88,
+      "target_fix": "mmap + blockwise bridge folding + Int8AdamW / FactoredAdamW + MeZO zeroth-order",
+      "track": "efficiency_cpu"
+    },
+    {
+      "evidence": "Legacy 41K MLP hit 99.69% ceiling across 3,438 trials with alpha=4.23e-9 and 0 accepted in trials 3351-3400.",
+      "id": "W5-LEGACY-SATURATION-CEILING",
+      "severity": 0.85,
+      "target_fix": "progressive Tier 1->2->3->4 curriculum escalation with per-experiment Holm/CI power",
+      "track": "scientific_discovery"
+    },
+    {
+      "evidence": "H-001-NULL-BYPASS-SPARSE rejected on guards: gain_ge_2_5pp,t_ci_lower_gt_0,positive_seeds_ge_4,retention_ge_95pct_ctrl,exact_reg_le_1_5pp (delta=-2.28pp)",
+      "id": "W-LIVE-H-001-NULL-BYPASS-SPARSE",
+      "severity": 0.8,
+      "target_fix": "targeted guard repair for gain_ge_2_5pp",
+      "track": "adaptive_fusion"
+    },
+    {
+      "evidence": "H-002-KD-NULLSPACE-PLAIN rejected on guards: gain_ge_2_5pp,t_ci_lower_gt_0,positive_seeds_ge_4 (delta=-0.54pp)",
+      "id": "W-LIVE-H-002-KD-NULLSPACE-PLAIN",
+      "severity": 0.8,
+      "target_fix": "targeted guard repair for gain_ge_2_5pp",
+      "track": "scientific_discovery"
+    }
+  ]
+}
