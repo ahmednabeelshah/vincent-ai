@@ -133,6 +133,7 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
     result = private_v9b_bundle.unpack(bundle_dir, volume)
     if result.get("private_import_verified") is not True:
         raise RuntimeError("bundle_inventory")
+    inventory = private_v9b_bundle.inventory(volume)
     checkpoint = os.path.join(volume, "native_sampled_recovery_v9b")
     from native_recovery import restore_streamed
     restore_started = time.perf_counter()
@@ -162,7 +163,7 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
         "asset_count": 6,
         "bundle_files_verified": int(result["verified_original_files"]),
         "restore_seconds": round(restore_seconds, 4),
-    }
+    }, inventory
 
 
 def run_h003(model, tokenizer, volume, provenance):
@@ -182,6 +183,13 @@ def run_h003(model, tokenizer, volume, provenance):
     outputs = batch_greedy(model, tokenizer, [row["prompt"] for row in tasks],
                            batch_size=1, max_new_tokens=64)
     exact = 0
+    for panel in sorted({row["panel"] for row in tasks}):
+        indexes = [i for i, row in enumerate(tasks) if row["panel"] == panel]
+        for index in {indexes[0], indexes[-1]}:
+            single = model.generate(tokenizer, tasks[index]["prompt"],
+                                    max_new_tokens=64, temperature=0.0)
+            if single["generated_ids"] != outputs[index]["generated_ids"]:
+                raise RuntimeError("native_greedy_parity")
     for task, output in zip(tasks, outputs):
         predicted = numeric_answer(output["generated_text"])
         expected = numeric_answer(str(task["expected"]))
@@ -490,6 +498,10 @@ def run_hypothesis(kind, volume, bridge_dir, engine_dir, tokenizer, provenance):
         "mean_delta_pp": round(mean, 4),
         "ci95_pp": ci,
         "paired_seed_deltas_pp": diffs,
+        "baseline_exact_correct_mean": round(statistics.mean(r["baseline"]["exact_correct"] for r in results), 4),
+        "candidate_exact_correct_mean": round(statistics.mean(r["candidate"]["exact_correct"] for r in results), 4),
+        "paired_test_count_per_seed": int(results[0]["candidate"]["exact_tested"]),
+        "baseline_cpu_seconds_mean": round(statistics.mean(r["baseline"]["training_seconds"] for r in results), 4),
         "retention_ce_delta_mean": round(statistics.mean(r["retention_ce_delta"] for r in results), 6),
         "optimizer_state_ratio_vs_fp32_adam": round(
             statistics.mean(c / max(b, 1) for c, b in zip(candidate_states, baseline_states)), 6
@@ -688,7 +700,7 @@ def main():
     provenance = download_release(bundle_dir)
     model = tokenizer = None
     try:
-        model, tokenizer, manifest, graph = restore_private_model(
+        model, tokenizer, manifest, graph, original_inventory = restore_private_model(
             bundle_dir, volume, args.bridge_dir
         )
         if stage == "H-003":
@@ -699,6 +711,10 @@ def main():
             model = None
             result = run_hypothesis(stage, volume, args.bridge_dir,
                                     args.engine_dir, tokenizer, graph)
+        import private_v9b_bundle
+        if private_v9b_bundle.inventory(volume) != original_inventory:
+            raise RuntimeError("checkpoint_inventory_changed")
+        result["checkpoint_inventory_verified"] = True
         result["stage"] = stage
         result["parent_run_id"] = parent_run_id
         result["release_id"] = RELEASE_ID
