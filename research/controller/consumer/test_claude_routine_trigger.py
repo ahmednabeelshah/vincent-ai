@@ -124,3 +124,18 @@ def test_reconciled_not_fired_entry_is_terminal(tmp_path,monkeypatch):
     assert m.prepare(root,ev,tmp_path/"none.json",now=1000)["status"]=="SKIP"
     state=m.load_state(root/m.STATE_NAME)
     assert state["entries"]["batch:4_715219516282055"]["status"]=="reconciled_not_fired"
+
+def test_github_rerun_attempt_cannot_replay_durable_reservation(tmp_path,monkeypatch):
+    root,latest=batch_root(tmp_path)
+    ev=event(tmp_path,["research/controller/results/"+latest+".json"])
+    monkeypatch.setenv("GITHUB_RUN_ID","110")
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT","1")
+    assert m.prepare(root,ev,tmp_path/"none.json",now=1000)["status"]=="RESERVED"
+    monkeypatch.setenv("CLAUDE_ROUTINE_URL","https://api.anthropic.com/v1/claude_code/routines/trig_example/fire")
+    monkeypatch.setenv("CLAUDE_ROUTINE_TOKEN","test-token")
+    monkeypatch.setenv("GITHUB_RUN_ATTEMPT","2")
+    def forbidden(*a,**k):
+        raise AssertionError("a rerun must not make a second provider request")
+    monkeypatch.setattr(m,"urlopen",forbidden)
+    assert m.dispatch(root,"batch:"+latest,now=1001)["status"]=="SKIP"
+    assert m.load_state(root/m.STATE_NAME)["entries"]["batch:"+latest]["status"]=="dispatching"
