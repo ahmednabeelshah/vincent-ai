@@ -2,16 +2,16 @@ name: Vincent Databricks completion watcher tests
 on:
   push:
     paths:
-      - 'scripts/databricks_completion_watcher.py'
-      - 'tests/test_databricks_completion_watcher.py'
+      - 'research/controller/databricks_completion_watcher.py'
+      - 'research/controller/test_databricks_completion_watcher.py'
       - 'research/controller/ACTIVE_RUN.json'
       - 'docs/research_intelligence/DATABRICKS_COMPLETION_WATCHER_20261223.md'
       - '.github/workflows/vincent-databricks-completion-watcher.yml'
       - '.github/workflows/vincent-databricks-completion-watcher-tests.yml'
   pull_request:
     paths:
-      - 'scripts/databricks_completion_watcher.py'
-      - 'tests/test_databricks_completion_watcher.py'
+      - 'research/controller/databricks_completion_watcher.py'
+      - 'research/controller/test_databricks_completion_watcher.py'
       - 'research/controller/ACTIVE_RUN.json'
       - 'docs/research_intelligence/DATABRICKS_COMPLETION_WATCHER_20261223.md'
       - '.github/workflows/vincent-databricks-completion-watcher.yml'
@@ -32,4 +32,4 @@ jobs:
       - name: Install pinned test runner
         run: python -m pip install --quiet --only-binary=:all: 'pytest==9.2.0'
       - name: Run mocked watcher tests
-        run: python -m pytest tests/test_databricks_completion_watcher.py -q -p no:cacheprovider
+        run: python -m pytest research/controller/test_databricks_completion_watcher.py -q -p no:cacheprovider
