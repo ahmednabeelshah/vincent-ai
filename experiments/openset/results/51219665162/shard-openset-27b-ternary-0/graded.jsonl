@@ -1,0 +1,4 @@
+{"arm": "openset-27b-ternary", "prompt_id": "he-0", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "openset-27b-ternary", "prompt_id": "he-10", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "openset-27b-ternary+repair", "prompt_id": "he-0", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "openset-27b-ternary+repair", "prompt_id": "he-10", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}

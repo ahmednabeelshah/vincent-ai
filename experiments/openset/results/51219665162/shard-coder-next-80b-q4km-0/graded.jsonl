@@ -1,0 +1,4 @@
+{"arm": "coder-next-80b-q4km", "prompt_id": "he-0", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-q4km", "prompt_id": "he-10", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-q4km+repair", "prompt_id": "he-0", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}
+{"arm": "coder-next-80b-q4km+repair", "prompt_id": "he-10", "pass": true, "err": "", "pass_raw": true, "err_raw": ""}

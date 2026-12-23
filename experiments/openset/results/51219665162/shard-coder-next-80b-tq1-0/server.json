@@ -1,0 +1,12 @@
+{
+ "engine": "llama",
+ "cpu": "Intel(R) Xeon(R) 6975P-C",
+ "avx512_vnni": 1,
+ "threads_logical": 4,
+ "model_bytes": 18941835296,
+ "load_seconds": 35,
+ "peak_rss_anon_gib": 1.04,
+ "peak_rss_gib": 14.08,
+ "major_faults": 1744970,
+ "draft_acceptance_last": null
+}

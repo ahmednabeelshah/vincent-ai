@@ -1,0 +1,12 @@
+{
+ "engine": "openset",
+ "cpu": "Intel(R) Xeon(R) 6975P-C",
+ "avx512_vnni": 1,
+ "threads_logical": 4,
+ "model_bytes": 6212666656,
+ "load_seconds": 35,
+ "peak_rss_anon_gib": 7.42,
+ "peak_rss_gib": 8.17,
+ "major_faults": 209,
+ "draft_acceptance_last": null
+}

@@ -1,0 +1,110 @@
+{
+ "coder-next-80b-q4km": {
+  "agent_n": 5,
+  "agent_pass": 5,
+  "coding_n": 2,
+  "coding_pass": 2,
+  "coding_pass_after_repair": 2,
+  "errors": 0,
+  "gen_tps_median": 1.54,
+  "passed_ids": [
+   "he-0",
+   "he-10"
+  ],
+  "peak_rss_anon_gib_max": 0.85,
+  "problems_skipped": 0,
+  "prompt_tps_median": 2.65,
+  "reasoning_n": 1,
+  "reasoning_pass": 1,
+  "seconds_per_problem_median": 218.83,
+  "server": [
+   {
+    "avx512_vnni": 1,
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "draft_acceptance_last": null,
+    "engine": "llama",
+    "load_seconds": 112,
+    "major_faults": 6610143,
+    "model_bytes": 48528320544,
+    "peak_rss_anon_gib": 0.85,
+    "peak_rss_gib": 13.95,
+    "threads_logical": 4
+   }
+  ],
+  "shards": 1,
+  "tool_n": 5,
+  "tool_pass": 5
+ },
+ "coder-next-80b-tq1": {
+  "agent_n": 5,
+  "agent_pass": 5,
+  "coding_n": 2,
+  "coding_pass": 2,
+  "coding_pass_after_repair": 2,
+  "errors": 0,
+  "gen_tps_median": 4.64,
+  "passed_ids": [
+   "he-0",
+   "he-10"
+  ],
+  "peak_rss_anon_gib_max": 1.04,
+  "problems_skipped": 0,
+  "prompt_tps_median": 18.09,
+  "reasoning_n": 1,
+  "reasoning_pass": 1,
+  "seconds_per_problem_median": 60.42,
+  "server": [
+   {
+    "avx512_vnni": 1,
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "draft_acceptance_last": null,
+    "engine": "llama",
+    "load_seconds": 35,
+    "major_faults": 1744970,
+    "model_bytes": 18941835296,
+    "peak_rss_anon_gib": 1.04,
+    "peak_rss_gib": 14.08,
+    "threads_logical": 4
+   }
+  ],
+  "shards": 1,
+  "tool_n": 5,
+  "tool_pass": 5
+ },
+ "openset-27b-ternary": {
+  "agent_n": 5,
+  "agent_pass": 4,
+  "coding_n": 2,
+  "coding_pass": 2,
+  "coding_pass_after_repair": 2,
+  "errors": 0,
+  "gen_tps_median": 8.0,
+  "passed_ids": [
+   "he-0",
+   "he-10"
+  ],
+  "peak_rss_anon_gib_max": 7.42,
+  "problems_skipped": 0,
+  "prompt_tps_median": 17.62,
+  "reasoning_n": 1,
+  "reasoning_pass": 1,
+  "seconds_per_problem_median": 40.11,
+  "server": [
+   {
+    "avx512_vnni": 1,
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "draft_acceptance_last": null,
+    "engine": "openset",
+    "load_seconds": 35,
+    "major_faults": 209,
+    "model_bytes": 6212666656,
+    "peak_rss_anon_gib": 7.42,
+    "peak_rss_gib": 8.17,
+    "threads_logical": 4
+   }
+  ],
+  "shards": 1,
+  "tool_n": 5,
+  "tool_pass": 5
+ }
+}

@@ -1,0 +1,107 @@
+{
+ "arm": "coder-next-80b-tq1",
+ "shard": 0,
+ "shards": 1,
+ "coding": [
+  {
+   "id": "he-0",
+   "repaired": 0,
+   "seconds": 51.4,
+   "finish": "stop",
+   "prompt_n": 148,
+   "prompt_tps": 17.418436991864176,
+   "gen_n": 203,
+   "gen_tps": 4.708491685502965,
+   "repair_seconds": 49.24
+  },
+  {
+   "id": "he-10",
+   "repaired": 0,
+   "seconds": 69.43,
+   "finish": "stop",
+   "prompt_n": 166,
+   "prompt_tps": 18.769955091186365,
+   "gen_n": 278,
+   "gen_tps": 4.572626481654788,
+   "repair_seconds": 66.9
+  }
+ ],
+ "reasoning": [
+  {
+   "id": "gsm8k-00",
+   "pass": 1,
+   "seconds": 95.69,
+   "finish": "stop",
+   "prompt_n": 103,
+   "prompt_tps": 15.046903975333596,
+   "gen_n": 400,
+   "gen_tps": 4.491735476902077
+  }
+ ],
+ "tools": [
+  {
+   "case": "Show me the file src/app.py.",
+   "pass": 1
+  },
+  {
+   "case": "What files are in the project?",
+   "pass": 1
+  },
+  {
+   "case": "Run the test suite now.",
+   "pass": 1
+  },
+  {
+   "case": "Create notes.txt containing exactly the word hello.",
+   "pass": 1
+  },
+  {
+   "case": "Open README.md and tell me what it says.",
+   "pass": 1
+  }
+ ],
+ "agent": [
+  {
+   "id": "median",
+   "pass": 1,
+   "seconds": 92.8,
+   "steps": 6,
+   "tool_calls": 5,
+   "completion_tokens": 261
+  },
+  {
+   "id": "intervals",
+   "pass": 1,
+   "seconds": 117.3,
+   "steps": 8,
+   "tool_calls": 8,
+   "completion_tokens": 402
+  },
+  {
+   "id": "lru",
+   "pass": 1,
+   "seconds": 97.9,
+   "steps": 5,
+   "tool_calls": 4,
+   "completion_tokens": 364
+  },
+  {
+   "id": "two_files",
+   "pass": 1,
+   "seconds": 71.9,
+   "steps": 5,
+   "tool_calls": 6,
+   "completion_tokens": 267
+  },
+  {
+   "id": "roman",
+   "pass": 1,
+   "seconds": 71.9,
+   "steps": 4,
+   "tool_calls": 4,
+   "completion_tokens": 280
+  }
+ ],
+ "skipped": 0,
+ "elapsed_s": 846.9
+}
