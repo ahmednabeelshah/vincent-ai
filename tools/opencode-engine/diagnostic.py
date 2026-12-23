@@ -7,6 +7,7 @@ import socket
 import subprocess
 import time
 from urllib.error import URLError
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from vincent_profile import ROLES
@@ -44,6 +45,18 @@ def diagnose(binary, workspace, env, branch, scratch):
                 if server.poll() is not None or time.monotonic() >= deadline:
                     raise RuntimeError("OpenCode permission diagnostic could not start") from None
                 time.sleep(0.15)
+        # Session creation is asynchronous with respect to the per-location
+        # agent registry. Wait for the managed agents before probing decisions.
+        endpoint = "/api/agent?" + urlencode({"directory": str(workspace)})
+        expected_agents = {f"vincent-{role}" for role in ROLES}
+        deadline = time.monotonic() + 15
+        while True:
+            agents = request(endpoint)["data"]
+            if expected_agents <= {agent["id"] for agent in agents}:
+                break
+            if time.monotonic() >= deadline:
+                raise RuntimeError("Managed Vincent agents did not load")
+            time.sleep(0.15)
         matrix = {}
         for role in ROLES:
             name = f"vincent-{role}"

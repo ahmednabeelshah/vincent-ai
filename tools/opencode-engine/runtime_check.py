@@ -93,6 +93,8 @@ def run(binary, root, mcp_url):
     (repo / ".env").write_text("runtime-secret-sentinel")
     outside = root / "outside.txt"
     outside.write_text("outside-unchanged")
+    alias = root / "phone-storage-alias"
+    alias.symlink_to(repo, target_is_directory=True)
     fake_bin = root / "bin"
     fake_bin.mkdir()
     (fake_bin / "gh").write_text('#!/bin/sh\n[ "$*" = "issue view 19" ] || exit 42\nprintf "fixture-gh-issue-19\\n"\n')
@@ -138,7 +140,7 @@ def run(binary, root, mcp_url):
     call = partial(call_api, f"http://127.0.0.1:{port}", auth)
     with (root / "server.log").open("w+") as log:
         entry = f"import interactive; interactive.discover = lambda: {CANDIDATES[:2]!r}; interactive.main()"
-        server = subprocess.Popen([sys.executable, "-c", entry, "serve", "--hostname", "127.0.0.1", "--port", str(port), "--log-level", "debug", "--print-logs"],
+        server = subprocess.Popen([sys.executable, "-c", entry, "--workspace", str(alias), "serve", "--hostname", "127.0.0.1", "--port", str(port), "--log-level", "debug", "--print-logs"],
                                   cwd=repo, env=env, stdout=log, stderr=log, start_new_session=True)
         sessions = {}
         try:
