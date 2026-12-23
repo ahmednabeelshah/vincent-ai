@@ -107,6 +107,56 @@ def validate_result(raw: str, batch: int):
     return payload
 
 
+def discover_next_run(config: dict, state: dict, client):
+    """Find exactly one new run from the pinned controller job after the last published batch."""
+    if not config.get("monitor_future_runs") or state.get("status") != "PUBLISHED":
+        return None
+    last_run_id = state.get("last_run_id", state.get("run_id"))
+    last_batch = state.get("last_completed_batch", state.get("batch"))
+    job_id = config.get("job_id")
+    task_key = config.get("task_key")
+    source_branch = config.get("source_branch")
+    if any(isinstance(x, bool) or not isinstance(x, int) or x <= 0 for x in (last_run_id, last_batch, job_id)):
+        raise ValueError("invalid future-run cursor")
+    if not isinstance(task_key, str) or not task_key or not isinstance(source_branch, str) or not source_branch:
+        raise ValueError("future-run task/branch pin missing")
+
+    listed = client.jobs.list_runs(job_id=job_id, limit=100, expand_tasks=True)
+    summaries = list(listed)
+    candidates = []
+    for item in summaries:
+        candidate_id = _field(item, "run_id")
+        if isinstance(candidate_id, bool) or not isinstance(candidate_id, int):
+            continue
+        if candidate_id > last_run_id:
+            candidates.append(candidate_id)
+    candidates = sorted(set(candidates))
+    if not candidates:
+        return None
+    if len(candidates) != 1:
+        raise ValueError("multiple unseen runs exist for the controller job; refusing ambiguous batch selection")
+
+    run_id = candidates[0]
+    run = client.jobs.get_run(run_id=run_id)
+    if _field(run, "run_id") != run_id or _field(run, "job_id") != job_id:
+        raise ValueError("new Databricks run identity mismatch")
+    git_source = _field(run, "git_source")
+    branch = _field(git_source, "git_branch") if git_source else None
+    commit = _field(git_source, "git_commit") if git_source else None
+    if branch != source_branch or not isinstance(commit, str) or not re.fullmatch(r"[a-f0-9]{40}", commit):
+        raise ValueError("new Databricks run source branch/commit is not the pinned controller source")
+    tasks = _field(run, "tasks")
+    matching = [task for task in tasks or () if _field(task, "task_key") == task_key]
+    if len(matching) != 1:
+        raise ValueError("new Databricks run does not contain exactly one pinned controller task")
+    task_run_id = _field(matching[0], "run_id")
+    if isinstance(task_run_id, bool) or not isinstance(task_run_id, int) or task_run_id <= 0:
+        raise ValueError("new Databricks task run ID is invalid")
+
+    next_config = dict(config)
+    next_config.update(batch=last_batch + 1, run_id=run_id, task_run_id=task_run_id, source_commit=commit)
+    return next_config
+
 def build_client(host: str, client_id: str):
     if not host or not client_id:
         return None
@@ -117,7 +167,7 @@ def build_client(host: str, client_id: str):
     return WorkspaceClient(host=host, client_id=client_id, auth_type="github-oidc")
 
 
-def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host=None, client_id=None, probe_only=False):
+def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host=None, client_id=None, probe_only=False, config_path=None):
     host = host if host is not None else os.environ.get("DATABRICKS_HOST", "")
     client_id = client_id if client_id is not None else os.environ.get("DATABRICKS_CLIENT_ID", "")
     if client is None:
@@ -127,17 +177,43 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
 
     run_id, job_id = config.get("run_id"), config.get("job_id")
     task_run_id, batch = config.get("task_run_id"), config.get("batch")
-    if any(isinstance(x, bool) or not isinstance(x, int) or x <= 0 for x in (run_id, job_id, task_run_id, batch)):
+    schema = config.get("schema")
+    if schema not in (1, 2) or any(isinstance(x, bool) or not isinstance(x, int) or x <= 0 for x in (run_id, job_id, task_run_id, batch)):
         raise ValueError("invalid pinned active-run configuration")
     if state_path.is_symlink():
         raise ValueError("refusing symlink watcher state")
-    identity = {"schema": 1, "run_id": run_id, "job_id": job_id, "task_run_id": task_run_id,
-                "source_commit": config.get("source_commit")}
-    state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() else dict(identity)
-    if state.get("schema") != 1 or state.get("run_id") != run_id or any(
+    identity = {"schema": schema, "batch": batch, "run_id": run_id, "job_id": job_id,
+                "task_run_id": task_run_id, "source_commit": config.get("source_commit")}
+    if schema == 2:
+        identity.update(task_key=config.get("task_key"), source_branch=config.get("source_branch"))
+    state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() else {
+        **identity, "last_completed_batch": batch - 1, "last_run_id": 0,
+    }
+    if state.get("schema") != schema or state.get("run_id") != run_id or any(
         key in state and state[key] != value for key, value in identity.items()
     ):
         raise ValueError("watcher state does not match pinned run")
+
+    # A published batch advances the cursor. Discover exactly one subsequent run
+    # from this same Databricks job, task key and Git branch without manual repinning.
+    if schema == 2 and state.get("status") == "PUBLISHED":
+        next_config = discover_next_run(config, state, client)
+        if next_config is None:
+            return {"status": "IDLE", "last_run_id": state.get("last_run_id", run_id),
+                    "last_completed_batch": state.get("last_completed_batch", batch)}
+        if not probe_only:
+            if config_path is None:
+                raise ValueError("config_path is required to persist a discovered run")
+            atomic_json(config_path, next_config)
+        previous_batch = state.get("last_completed_batch", batch)
+        previous_run = state.get("last_run_id", run_id)
+        config = next_config
+        run_id, job_id = config["run_id"], config["job_id"]
+        task_run_id, batch, schema = config["task_run_id"], config["batch"], config["schema"]
+        identity = {"schema": schema, "batch": batch, "run_id": run_id, "job_id": job_id,
+                    "task_run_id": task_run_id, "source_commit": config.get("source_commit"),
+                    "task_key": config.get("task_key"), "source_branch": config.get("source_branch")}
+        state = {**identity, "last_completed_batch": previous_batch, "last_run_id": previous_run}
 
     result_path = results_dir / f"{batch}_{run_id}.json"
     if result_path.is_symlink():
@@ -200,7 +276,8 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
             raise ValueError("existing published result conflicts with verified Databricks output")
     else:
         atomic_json(result_path, payload)
-    state.update(identity, status="PUBLISHED", life_cycle_state=life, result_state=outcome, result_path=str(result_path))
+    state.update(identity, status="PUBLISHED", life_cycle_state=life, result_state=outcome,
+                 result_path=str(result_path), last_completed_batch=batch, last_run_id=run_id)
     atomic_json(state_path, state)
     return {"status": "PUBLISHED", "path": str(result_path), "deduplicated": deduplicated}
 
@@ -213,13 +290,19 @@ def main():
     root = Path(args.root)
     try:
         config = json.loads((root / "ACTIVE_RUN.json").read_text(encoding="utf-8"))
-        if config.get("schema") != 1 or not re.fullmatch(r"[a-f0-9]{40}", config.get("source_commit", "")):
+        if config.get("schema") not in (1, 2) or not re.fullmatch(r"[a-f0-9]{40}", config.get("source_commit", "")):
             raise ValueError("invalid active-run pin")
-        outcome = poll(config, root / "WATCHER_STATE.json", root / "results", probe_only=args.probe_only)
+        if config.get("schema") == 2 and (
+            not config.get("monitor_future_runs") or not config.get("task_key")
+            or not config.get("source_branch")
+        ):
+            raise ValueError("invalid future-run monitoring policy")
+        outcome = poll(config, root / "WATCHER_STATE.json", root / "results", probe_only=args.probe_only,
+                       config_path=root / "ACTIVE_RUN.json")
         print(json.dumps(outcome, sort_keys=True))
         if outcome["status"] == "BLOCKED_CONFIGURATION":
             raise SystemExit(2)
-        if outcome["status"] in ("PUBLISHED", "RUNNING", "FAILED", "VALIDATED_PROBE"):
+        if outcome["status"] in ("PUBLISHED", "RUNNING", "FAILED", "VALIDATED_PROBE", "IDLE"):
             return
         raise SystemExit(1)
     except SystemExit:
