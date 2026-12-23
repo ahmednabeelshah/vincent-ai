@@ -68,15 +68,15 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_external_coding_engine.py' -v
 
   external-coding-claim:
-    if: github.ref == 'refs/heads/main' && vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'true' && (needs.contracts.result == 'success' || (github.event_name == 'workflow_dispatch' && needs.contracts.result == 'skipped'))
+    if: always() && github.ref == 'refs/heads/main' && vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'true' && (needs.contracts.result == 'success' || (github.event_name == 'workflow_dispatch' && needs.contracts.result == 'skipped'))
     needs: [contracts]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
       contents: write
     outputs:
-      claimed: ${ steps.claim.outputs.claimed }
-      task_id: ${ steps.claim.outputs.task_id }
+      claimed: ${{ steps.claim.outputs.claimed }}
+      task_id: ${{ steps.claim.outputs.task_id }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -88,14 +88,14 @@ jobs:
         with:
           ref: research/vincent-external-coding-state
           path: external-state
-          token: ${ github.token }
+          token: ${{ github.token }}
           persist-credentials: true
           lfs: false
           submodules: false
       - name: Claim one public coding task with a recoverable lease
         id: claim
         env:
-          GITHUB_RUN_ID: ${ github.run_id }
+          GITHUB_RUN_ID: ${{ github.run_id }}
         run: python3 -m vincent.external_coding.worker claim --state-dir external-state --run-id "$GITHUB_RUN_ID" --lease-seconds 900
       - name: Persist task lease (state branch only)
         run: |
@@ -115,8 +115,8 @@ jobs:
     permissions:
       contents: read
     outputs:
-      candidate_ready: ${ steps.propose.outputs.candidate_ready }
-      base_sha: ${ steps.propose.outputs.base_sha }
+      candidate_ready: ${{ steps.propose.outputs.candidate_ready }}
+      base_sha: ${{ steps.propose.outputs.base_sha }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -134,7 +134,7 @@ jobs:
       - name: Check Databricks secret presence without revealing it
         id: databricks-auth
         env:
-          DATABRICKS_TOKEN: ${ secrets.DATABRICKS_TOKEN }
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
         run: |
           mkdir -p candidate
           if [ -n "$DATABRICKS_TOKEN" ]; then
@@ -149,22 +149,19 @@ jobs:
         id: propose
         if: steps.databricks-auth.outputs.available == 'true'
         env:
-          DATABRICKS_TOKEN: ${ secrets.DATABRICKS_TOKEN }
-          GITHUB_RUN_ID: ${ github.run_id }
+          TASK_ID: ${{ needs.external-coding-claim.outputs.task_id }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
         run: |
           python3 -m vincent.external_coding.worker propose \
             --repo . --state-dir external-state \
             --task-id "$TASK_ID" --output-dir candidate \
             --cycle-seconds 510 --failure-output candidate/failure.json
-        env:
-          TASK_ID: ${ needs.external-coding-claim.outputs.task_id }
-          DATABRICKS_TOKEN: ${ secrets.DATABRICKS_TOKEN }
-          GITHUB_RUN_ID: ${ github.run_id }
       - name: Upload sanitized candidate artifact (no prompt or reasoning transcript)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: vincent-external-candidate-${ github.run_id }
+          name: vincent-external-candidate-${{ github.run_id }}
           path: candidate/
           if-no-files-found: ignore
           retention-days: 2
@@ -179,7 +176,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${ needs.external-coding-propose.outputs.base_sha }
+          ref: ${{ needs.external-coding-propose.outputs.base_sha }}
           persist-credentials: false
           lfs: false
           submodules: false
@@ -192,7 +189,7 @@ jobs:
           submodules: false
       - uses: actions/download-artifact@v4
         with:
-          name: vincent-external-candidate-${ github.run_id }
+          name: vincent-external-candidate-${{ github.run_id }}
           path: candidate
       - name: Apply and test candidate in a credential-free CPU sandbox
         run: python3 -m vincent.external_coding.worker test --repo . --state-dir external-state --candidate-dir candidate --output-dir test-results
@@ -200,7 +197,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: vincent-external-test-${ github.run_id }
+          name: vincent-external-test-${{ github.run_id }}
           path: test-results/test-result.json
           if-no-files-found: ignore
           retention-days: 2
@@ -215,7 +212,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${ needs.external-coding-propose.outputs.base_sha || 'main' }
+          ref: ${{ needs.external-coding-propose.outputs.base_sha || 'main' }}
           persist-credentials: true
           lfs: false
           submodules: false
@@ -223,7 +220,7 @@ jobs:
         with:
           ref: research/vincent-external-coding-state
           path: external-state
-          token: ${ github.token }
+          token: ${{ github.token }}
           persist-credentials: true
           lfs: false
           submodules: false
@@ -232,21 +229,21 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          name: vincent-external-candidate-${ github.run_id }
+          name: vincent-external-candidate-${{ github.run_id }}
           path: candidate
       - name: Download isolated test receipt
         if: needs.external-coding-test.result != 'skipped'
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          name: vincent-external-test-${ github.run_id }
+          name: vincent-external-test-${{ github.run_id }}
           path: test-results
       - name: Publish only an independently tested candidate branch
         id: publish
         if: always()
         continue-on-error: true
         env:
-          GITHUB_RUN_ID: ${ github.run_id }
+          GITHUB_RUN_ID: ${{ github.run_id }}
         run: |
           mkdir -p test-results
           if [ -f test-results/test-result.json ] && python3 -c "import json; raise SystemExit(0 if json.load(open('test-results/test-result.json')).get('passed') else 1)"; then
@@ -257,8 +254,8 @@ jobs:
       - name: Persist result, failure feedback and lease release on separate state branch
         if: always()
         env:
-          GITHUB_RUN_ID: ${ github.run_id }
-          TASK_ID: ${ needs.external-coding-claim.outputs.task_id }
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          TASK_ID: ${{ needs.external-coding-claim.outputs.task_id }}
         run: |
           python3 -m vincent.external_coding.worker record \
             --state-dir external-state --task-id "$TASK_ID" --run-id "$GITHUB_RUN_ID" \
