@@ -24,3 +24,12 @@ at most 1.5 x the rounding floor, or below 0.005.
 native run is set from measured native noise before that run, never from the failed candidate. Not consistent: folding has an effect beyond
 rounding on the stand-in; investigate the folded path (fold or unfold order, branch_mode, rehearsal) before any further native use. The failed
 candidate's verdict stands either way.
+
+## Result (local sandbox run, code at commit 4192d9e7, seeds 0 to 4; raw values in results_local.json)
+
+rec_t1b equals rec_t1 exactly in every seed (deterministic). All five runs of every seed give identical metrics to 4 decimals: the 2 thread
+run, the 1e-7 perturbed run and the folded run alike (seed 0: content_acc 0.4096, ce 0.5751, copy 0.4033, derive 0.4502 in all five). Folding
+drift 0, rounding floor 0. By the rule this counts as consistent (every folding drift below 0.005), but the test is degenerate: the stand-in
+shows no amplification of rounding at all over 250 steps, so it cannot reproduce or explain the native differences of about 0.02. What it does
+show is that folding is exactly as faithful as recompute wherever rounding does not grow. As pre-registered, the next step is a native noise
+floor null with its own pre-registration (docs/research_intelligence/FOLDED_NOISE_FLOOR_PREREG_20261223.md).
