@@ -70,4 +70,5 @@ def test_invalid_output_is_not_published(tmp_path):
 
 def test_missing_credentials_is_non_mutating(tmp_path):
     r=m.poll(config(),tmp_path/"state.json",tmp_path/"results",host="",token="")
-    assert r["status"]=="BLOCKED_CREDENTIALS"\n    assert not (tmp_path/"state.json").exists() and not (tmp_path/"results").exists()
+    assert r["status"]=="BLOCKED_CREDENTIALS"
+    assert not (tmp_path/"state.json").exists() and not (tmp_path/"results").exists()
