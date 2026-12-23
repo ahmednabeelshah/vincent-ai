@@ -68,7 +68,7 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_external_coding_engine.py' -v
 
   external-coding-claim:
-    if: always() && github.ref == 'refs/heads/main' && vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'true' && (needs.contracts.result == 'success' || (github.event_name == 'workflow_dispatch' && needs.contracts.result == 'skipped'))
+    if: always() && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'true' && needs.contracts.result == 'skipped'
     needs: [contracts]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
