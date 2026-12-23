@@ -55,6 +55,12 @@ class FakeJobs:
         assert run_id == 715219516282053
         return self.run
 
+    def get(self, *, job_id):
+        assert job_id == 791539388474967
+        return SimpleNamespace(settings=SimpleNamespace(
+            git_source=SimpleNamespace(git_branch="research/cpu-bridge-folding-20261223")
+        ))
+
     def get_run_output(self, *, run_id):
         self.get_output_calls += 1
         assert run_id == 886977148969384
@@ -251,6 +257,12 @@ class FutureJobs:
         self.get_run_calls.append(run_id)
         assert run_id == self.run.run_id
         return self.run
+
+    def get(self, *, job_id):
+        assert job_id == 791539388474967
+        return SimpleNamespace(settings=SimpleNamespace(
+            git_source=SimpleNamespace(git_branch="research/cpu-bridge-folding-20261223")
+        ))
 
     def get_run_output(self, *, run_id):
         self.get_output_calls += 1
@@ -502,3 +514,13 @@ def test_safe_error_receipt_includes_only_source_pin_booleans():
         "source_branch_present": True, "source_branch_matches": True,
     }
     assert "must-not-be-disclosed" not in json.dumps(receipt)
+
+
+def test_run_snapshot_branch_can_be_verified_from_read_only_job_settings(tmp_path):
+    bad = base_run()
+    bad.tasks[0].git_source.git_branch = None
+    jobs = FakeJobs(bad)
+    out = m.poll(config(), tmp_path/"state.json", tmp_path/"results",
+                 client=FakeClient(jobs), probe_only=True)
+    assert out["status"] == "RUNNING"
+    assert jobs.get_run_calls == 1
