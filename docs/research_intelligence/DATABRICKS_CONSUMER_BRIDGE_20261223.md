@@ -13,7 +13,7 @@ After the watcher has successfully published both `research/controller/results/<
 The bridge checks:
 - batch, parent run, job, task and source commit against `ACTIVE_RUN.json`;
 - watcher receipt identity, `PUBLISHED`, `TERMINATED`, and `SUCCESS`;
-- publication commit ancestry and exact result blob identity;
+- publication commit ancestry and exact result, WATCHER_STATE and ACTIVE_RUN blob identities, and rejects stale batches;
 - exact result batch, controller completion status, CPU-only and no-promotion safety envelope;
 - each reported unit's `class == 0`. In the existing controller, class 0 (OK) is emitted only when the reviewed child receipt confirms `actual_model`, `parent_from_vault`, `parent_unchanged`, `frozen_unchanged` and `marker_unchanged`; source verification is supplied by the reviewed controller job. Missing integrity evidence classifies as REVIEW and is rejected.
 
@@ -55,6 +55,6 @@ Only free GitHub Actions CPU is used for small contract tests and the manually d
 
 ## Verification and integrity boundary
 
-GitHub Actions run [51369794555](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51369794555) passed 23 tests (bridge contracts plus the existing Claude trigger suite), including the rerun-attempt fence. Watcher-side identity tests [51369975119](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51369975119) passed 15 tests. These are mocked/offline contract tests only; no live Databricks output read or Claude request was performed.
+GitHub Actions run [51370724228](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51370724228) passed 25 tests (bridge contracts plus the existing Claude trigger suite), including the rerun-attempt fence, stale-event rejection and publication receipt blob binding. Watcher-side identity/YAML tests [51370276113](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51370276113) passed 15 tests. These are mocked/offline contract tests only; no live Databricks output read or Claude request was performed.
 
 The current published controller result schema does not include a raw checkpoint SHA-256 or checkpoint bytes. Therefore this bridge validates the existing controller's per-unit class-0 integrity attestation, exact source/run/task pins and publication blob, but it does not independently hash the private checkpoint itself. If an independent checkpoint digest is required, that requires a separately reviewed notebook/result-schema change and new live evidence. This PR fails closed when class-0 integrity evidence is missing or nonzero.
