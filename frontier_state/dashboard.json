@@ -1,0 +1,197 @@
+{
+  "actual_benchmark_results": [
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.425,
+      "cpu_s": 43.313,
+      "ctrl_reasoning_mean": 0.44783,
+      "id": "H-001-NULL-BYPASS-SPARSE",
+      "mean_delta_pp": -2.283,
+      "retention_ratio": 0.9111,
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -5.498,
+        0.933
+      ],
+      "tier": "tier1_modular",
+      "track": "adaptive_fusion"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.29348,
+      "cpu_s": 42.199,
+      "ctrl_reasoning_mean": 0.29891,
+      "id": "H-002-KD-NULLSPACE-PLAIN",
+      "mean_delta_pp": -0.543,
+      "retention_ratio": 1.0,
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -5.291,
+        4.204
+      ],
+      "tier": "tier1_modular",
+      "track": "scientific_discovery"
+    },
+    {
+      "benchmark_617m": {
+        "actual_model": false,
+        "bank_slice_dense_ms": 49.408,
+        "bank_slice_folded_ms": 60.937,
+        "bridge_fold_speedup": 0.811,
+        "d_model": 128,
+        "expansion_blocks": 56,
+        "factored_adamw_step_ms": 1.211,
+        "feasibility_73m_on_github_cpu": true,
+        "int8_adamw_step_ms": 9.79,
+        "mezo_fwd_only_ms": 33.378,
+        "mmap_load_s": 7.8399,
+        "optimizer_state_ratio_factored_vs_fp32": 0.0041,
+        "optimizer_state_ratio_int8_vs_fp32": 0.254,
+        "parameter_coefficients": 73586059,
+        "peer_banks": 27,
+        "persistent_543m_note": "Frozen INT8 buffers in reference architecture; reversible trainable conversion requires separate reviewed experiment.",
+        "persistent_543m_presently_trainable": false,
+        "persistent_coefficients": 543840384,
+        "persistent_coefficients_mmap_realized": 543840384,
+        "projected_73m_factored_adamw_mib": 2.33,
+        "projected_73m_fp32_adamw_mib": 561.42,
+        "projected_73m_int8_adamw_mib": 142.58,
+        "public_random_mmap_weights": true,
+        "rss_after_mmap_bytes": 875667456,
+        "rss_before_bytes": 327491584,
+        "rss_peak_bytes": 875667456,
+        "semantic_coefficients_target": 617426443,
+        "weights_total_mib": 799.36
+      },
+      "cand_reasoning_mean": null,
+      "cpu_s": 8.506,
+      "ctrl_reasoning_mean": null,
+      "id": "H-003-FULL-617M-CPU-OPT",
+      "mean_delta_pp": 0.0,
+      "retention_ratio": 1.0,
+      "status": "INCONCLUSIVE",
+      "t_ci95_pp": null,
+      "tier": "tier4_617m_cpu",
+      "track": "efficiency_cpu"
+    }
+  ],
+  "actual_model_modified": false,
+  "autonomous_error_corrections": 0,
+  "autonomy_classification": {
+    "error_correction": "sandboxed_deterministic_rule",
+    "experiment_execution": "autonomous_pytorch_cpu_engine",
+    "external_ai_dependency": "none",
+    "hypothesis_generation": "deterministic_evidence_driven_orchestration",
+    "vincent_native_617m_intelligence_gain_claimed": false
+  },
+  "commit_sha": "6437e23bea9133385e625607c23e93922e540908",
+  "current_blockers": [
+    "Private 617M Databricks execution remains strictly separated on Claude's controller (zero Databricks usage here).",
+    "543.84M persistent coefficients are frozen INT8 buffers; reversible trainable conversion requires separate reviewed experiment.",
+    "Public GitHub Actions runs synthetic/random-weight fixtures only (no private weights/data allowed in public CI)."
+  ],
+  "deduplication": {
+    "active_reservations": 0,
+    "duplicates_prevented": 0,
+    "followups_allowed": 0,
+    "historical_campaigns_imported": 10,
+    "permanent_fingerprints": 13,
+    "reclaimed_interrupted": 0,
+    "replications_allowed": 0,
+    "semantic_duplicates_prevented": 0
+  },
+  "experiments_completed": 3,
+  "experiments_queued": 12,
+  "experiments_running": 0,
+  "frontier_candidates": [],
+  "hypotheses_accepted": 0,
+  "hypotheses_generated": 15,
+  "hypotheses_inconclusive": 1,
+  "hypotheses_rejected": 2,
+  "native_intelligence_improvements": {
+    "actual_617m_latest_state": "REJECT_SCALE (0 exact generation, preserved from issue #8)",
+    "actual_617m_latest_verified_run": 554421616622376,
+    "note": "Public synthetic wins do NOT imply actual 617M promotion without separate protected validation.",
+    "public_proxy_accepted_count": 0
+  },
+  "next_research_directions": [
+    {
+      "id": "H-004-MUON-ORTHO-MOMENTUM",
+      "priority": 0.93,
+      "tier": "tier1_modular",
+      "track": "novel_arch_learning"
+    },
+    {
+      "id": "H-005-SYMMETRY-SSL-CONSISTENCY",
+      "priority": 0.91,
+      "tier": "tier1_modular",
+      "track": "meta_self_supervised"
+    },
+    {
+      "id": "H-006-INT8-OPTIMIZER-PARITY",
+      "priority": 0.89,
+      "tier": "tier1_modular",
+      "track": "efficiency_cpu"
+    },
+    {
+      "id": "H-007-FOURIER-PHASE-OOD",
+      "priority": 0.86,
+      "tier": "tier2_multistep_ood",
+      "track": "math_reasoning"
+    },
+    {
+      "id": "H-008-MEZO-ZEROTH-ORDER",
+      "priority": 0.84,
+      "tier": "tier1_modular",
+      "track": "nonstandard_training"
+    },
+    {
+      "id": "H-009-ALGO-DISCOVERY-LOSS-AST",
+      "priority": 0.82,
+      "tier": "tier1_modular",
+      "track": "algorithm_discovery"
+    },
+    {
+      "id": "H-010-KV-SLOT-MEMORY",
+      "priority": 0.8,
+      "tier": "tier1_modular",
+      "track": "hierarchical_memory"
+    },
+    {
+      "id": "H-011-ADAPTIVE-HALT-PONDER",
+      "priority": 0.78,
+      "tier": "tier2_multistep_ood",
+      "track": "adaptive_computation"
+    }
+  ],
+  "recent_error_corrections": [],
+  "resources": {
+    "consecutive_meaningful_cycles": 1,
+    "cpu_hours_consumed": 0.026116,
+    "cycles_completed": 1,
+    "peak_ram_bytes": 875667456,
+    "peak_ram_mib": 835.1,
+    "runner_cpu_model": "AMD EPYC 7763 64-Core Processor",
+    "runner_mem_available_mib": 14798.3,
+    "runner_simd_flags": [
+      "sse4_2",
+      "avx2",
+      "fma"
+    ],
+    "runner_visible_cpus": 4,
+    "throughput_seeds_per_cpu_min": 7.02
+  },
+  "schema": "vincent-frontier-dashboard-v1",
+  "scope": "PUBLIC_SYNTHETIC_CPU_ONLY",
+  "separation": {
+    "databricks_calls_made": 0,
+    "databricks_system": "Claude research controller (isolated, untouched)",
+    "extra_expenditure_inr": 0,
+    "github_cpu_system": "Vincent Unified continuous research (15-min dispatch) -> vincent.frontier_autonomy",
+    "gpu_used": false,
+    "paid_compute": false
+  },
+  "status": "COMPLETED_MEANINGFUL",
+  "updated_at_utc": "2026-12-23T12:05:04.745882+00:00",
+  "workflow_run_id": "51327200522"
+}
