@@ -1,0 +1,1 @@
+The consumer accepts only the latest result batch pinned by ACTIVE_RUN. A delayed event for an older batch is rejected once a newer result exists, even if the older result blob remains in history. Duplicate events for an already-consumed key are blocked by the durable trigger ledger.
