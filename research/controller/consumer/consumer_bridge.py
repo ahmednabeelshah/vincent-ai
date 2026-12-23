@@ -103,7 +103,7 @@ def validate_event(root: Path, batch: int, run_id: int, publication_sha: str, gi
         raise ValueError("batch and run ID must be positive integers")
     config = read_json(root / "ACTIVE_RUN.json")
     expected = (config.get("batch"), config.get("run_id"), config.get("job_id"), config.get("task_run_id"))
-    if config.get("schema") != 1 or expected[:2] != (batch, run_id) or any(isinstance(x, bool) or not isinstance(x, int) or x <= 0 for x in expected):
+    if config.get("schema") not in (1, 2) or expected[:2] != (batch, run_id) or any(isinstance(x, bool) or not isinstance(x, int) or x <= 0 for x in expected):
         raise ValueError("dispatch identity does not match ACTIVE_RUN pin")
     source_commit = config.get("source_commit")
     if not isinstance(source_commit, str) or not SHA_RE.fullmatch(source_commit):
@@ -112,8 +112,17 @@ def validate_event(root: Path, batch: int, run_id: int, publication_sha: str, gi
     rel = f"research/controller/results/{key}.json"
     validate_publication(publication_sha, [rel, "research/controller/WATCHER_STATE.json", "research/controller/ACTIVE_RUN.json"], git)
     watcher = read_json(root / "WATCHER_STATE.json")
-    if (watcher.get("schema"), watcher.get("run_id"), watcher.get("job_id"), watcher.get("task_run_id"), watcher.get("source_commit")) != (1, run_id, config["job_id"], config["task_run_id"], source_commit):
+    watcher_identity = (watcher.get("schema"), watcher.get("batch"), watcher.get("run_id"),
+                        watcher.get("job_id"), watcher.get("task_run_id"), watcher.get("source_commit"))
+    expected_identity = (config["schema"], batch, run_id, config["job_id"], config["task_run_id"], source_commit)
+    if watcher_identity != expected_identity:
         raise ValueError("watcher receipt identity mismatch")
+    if config["schema"] == 2 and (
+        watcher.get("task_key") != config.get("task_key")
+        or watcher.get("source_branch") != config.get("source_branch")
+        or config.get("monitor_future_runs") is not True
+    ):
+        raise ValueError("future-run watcher identity mismatch")
     if watcher.get("status") != "PUBLISHED" or watcher.get("life_cycle_state") != "TERMINATED" or watcher.get("result_state") != "SUCCESS" or watcher.get("result_path") != rel:
         raise ValueError("watcher does not prove successful terminal publication")
     results_dir = root / "results"
@@ -136,7 +145,8 @@ def validate_event(root: Path, batch: int, run_id: int, publication_sha: str, gi
     return {"key": key, "result_path": rel, "payload": payload, "result": result,
             "result_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
             "publication_sha": publication_sha, "source_commit": source_commit,
-            "job_id": config["job_id"], "task_run_id": config["task_run_id"]}
+            "job_id": config["job_id"], "task_run_id": config["task_run_id"],
+            "task_key": config.get("task_key"), "source_branch": config.get("source_branch")}
 
 def write_report(root: Path, event):
     result = event["result"]
@@ -178,7 +188,8 @@ def reserve(root: Path, batch: int, run_id: int, publication_sha: str, now=None,
         ledger = trigger.load_state(root / trigger.STATE_NAME)
         entry = ledger["entries"][outcome["key"]]
         entry.update(publication_sha=event["publication_sha"], result_sha256=event["result_sha256"],
-                     source_commit=event["source_commit"], job_id=event["job_id"], task_run_id=event["task_run_id"])
+                     source_commit=event["source_commit"], job_id=event["job_id"], task_run_id=event["task_run_id"],
+                     task_key=event.get("task_key"), source_branch=event.get("source_branch"))
         trigger.write_json(root / trigger.STATE_NAME, ledger)
     elif outcome.get("status") == "SKIP" and "already reserved or consumed" in outcome.get("reason", ""):
         outcome["status"] = "ALREADY_CONSUMED"
