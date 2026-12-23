@@ -14,14 +14,14 @@ dbutils.library.restartPython()
 
 import hashlib,json,os,resource,subprocess,sys,tempfile,time
 from pathlib import Path
-SEGMENT=4
+SEGMENT=5
 BUDGET_SECONDS=10800
 RESERVE_SECONDS=1200
-ARM="control"
-SEED=0
-EXPECT_STEP=250
-SOURCE_FILES=311
-SOURCE_DIGEST="6958f48a6f28d06af8dfc3df37efa28eb6202887fc5e1222592b17f3910808b3"
+ARM="cdr"
+SEED=1
+EXPECT_STEP=0
+SOURCE_FILES=312
+SOURCE_DIGEST="0195c26e39d0f5cfaff648a4e9ff3cc524dcee3e40065918bf89092a227f53f7"
 DIRS=["bridge","experiments/native_diagnostic_v2","experiments/v9b_engine","experiments/v9b_r3","experiments/v9b_round7_complete","experiments/v9b_round7_learning","experiments/v9b_round7_origin","experiments/v9b_round7_origin/legacy","experiments/v9b_round7_pilot","experiments/v9b_round7_revision","experiments/vincent_unified","vincent","vincent/learning_control","vincent/learning_core","vincent/neural_fusion","vincent/neural_fusion/vincent_native"]
 start=time.monotonic()
 name="NATIVE_CUMULATIVE_CPU_V1"
