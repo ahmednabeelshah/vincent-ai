@@ -79,7 +79,7 @@ def download_release(bundle_dir):
         })
         release = _request(session, "GET", api).json()
         if (release.get("id") != RELEASE_ID or release.get("tag_name") != TAG
-                or release.get("draft") or release.get("prerelease")
+                or release.get("draft") is not False
                 or release.get("immutable") is not True):
             raise RuntimeError("release_identity")
         assets = release.get("assets", [])
