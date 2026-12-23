@@ -290,6 +290,19 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
             "result_status": payload["status"]}
 
 
+def safe_error_receipt(exc: Exception) -> dict:
+    """Expose only token error class/status/code, never provider messages or response bodies."""
+    receipt = {"status": "ERROR", "reason": type(exc).__name__}
+    if type(exc).__name__ == "_TokenRequestError":
+        status_code = getattr(exc, "status_code", None)
+        oauth_error = getattr(exc, "error", None)
+        if isinstance(status_code, int) and not isinstance(status_code, bool):
+            receipt["http_status"] = status_code
+        if isinstance(oauth_error, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,63}", oauth_error):
+            receipt["oauth_error"] = oauth_error
+    return receipt
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", default="research/controller")
@@ -317,7 +330,7 @@ def main():
         raise
     except Exception as exc:
         # Do not print response bodies, bearer tokens, or provider error payloads.
-        print(json.dumps({"status": "ERROR", "reason": type(exc).__name__}))
+        print(json.dumps(safe_error_receipt(exc), sort_keys=True))
         raise SystemExit(1)
 
 

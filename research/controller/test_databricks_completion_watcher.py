@@ -411,3 +411,26 @@ def test_watcher_workflow_logs_redacted_probe_failure_classification():
     assert 'poll_rc=$?' in workflow
     assert 'printf \'%s\\n\' "$result"' in workflow
     assert 'Watcher poll failed; see the redacted status classification above.' in workflow
+
+
+def test_token_request_error_receipt_exposes_only_safe_fields():
+    sdk_style_failure = type("_TokenRequestError", (Exception,), {
+        "status_code": 401,
+        "error": "invalid_client",
+    })("secret value must never be reported")
+    receipt = m.safe_error_receipt(sdk_style_failure)
+    assert receipt == {
+        "status": "ERROR", "reason": "_TokenRequestError",
+        "http_status": 401, "oauth_error": "invalid_client",
+    }
+    assert "secret value" not in json.dumps(receipt)
+
+
+def test_token_request_error_receipt_rejects_untrusted_error_codes():
+    failure = type("_TokenRequestError", (Exception,), {
+        "status_code": 500,
+        "error": "invalid_client\\nsecret-value",
+    })("body contains credentials")
+    receipt = m.safe_error_receipt(failure)
+    assert receipt == {"status": "ERROR", "reason": "_TokenRequestError", "http_status": 500}
+    assert "body contains" not in json.dumps(receipt)
