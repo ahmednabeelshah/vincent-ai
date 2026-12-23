@@ -65,7 +65,8 @@ jobs:
           workflow = Path(".github/workflows/vincent-native-v9b-cpu.yml").read_text()
           assert "ubuntu-24.04" in workflow
           assert "workflow_run:" in workflow
-          assert "timeout-minutes: 15" in workflow
+          assert "timeout-minutes: 20" in workflow
+          assert "timeout --signal=TERM --kill-after=10s 840s" in workflow
           assert "actions/upload-artifact" not in workflow
           assert "actions/cache" not in workflow
           assert "actual_model" in source and "EXPIRES_UTC" in source
