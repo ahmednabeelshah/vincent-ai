@@ -136,7 +136,7 @@ def run(binary, root, mcp_url):
     call = partial(call_api, f"http://127.0.0.1:{port}", auth)
     with (root / "server.log").open("w+") as log:
         entry = f"import interactive; interactive.discover = lambda: [{PRIMARY!r}]; interactive.main()"
-        server = subprocess.Popen([sys.executable, "-c", entry, "serve", "--hostname", "127.0.0.1", "--port", str(port), "--log-level", "DEBUG", "--print-logs"],
+        server = subprocess.Popen([sys.executable, "-c", entry, "serve", "--hostname", "127.0.0.1", "--port", str(port), "--log-level", "debug", "--print-logs"],
                                   cwd=repo, env=env, stdout=log, stderr=log, start_new_session=True)
         sessions = {}
         try:
