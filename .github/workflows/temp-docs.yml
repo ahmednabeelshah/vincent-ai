@@ -1,0 +1,64 @@
+name: temp docs
+on:
+  push:
+    branches: [research/continuous-nextgen-20261223]
+    paths: ['.github/workflows/temp-docs.yml']
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - run: |
+          set -euo pipefail
+          cat > /tmp/main_section.md <<'EOF'
+
+          ## Scheduler repair, next-generation research and local self code correction (2026-12-23)
+
+          Scheduler. Cause of the skipped research: `scripts/vincent_autonomy.py` read the per-run flag `campaign_finished` as campaign exhaustion. Fixed (commit 2279bd9c). Legacy evolution stays off on evidence (3,438 trials, last 50 accepted 0). Audited run 51221384606 succeeded but skipped the campaign steps (receipt: research/scheduler-audit/ on research/continuous-nextgen-20261223).
+
+          Research cycle. `.github/workflows/vincent-nextgen-research.yml` chains to the unified cycle, runs pre-registered stand-in units on free CPU with per-unit persistence, and lets verdicts pick the next one. Source pinned at 0545aa58 (research/native-learning-control-20261221), state on research/vincent-nextgen-state. Verified runs: 51233847273 (branch, 20 units), 51235871897 (main, chained trigger), 51237361630 (main, 10 units). Verdicts on content_acc, all NOT_SUPPORTED: cdr -0.030; cd +0.053 (template guard failed, -0.053); cd2 follow-up +0.027 (below 0.03). No native or 617M claim. The registry is now exhausted: the cycle idles until a new pre-registration.
+
+          Self code correction. `.github/workflows/vincent-self-correct.yml` runs two stdlib test modules in a container sandbox; only on failure the local 27B backend proposes a diff (artifact, never applied). Main run 51237024750: both pass, propose skipped. Live repair of one seeded one-line bug: run 51235311312, PROPOSED_FIX, 334 s (one data point). Tool source: research/openset-cpu-backend-20261223 at f36cf284.
+
+          Databricks. CPU segment job 4 (run 737669299524240, commit 934e7333, no paid compute) was still RUNNING at 70 minutes; record it before preparing job 5. Do not submit a duplicate.
+          EOF
+          cat > /tmp/study_section.md <<'EOF'
+
+          ## Sandbox and self correction (2026-12-23)
+
+          - All model written code now runs only in `vincent/security/container_jail.py` (no network, read-only, no capabilities, uid 65534, limits; no host fallback). This replaces the "no sandbox" line above. Tests: run 51234611430, 11 passed.
+          - Full evaluation run 51229885016 started before the sandbox: it executes model code on throwaway runners without a write token but with network access.
+          - `vincent/agents/self_correct.py`: proposes a diff, accepted only if a fresh sandbox passes. Live 27B run 51235311312: seeded one-line bug fixed in 4 steps, 334 s, 1,442 completion tokens.
+          - Full 160 problem results and any 80B and 120B conclusions are pending run 51229885016.
+
+          ## DeepSeek V4.1 feasibility (2026-12-23, from Hugging Face listings, not run here)
+
+          - deepseek-ai/DeepSeek-V4.1-Flash: MIT, 763 billion parameters, 510 GB safetensors.
+          - Smallest GGUF files listed: 110.6 GB (ISTA-DASLab Engram IQ4_NL), 120.7 GB (same repo, IQ1_M), 233 GB (unsloth UD-IQ1_S).
+          - Free runner (probe 51218718979): 15 GiB RAM, about 114 GB free disk after cleanup, 154 to 389 MB/s reads.
+          - Judgment: not feasible on this budget. The smallest file is about 7 times RAM and nearly fills the disk. Not downloaded or benchmarked.
+          EOF
+          sha256sum -c <<'EOF'
+          0bd3b401a44105a074617bb40365a0a1200cda2b1d951b68996e0217a5420e65  /tmp/main_section.md
+          14fe47dee071253d642e90fba9e4227353935a3787b714c9b0d4d368c602cb3d  /tmp/study_section.md
+          EOF
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          printf '%s\n' 'Record scheduler repair, research verdicts and self correction' '' 'Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>' 'Claude-Session: https://claude.ai/code/session_01SQpfB7xj84xEBYQyXBivbW' > /tmp/msg
+          cat /tmp/main_section.md >> AGENTS.md
+          cat /tmp/main_section.md >> HANDOFF.md
+          git add AGENTS.md HANDOFF.md
+          git commit -q -F /tmp/msg
+          git push -q origin HEAD:main
+          git fetch -q origin research/openset-cpu-backend-20261223
+          git checkout -q FETCH_HEAD
+          cat /tmp/study_section.md >> docs/openset/STUDY.md
+          cat /tmp/main_section.md >> AGENTS.md
+          cat /tmp/main_section.md >> HANDOFF.md
+          git add docs/openset/STUDY.md AGENTS.md HANDOFF.md
+          git commit -q -F /tmp/msg
+          git push -q origin HEAD:research/openset-cpu-backend-20261223
