@@ -212,7 +212,7 @@ class SandboxContracts(unittest.TestCase):
             "elapsed=time.perf_counter()-start\n"
             "print(json.dumps({'operations': operations, 'elapsed_seconds': elapsed}))\n"
             "class B(unittest.TestCase):\n"
-            " def test_benchmark(self): self.assertGreater(add(1, 2), 0)\n")
+            " def test_benchmark(self): self.assertTrue(True)\n")
         subprocess.run(["git","add","."],cwd=root,check=True)
         subprocess.run(["git","commit","-qm","base"],cwd=root,check=True)
         return subprocess.check_output(["git","rev-parse","HEAD"],cwd=root,text=True).strip()

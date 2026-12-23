@@ -64,6 +64,9 @@ class ModelResponse:
     completion_tokens: int = 0
     requests: int = 0
     finish_reason: str = "stop"
+    @property
+    def total_tokens(self) -> int:
+        return self.prompt_tokens + self.completion_tokens
 
 class DatabricksClient:
     def __init__(self, token=None, *, base_url=UNITY_GATEWAY_BASE_URL, timeout=120):
