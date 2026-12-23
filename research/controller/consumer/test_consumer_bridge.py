@@ -38,6 +38,16 @@ class BridgeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             m.validate_event(self.root, 1, self.cfg["run_id"], "b" * 40, self.git)
 
+
+    def test_publication_must_bind_watcher_and_active_run_blobs(self):
+        def mismatch(args):
+            if args[0] == "rev-parse" and args[1].startswith("HEAD:research/controller/WATCHER_STATE.json"):
+                return "different-blob"
+            return "blob-sha" if args[0] == "rev-parse" else ""
+        with self.assertRaises(ValueError):
+            m.validate_publication("b" * 40, ["research/controller/results/1_715219516282053.json",
+                "research/controller/WATCHER_STATE.json", "research/controller/ACTIVE_RUN.json"], mismatch)
+
     def test_valid_event_binds_run_and_published_blob(self):
         ev = m.validate_event(self.root, 1, self.cfg["run_id"], "b" * 40, self.git)
         self.assertEqual(ev["key"], "1_715219516282053")
