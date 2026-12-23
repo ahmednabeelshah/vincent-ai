@@ -254,6 +254,11 @@ class FrontierAutonomyContractsTest(unittest.TestCase):
                 "workflow_run_id", "commit_sha", "current_blockers", "next_research_directions",
             ):
                 self.assertIn(key, dash)
+            # Verify FAILED verdict with None numeric fields formats cleanly.
+            mem_fail = hypotheses.new_memory()
+            mem_fail["verdicts"]["FAIL-1"] = {"id": "FAIL-1", "track": "adaptive_fusion", "tier": "tier1_modular", "status": "FAILED", "mean_delta_pp": None, "retention_ratio": None, "cpu_s": None}
+            _, md_fail = D.build_dashboard(mem_fail, dedup.new_registry(), hw=hw, run_id="t", commit_sha="c", status="IDLE")
+            self.assertIn("FAIL-1", md_fail)
             self.assertTrue((Path(tmp) / "state" / "DASHBOARD.md").is_file())
 
 

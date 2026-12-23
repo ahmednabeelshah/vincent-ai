@@ -161,8 +161,11 @@ def build_dashboard(
     ]
     for r in bench_results:
         ci = f"[{r['t_ci95_pp'][0]:+.2f}, {r['t_ci95_pp'][1]:+.2f}]" if r.get("t_ci95_pp") else "-"
+        delta_v = 0.0 if r.get("mean_delta_pp") is None else float(r["mean_delta_pp"])
+        ret_v = 1.0 if r.get("retention_ratio") is None else float(r["retention_ratio"])
+        cpu_v = 0.0 if r.get("cpu_s") is None else float(r["cpu_s"])
         lines.append(
-            f"| `{r['id']}` | `{r['track']}` | `{r['tier']}` | **{r['status']}** | {r.get('mean_delta_pp', 0.0):+.2f} | {ci} | {r.get('retention_ratio', 1.0):.3f} | {r.get('cpu_s', 0.0):.2f} |"
+            f"| `{r['id']}` | `{r['track']}` | `{r['tier']}` | **{r['status']}** | {delta_v:+.2f} | {ci} | {ret_v:.3f} | {cpu_v:.2f} |"
         )
     lines += [
         "",

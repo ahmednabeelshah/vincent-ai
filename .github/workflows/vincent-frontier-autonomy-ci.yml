@@ -43,6 +43,7 @@ jobs:
             --max-experiments 3
           cat /tmp/frontier_dryrun/DASHBOARD.md
           cat /tmp/frontier_dryrun/dashboard.json
+          for f in /tmp/frontier_dryrun/results/*.json; do echo "=== $f ==="; cat "$f"; done
           /tmp/vincent-frontier/bin/python -c "
           import json
           d = json.load(open('/tmp/frontier_dryrun/dashboard.json'))

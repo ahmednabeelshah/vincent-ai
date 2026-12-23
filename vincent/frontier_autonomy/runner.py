@@ -128,12 +128,12 @@ def run_cycle(
                 except Exception as exc2:
                     result = {
                         "id": hyp["id"], "track": hyp["track"], "tier": hyp["tier"], "mechanism": hyp["mechanism"],
-                        "status": "FAILED_AFTER_REPAIR", "error": type(exc2).__name__, "cpu_s": 0.0, "peak_rss_bytes": CE.peak_rss_bytes(),
+                        "status": "FAILED_AFTER_REPAIR", "error": type(exc2).__name__, "error_detail": str(exc2)[:200], "cpu_s": 0.0, "peak_rss_bytes": CE.peak_rss_bytes(),
                     }
             else:
                 result = {
                     "id": hyp["id"], "track": hyp["track"], "tier": hyp["tier"], "mechanism": hyp["mechanism"],
-                    "status": "FAILED", "error": type(exc).__name__, "cpu_s": 0.0, "peak_rss_bytes": CE.peak_rss_bytes(),
+                    "status": "FAILED", "error": type(exc).__name__, "error_detail": str(exc)[:200], "cpu_s": 0.0, "peak_rss_bytes": CE.peak_rss_bytes(),
                 }
 
         if result is None:
