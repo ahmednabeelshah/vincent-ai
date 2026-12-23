@@ -6,8 +6,12 @@ on:
       - 'scripts/vincent_evolution.py'
       - 'scripts/vincent_evolution_runner.py'
       - 'scripts/vincent_native_feedback.py'
+      - 'scripts/vincent_autonomy.py'
+      - 'vincent/frontier_autonomy/**'
       - 'tests/test_vincent_native_feedback.py'
       - 'tests/test_vincent_evolution.py'
+      - 'tests/test_vincent_autonomy.py'
+      - 'tests/test_frontier_autonomy.py'
       - '.github/workflows/vincent-unified-experiment-queue.yml'
   workflow_dispatch:
 permissions:
@@ -16,6 +20,7 @@ concurrency:
   group: vincent-unified-continuous-${{ github.ref }}
   cancel-in-progress: false
 env:
+  CUDA_VISIBLE_DEVICES: ""
   OPENBLAS_NUM_THREADS: "2"
   OMP_NUM_THREADS: "2"
   VINCENT_CPU_PROFILE: github-public
@@ -30,12 +35,18 @@ jobs:
           persist-credentials: false
           lfs: false
           submodules: false
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: vincent-frontier-pip-${{ runner.os }}-py312-torch211-np226
       - run: |
           python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
           python3 -m venv /tmp/vincent-public
-          /tmp/vincent-public/bin/pip install --disable-pip-version-check numpy==2.2.6
+          /tmp/vincent-public/bin/pip install --disable-pip-version-check numpy==2.2.6 torch==2.11.0+cpu --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_evolution.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_feedback.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_autonomy.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_frontier_autonomy.py' -v
   cycle:
     if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || needs.contracts.result == 'success')
     needs: contracts
@@ -66,6 +77,44 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: /tmp/vincent-public/bin/python -m scripts.vincent_evolution_runner
+      - name: Restore frontier pip cache
+        if: steps.legacy_gate.outputs.state != 'OWNER_PAUSED' && steps.legacy_gate.outputs.state != 'EVIDENCE_HOLD'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: vincent-frontier-pip-${{ runner.os }}-py312-torch211-np226
+      - name: Restore resumable frontier checkpoints
+        if: steps.legacy_gate.outputs.state != 'OWNER_PAUSED' && steps.legacy_gate.outputs.state != 'EVIDENCE_HOLD'
+        uses: actions/cache/restore@v4
+        with:
+          path: ckpt_frontier
+          key: vincent-frontier-ckpt-${{ github.run_id }}
+          restore-keys: |
+            vincent-frontier-ckpt-
+      - name: Prepare frontier GitHub CPU environment
+        if: steps.legacy_gate.outputs.state != 'OWNER_PAUSED' && steps.legacy_gate.outputs.state != 'EVIDENCE_HOLD'
+        run: |
+          python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python3 -m venv /tmp/vincent-frontier
+          /tmp/vincent-frontier/bin/pip install --disable-pip-version-check numpy==2.2.6 torch==2.11.0+cpu --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+          mkdir -p ckpt_frontier
+      - name: Run bounded frontier autonomous research cycle (GitHub CPU only)
+        if: steps.legacy_gate.outputs.state != 'OWNER_PAUSED' && steps.legacy_gate.outputs.state != 'EVIDENCE_HOLD'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          /tmp/vincent-frontier/bin/python -m vincent.frontier_autonomy.runner cycle \
+            --ckpt-dir ckpt_frontier \
+            --budget-seconds 480 \
+            --max-experiments 3 \
+            --allow-arxiv \
+            --post-receipt
+      - name: Save resumable frontier checkpoints
+        if: always() && steps.legacy_gate.outputs.state != 'OWNER_PAUSED' && steps.legacy_gate.outputs.state != 'EVIDENCE_HOLD'
+        uses: actions/cache/save@v4
+        with:
+          path: ckpt_frontier
+          key: vincent-frontier-ckpt-${{ github.run_id }}
       - name: Sync public native numerical feedback
         if: always()
         continue-on-error: true

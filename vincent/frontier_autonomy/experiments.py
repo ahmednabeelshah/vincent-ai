@@ -56,7 +56,10 @@ class _LowRankLinear(nn.Module):
         return self.base(x) + F.linear(F.linear(h, a), b)
 
     @torch.no_grad()
-    def fold_delta_max_err(self, sample_x: torch.Tensor) -> float:
+    def fold_delta_max_err(self, sample_x: Optional[torch.Tensor] = None) -> float:
+        if sample_x is None or sample_x.dtype != self.base.weight.dtype or sample_x.shape[-1] != self.base.in_features:
+            gen = torch.Generator().manual_seed(12345)
+            sample_x = torch.randn((4, self.base.in_features), generator=gen, dtype=self.base.weight.dtype)
         delta = self.B[:, : self.active_rank] @ self.A[: self.active_rank]
         if self.input_projector is not None:
             delta = delta @ self.input_projector

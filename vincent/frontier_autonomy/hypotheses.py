@@ -418,6 +418,9 @@ def generate_followups(
                 added.append(combo_id)
 
     elif status == "INCONCLUSIVE":
+        # Hardware topology benchmarks are deterministic measurements, not noisy multi-seed comparisons.
+        if hyp.get("tier") == "tier4_617m_cpu":
+            return added
         # Higher-power confirmation on fresh seeds (once).
         if hyp.get("kind") != "confirmation":
             conf_id = f"{hid}-CONF"
