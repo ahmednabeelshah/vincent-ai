@@ -117,7 +117,7 @@ def build_client(host: str, client_id: str):
     return WorkspaceClient(host=host, client_id=client_id, auth_type="github-oidc")
 
 
-def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host=None, client_id=None):
+def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host=None, client_id=None, probe_only=False):
     host = host if host is not None else os.environ.get("DATABRICKS_HOST", "")
     client_id = client_id if client_id is not None else os.environ.get("DATABRICKS_CLIENT_ID", "")
     if client is None:
@@ -141,12 +141,13 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
     if result_path.is_file():
         existing = json.loads(result_path.read_text(encoding="utf-8"))
         validate_result(json.dumps(existing, allow_nan=False), batch)
-        state.update(status="PUBLISHED", result_path=str(result_path))
-        atomic_json(state_path, state)
+        if not probe_only:
+            state.update(status="PUBLISHED", result_path=str(result_path))
+            atomic_json(state_path, state)
         return {"status": "PUBLISHED", "path": str(result_path), "deduplicated": True}
-    if state.get("status") == "PUBLISHED":
+    if not probe_only and state.get("status") == "PUBLISHED":
         raise ValueError("watcher state says PUBLISHED but result file is missing")
-    if state.get("status") == "FAILED":
+    if not probe_only and state.get("status") == "FAILED":
         return {"status": "FAILED", "deduplicated": True}
 
     run = client.jobs.get_run(run_id=run_id)
@@ -166,19 +167,23 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
     life = _enum_text(_field(run_state, "life_cycle_state"))
     outcome = _enum_text(_field(run_state, "result_state"))
     if life not in TERMINAL:
-        state.update(status="RUNNING", life_cycle_state=life, result_state=outcome)
-        atomic_json(state_path, state)
-        return {"status": "RUNNING", "life_cycle_state": life}
+        if not probe_only:
+            state.update(status="RUNNING", life_cycle_state=life, result_state=outcome)
+            atomic_json(state_path, state)
+        return {"status": "RUNNING", "life_cycle_state": life, "probe_only": bool(probe_only)}
 
     if life != "TERMINATED" or outcome != SUCCESS:
-        state.update(status="FAILED", life_cycle_state=life, result_state=outcome)
-        atomic_json(state_path, state)
-        return {"status": "FAILED", "life_cycle_state": life, "result_state": outcome}
+        if not probe_only:
+            state.update(status="FAILED", life_cycle_state=life, result_state=outcome)
+            atomic_json(state_path, state)
+        return {"status": "FAILED", "life_cycle_state": life, "result_state": outcome, "probe_only": bool(probe_only)}
 
     output = client.jobs.get_run_output(run_id=task_run_id)
     notebook = _field(output, "notebook_output")
     raw = _field(notebook, "result") if notebook else None
     payload = validate_result(raw, batch)
+    if probe_only:
+        return {"status": "VALIDATED_PROBE", "result_status": payload["status"], "published": False}
     atomic_json(result_path, payload)
     state.update(status="PUBLISHED", life_cycle_state=life, result_state=outcome, result_path=str(result_path))
     atomic_json(state_path, state)
@@ -188,17 +193,18 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", default="research/controller")
+    parser.add_argument("--probe-only", action="store_true", help="read-only status/output validation; do not write state or results")
     args = parser.parse_args()
     root = Path(args.root)
     try:
         config = json.loads((root / "ACTIVE_RUN.json").read_text(encoding="utf-8"))
         if config.get("schema") != 1 or not re.fullmatch(r"[a-f0-9]{40}", config.get("source_commit", "")):
             raise ValueError("invalid active-run pin")
-        outcome = poll(config, root / "WATCHER_STATE.json", root / "results")
+        outcome = poll(config, root / "WATCHER_STATE.json", root / "results", probe_only=args.probe_only)
         print(json.dumps(outcome, sort_keys=True))
         if outcome["status"] == "BLOCKED_CONFIGURATION":
             raise SystemExit(2)
-        if outcome["status"] in ("PUBLISHED", "RUNNING", "FAILED"):
+        if outcome["status"] in ("PUBLISHED", "RUNNING", "FAILED", "VALIDATED_PROBE"):
             return
         raise SystemExit(1)
     except SystemExit:
