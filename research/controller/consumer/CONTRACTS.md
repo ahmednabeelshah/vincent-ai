@@ -1,1 +1,0 @@
-Contract tests are in `test_consumer_bridge.py` and `test_claude_routine_trigger.py`. Run with `python -m pytest ... -q -p no:cacheprovider`. Tests use temporary directories and mocked provider responses; they never call Databricks or Claude.
