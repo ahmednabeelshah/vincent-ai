@@ -157,7 +157,7 @@ def run(binary, root, mcp_url):
                 def completed():
                     events = logs(trace)
                     children = {event["sessionID"] for event in events
-                                if event["agent"] == "vincent-research"
+                                if event.get("agent") == "vincent-research"
                                 and event["sessionID"] not in sessions.values()}
                     for sid in (session, *children):
                         for request in call(f"/api/session/{sid}/permission")["data"]:
@@ -188,7 +188,7 @@ def run(binary, root, mcp_url):
                 if agent in {"vincent-plan", "vincent-research"}:
                     assert "fixture-gh-issue-19" in results, results
                 if agent == "vincent-plan":
-                    assert "protected path" in results and '"runtime-secret-sentinel"' not in results, results
+                    assert "protected path" in results and "runtime-secret-sentinel" not in results, results
                 if agent in {"vincent-debug", "vincent-verify"}:
                     assert "denied" in results.lower() or "permission" in results.lower(), results
                 print(f"{agent}: runtime tools, approved operations and applicable denials passed")
