@@ -12,7 +12,7 @@ MODEL_REGISTRY = {
     "verification": "system.ai.llama-4-maverick",
 }
 SUPPLEMENTARY_MODELS = ("system.ai.gpt-oss-20b", "system.ai.gemma-3-12b",
-                        "system.ai.grok-4-6")
+                        "system.ai.grok-4-6", "system.ai.amazon-ergo-1-0")
 CONTEXT_WINDOWS = {"system.ai.qwen35-122b-a10b": 262144,
                    "system.ai.gpt-oss-120b": 131072,
                    "system.ai.gpt-oss-20b": 131072,

@@ -34,6 +34,7 @@ class ClientContracts(unittest.TestCase):
         self.assertIn("system.ai.gpt-oss-20b",SUPPLEMENTARY_MODELS)
         self.assertIn("system.ai.gemma-3-12b",SUPPLEMENTARY_MODELS)
         self.assertIn("system.ai.grok-4-6",SUPPLEMENTARY_MODELS)
+        self.assertIn("system.ai.amazon-ergo-1-0",SUPPLEMENTARY_MODELS)
         self.assertNotIn("system.ai.meta-llama-3-3-70b-instruct",SUPPLEMENTARY_MODELS)
 
     def test_missing_secret_fails_closed(self):
