@@ -1,0 +1,25 @@
+"""Five small bug fix tasks for the agent loop. `hidden` runs after the agent stops and is never shown to the model."""
+
+TASKS = [
+    {"id": "median", "task": "test.py fails. Fix the bug in stats.py.",
+     "files": {"stats.py": "def median(xs):\n    s = sorted(xs)\n    n = len(s)\n    return s[n // 2]\n",
+               "test.py": "from stats import median\nassert median([3, 1, 2]) == 2\nassert median([4, 1, 3, 2]) == 2.5\n"},
+     "hidden": "from stats import median\nx = [9, 8, 1, 7]\nassert median(x) == 7.5 and x == [9, 8, 1, 7]\nassert median([5]) == 5\n"},
+    {"id": "intervals", "task": "Merging intervals is wrong for touching and nested intervals. Fix intervals.py so test.py passes.",
+     "files": {"intervals.py": "def merge(iv):\n    out = []\n    for a, b in iv:\n        if out and a < out[-1][1]:\n            out[-1] = (out[-1][0], b)\n        else:\n            out.append((a, b))\n    return out\n",
+               "test.py": "from intervals import merge\nassert merge([(1, 2), (2, 3)]) == [(1, 3)]\nassert merge([(1, 10), (2, 3)]) == [(1, 10)]\nassert merge([(5, 6), (1, 2)]) == [(1, 2), (5, 6)]\n"},
+     "hidden": "from intervals import merge\nassert merge([]) == []\nassert merge([(8, 9), (1, 4), (3, 5), (5, 5)]) == [(1, 5), (8, 9)]\n"},
+    {"id": "lru", "task": "The LRU cache evicts the wrong key. Fix cache.py so test.py passes.",
+     "files": {"cache.py": "class LRU:\n    def __init__(self, n):\n        self.n, self.d = n, {}\n\n    def get(self, k):\n        return self.d.get(k, -1)\n\n    def put(self, k, v):\n        self.d[k] = v\n        if len(self.d) > self.n:\n            del self.d[next(iter(self.d))]\n",
+               "test.py": "from cache import LRU\nc = LRU(2)\nc.put(1, 1); c.put(2, 2)\nassert c.get(1) == 1\nc.put(3, 3)\nassert c.get(2) == -1 and c.get(1) == 1 and c.get(3) == 3\n"},
+     "hidden": "from cache import LRU\nc = LRU(2)\nc.put(1, 1); c.put(2, 2); c.put(1, 10); c.put(3, 3)\nassert c.get(2) == -1 and c.get(1) == 10\n"},
+    {"id": "two_files", "task": "The invoice total is wrong. Find the cause across the files and fix it. Discounts are percentages.",
+     "files": {"pricing.py": "def discounted(price, percent):\n    return price - percent\n",
+               "invoice.py": "from pricing import discounted\n\ndef total(items, percent):\n    return round(sum(discounted(p * q, percent) for p, q in items), 2)\n",
+               "test.py": "from invoice import total\nassert total([(10, 2), (5, 1)], 10) == 22.5\n"},
+     "hidden": "from invoice import total\nassert total([(200, 1)], 25) == 150\nassert total([], 50) == 0\n"},
+    {"id": "roman", "task": "Implement to_roman in roman.py for 1 to 3999 so test.py passes.",
+     "files": {"roman.py": "def to_roman(n):\n    raise NotImplementedError\n",
+               "test.py": "from roman import to_roman\nassert to_roman(1) == 'I'\nassert to_roman(4) == 'IV'\nassert to_roman(2024) == 'MMXXIV'\n"},
+     "hidden": "from roman import to_roman\nassert to_roman(3999) == 'MMMCMXCIX'\nassert to_roman(944) == 'CMXLIV'\n"},
+]
