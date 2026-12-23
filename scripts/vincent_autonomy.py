@@ -350,6 +350,7 @@ def main():
         if os.environ.get("GITHUB_OUTPUT"):
             with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
                 f.write("allowed=" + str(result["allow_legacy_cycle"]).lower() + "\n")
+                f.write("state=" + str(result.get("state", "EVIDENCE_HOLD")) + "\n")
         return
     cfg = json.loads(Path(".github/vincent-research-queue.json").read_text())
     result = snapshot(api, cfg)
