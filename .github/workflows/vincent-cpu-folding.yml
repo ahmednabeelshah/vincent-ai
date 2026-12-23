@@ -7,8 +7,10 @@ on:
     paths:
       - 'vincent/neural_fusion/bridge_fold.py'
       - 'vincent/learning_control/folded.py'
+      - 'vincent/learning_control/folded_cumulative.py'
       - 'experiments/cpu_folding/**.py'
       - 'tests/test_bridge_fold.py'
+      - 'tests/test_folded_cumulative.py'
       - '.github/workflows/vincent-cpu-folding.yml'
   workflow_dispatch:
 permissions:
@@ -34,7 +36,7 @@ jobs:
           python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
           python -m pip install --only-binary=:all: -r experiments/v9b_next/requirements.lock 'pytest==9.2.0'
       - name: Folding and low memory tests
-        run: python -m pytest tests/test_bridge_fold.py tests/test_learning_control_lowmem.py -q
+        run: python -m pytest tests/test_bridge_fold.py tests/test_folded_cumulative.py tests/test_learning_control_lowmem.py tests/test_learning_control_cumulative.py -q
   bench:
     needs: tests
     runs-on: ubuntu-24.04
