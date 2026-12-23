@@ -27,7 +27,7 @@ jobs:
       VINCENT_ENGINE_DIR: "${{ github.workspace }}/v9b-engine"
       VINCENT_PRIVATE_WORK_ROOT: "${{ runner.temp }}/vincent-native-v9b"
       VINCENT_PARENT_RUN_ID: "${{ github.event.workflow_run.id }}"
-      PYTHONPATH: "${{ github.workspace }}:${{ github.workspace }}/v9b-engine:${{ github.workspace }}/v9b-bridge/bridge"
+      PYTHONPATH: "${{ github.workspace }}/v9b-engine:${{ github.workspace }}/v9b-bridge/bridge"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
