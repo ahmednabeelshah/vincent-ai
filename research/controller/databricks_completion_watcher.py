@@ -251,7 +251,11 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
     if _field(run, "run_id") != run_id or _field(run, "job_id") != job_id:
         raise ValueError("Databricks run identity mismatch")
     git_source = _field(run, "git_source")
-    source_commit = _field(git_source, "git_commit") if git_source else None
+    git_snapshot = _field(git_source, "git_snapshot") if git_source else None
+    # For branch-based jobs, git_commit is unset; git_snapshot.used_commit is the actual resolved HEAD.
+    source_commit = (_field(git_snapshot, "used_commit") if git_snapshot else None)
+    if not source_commit and git_source:
+        source_commit = _field(git_source, "git_commit")
     set_stage("validate.source_commit")
     if not source_commit or source_commit != config.get("source_commit"):
         raise ValueError("Databricks source commit missing or mismatched")
