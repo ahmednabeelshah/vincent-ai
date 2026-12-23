@@ -24,3 +24,33 @@ Differences inside the tolerance are rounding: fp32 associativity changes the tr
 **Decision.** Both milestones pass: the folded trainer is validated on the actual model and may be used by later isolated candidates (larger batches, roadmap F2 and F3), each with its own pre-registration. Any failure: stop folded native runs, keep the chain on the recompute trainer, investigate on the stand-in. The running chain (arms cdr and control, seeds 0 and 1) is never switched mid-way.
 
 **Scheduling.** One Databricks CPU job at a time, interleaved with the chain: parity rerun with flat per batch numbers, folded segment to 250, chain job, folded segment to 500, chain job.
+
+## Result, milestone 1 (step 250): FAIL
+
+Parity rerun with flat per batch numbers, actual parent, run 986995079637521 (commit fcabe318): exact, parent and frozen unchanged, parameters
+restored, peak RSS 5.49 GB. Batch 4: recompute 22.93 s, folded 7.57 s per step (3.03x), gradient relative L2 1.2e-6, update 4.9e-5. Batch 16:
+131.84 s and 18.04 s (7.31x), gradient 3.0e-6, update 1.4e-4.
+
+Folded candidate, run 980896789588517 (commit beadf0d9): COMPLETE, folded=1, source verified (316 files), parent, frozen and marker unchanged,
+parent vault write denied, candidate saved in its own chain directory.
+
+| metric | recorded control (run 344063711942473) | folded | difference | rule | verdict |
+|---|---|---|---|---|---|
+| every p0 metric | | | 0 | within 0.001 | pass |
+| content_acc | 0.3703 | 0.3689 | -0.0014 | within 0.01 | pass |
+| copy_acc | 0.2746 | 0.2541 | -0.0205 | within 0.01 | FAIL |
+| derive_acc | 0.1164 | 0.1415 | +0.0251 | within 0.01 | FAIL |
+| template_acc | 0.9557 | 0.9525 | -0.0032 | within 0.01 | pass |
+| tf_ce | 0.6084 | 0.6135 | +0.0051 | within 0.01 | pass |
+| ret_ce | 3.3686 | 3.4284 | +0.0598 | within 0.05 and at most parent + 0.10 | FAIL (first part) |
+| tf_acc (reported) | 0.7791 | 0.7764 | -0.0027 | | |
+| format_exact (reported) | 0.5847 | 0.6048 | +0.0201 | | |
+| train loss (reported) | 0.5648 | 0.5630 | -0.0018 | | |
+| step_seconds | 21.238 | 7.385 | 2.88x faster | at least 2x for a speed claim | pass (different jobs, the machine may differ) |
+| peak RSS | 4.70 GB | 4.81 GB | +0.11 GB | reported | |
+
+Decision as pre-registered: folded native runs stop; the chain stays on the recompute trainer; segment 2 (commit 1b221099, CI 51283668779,
+review digest a541bc61...) is prepared but will not be submitted on this pre-registration. The differences go in both directions while the
+aggregate metrics agree, which is what float32 trajectory drift would look like, but that is a hypothesis: BF3
+(experiments/cpu_folding_noise/PREREG.md) tests it on the stand-in, and only a separately pre-registered native noise floor run could set a
+tolerance for any later folded native run.
