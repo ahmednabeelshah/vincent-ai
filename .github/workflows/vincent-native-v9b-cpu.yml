@@ -1,0 +1,75 @@
+name: Vincent native V9B CPU validation
+on:
+  workflow_run:
+    workflows: ["Vincent Unified continuous research"]
+    types: [completed]
+    branches: [main]
+permissions: {}
+concurrency:
+  group: vincent-native-v9b-cpu
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      CUDA_VISIBLE_DEVICES: ""
+      VINCENT_CPU_PROFILE: github-public
+      PYTHONDONTWRITEBYTECODE: "1"
+      OMP_NUM_THREADS: "4"
+      MKL_NUM_THREADS: "4"
+      OPENBLAS_NUM_THREADS: "1"
+      NUMBA_THREADING_LAYER: workqueue
+      NUMBA_NUM_THREADS: "4"
+      VINCENT_ENGINE_DIR: \${{ github.workspace }}/v9b-engine
+      VINCENT_PRIVATE_WORK_ROOT: \${{ runner.temp }}/vincent-native-v9b
+      VINCENT_PARENT_RUN_ID: \${{ github.event.workflow_run.id }}
+      PYTHONPATH: \${{ github.workspace }}:\${{ github.workspace }}/v9b-engine:\${{ github.workspace }}/v9b-bridge/bridge
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: \${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ahmednabeelshah/vincent-ai
+          ref: 957dec79aaf5c074a188f443831b72f6526f76b5
+          path: v9b-engine
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ahmednabeelshah/vincent-ai
+          ref: a678eb175d2fc31075ca190d53d858fcde3146e8
+          path: v9b-bridge
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Install pinned CPU runtime without caches
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3.12 -m venv "$RUNNER_TEMP/v9b-venv"
+          "$RUNNER_TEMP/v9b-venv/bin/pip" install --disable-pip-version-check --no-cache-dir \
+            --index-url https://download.pytorch.org/whl/cpu \
+            --extra-index-url https://pypi.org/simple \
+            -r "$GITHUB_WORKSPACE/v9b-engine/experiments/v9b_next/requirements.lock"
+          "$RUNNER_TEMP/v9b-venv/bin/pip" install --disable-pip-version-check --no-cache-dir \
+            requests==2.32.5
+      - name: Run one native stage for this successful 15-minute parent cycle
+        shell: bash
+        env:
+          GITHUB_TOKEN: \${{ github.token }}
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 840s \
+            "$RUNNER_TEMP/v9b-venv/bin/python" scripts/vincent_native_v9b.py \
+              --bridge-dir "$GITHUB_WORKSPACE/v9b-bridge/bridge" \
+              --engine-dir "$GITHUB_WORKSPACE/v9b-engine" \
+              --work-root "$RUNNER_TEMP/vincent-native-v9b"
