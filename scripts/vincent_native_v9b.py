@@ -552,6 +552,7 @@ def update_dashboard(session, token, receipt):
     dashboard["native_v9b_results"] = rows[-3:]
     dashboard["native_v9b_activation"] = {
         "stage": receipt["stage"], "status": receipt["status"],
+        "parent_run_id": receipt.get("parent_run_id"),
         "actual_model": receipt.get("actual_model", False),
         "authorization_expires_ist": "2027-01-01T00:00:00+05:30",
         "checkpoint_mutated": False,
@@ -635,6 +636,13 @@ def main():
     state_session.headers.update({"Accept": "application/vnd.github+json",
                                   "X-GitHub-Api-Version": "2022-11-28"})
     state, state_sha = get_state(state_session, token)
+    parent_run_id = os.environ.get("VINCENT_PARENT_RUN_ID", "")
+    if not parent_run_id.isdigit():
+        raise RuntimeError("parent_run_identity")
+    if str(state.get("last_parent_run_id", "")) == parent_run_id:
+        print(json.dumps({"status": "DUPLICATE_PARENT_RUN", "actual_model": False,
+                          "parent_run_id": parent_run_id}), flush=True)
+        return 0
     stages = ["H-003", "H-004", "H-006"]
     index = int(state.get("stage_index", 0))
     if index >= len(stages):
@@ -656,6 +664,7 @@ def main():
             result = run_hypothesis(stage, volume, args.bridge_dir,
                                     args.engine_dir, tokenizer, graph)
         result["stage"] = stage
+        result["parent_run_id"] = parent_run_id
         result["release_id"] = RELEASE_ID
         result["actual_model"] = True
         result["asset_sha256_verified"] = True
@@ -668,6 +677,7 @@ def main():
         result["status"] = str(result["status"])
         new_state = {
             "stage_index": index + 1,
+            "last_parent_run_id": parent_run_id,
             "receipts": (state.get("receipts", []) + [result])[-3:],
             "authorization_expires_ist": "2027-01-01T00:00:00+05:30",
             "checkpoint_mutated": False,
@@ -678,6 +688,7 @@ def main():
                  f"Native V9B sanitized stage receipt: {stage}")
         print(json.dumps({
             "status": result["status"], "stage": stage, "actual_model": True,
+            "parent_run_id": parent_run_id,
             "coefficients": result.get("semantic_coefficients", EXPECTED_COEFFICIENTS),
             "banks": result.get("neural_banks", EXPECTED_BANKS),
             "blocks": result.get("expansion_blocks", EXPECTED_BLOCKS),
