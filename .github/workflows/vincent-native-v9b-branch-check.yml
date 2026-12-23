@@ -1,7 +1,7 @@
 name: Vincent native V9B executor contracts
 on:
   push:
-    branches: [research/native-v9b-part004-api-fallback-20261224]
+    branches: [research/native-v9b-bundle-phases-20261224]
     paths:
       - 'scripts/vincent_native_v9b.py'
       - '.github/workflows/vincent-native-v9b-cpu.yml'
@@ -76,6 +76,8 @@ jobs:
           assert "asset_{asset_index}_sha256_verify" in source
           assert "asset_{asset_index}_size_verify" in source
           assert "asset_5_api_fallback" in source
+          assert "bundle_unpack_receipt_verify" in source
+          assert "bundle_inventory_verify" in source
           assert '"v9b-part-004.bin": 889391659' in source
           assert 'BUNDLE_SHA256 = "4224272fc253c015191cfbe4066bd157938ea57f4fb5ed4fe734990582cc8207"' in source
           assert 'ASSET_SHA256 = {' in source

@@ -164,6 +164,8 @@ def download_release(bundle_dir):
                     raise RuntimeError("bundle_receipt_pin")
             verified[name] = {"size": size, "sha256_verified": True}
             total += size
+            _CURRENT_PHASE = f"asset_{asset_index}_verified"
+    _CURRENT_PHASE = "all_assets_total_verify"
     if total != 872_249_716:
         raise RuntimeError("release_total_size")
     return {"release_id": RELEASE_ID, "tag": TAG, "asset_count": len(verified),
@@ -171,11 +173,15 @@ def download_release(bundle_dir):
 
 def restore_private_model(bundle_dir, volume, bridge_dir):
     """Validate the bundle and every original member, then restore actual native weights."""
+    global _CURRENT_PHASE
     sys.path.insert(0, bridge_dir)
     import private_v9b_bundle
+    _CURRENT_PHASE = "bundle_unpack"
     result = private_v9b_bundle.unpack(bundle_dir, volume)
+    _CURRENT_PHASE = "bundle_unpack_receipt_verify"
     if result.get("private_import_verified") is not True:
         raise RuntimeError("bundle_inventory")
+    _CURRENT_PHASE = "bundle_inventory_verify"
     inventory = private_v9b_bundle.inventory(volume)
     checkpoint = os.path.join(volume, "native_sampled_recovery_v9b")
     from native_recovery import restore_streamed
