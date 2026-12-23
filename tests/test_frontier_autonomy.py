@@ -168,15 +168,15 @@ class FrontierAutonomyContractsTest(unittest.TestCase):
         tr, dv, te = B.make_group_disjoint_splits()
         # No unordered pair overlap across splits.
         def _pair_set(codes):
-            return {tuple(sorted((int(a), int(b)))) for a, b in codes.tolist()}
+            return set(B.group_keys(codes).tolist())
         self.assertFalse(_pair_set(tr) & _pair_set(dv))
         self.assertFalse(_pair_set(tr) & _pair_set(te))
         self.assertFalse(_pair_set(dv) & _pair_set(te))
 
         otr, odv, ote = B.make_ood_range_splits()
-        self.assertTrue(int(otr.max().item()) <= 10)
-        self.assertTrue(int(odv.max().item()) == 11)
-        self.assertTrue(int(ote.max().item()) >= 12)
+        self.assertTrue(all(max(int(c) // 16, int(c) % 16) <= 10 for c in otr.tolist()))
+        self.assertTrue(all(max(int(c) // 16, int(c) % 16) == 11 for c in odv.tolist()))
+        self.assertTrue(all(max(int(c) // 16, int(c) % 16) >= 12 for c in ote.tolist()))
 
         tasks = B.generate_tier3_programs(7, 32)
         self.assertTrue(B.verify_tier3_tasks(tasks))

@@ -244,6 +244,23 @@ class Int8AdamW(torch.optim.Optimizer):
         out = (q.float() * (scale.unsqueeze(1) / 127.0)).reshape(-1)[:numel]
         return out.view(shape)
 
+    @staticmethod
+    def _quant_u8(t: torch.Tensor, bs: int) -> Tuple[torch.Tensor, torch.Tensor]:
+        flat = t.clamp_min(0.0).reshape(-1)
+        pad = (-flat.numel()) % bs
+        if pad:
+            flat = F.pad(flat, (0, pad))
+        blk = flat.view(-1, bs)
+        scale = blk.amax(dim=1).clamp_min(1e-12)
+        q = torch.round(blk / scale.unsqueeze(1) * 255.0).clamp(0, 255)
+        q = torch.where(blk > 0.0, q.clamp_min(1.0), q).to(torch.uint8)
+        return q, scale.to(torch.float32)
+
+    @staticmethod
+    def _dequant_u8(q: torch.Tensor, scale: torch.Tensor, numel: int, shape: torch.Size) -> torch.Tensor:
+        out = (q.float() * (scale.unsqueeze(1) / 255.0)).reshape(-1)[:numel]
+        return out.view(shape)
+
     def state_bytes(self) -> int:
         total = 0
         for st in self.state.values():
@@ -271,19 +288,20 @@ class Int8AdamW(torch.optim.Optimizer):
                 if not st:
                     st["step"] = 0
                     mq, ms = self._quant(torch.zeros_like(g), bs)
-                    vq, vs = self._quant(torch.zeros_like(g), bs)
+                    vq, vs = self._quant_u8(torch.zeros_like(g), bs)
                     st["m_q"], st["m_s"], st["v_q"], st["v_s"] = mq, ms, vq, vs
                 st["step"] += 1
                 m = self._dequant(st["m_q"], st["m_s"], p.numel(), p.shape)
-                v = self._dequant(st["v_q"], st["v_s"], p.numel(), p.shape)
+                v_sqrt = self._dequant_u8(st["v_q"], st["v_s"], p.numel(), p.shape)
+                v = v_sqrt.square()
                 m = m * b1 + (1.0 - b1) * g
-                v = v * b2 + (1.0 - b2) * g.square()
+                v = (v * b2 + (1.0 - b2) * g.square()).clamp_min(0.0)
                 bc1 = 1.0 - b1 ** st["step"]
                 bc2 = 1.0 - b2 ** st["step"]
                 update = (m / bc1) / ((v / bc2).sqrt() + eps)
                 p.add_(update.to(p.dtype), alpha=-lr)
                 st["m_q"], st["m_s"] = self._quant(m, bs)
-                st["v_q"], st["v_s"] = self._quant(v.clamp_min(0.0), bs)
+                st["v_q"], st["v_s"] = self._quant_u8(v.sqrt(), bs)
         return loss
 
 
