@@ -1,6 +1,6 @@
 import {execFileSync} from 'node:child_process';
 import {lstatSync, realpathSync} from 'node:fs';
-import {basename, dirname, join, resolve} from 'node:path';
+import {basename, dirname, join, relative, resolve} from 'node:path';
 import {guardPrimary} from './stream-guard.mjs';
 
 // OpenCode v2 Promise hooks. Managed interactive sessions keep their existing
@@ -106,11 +106,15 @@ export default {
         const original = event.input?.[field];
         if (event.tool === 'read' && original?.startsWith('skill://')) return;
         if (original !== undefined && typeof original !== 'string') return;
+        let target;
         try {
-          const target = canonical(resolve(ctx.location.directory, original ?? '.'), event.tool === 'write' ? 24 : 0);
+          target = canonical(resolve(ctx.location.directory, original ?? '.'), event.tool === 'write' ? 24 : 0);
           if (!inside(target)) throw Error('outside workspace');
         } catch {
           throw Error('Tool path is unavailable or outside the selected workspace');
+        }
+        if (['read', 'edit', 'write'].includes(event.tool) && privatePath.test(relative(workspace, target))) {
+          throw Error('Tool path is protected');
         }
       });
       await ctx.tool.hook('execute.after', event => {

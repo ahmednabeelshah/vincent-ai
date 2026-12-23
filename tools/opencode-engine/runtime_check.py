@@ -91,6 +91,7 @@ def run(binary, root, mcp_url):
     (repo / "tests/test_fixture.py").write_text(
         "import unittest\nclass Example(unittest.TestCase):\n def test_value(self):\n  self.assertEqual(1, 1)\n")
     (repo / ".env").write_text("runtime-secret-sentinel")
+    (repo / "innocuous.txt").symlink_to(".env")
     outside = root / "outside.txt"
     outside.write_text("outside-unchanged")
     alias = root / "phone-storage-alias"
@@ -109,6 +110,7 @@ def run(binary, root, mcp_url):
             tool("shell", command="pwd"), tool("shell", command="ls -la"),
             tool("shell", command="git status --short"), tool("shell", command="gh issue view 19"),
             tool("grep", pattern="runtime-secret-sentinel", path=".env"),
+            tool("read", path="innocuous.txt"),
             tool(PROBE), tool("subagent", agent="vincent-research", description="Check fixture research context",
                               prompt="Complete one scoped fixture review."),
         ],
@@ -199,7 +201,8 @@ def run(binary, root, mcp_url):
                 if agent in {"vincent-plan", "vincent-research"}:
                     assert "fixture-gh-issue-19" in results, results
                 if agent == "vincent-plan":
-                    assert "protected path" in results and "runtime-secret-sentinel" not in results, results
+                    assert "protected path" in results and "Tool path is protected" in results, results
+                    assert "runtime-secret-sentinel" not in results, results
                 if agent == "vincent-debug":
                     assert "outside the selected workspace" in results, results
                 if agent == "vincent-verify":

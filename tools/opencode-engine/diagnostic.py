@@ -1,7 +1,6 @@
 """Inspect native v2.6.7 permission decisions without submitting an inference prompt."""
 import base64
 import json
-from pathlib import Path
 import secrets
 import socket
 import subprocess
@@ -67,6 +66,8 @@ def diagnose(binary, workspace, env, branch, scratch):
                      "shell_databricks": ("shell", "databricks jobs run-now 1", "deny"),
                      "selected_directory": ("external_directory", str(workspace / "*"), "ask"),
                      "outside_directory": ("external_directory", "/*", "deny"),
+                     "workspace_edit": ("edit", "diagnostic-edit.py",
+                                        "ask" if branch.startswith("research/") and role in {"code", "debug"} else "deny"),
                      "mcp_probe": ("vincent_vincent_general_connection_probe", "*", "allow"),
                      "mcp_execute": ("vincent_vincent_general_execute_job", "*", "deny")}
             checks = {}
@@ -77,7 +78,7 @@ def diagnose(binary, workspace, env, branch, scratch):
                     request(f"{endpoint}/{result['id']}/reply", {"decision": "reject"})
             matrix[name] = checks
         success = all(check["effect"] == check["expected"] for row in matrix.values() for check in row.values())
-        print(json.dumps({"runtime": "OpenCode v2.6.7", "workspace": str(workspace), "branch": branch,
+        print(json.dumps({"runtime": "OpenCode v2.6.7", "binary": binary, "workspace": str(workspace), "branch": branch,
                           "permission_checks": matrix, "passed": success, "model_calls": 0}, indent=2))
         return 0 if success else 1
     finally:
