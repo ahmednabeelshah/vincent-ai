@@ -1202,3 +1202,18 @@ Inspect Claude Code > Routines > the configured routine's recent sessions around
 - No Claude API request, Databricks submission/cancellation, frontier research change, or schedule change was made during reconciliation. The Claude 12-hour backup schedule and separate 15-minute frontier schedule remain untouched.
 - Readiness: the trigger ledger no longer blocks a new unique batch-completion event. Actual batch completion is still gated on the terminal result JSON being pushed; the observed run was still running at the time Claude checked it. Do not interpret this reconciliation as a Databricks completion receipt.
 - Evidence limitation: the successful retry's session ID/URL and provider-side session record were not available in the supplied evidence. The success and observed Databricks behavior are owner-confirmed, not independently verified against a provider session receipt.
+
+
+## Databricks completion watcher (2026-12-23)
+
+Implementation on `research/cpu-bridge-folding-20261223`:
+
+- Added `scripts/databricks_completion_watcher.py`, pinned active run config `research/controller/ACTIVE_RUN.json`, mocked tests `tests/test_databricks_completion_watcher.py`, and `.github/workflows/vincent-databricks-completion-watcher.yml` with a 15-minute cron and manual dispatch.
+- Pinned run: batch 1, run 715219516282053, job 791539388474967, task 886977148969384, source commit 8c28288c764f7e7876bd663c1b03bebe057f3e01. Latest read-only Databricks connector check: RUNNING, CPU-only, A10=false, quota_denied=false.
+- Watcher calls only Jobs API GET endpoints. It does not fetch task output until parent run is TERMINATED/SUCCESS. Non-success terminal states never publish a result. Successful output must pass controller envelope, CPU/safety flags, schema and numeric invariant checks before the notebook JSON is written unchanged to `research/controller/results/1_715219516282053.json`.
+- The watcher has no Claude call. Only a successful result-path push reaches the existing controller workflow and its existing durable one-event Claude trigger. A running batch produces no result commit and cannot fire Claude.
+- Required GitHub Actions secrets: `DATABRICKS_HOST` and `DATABRICKS_READONLY_TOKEN`. Missing secrets cause BLOCKED_CREDENTIALS without mutation. The repository connection cannot inspect secret presence or verify effective token permissions; no credential availability is claimed.
+- GitHub schedule events run only from the default branch. This feature branch's cron is therefore dormant until an owner-authorized promotion makes the workflow available on the default branch. workflow_dispatch can run on this branch after the read-only secrets are configured.
+- Tests: mocked RUNNING, TERMINATED/SUCCESS, TERMINATED/FAILED, identity mismatch, malformed output and missing credentials. Initial CI attempts exposed two test-harness defects (unittest did not discover pytest-style tests; then an incorrect tmp_path assertion); both were corrected. Final CI result is recorded below once completed.
+- No Databricks submit/cancel, Claude API request, GPU, paid compute, checkpoint access/write, frontier-system modification, or 12-hour backup schedule change.
+- Detailed design and owner prerequisites: `docs/research_intelligence/DATABRICKS_COMPLETION_WATCHER_20261223.md`.
