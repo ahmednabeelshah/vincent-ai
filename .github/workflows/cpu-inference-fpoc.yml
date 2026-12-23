@@ -72,7 +72,11 @@ jobs:
               source = path.read_text(encoding="utf-8")
               source = source.replace("/home/claude/work", str(root))
               path.write_text(source, encoding="utf-8")
+          print(json.dumps(d, sort_keys=True))
           PY
+      - name: Measure dequantized unfolded FP32 baseline against folded incremental path
+        if: steps.isa.outputs.supported == 'true'
+        run: /tmp/vincpu/bin/python experiments/v9b_r3/cpu_inference_unfolded_baseline.py
           cc -O3 -march=native -fopenmp -shared -fPIC "$PROTO_WORK/vfold.c" -o "$PROTO_WORK/libvfold.so" -lm
           sha256sum "$PROTO_WORK/vfold.c" "$PROTO_WORK/libvfold.so"
       - name: Reproduce E1 with random V9B-shaped weights

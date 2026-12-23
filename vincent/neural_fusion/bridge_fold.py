@@ -118,12 +118,6 @@ class BridgeFolder:
             return branch(x)
         return self._apply(entry, x)
 
-    def close(self) -> None:
-        for e in self.entries:
-            e.branch.__dict__.pop("forward", None)
-            e.key, e.mats = None, {}
-        self._buf = None
-
     # ------------------------------------------------------------------------------------------ fold and unfold
     @staticmethod
     def _names(e: _Entry):
