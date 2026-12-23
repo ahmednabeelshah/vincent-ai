@@ -46,18 +46,21 @@ def atomic_json(path: Path, obj):
 def git_output(args):
     return subprocess.check_output(["git", *args], text=True, stderr=subprocess.DEVNULL).strip()
 
-def validate_publication(publication_sha: str, result_path: str, git: Callable = git_output):
+def validate_publication(publication_sha: str, paths, git: Callable = git_output):
     if not isinstance(publication_sha, str) or not SHA_RE.fullmatch(publication_sha):
         raise ValueError("invalid publication commit SHA")
     try:
         git(["merge-base", "--is-ancestor", publication_sha, "HEAD"])
-        at_publication = git(["rev-parse", f"{publication_sha}:{result_path}"])
-        at_head = git(["rev-parse", f"HEAD:{result_path}"])
+        blobs = {}
+        for path in paths:
+            at_publication = git(["rev-parse", f"{publication_sha}:{path}"])
+            at_head = git(["rev-parse", f"HEAD:{path}"])
+            if not at_publication or at_publication != at_head:
+                raise ValueError(f"published identity blob changed on main: {path}")
+            blobs[path] = at_publication
     except subprocess.CalledProcessError as exc:
-        raise DelayedEvent("publication commit or result blob is not available in this checkout") from exc
-    if not at_publication or at_publication != at_head:
-        raise ValueError("published result blob does not match current main")
-    return at_publication
+        raise DelayedEvent("publication commit or one of its identity blobs is not available in this checkout") from exc
+    return blobs
 
 def validate_result(payload: dict, batch: int):
     if payload.get("status") != "RESEARCH_CONTROLLER_CPU_V1_COMPLETE":
@@ -107,7 +110,7 @@ def validate_event(root: Path, batch: int, run_id: int, publication_sha: str, gi
         raise ValueError("invalid pinned source commit")
     key = f"{batch}_{run_id}"
     rel = f"research/controller/results/{key}.json"
-    validate_publication(publication_sha, rel, git)
+    validate_publication(publication_sha, [rel, "research/controller/WATCHER_STATE.json", "research/controller/ACTIVE_RUN.json"], git)
     watcher = read_json(root / "WATCHER_STATE.json")
     if (watcher.get("schema"), watcher.get("run_id"), watcher.get("job_id"), watcher.get("task_run_id"), watcher.get("source_commit")) != (1, run_id, config["job_id"], config["task_run_id"], source_commit):
         raise ValueError("watcher receipt identity mismatch")
