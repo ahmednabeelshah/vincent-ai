@@ -9,9 +9,11 @@ on:
       - 'vincent/learning_control/controller.py'
       - 'tests/test_research_controller.py'
       - 'research/controller/results/**'
+      - 'notebooks/research/cpu_research_controller_v1.py'
 permissions:
   contents: write
   issues: write
+  actions: read
 concurrency:
   group: vincent-research-controller
   cancel-in-progress: false
@@ -47,3 +49,17 @@ jobs:
           if python3 -c 'import json,sys; sys.exit(0 if json.load(open("research/controller/STATE.json"))["attention"] else 1)'; then
             gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body "Research controller needs attention: $(cat research/controller/STATE.json)"
           fi
+      - name: Name the reviewed research run of the current batch notebook (the ci_run a submitter needs)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=$GITHUB_REF_NAME&path=notebooks/research/cpu_research_controller_v1.py&per_page=1" --jq '.[0].sha // ""')
+          [ -n "$sha" ] || exit 0
+          line=""
+          for i in $(seq 1 16); do
+            line=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$sha&per_page=50" --jq '[.workflow_runs[] | select(.name=="Vincent reviewed research")][0] | select(.status=="completed") | "\(.id) \(.conclusion)"')
+            [ -n "$line" ] && break
+            sleep 30
+          done
+          gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body "controller batch notebook commit $sha: reviewed research ci_run ${line:-pending}"
