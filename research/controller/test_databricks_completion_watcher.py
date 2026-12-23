@@ -39,6 +39,10 @@ class FakeJobs:
         self.get_run_calls = 0
         self.get_output_calls = 0
 
+    def list_runs(self, *, job_id, limit, expand_tasks):
+        assert job_id == 791539388474967 and limit == 100 and expand_tasks is True
+        return iter([])
+
     def get_run(self, *, run_id):
         self.get_run_calls += 1
         assert run_id == 715219516282053
@@ -71,7 +75,7 @@ def test_completed_state_validates_and_publishes_once(tmp_path):
     path = results/"1_715219516282053.json"
     assert json.loads(path.read_text())["status"] == "RESEARCH_CONTROLLER_CPU_V1_COMPLETE"
     again = m.poll(config(), state, results, client=FakeClient(jobs))
-    assert again["deduplicated"] and jobs.get_output_calls == 1
+    assert again["status"] == "IDLE" and jobs.get_output_calls == 1
 
 
 def test_failed_terminal_state_never_reads_output_or_publishes(tmp_path):
