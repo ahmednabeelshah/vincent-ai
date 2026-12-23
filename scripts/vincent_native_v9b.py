@@ -85,9 +85,11 @@ def download_release(bundle_dir):
         session.headers.update({
             "User-Agent": "vincent-native-v9b-cpu-executor",
             "Accept": "application/octet-stream",
+            "Accept-Encoding": "identity",
+            "Cache-Control": "no-cache, no-transform",
         })
-        for name, size_expected in ASSETS.items():
-            _CURRENT_PHASE = "asset_download"
+        for asset_index, (name, size_expected) in enumerate(ASSETS.items()):
+            _CURRENT_PHASE = f"asset_{asset_index}_download"
             expected_sha = ASSET_SHA256[name]
             if len(expected_sha) != 64:
                 raise RuntimeError("asset_digest_pin_shape")
@@ -109,14 +111,17 @@ def download_release(bundle_dir):
                         output.write(chunk)
                     output.flush()
                     os.fsync(output.fileno())
-            _CURRENT_PHASE = "asset_digest_verify"
-            actual_sha = hasher.hexdigest()
+            _CURRENT_PHASE = f"asset_{asset_index}_size_verify"
             if size != size_expected:
                 raise RuntimeError("asset_size_mismatch")
+            _CURRENT_PHASE = f"asset_{asset_index}_sha256_verify"
+            actual_sha = hasher.hexdigest()
             if actual_sha != expected_sha:
                 raise RuntimeError("asset_digest_mismatch")
-            if name == "v9b-bundle.json" and actual_sha != BUNDLE_SHA256:
-                raise RuntimeError("bundle_receipt_pin")
+            if asset_index == 0:
+                _CURRENT_PHASE = "asset_0_bundle_pin_verify"
+                if actual_sha != BUNDLE_SHA256:
+                    raise RuntimeError("bundle_receipt_pin")
             verified[name] = {"size": size, "sha256_verified": True}
             total += size
     if total != 872_249_716:
