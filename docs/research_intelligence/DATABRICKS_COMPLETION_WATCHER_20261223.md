@@ -25,7 +25,7 @@ The workflow is fail-closed behind repository variable `VINCENT_DATABRICKS_WATCH
 
 ## Poll and publication
 
-The script uses only Databricks SDK `jobs.get_run` and `jobs.get_run_output` (both GET operations). It verifies parent/job/task identity and optional source commit. It never submits, repairs, cancels, edits, or starts compute. It does not read or write Databricks checkpoints.
+The script and mocked tests live under `research/controller/` rather than the broad `scripts/**` and `tests/**` paths. This deliberately avoids triggering the existing main-branch self-correction workflow (which can launch its local 27B CPU backend when selected checks fail). The watcher script uses only Databricks SDK `jobs.get_run` and `jobs.get_run_output` (both GET operations). It verifies parent/job/task identity and optional source commit. It never submits, repairs, cancels, edits, or starts compute. It does not read or write Databricks checkpoints.
 
 While RUNNING, it records watcher state only and never reads task output. On TERMINATED/SUCCESS, it reads the pinned task output, validates the CPU-only and non-promotion safety envelope, exact batch number, required quality-gate fields and numeric invariants, then atomically writes the result to `research/controller/results/1_715219516282053.json`. Failed terminal states never publish. Existing results are validated before deduplication.
 
