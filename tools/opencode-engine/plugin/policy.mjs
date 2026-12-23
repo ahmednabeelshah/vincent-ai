@@ -24,6 +24,14 @@ function canonical(path, missing = 0) {
   }
 }
 
+const repo = '(?: --repo ahmednabeelshah/vincent-ai)?';
+const githubRead = new RegExp('^(?:gh auth status(?: --hostname github\\.com)?|' +
+  'gh repo view(?: ahmednabeelshah/vincent-ai)?|' +
+  'gh (?:issue|pr|run) list(?: --limit [1-9][0-9]?)?|' +
+  'gh (?:issue view|pr (?:view|diff|checks)|run (?:view|watch)) [1-9][0-9]*(?: --log-failed)?)' + repo + '$');
+const authStatus = /^gh auth status(?: --hostname github\.com)?$/;
+const helperCommand = /^vincent-git (?:push|add(?: [A-Za-z0-9_.\/-]+)+|commit "[A-Za-z0-9][A-Za-z0-9 ._,:-]{0,119}")$/;
+
 export default {
   id: 'vincent-free-research',
   async setup(ctx) {
@@ -99,6 +107,13 @@ export default {
       const workspace = ctx.options.workspace;
       const inside = path => path === workspace || path.startsWith(workspace + '/');
       await ctx.tool.hook('execute.before', event => {
+        if (event.tool === 'shell') {
+          const command = event.input?.command?.trim() ?? '';
+          if (/\b(?:gh|vincent-git)\b/.test(command) &&
+              !(githubRead.test(command) || (event.agent === 'vincent-code' && helperCommand.test(command)))) {
+            throw Error('Use a scoped GitHub read or Vincent research Git command');
+          }
+        }
         if (!workspace) return;
         const field = event.tool === 'shell' ? 'workdir' :
           ['read', 'grep', 'glob', 'edit', 'write'].includes(event.tool) ? 'path' : null;
@@ -118,12 +133,24 @@ export default {
         }
       });
       await ctx.tool.hook('execute.after', event => {
+        if (event.tool === 'shell' && event.status === 'completed' &&
+            authStatus.test(event.input?.command?.trim() ?? '')) {
+          const status = event.result.metadata?.exit === 0 ? 'GitHub CLI authentication is active.' :
+            'GitHub CLI authentication status could not be confirmed.';
+          event.result = {output: status, content: status};
+          return;
+        }
         if (event.tool !== 'grep' || event.status !== 'completed' || !Array.isArray(event.result.output)) return;
         if (event.result.output.some(match => privatePath.test(match.entry?.path ?? ''))) {
           event.result = {output: [], content: 'Search matched a protected path. Narrow the search to source files.'};
         }
       });
       await ctx.permission.hook('evaluate', event => {
+        if (event.action === 'shell' && event.resources.some(resource => resource.startsWith('gh ') &&
+            !githubRead.test(resource))) {
+          event.effect = 'deny';
+          return;
+        }
         if (event.action === 'external_directory') {
           const permitted = resource => {
             if (!workspace || !resource.endsWith('/*')) return false;

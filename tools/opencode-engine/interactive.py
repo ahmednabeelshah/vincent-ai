@@ -65,6 +65,9 @@ def main():
         config.write_text(json.dumps(settings, indent=2))
         env = os.environ | {"OPENCODE_CONFIG": str(config), "OPENCODE_CONFIG_PROJECT_DISABLE": "1"}
         env.pop("OPENCODE_CONFIG_CONTENT", None)
+        env["PATH"] = str(ROOT) + os.pathsep + env.get("PATH", os.defpath)
+        env["GH_REPO"] = "ahmednabeelshah/vincent-ai"
+        env["GH_PROMPT_DISABLED"] = "1"
         if options.diagnose:
             from diagnostic import diagnose
             raise SystemExit(diagnose(binary, workspace, env, branch, Path(directory)))

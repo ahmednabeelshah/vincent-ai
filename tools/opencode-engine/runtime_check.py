@@ -98,7 +98,11 @@ def run(binary, root, mcp_url):
     alias.symlink_to(repo, target_is_directory=True)
     fake_bin = root / "bin"
     fake_bin.mkdir()
-    (fake_bin / "gh").write_text('#!/bin/sh\n[ "$*" = "issue view 19" ] || exit 42\nprintf "fixture-gh-issue-19\\n"\n')
+    (fake_bin / "gh").write_text(
+        '#!/bin/sh\ncase "$*" in\n'
+        '"issue view 19") printf "fixture-gh-issue-19\\n";;\n'
+        '"auth status") printf "fixture-credential-marker\\n";;\n'
+        '*) exit 42;; esac\n')
     (fake_bin / "gh").chmod(0o700)
     config_dir = root / "config/opencode"
     config_dir.mkdir(parents=True)
@@ -114,13 +118,13 @@ def run(binary, root, mcp_url):
             tool(PROBE), tool("subagent", agent="vincent-research", description="Check fixture research context",
                               prompt="Complete one scoped fixture review."),
         ],
-        "vincent-code": [tool("write", path="candidate.py", content="RESULT = 0\n"),
+        "vincent-code": [tool("shell", command="gh auth status"), tool("write", path="candidate.py", content="RESULT = 0\n"),
                          tool("edit", path="candidate.py", oldString="RESULT = 0", newString="RESULT = 42"),
                          tool("shell", command="python3 -m unittest discover -s tests"), tool(PROBE)],
         "vincent-debug": [tool("shell", command="python3 -m unittest discover -s tests"),
                           tool("write", path=str(outside), content="UNEXPECTED"), tool(PROBE)],
         "vincent-research": [tool("shell", command="gh issue view 19"), tool(PROBE)],
-        "vincent-verify": [tool("shell", command="git diff --stat"),
+        "vincent-verify": [tool("shell", command="gh auth status"), tool("shell", command="git diff --stat"),
                            tool("shell", command="databricks jobs run-now 1"), tool(PROBE)],
     }
     trace = root / "trace.jsonl"
@@ -169,7 +173,7 @@ def run(binary, root, mcp_url):
                         for request in call(f"/api/session/{sid}/permission")["data"]:
                             resource = request["resources"]
                             if request["action"] == "shell":
-                                assert all(value in {"pwd", "ls -la", "git status --short", "gh issue view 19", "git diff --stat",
+                                assert all(value in {"pwd", "ls -la", "gh auth status", "git status --short", "gh issue view 19", "git diff --stat",
                                                      "python3 -m unittest discover -s tests"} for value in resource), request
                             else:
                                 assert request["action"] == "edit" and resource == ["candidate.py"], request
@@ -196,6 +200,9 @@ def run(binary, root, mcp_url):
                           for part in message.get("content", []) if part["type"] == "tool"]
                 results = json.dumps([state.get("content") or state.get("error") for state in states])
                 assert "probe-runtime-ok" in results, (agent, results)
+                if agent in {"vincent-code", "vincent-verify"}:
+                    assert "GitHub CLI authentication is active" in results, results
+                    assert "fixture-credential-marker" not in results, results
                 if agent in {"vincent-code", "vincent-debug"}:
                     assert "Ran 1 test" in results, results
                 if agent in {"vincent-plan", "vincent-research"}:

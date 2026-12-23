@@ -91,7 +91,7 @@ def main():
                     if path.name in {"skills", "plugin"}:
                         shutil.copytree(path, release / path.name)
                     elif path.name in {"engine.py", "experiment.py", "models.py",
-                                       "runner.py", "state.py", "notebook.py", "vincent_profile.py", "interactive.py", "benchmark.py", "install.py", "diagnostic.py"}:
+                                       "runner.py", "state.py", "notebook.py", "vincent_profile.py", "interactive.py", "benchmark.py", "install.py", "diagnostic.py", "vincent-git"}:
                         shutil.copy2(path, release / path.name)
                 # Share the existing verified binary between managed revisions.
                 old = current / "opencode"

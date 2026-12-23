@@ -47,6 +47,7 @@ jobs:
         run: |
           python3 tools/opencode-engine/install.py --prefix "$RUNNER_TEMP/vincent-runtime"
           python3 tools/opencode-engine/runtime_check.py "$RUNNER_TEMP/vincent-runtime/current/opencode"
+          git switch -c research/runtime-diagnostic
           python3 "$RUNNER_TEMP/vincent-runtime/current/interactive.py" --diagnose --workspace "$GITHUB_WORKSPACE"
   receipt:
     needs: [contracts, runtime]

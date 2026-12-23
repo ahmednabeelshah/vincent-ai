@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Publish reviewed source on the current Vincent research branch only."""
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+REPO = "ahmednabeelshah/vincent-ai"
+URLS = {f"https://github.com/{REPO}{suffix}" for suffix in ("", ".git")}
+URLS |= {f"git@github.com:{REPO}.git", f"ssh://git@github.com/{REPO}.git"}
+BLOCKED = re.compile(
+    r"(^|/)(\.github|\.opencode|\.git[^/]*|\.env[^/]*|\.ssh|\.config|\.local|infra|notebooks"
+    r"|checkpoints|secrets|production|credentials|vercel\.json|opencode\.jsonc?|auth\.json"
+    r"|credentials\.json|\.netrc)(/|$)|\.(pem|key|p12|safetensors|ckpt)$", re.I
+)
+
+
+def git(*args):
+    return subprocess.check_output(
+        ["git", "-c", "core.hooksPath=/dev/null", "-c", "push.followTags=false",
+         "-c", "remote.origin.mirror=false", *args], timeout=90, stderr=subprocess.DEVNULL,
+    )
+
+
+def check_paths(paths):
+    if not paths or any(not re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", path)
+                        or any(part in {".", ".."} for part in path.split("/"))
+                        or BLOCKED.search(path) for path in paths):
+        raise ValueError("No eligible paths or a protected path is present")
+
+
+def paths(raw):
+    return [item.decode() for item in raw.split(b"\0") if item]
+
+
+def main(args):
+    root = Path(git("rev-parse", "--show-toplevel").decode().strip()).resolve()
+    if root != Path.cwd().resolve():
+        raise ValueError("Run from the selected checkout root")
+    branch = git("symbolic-ref", "--short", "HEAD").decode().strip()
+    if not re.fullmatch(r"research/[a-zA-Z0-9_-]+(?:[./][a-zA-Z0-9_-]+)*", branch):
+        raise ValueError("Switch to the intended research branch first")
+    for flags in ((), ("--push",)):
+        remote = git("remote", "get-url", *flags, "--all", "origin").decode().splitlines()
+        if len(remote) != 1 or remote[0] not in URLS:
+            raise ValueError("Origin must be the exact Vincent GitHub repository")
+    if args[:1] == ["add"]:
+        files = args[1:]
+        check_paths(files)
+        if any(not Path(path).is_file() or Path(path).resolve() != root / path for path in files):
+            raise ValueError("Stage explicit regular files only")
+        git("add", "--", *files)
+        print(f"Staged {len(files)} file(s)")
+    elif len(args) == 2 and args[0] == "commit" and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 ._,:-]{0,119}", args[1]):
+        staged = paths(git("diff", "--cached", "--no-renames", "--name-only", "-z"))
+        check_paths(staged)
+        if any(entry.split(b" ", 1)[0] not in (b"100644", b"100755")
+               for entry in git("ls-files", "--stage", "-z", "--", *staged).split(b"\0") if entry):
+            raise ValueError("Staged changes must use regular files")
+        git("commit", "-m", args[1])
+        print(git("rev-parse", "--short", "HEAD").decode().strip())
+    elif args == ["push"]:
+        ref = "refs/heads/" + branch
+        remotes = {name: sha for sha, name in
+                   (line.split() for line in git("ls-remote", "origin", ref, "refs/heads/main").decode().splitlines())}
+        base = remotes.get(ref) or remotes.get("refs/heads/main")
+        if not base or not re.fullmatch(r"[a-f0-9]{40}", base):
+            raise ValueError("Could not verify the remote base")
+        head = git("rev-parse", "HEAD").decode().strip()
+        git("merge-base", "--is-ancestor", base, head)
+        commits = git("rev-list", "--max-count=101", f"{base}..{head}").decode().splitlines()
+        if not 1 <= len(commits) <= 100 or git("rev-list", "--merges", f"{base}..{head}"):
+            raise ValueError("Push requires 1–100 non-merge commits")
+        for commit in commits:
+            check_paths(paths(git("diff-tree", "--root", "-r", "--no-renames", "--no-commit-id",
+                                  "--name-only", "-z", commit)))
+        git("push", "--no-follow-tags", "--recurse-submodules=no", "origin", f"{head}:{ref}")
+        print(f"Pushed {branch} at {head[:12]}")
+    else:
+        raise ValueError('Use vincent-git add FILE..., vincent-git commit "message", or vincent-git push')
+
+
+if __name__ == "__main__":
+    os.environ["GIT_TERMINAL_PROMPT"] = "0"
+    try:
+        main(sys.argv[1:])
+    except (ValueError, OSError, subprocess.SubprocessError) as exc:
+        print(str(exc) if isinstance(exc, ValueError) else "Git operation failed; check the branch and origin.", file=sys.stderr)
+        raise SystemExit(1) from None

@@ -16,8 +16,9 @@ PROBE = "vincent_vincent_general_connection_probe"
 READ_COMMANDS = (
     "pwd", "ls", "ls -al", "ls -la", "git rev-parse --show-toplevel",
     "git status *", "git diff *", "git log *", "git show *", "git branch --show-current",
+    "gh auth status", "gh auth status --hostname github.com",
     "gh repo view *", "gh issue view *", "gh issue list *", "gh pr view *", "gh pr list *",
-    "gh pr diff *", "gh pr checks *", "gh run view *", "gh run list *",
+    "gh pr diff *", "gh pr checks *", "gh run view *", "gh run list *", "gh run watch *",
 )
 TEST_COMMANDS = ("python3 -m unittest *", "python -m unittest *", "pytest *", "node --test *", "npm test *")
 DELEGATES = {
@@ -51,6 +52,9 @@ def profile(automated=False, allowed=CANDIDATES, allow_edits=False, workspace=No
                 rules.append(rule("external_directory", "ask", f"{workspace}/*"))
             if role in {"code", "debug", "verify"}:
                 rules.extend(rule("shell", "ask", command) for command in TEST_COMMANDS)
+            if allow_edits and role == "code":
+                rules.extend(rule("shell", "ask", command)
+                             for command in ("vincent-git add *", "vincent-git commit *", "vincent-git push"))
             if allow_edits and role in {"code", "debug"}:
                 rules.append(rule("edit", "ask"))
                 tools.extend(("edit", "patch", "write"))
