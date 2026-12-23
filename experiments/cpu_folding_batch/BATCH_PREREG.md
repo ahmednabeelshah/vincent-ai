@@ -17,3 +17,16 @@ At equal examples no larger batch keeps sample efficiency. Mean content_acc diff
 ## Amendment 1, equal projected CPU time (written after the result above, before any run of it)
 
 The owner asks for comparison at equal compute. On the clean runner (run 51253986112) a folded step costs 2.262 s at 768 tokens and 4.636 s at 3,072 tokens, so one batch 16 example costs 0.512 of a batch 4 example. Equal projected CPU time to b4 at 2,560 examples is about 5,000 batch 16 examples. Arms b16_lr2 and b16_lr4 are run with their cosine schedules ending at 5,120 examples (320 steps), measured at 1,280, 2,560 and 5,120. Comparison at equal projected time: b16 at 2,560 against b4 at 1,280 and b16 at 5,120 against b4 at 2,560 (b4 values from the result above, same seeds). Rule: an arm passes iff the mean paired content_acc difference is at least -0.01 at both points and no seed is below -0.03 at the second. A pass makes batch 16 a candidate for a later native folded candidate at equal wall clock, with its own pre-registration; a failure closes F3. The projection uses random weight timing; it is not a native measurement.
+
+## Amendment 1 result (local sandbox run, same code, 5 seeds; raw values in results_local.json)
+
+Both arms pass. Paired content_acc difference against b4 at equal projected CPU time:
+
+| arm | b16 at 2,560 minus b4 at 1,280 | b16 at 5,120 minus b4 at 2,560 | seeds at the second point |
+|---|---|---|---|
+| b16_lr2 | +0.076 | +0.094 | +0.095, +0.117, +0.109, +0.039, +0.111 |
+| b16_lr4 | +0.037 | +0.061 | +0.068, +0.123, -0.018, +0.011, +0.120 |
+
+Mean content_acc at 5,120 batch 16 examples (b16_lr2): 0.681 against 0.586 for b4 at 2,560 examples. Template accuracy stays at 0.97 to 0.99 in both. Retention probe uninformative (near constant). Carried forward: b16_lr2 (higher mean, every seed positive).
+
+Limits: the cost ratio 0.512 is random weight timing on a clean runner, not the actual model; the larger batch also sees each training task about twice as often (1,600 task pool), and the held out sets use unseen programs; stand-in testbed only. Next: a native folded candidate at batch 16, lr twice the chain's, compared with the folded batch 4 candidate at equal wall clock, pre-registered separately and run only after the folded batch 4 candidate passes its milestones.
