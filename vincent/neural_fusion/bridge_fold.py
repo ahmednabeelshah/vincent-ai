@@ -32,6 +32,7 @@ from .vincent_native.architecture import HeterogeneousPeerBranch
 
 SITU_BETA, SITU_LINEAR_BETA = 4.0, 25.0          # the only values kimi_situ_expansion.branch_factory accepts
 FOLDABLE = ("situ", "swiglu", "matrix_proj", "slice")
+BLOCK = 1 << 23                                     # elements per dequantization block (32 MiB of fp32), the best of 2^17 to 2^23
 
 
 def branch_kind(b: HeterogeneousPeerBranch) -> str:
@@ -57,6 +58,7 @@ class BridgeFolder:
         """compute_dtype=torch.bfloat16 runs only the folded products in bf16 (not exact); None keeps the parameter dtype."""
         self.compute_dtype, self.activation_checkpoint = compute_dtype, activation_checkpoint
         self.entries: List[_Entry] = []
+        self._buf: Optional[torch.Tensor] = None
         branches = [m for m in model.modules() if isinstance(m, HeterogeneousPeerBranch)]
         for b in branches:                                  # validate everything before touching anything
             kind = branch_kind(b)
@@ -74,6 +76,7 @@ class BridgeFolder:
         for e in self.entries:
             e.branch.__dict__.pop("forward", None)
             e.key, e.mats = None, {}
+        self._buf = None
 
     # ------------------------------------------------------------------------------------------ fold and unfold
     @staticmethod
@@ -87,22 +90,63 @@ class BridgeFolder:
             tensors += [getattr(b, f"{n}_q"), getattr(b, f"{n}_scale")] if b.use_int8 else [getattr(b, n)]
         return tuple((id(t), t._version, t.dtype, t.requires_grad) for t in tensors)
 
-    @staticmethod
-    def _weight(b, name, dtype):
-        return b._get_weight(name, dtype)
+    # Products with a frozen weight, dequantized one block of rows at a time into one reused buffer: no weight sized float tensor is ever
+    # allocated. The per row scale is applied to the other operand or to the result, which is the same product up to rounding.
+    def _blocks(self, b, name, dtype):
+        q = getattr(b, f"{name}_q") if b.use_int8 else getattr(b, name)
+        scale = getattr(b, f"{name}_scale").to(dtype) if b.use_int8 else None
+        cols = q.shape[1]
+        step = max(1, BLOCK // cols)
+        if self._buf is None or self._buf.numel() < min(step, q.shape[0]) * cols or self._buf.dtype != dtype:
+            self._buf = torch.empty(max(BLOCK, cols), dtype=dtype)
+        for i in range(0, q.shape[0], step):
+            part = q[i:i + step]
+            view = self._buf[:part.numel()].view(part.shape)
+            view.copy_(part)
+            yield slice(i, i + part.shape[0]), view, scale
+
+    def _w_x(self, b, name, x):                             # W @ x
+        out = x.new_empty((getattr(b, f"{name}_q" if b.use_int8 else name).shape[0], x.shape[1]))
+        for sl, w, scale in self._blocks(b, name, x.dtype):
+            torch.mm(w, x, out=out[sl])
+            if scale is not None:
+                out[sl] *= scale[sl].unsqueeze(1)
+        return out
+
+    def _wt_x(self, b, name, x):                            # W^T @ x
+        q = getattr(b, f"{name}_q" if b.use_int8 else name)
+        out = x.new_zeros((q.shape[1], x.shape[1]))
+        for sl, w, scale in self._blocks(b, name, x.dtype):
+            out.addmm_(w.t(), x[sl] if scale is None else x[sl] * scale[sl].unsqueeze(1))
+        return out
+
+    def _x_w(self, x, b, name):                             # x @ W
+        q = getattr(b, f"{name}_q" if b.use_int8 else name)
+        out = x.new_zeros((x.shape[0], q.shape[1]))
+        for sl, w, scale in self._blocks(b, name, x.dtype):
+            out.addmm_(x[:, sl] if scale is None else x[:, sl] * scale[sl], w)
+        return out
+
+    def _x_wt(self, x, b, name):                            # x @ W^T
+        q = getattr(b, f"{name}_q" if b.use_int8 else name)
+        out = x.new_empty((x.shape[0], q.shape[0]))
+        for sl, w, scale in self._blocks(b, name, x.dtype):
+            out[:, sl] = x @ w.t()
+            if scale is not None:
+                out[:, sl] *= scale[sl]
+        return out
 
     @torch.no_grad()
     def _fold(self, e: _Entry) -> Dict[str, torch.Tensor]:
         b = e.branch
         wi, wo = b.in_bridge.weight, b.out_bridge.weight
-        dt, gin, gout = wi.dtype, wi.requires_grad, wo.requires_grad
+        gin, gout = wi.requires_grad, wo.requires_grad
         if e.kind in ("swiglu", "situ"):
-            mats = {"g": (self._weight(b, "gate", dt) @ wi, gin), "u": (self._weight(b, "up", dt) @ wi, gin),
-                    "d": (wo @ self._weight(b, "down", dt), gout)}
+            mats = {"g": (self._w_x(b, "gate", wi), gin), "u": (self._w_x(b, "up", wi), gin), "d": (self._x_w(wo, b, "down"), gout)}
         elif e.kind == "matrix_proj":
-            mats = {"g": (self._weight(b, "weight", dt) @ wi, gin)}
+            mats = {"g": (self._w_x(b, "weight", wi), gin)}
         else:
-            mats = {"m": ((wo @ self._weight(b, "weight", dt)) @ wi, gin or gout)}
+            mats = {"m": (self._x_w(wo, b, "weight") @ wi, gin or gout)}
         return {k: v.requires_grad_(need) for k, (v, need) in mats.items()}
 
     def pending(self) -> bool:
@@ -127,27 +171,25 @@ class BridgeFolder:
                 raise RuntimeError("bridge weights changed between backward and unfold")
             b = e.branch
             wi, wo = b.in_bridge.weight, b.out_bridge.weight
-            dt = wi.dtype
             gi = go = None
             if e.kind in ("swiglu", "situ"):
                 for k, name in (("g", "gate"), ("u", "up")):
                     g = e.mats[k].grad
                     if g is not None:
-                        part = self._weight(b, name, dt).t() @ g
+                        part = self._wt_x(b, name, g)
                         gi = part if gi is None else gi + part
                 if e.mats["d"].grad is not None:
-                    go = e.mats["d"].grad @ self._weight(b, "down", dt).t()
+                    go = self._x_wt(e.mats["d"].grad, b, "down")
             elif e.kind == "matrix_proj":
                 if e.mats["g"].grad is not None:
-                    gi = self._weight(b, "weight", dt).t() @ e.mats["g"].grad
+                    gi = self._wt_x(b, "weight", e.mats["g"].grad)
             else:
                 gm = e.mats["m"].grad
                 if gm is not None:
-                    w = self._weight(b, "weight", dt)
                     if wi.requires_grad:
-                        gi = w.t() @ (wo.t() @ gm)
+                        gi = self._wt_x(b, "weight", wo.t() @ gm)
                     if wo.requires_grad:
-                        go = gm @ (w @ wi).t()
+                        go = gm @ self._w_x(b, "weight", wi).t()
             for p, grad in ((wi, gi), (wo, go)):
                 if grad is not None and p.requires_grad:
                     p.grad = grad if p.grad is None else p.grad + grad
