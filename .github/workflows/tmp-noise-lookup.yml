@@ -1,0 +1,27 @@
+name: tmp noise lookup
+on:
+  push:
+    branches: [research/cpu-bridge-folding-20261223]
+    paths: ['.github/workflows/tmp-noise-lookup.yml']
+permissions:
+  actions: read
+  issues: write
+jobs:
+  lookup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Wait for the runs of the noise commit and report their ids
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -u
+          sha=743a5afdf6d711e6227a3a7ea91fa4d0ff5e2e17
+          out=""
+          for i in $(seq 1 70); do
+            all=$(gh api "repos/$REPO/actions/runs?head_sha=$sha&per_page=50" --jq '.workflow_runs[] | "\(.name)|\(.id)|\(.status)|\(.conclusion)"')
+            case "$all" in *"|in_progress|"*|*"|queued|"*|*"|waiting|"*|*"|pending|"*) sleep 30;; *) [ -n "$all" ] && break; sleep 30;; esac
+          done
+          out=$(echo "$all" | tr '\n' ';')
+          gh issue comment 19 --repo "$REPO" --body "noise lookup $sha: $out"
