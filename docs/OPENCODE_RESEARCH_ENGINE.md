@@ -7,7 +7,7 @@ Branch `research/opencode-autonomous-engine-20261223` is based on the staged CPU
 Run this single command from Termux with the Debian proot named `debian`. Debian needs `bash`, `curl`, `git`, Python 3.9 or newer and CA certificates.
 
 ```sh
-proot-distro login debian -- bash -o pipefail -c 'r=2b680483b4f58ac2bd26796fbd13168c3876c85d; curl -fsSL "https://raw.githubusercontent.com/ahmednabeelshah/vincent-ai/$r/tools/opencode-engine/bootstrap.sh" | bash -s -- "$r"'
+proot-distro login debian -- bash -o pipefail -c 'r=bc69bce0decd9441d44b90bbfaad33edfd495d67; curl -fsSL "https://raw.githubusercontent.com/ahmednabeelshah/vincent-ai/$r/tools/opencode-engine/bootstrap.sh" | bash -s -- "$r"'
 ```
 
 The bootstrap fetches the pinned Git commit and checks out only the engine. It reuses an existing v2.6.7 binary or verifies the official Linux release checksum. The installer prints the launch and queue paths. From inside Debian, run `python3 "${XDG_DATA_HOME:-$HOME/.local/share}/vincent-opencode/current/interactive.py"`. The managed update keeps the prior profile. Roll back with `python3 "${XDG_DATA_HOME:-$HOME/.local/share}/vincent-opencode/current/install.py" --rollback`.
@@ -26,11 +26,25 @@ OpenCode v2.6.7 uses `shell`, the shared `edit` action for edit/write/patch, and
 | Vincent-Debug | Approved Git and GitHub reads and recognized test commands | Approved edit, write and patch on a `research/` branch | Research, Verify |
 | Vincent-Verify | Approved Git and GitHub reads and recognized test commands | None | None |
 
-Every role may invoke `vincent_vincent_general_connection_probe` through the existing named `vincent` server. Other MCP tools, unrestricted shell commands, out-of-project paths, protected config/workflow writes and Databricks operations are blocked. GitHub operations cover read-only repository, issue, pull request and Actions inspection through the installed `gh` CLI. Shell and file changes require one-time approval. Approved test commands execute trusted repository code under the owner's local OS account. The queue's autonomous proposal workers remain tool-free.
+Every role may invoke `vincent_vincent_general_connection_probe` through the existing named `vincent` server. Other MCP tools, unrestricted shell commands, paths outside the selected workspace, protected config/workflow writes and Databricks operations are blocked. GitHub operations cover read-only repository, issue, pull request and Actions inspection through the installed `gh` CLI. Shell and file changes require one-time approval. Approved test commands execute trusted repository code under the owner's local OS account. The queue's autonomous proposal workers remain tool-free.
 
 The managed launcher disables repository-local OpenCode configuration for the enhanced session, so a checkout cannot replace the managed permissions or MCP route. Other OpenCode sessions continue to use their ordinary configuration. Run the update command again to switch the managed profile, then start a new enhanced session to reload its tool definitions.
 
 [Runtime CI](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51210793037) passed all five agents at `2b680483b4f58ac2bd26796fbd13168c3876c85d` using the installed OpenCode v2.6.7 binary and launcher. A scripted inference transport and local GitHub/MCP fixtures exercised actual native tool execution. The API issued and received one-time approvals, ran Git and tests, wrote and edited a research file, started a native child session, returned the read-only probe for every role, redacted protected grep results, and denied an external write and the Databricks command. Global fixture config remained byte-for-byte intact. The [pinned reviewed suite](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51210793002) passed, and [issue #19](https://github.com/ahmednabeelshah/vincent-ai/issues/19#issuecomment-7973771324) carries the workflow receipt. The separate live read-only MCP probe still reported one visible active workload and all six standing attestations missing. No provider mutation or paid inference was performed for this update.
+
+## Phone workspace and model-free diagnostic
+
+Start a fresh enhanced session after updating. Existing session-specific denials stay in the saved session. Run the managed launcher with `--workspace "/absolute/path/to/vincent-ai"` inside Debian. The launcher resolves aliases to a canonical directory and starts OpenCode there. Without an explicit workspace it uses the current Git checkout root. The native `external_directory` action can ask once for the selected directory or a canonical descendant. Parent directories, sibling paths, unrelated mounts and paths whose symlinks resolve outside that workspace stay denied. Run `pwd`, `ls -la` or `git status --short` through the shell tool with one-time approval. The shell remains limited to the profile's explicit command families.
+
+Run this standalone check from inside Debian. It starts a private OpenCode v2.6.7 instance, queries the actual permission API for all five roles, rejects the probe approval requests, and exits. It sends no inference prompt and checks the local MCP permission rules without connecting the MCP server. It uses disposable session state and preserves the existing global config and OAuth files.
+
+```sh
+python3 "${XDG_DATA_HOME:-$HOME/.local/share}/vincent-opencode/current/interactive.py" --diagnose --workspace "/absolute/path/to/vincent-ai"
+```
+
+The primary response guard checks the free provider's stream for repeated reasoning, a 24,000-character reasoning limit, a 55-second step deadline, and incomplete or unknown finishes. It buffers each bounded step until validation, which delays partial text display and prevents unvalidated tool calls from running. On a guarded failure the interactive runtime retries that step on a verified free alternate and keeps previously completed steps. DeepSeek Max is reduced to Low in the managed interactive profile. Response fallback is separate from the shared HTTP 429 cooldown. A failed model is skipped in that session for 15 minutes. Provider safety filters and explicit quota exhaustion remain authoritative.
+
+[Runtime CI](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51213104318) verified `bc69bce0decd9441d44b90bbfaad33edfd495d67` with the installed OpenCode v2.6.7 launcher, a fixture storage alias, native one-time approvals, scope denials, protected symlink rejection, and read-only MCP. A scripted DeepSeek response with repeated reasoning and one with an unknown finish both switched to MiMo Free before dispatch of any tool from the rejected step. The standalone diagnostic evaluated all five roles with zero model calls. Phone-side MCP connectivity was reported by the owner. The checkout and stream tests ran on GitHub, with no Databricks execution or production change.
 
 ## Durable operations
 
