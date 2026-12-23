@@ -39,10 +39,10 @@ Commit the reconciled ledger to main before replaying or processing later events
 
 ## Activation gates
 
-- `VINCENT_CLAUDE_TRIGGER_ENABLED` must equal `true` and dispatch input `fire` must be true before the bridge reserves or calls Claude. Leave the variable unset/false until separately approved.
-- The watcher caller requires `actions:write` to explicitly dispatch this workflow after publication. Its polling variable `VINCENT_DATABRICKS_WATCHER_ENABLED` remains unset/false.
-- The Databricks GitHub OIDC identity, `CAN_VIEW` job ACL, existing Claude secrets, and external 12-hour backup schedule are separate configuration items. This PR changes none of them.
-- PR #36 remains draft. This bridge PR does not merge it or activate polling.
+- `VINCENT_CLAUDE_TRIGGER_ENABLED` must equal `true` and dispatch input `fire` must be true before the bridge reserves or calls Claude. The CI presence check on 2026-12-23 confirmed this variable remains unset/false.
+- The watcher caller uses `actions:write` to explicitly dispatch this workflow after publication. The same CI check confirmed `VINCENT_DATABRICKS_WATCHER_ENABLED` remains unset/false, so recurring polling stays disabled.
+- The same check confirmed `DATABRICKS_HOST` and `DATABRICKS_CLIENT_ID` are not yet configured, while both pre-existing Claude routine secrets are present. No secret values are printed.
+- The Databricks GitHub OIDC identity and `CAN_VIEW` job ACL must be configured and tested before enabling the watcher. The external 12-hour backup schedule was not altered or independently verified.
 
 ## Test coverage
 
@@ -58,3 +58,12 @@ Only free GitHub Actions CPU is used for small contract tests and the manually d
 GitHub Actions run [51370962971](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51370724228) passed 25 tests (bridge contracts plus the existing Claude trigger suite), including the rerun-attempt fence, stale-event rejection and publication receipt blob binding. Watcher-side identity/YAML tests [51370276113](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51370276113) passed 15 tests. These are mocked/offline contract tests only; no live Databricks output read or Claude request was performed.
 
 The current published controller result schema does not include a raw checkpoint SHA-256 or checkpoint bytes. Therefore this bridge validates the existing controller's per-unit class-0 integrity attestation, exact source/run/task pins and publication blob, but it does not independently hash the private checkpoint itself. If an independent checkpoint digest is required, that requires a separately reviewed notebook/result-schema change and new live evidence. This PR fails closed when class-0 integrity evidence is missing or nonzero.
+
+
+## Merge and integrated verification (2026-12-23 IST)
+
+PR #37 was merged first (`da4020e22eea89c682d61460a7c03946632336f5`), then PR #36 (`bd2b3e42ed13c28457b29e734822c8938d556350`). Consumer/watcher main-branch serialization uses the shared `vincent-databricks-completion-watcher` concurrency group.
+
+- Consumer contract CI [51376773715](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51376773715): 29 passed, including schema-1 compatibility, schema-2 rolling receipt verification, rolling-run Claude prompt metadata, duplicate suppression, delayed/malformed/failed events, checkpoint-integrity rejection, and partial-failure recovery.
+- Watcher CI [51375818714](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51375818714): 22 passed, including automatic next-run discovery, task/branch identity, ambiguous-run rejection, and YAML/shell syntax.
+- No Databricks output read or Claude API call has been made. Current pinned Databricks run remains RUNNING.
