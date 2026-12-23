@@ -1,10 +1,8 @@
 {
   "schema": 1,
-  "last_success_at": 1798036320,
+  "last_success_at": 0,
   "entries": {
     "test:databricks-claude-trigger-20261223d": {
-      "finished_at": 1798036320,
-      "fired_at": 1798036320,
       "github_run_id": "51356858736",
       "http_status": 200,
       "key": "test:databricks-claude-trigger-20261223d",
@@ -13,7 +11,9 @@
       "status": "fired",
       "session_id": null,
       "session_url": null,
-      "confirmation_source": "Owner-confirmed successful Claude API-triggered session at 2026-12-23 20:02 IST after weekly usage reset; Claude observed Databricks run 715219516282053 still running and exited without submitting a duplicate job.",
+      "confirmed_at_ist": "2026-12-23 20:02 IST (minute precision; owner-confirmed)",
+      "outcome": "Claude detected Databricks run 715219516282053 was still running and exited without submitting a duplicate job.",
+      "confirmation_source": "Owner-confirmed successful Claude API-triggered session after weekly usage reset. Session ID was not supplied and is intentionally not fabricated.",
       "text": "CONTROLLED END-TO-END ROUTINE TEST ONLY. Test ID: databricks-claude-trigger-20261223d. Read AGENTS.md, HANDOFF.md and docs/research_intelligence/RESEARCH_CONTROLLER.md on this branch. Do not edit/commit files, submit/cancel Databricks jobs, alter the registry/checkpoints, or start another routine. After actually reading all three, post exactly one comment to GitHub issue #19 containing marker CLAUDE_ROUTINE_E2E_TEST_databricks-claude-trigger-20261223d and state whether all three reads succeeded. If unable to comment, report the blocker in the session."
     }
   }
