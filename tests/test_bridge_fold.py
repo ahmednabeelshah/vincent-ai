@@ -160,3 +160,16 @@ def test_folded_trainer_follows_the_reference_low_memory_trainer(micro):
     for k in states[0]:
         if states[0][k].is_floating_point():
             torch.testing.assert_close(states[0][k], states[1][k], rtol=1e-5, atol=1e-7)
+
+
+def test_read_only_parity_runner_on_the_fixture():
+    from vincent.learning_control import fold_parity as FP
+    from vincent.learning_core.run_arm import get_tokenizer
+    tok = get_tokenizer()
+    m, _ = build_bench_model(scale=0.03, seed=5, vocab_size=tok.vocab_size, max_seq_len=256)
+    before = {k: v.clone() for k, v in m.state_dict().items()}
+    out = FP.run_parity(m, tok, {"seed": 0, "lr": 2e-3, "max_len": 192, "micro_bs": 2, "batches": [2, 4], "timed_steps": 1})
+    assert out["exact"] and out["state_keys_unchanged"] and out["frozen_unchanged"] and out["parameters_restored"], out
+    assert not any("forward" in b.__dict__ for b in m.modules() if isinstance(b, HeterogeneousPeerBranch))
+    for k, v in m.state_dict().items():
+        assert torch.equal(v, before[k]), k

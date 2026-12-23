@@ -1099,3 +1099,28 @@ Canonical private custody metadata remains in `ahmednabeelshah/vincent-checkpoin
 ### Reproducible resume
 
 Read the current `AGENTS.md` and `HANDOFF.md`; verify the current branch head; retrieve the exact immutable dataset/checkpoint/task/tokenizer/runner/evaluator pins; obtain two independent signed dataset admissions, provisioned trust roots, independent evaluator and private custody/restore receipts; obtain owner-signed A0–A4 manifests; then review the exact immutable source and require a fresh `research-cpu-v1` PREPARE=READY before a separately authorized submission. Keep GPU, paid compute, main merge, production, Qwen Studio and Rupaiyya paths untouched.
+
+## CPU bridge folding (2026-12-23), branch research/cpu-bridge-folding-20261223
+
+Exact bridge folding (vincent/neural_fusion/bridge_fold.py, trainer vincent/learning_control/folded.py): frozen weight times bridge
+products formed once per update; bridge gradients rebuilt by the chain rule; state_dict unchanged; unknown block types fail closed.
+
+Measured, session sandbox (4 vCPU Xeon, AVX-512), full size random weight fixture (27 banks, 56 blocks), fp32, median of 5 steps,
+against the unmodified dense step. Not a native model result.
+
+| tokens per update | dense step | folded step | speedup | peak RSS dense to folded | gradient relative L2 |
+|---|---|---|---|---|---|
+| 768 | 6.54 s | 2.17 s | 3.01x | 5.10 to 2.86 GiB | 3.9e-7 |
+| 3,072 | 21.98 s | 3.98 s | 5.52x | 5.78 to 3.42 GiB | 3.9e-7 |
+
+- Forward pass at 768 tokens: 12.7x.
+- The first version (fresh dequantized tensors) measured 1.90x at 768 and failed the 2x target; block-wise dequantization fixed it.
+- bf16 is not exact: dense bf16 autocast alone gives 3.08x and 2.83x with gradient error 5e-3; folded bf16 3.21x and 6.38x with 1.5e-3.
+- The production recompute mode was not faster than the dense step (0.94x at 768, 0.78x at 3,072, first run).
+- Tests: FP64 outputs, every gradient and a 4 step AdamW trajectory match on the full topology; a broken unfold term fails 6 of 8.
+- Pending: clean GitHub runner receipt and stand-in quality arms (workflow vincent-cpu-folding, pre-registration
+  experiments/cpu_folding/PREREG.md); actual parent parity (notebooks/research/cpu_bridge_folding_parity_v1.py, not submitted,
+  wait for the running Databricks CPU chain job; one CPU job at a time).
+- Later phases, including MeZO, data selection, reuse, algorithm selection, consolidation, growth, amortized and incremental folding:
+  docs/research_intelligence/CPU_EFFICIENCY_ROADMAP_20261223.md. 10x, 50x and 100x are hypotheses only; the metric is CPU time to
+  an equal held-out target with retention, not throughput.
