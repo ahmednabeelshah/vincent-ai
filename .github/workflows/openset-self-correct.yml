@@ -1,0 +1,62 @@
+name: openset self correction
+# Live check of the self correction loop: a known bug is seeded into a throwaway copy and the local 27B backend must propose a fix that passes the tests.
+on:
+  push:
+    branches: [research/openset-cpu-backend-20261223]
+    paths: ['.github/workflows/openset-self-correct.yml']
+permissions:
+  contents: read
+jobs:
+  repair:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Contracts, then seed the bug in a copy
+        run: |
+          set -euo pipefail
+          python3 -m pip install -q pytest
+          python3 -m pytest -q tests/test_self_correct.py -p no:cacheprovider
+          mkdir -p "$HOME/inj" && cp -r scripts tests "$HOME/inj/"
+          sed -i 's/t\[a\]<=t\[b\])/t[a]>=t[b])/' "$HOME/inj/scripts/vincent_native_feedback.py"
+          rc=0; python3 -m vincent.agents.self_correct check --repo "$HOME/inj" --target native-feedback || rc=$?
+          test "$rc" = 3
+      - name: Start the local 27B backend and ask it to repair the copy
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost /usr/share/swift
+          git clone -q https://github.com/opensetlabs/openset-llm "$HOME/openset"
+          git -C "$HOME/openset" checkout -q e817f14b0a6cf2f8678f19e978cc237fc1e25474
+          (cd "$HOME/openset" && { ./install.sh --prebuilt --model 27b || ./install.sh --model 27b; }) 2>&1 | tail -5
+          (cd "$HOME/openset" && ./serve --model 27b --ctx 8192 --no-webui --port 8080 > "$HOME/server.log" 2>&1) &
+          for i in $(seq 1 120); do curl -sf -m 5 http://127.0.0.1:8080/health >/dev/null && break; sleep 5; done
+          start=$(date +%s)
+          python3 -m vincent.agents.self_correct correct --repo "$HOME/inj" --target native-feedback --out result.json
+          python3 - "$start" <<'PY'
+          import json, sys, time, os
+          r = json.load(open('result.json'))
+          r.update(run_id=os.environ['GITHUB_RUN_ID'], seconds=int(time.time()) - int(sys.argv[1]), backend='openset-27b-ternary', seeded_bug='t[a]<=t[b] inverted')
+          json.dump(r, open('result.json', 'w'), indent=1)
+          PY
+      - uses: actions/upload-artifact@v4
+        with: {name: self-correct, path: result.json}
+  report:
+    needs: repair
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: research/openset-cpu-backend-20261223}
+      - uses: actions/download-artifact@v4
+        with: {name: self-correct, path: art}
+      - run: |
+          set -euo pipefail
+          mkdir -p experiments/openset/results/self_correct
+          cp art/result.json experiments/openset/results/self_correct/$GITHUB_RUN_ID.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add experiments/openset/results/self_correct
+          git commit -q -m "Self correction receipt $GITHUB_RUN_ID"
+          for i in 1 2 3; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break || sleep 5; done
