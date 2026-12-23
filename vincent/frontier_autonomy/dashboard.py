@@ -46,9 +46,9 @@ def build_dashboard(
     ]
     counters = registry.get("counters", {})
     now_iso = dt.datetime.now(dt.timezone.utc).isoformat()
-    total_cpu_s = sum(float(v.get("cpu_s", 0.0)) for v in verdicts.values())
+    total_cpu_s = sum(float(v.get("cpu_s") or 0.0) for v in verdicts.values())
     throughput = (
-        round(sum(int(v.get("completed_seeds", 0)) for v in verdicts.values()) / max(total_cpu_s / 60.0, 1e-6), 2)
+        round(sum(int(v.get("completed_seeds") or 0) for v in verdicts.values()) / max(total_cpu_s / 60.0, 1e-6), 2)
         if total_cpu_s > 0
         else 0.0
     )
