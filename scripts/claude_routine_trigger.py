@@ -80,7 +80,7 @@ def batch_context(root: Path, changed: set[str]):
     return {"key":"batch:"+latest,"kind":kind,"text":text}
 
 def test_context(changed: set[str], test_file: Path):
-    if TEST_FILE not in changed: return None
+    if TEST_FILE not in changed or not test_file.is_file() or test_file.is_symlink(): return None
     obj=read_json(test_file)
     if not isinstance(obj,dict) or not isinstance(obj.get("test_id"),str) or not KEY_RE.fullmatch(obj["test_id"]):
         raise ValueError("invalid Claude routine test marker")
