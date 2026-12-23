@@ -120,7 +120,14 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
           ref: main
+          path: target
           persist-credentials: false
           lfs: false
           submodules: false
@@ -154,7 +161,7 @@ jobs:
           GITHUB_RUN_ID: ${{ github.run_id }}
         run: |
           python3 -m vincent.external_coding.worker propose \
-            --repo . --state-dir external-state \
+            --repo target --state-dir external-state \
             --task-id "$TASK_ID" --output-dir candidate \
             --cycle-seconds 510 --failure-output candidate/failure.json
       - name: Upload sanitized candidate artifact (no prompt or reasoning transcript)
@@ -176,7 +183,14 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
           ref: ${{ needs.external-coding-propose.outputs.base_sha }}
+          path: target
           persist-credentials: false
           lfs: false
           submodules: false
@@ -192,7 +206,7 @@ jobs:
           name: vincent-external-candidate-${{ github.run_id }}
           path: candidate
       - name: Apply and test candidate in a credential-free CPU sandbox
-        run: python3 -m vincent.external_coding.worker test --repo . --state-dir external-state --candidate-dir candidate --output-dir test-results
+        run: python3 -m vincent.external_coding.worker test --repo target --state-dir external-state --candidate-dir candidate --output-dir test-results
       - name: Upload CPU test and benchmark receipt
         if: always()
         uses: actions/upload-artifact@v4
@@ -212,7 +226,14 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
           ref: ${{ needs.external-coding-propose.outputs.base_sha || 'main' }}
+          path: target
           persist-credentials: true
           lfs: false
           submodules: false
@@ -247,7 +268,7 @@ jobs:
         run: |
           mkdir -p test-results
           if [ -f test-results/test-result.json ] && python3 -c "import json; raise SystemExit(0 if json.load(open('test-results/test-result.json')).get('passed') else 1)"; then
-            python3 -m vincent.external_coding.worker commit --repo . --candidate-dir candidate --test-result test-results/test-result.json --output published.json
+            python3 -m vincent.external_coding.worker commit --repo target --candidate-dir candidate --test-result test-results/test-result.json --output published.json
           else
             printf '{"status":"NOT_PUBLISHED"}\n' > published.json
           fi
