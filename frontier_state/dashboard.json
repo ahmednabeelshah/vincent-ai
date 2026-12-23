@@ -409,6 +409,54 @@
       ],
       "tier": "tier3_code_repair",
       "track": "self_code_correction"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.60313,
+      "cpu_s": 8.696,
+      "ctrl_reasoning_mean": 0.33906,
+      "id": "H-013-CODE-EXEC-SELF-REPAIR-REP-OOD",
+      "mean_delta_pp": 26.406,
+      "retention_ratio": 1.0,
+      "status": "ACCEPTED",
+      "t_ci95_pp": [
+        21.489,
+        31.324
+      ],
+      "tier": "tier3_code_repair",
+      "track": "self_code_correction"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.3,
+      "cpu_s": 17.758,
+      "ctrl_reasoning_mean": 0.29457,
+      "id": "COMBO-H-013-CODE-E-X-H-004-MUON-O",
+      "mean_delta_pp": 0.543,
+      "retention_ratio": 1.0,
+      "status": "INCONCLUSIVE",
+      "t_ci95_pp": [
+        -3.244,
+        4.331
+      ],
+      "tier": "tier1_modular",
+      "track": "scientific_discovery"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.29866,
+      "cpu_s": 16.515,
+      "ctrl_reasoning_mean": 0.27857,
+      "id": "H-014-REPLAY-NULLSPACE-CONTINUAL",
+      "mean_delta_pp": 2.009,
+      "retention_ratio": 0.9836,
+      "status": "INCONCLUSIVE",
+      "t_ci95_pp": [
+        -1.294,
+        5.312
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "continual_retention"
     }
   ],
   "actual_model_modified": false,
@@ -429,20 +477,27 @@
   "deduplication": {
     "active_reservations": 0,
     "duplicates_prevented": 3,
-    "followups_allowed": 16,
+    "followups_allowed": 18,
     "historical_campaigns_imported": 10,
-    "permanent_fingerprints": 34,
+    "permanent_fingerprints": 37,
     "reclaimed_interrupted": 0,
-    "replications_allowed": 12,
+    "replications_allowed": 13,
     "semantic_duplicates_prevented": 0
   },
-  "experiments_completed": 24,
-  "experiments_queued": 4,
+  "experiments_completed": 27,
+  "experiments_queued": 2,
   "experiments_running": 0,
   "frontier_candidates": [
     {
       "id": "H-013-CODE-EXEC-SELF-REPAIR",
       "mean_delta_pp": 27.656,
+      "retention_ratio": 1.0,
+      "tier": "tier3_code_repair",
+      "track": "self_code_correction"
+    },
+    {
+      "id": "H-013-CODE-EXEC-SELF-REPAIR-REP-OOD",
+      "mean_delta_pp": 26.406,
       "retention_ratio": 1.0,
       "tier": "tier3_code_repair",
       "track": "self_code_correction"
@@ -490,32 +545,20 @@
       "track": "efficiency_cpu"
     }
   ],
-  "hypotheses_accepted": 7,
-  "hypotheses_generated": 32,
-  "hypotheses_inconclusive": 8,
+  "hypotheses_accepted": 8,
+  "hypotheses_generated": 33,
+  "hypotheses_inconclusive": 10,
   "hypotheses_rejected": 9,
   "native_intelligence_improvements": {
     "actual_617m_latest_state": "REJECT_SCALE (0 exact generation, preserved from issue #8)",
     "actual_617m_latest_verified_run": 554421616622376,
     "note": "Public synthetic wins do NOT imply actual 617M promotion without separate protected validation.",
-    "public_proxy_accepted_count": 7
+    "public_proxy_accepted_count": 8
   },
   "next_research_directions": [
     {
-      "id": "H-013-CODE-EXEC-SELF-REPAIR-REP-OOD",
-      "priority": 0.87,
-      "tier": "tier3_code_repair",
-      "track": "self_code_correction"
-    },
-    {
-      "id": "COMBO-H-013-CODE-E-X-H-004-MUON-O",
-      "priority": 0.85,
-      "tier": "tier1_modular",
-      "track": "scientific_discovery"
-    },
-    {
-      "id": "H-014-REPLAY-NULLSPACE-CONTINUAL",
-      "priority": 0.72,
+      "id": "H-014-REPLAY-NULLSPACE-CONTINUAL-CONF",
+      "priority": 0.81,
       "tier": "tier2_multistep_ood",
       "track": "continual_retention"
     },
@@ -528,20 +571,23 @@
   ],
   "recent_error_corrections": [],
   "resources": {
-    "consecutive_meaningful_cycles": 8,
-    "cpu_hours_consumed": 0.16483,
-    "cycles_completed": 8,
+    "consecutive_meaningful_cycles": 9,
+    "cpu_hours_consumed": 0.176766,
+    "cycles_completed": 9,
     "peak_ram_bytes": 875667456,
     "peak_ram_mib": 835.1,
-    "runner_cpu_model": "AMD EPYC 7763 64-Core Processor",
-    "runner_mem_available_mib": 14832.9,
+    "runner_cpu_model": "AMD EPYC 9V74 80-Core Processor",
+    "runner_mem_available_mib": 14864.6,
     "runner_simd_flags": [
       "sse4_2",
       "avx2",
-      "fma"
+      "fma",
+      "avx512f",
+      "avx512_vnni",
+      "avx512_bf16"
     ],
     "runner_visible_cpus": 4,
-    "throughput_seeds_per_cpu_min": 11.73
+    "throughput_seeds_per_cpu_min": 12.35
   },
   "schema": "vincent-frontier-dashboard-v1",
   "scope": "PUBLIC_SYNTHETIC_CPU_ONLY",
@@ -554,6 +600,6 @@
     "paid_compute": false
   },
   "status": "COMPLETED_MEANINGFUL",
-  "updated_at_utc": "2026-12-23T13:17:32.121471+00:00",
-  "workflow_run_id": "51341312033"
+  "updated_at_utc": "2026-12-23T13:31:52.967893+00:00",
+  "workflow_run_id": "51344289191"
 }
