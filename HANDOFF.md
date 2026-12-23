@@ -1261,3 +1261,20 @@ Implementation on `research/cpu-bridge-folding-20261223`:
 
 - CI run `51435249652` passed the five core decoder checks and bridge-fold tests were not reached because the added unsupported-module fixture selected only direct parent peers; the expanded V9B fixture wraps peers in `PeerBlockBank`, so its candidate list was empty. This was a test-fixture selection error, not a compiler regression.
 - Corrected the test to replace `PeerBlockBank.base` with a custom unsupported subclass, exercising the real wrapper path. Re-run pending; do not mark this fail-closed case verified until a passing receipt is recorded.
+
+
+## CPU inference programme latest verified receipt, 2026-12-24
+
+**Latest research branch:** `research/cpu-inference-fpoc-20261224`  
+**Latest branch head at this handoff update:** `9f08ffcef6d43cea8e7c4a252097170937302d87`  
+**Base:** `research/cpu-bridge-folding-20261223@2582903f174259ca3f57a2761438014d7d0ad8e1`
+
+Corrections to earlier stage-1 notes:
+- The corrected unsupported-peer fallback test passed in run `51435752788`: six selected incremental-decoder tests plus eleven `tests/test_bridge_fold.py` tests.
+- The original prototype C runtime was independently compiled and executed on an AVX-512F/BW standard CPU runner in run `51436665462`. E1 random-weight results: FP32 576/576 top-1, max absolute logit error 1.90735e-6, 1.911 ms/token; BF16 576/576, error 0.00122626, 1.195 ms/token; INT8 574/576, error 0.00533891, 0.417 ms/token. Peak RSS 1.471 GB. See `docs/research_intelligence/CPU_INFERENCE_PROGRAMME_20261224.md` for full metrics and scope.
+- The C runtime was not ported into the native decoder. Its original AVX-512-only implementation still lacks portable dispatch and production-grade shape/artifact/cache validation.
+- The fair dequantized-unfolded-vs-folded incremental benchmark is present. The first run exposed a missing repository-root import path; the script now inserts its checkout root, and the workflow sets `PYTHONPATH`. The corrected fair baseline does not yet have a verified receipt at this handoff and no fair speedup is claimed.
+- The initial broad test run `51434582574` and path/harness failures remain preserved as failure receipts. They are not acceptance evidence.
+- This programme has **not** loaded or evaluated the actual private 617,426,443-parameter checkpoint. The 50-prompt, held-out and sampling-distribution gates remain blocked by the current private-custody/public-runner boundary. `actual_model: false`.
+- No main merge, PR, deployment, checkpoint write, Databricks task, Claude session, or change to Claude's separate research controller occurred. The 15-minute research scheduler is not duplicated and this programme is not yet integrated into its durable queue.
+- The active protected parent branch `research/cpu-bridge-folding-20261223` and `main` were re-read unchanged at the time of this handoff: parent `2582903f174259ca3f57a2761438014d7d0ad8e1`, main `687bd0f148e00877b1e6e5a67b707afcfcd1815e`.
