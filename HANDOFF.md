@@ -1247,3 +1247,11 @@ Implementation on `research/cpu-bridge-folding-20261223`:
 - First branch CI `51434582574` verified the new folded-incremental parity test, base decoder audit, fallback and batch-wave tests. The full inherited test module had six import errors in optional mixed Mamba/MLA fixture tests because `vincent.fusion_research.quant_adapters` is not present on this branch; this is a branch-fixture availability issue, not a fold-path assertion failure. `safetensors`/Numba-dependent tests were skipped by their optional-import guards.
 - Narrowed the workflow to the supported V9B-shaped native synthetic graph and the existing full-topology `tests/test_bridge_fold.py` regression suite. No source test is disabled or deleted; only the branch's CI invocation is scoped to code present on its declared base.
 - New run must pass before this branch is called validated. The failed first run is retained as a failure receipt.
+
+
+## CPU inference FPOC validation receipt, 2026-12-24
+
+- Branch CI run `51434861763`, commit `b939405a809b061acba43100a47758c11f828429`: success. Five selected incremental decoder tests passed; `tests/test_bridge_fold.py` passed all eleven cases. This is synthetic evidence only.
+- Local build validation: GCC 14.2 compiled the attached prototype's `vfold.c` shared library and `roof.c` executable with OpenMP flags; attached Python scripts passed `py_compile`. Neither C binary was run, so no C benchmark or C inference parity is claimed.
+- The first broad test run `51434582574` failed in six existing optional mixed Mamba/MLA cases due to the absent `vincent.fusion_research.quant_adapters` module. A compatible custom-module fail-closed test is now selected separately; other optional mixed-module tests remain outside this branch's fixture scope.
+- The compiled inference path is not yet performance-accepted. It remains opt-in pending a fair unfolded-vs-folded CPU benchmark, artifact persistence, and secure real-checkpoint validation.

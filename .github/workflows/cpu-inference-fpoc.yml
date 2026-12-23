@@ -42,5 +42,6 @@ jobs:
             experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_tokens_equal_reference_with_full_audit \
             experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_folded_incremental_decode_matches_untouched_reference \
             experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_whole_group_waves \
-            experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_forced_fallback_reproduces_reference
+            experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_forced_fallback_reproduces_reference \
+            experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_unverified_module_falls_back_to_reference
           /tmp/vincpu/bin/python -m pytest tests/test_bridge_fold.py -q
