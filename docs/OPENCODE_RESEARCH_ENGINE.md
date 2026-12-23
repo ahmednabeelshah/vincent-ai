@@ -7,7 +7,7 @@ Branch `research/opencode-autonomous-engine-20261223` is based on the staged CPU
 Run this single command from Termux with the Debian proot named `debian`. Debian needs `bash`, `curl`, `git`, Python 3.9 or newer and CA certificates.
 
 ```sh
-proot-distro login debian -- bash -o pipefail -c 'r=bc69bce0decd9441d44b90bbfaad33edfd495d67; curl -fsSL "https://raw.githubusercontent.com/ahmednabeelshah/vincent-ai/$r/tools/opencode-engine/bootstrap.sh" | bash -s -- "$r"'
+proot-distro login debian -- bash -o pipefail -c 'r=bcfd0a5620eeef646ce9c7f27c22366ea0e9116b; curl -fsSL "https://raw.githubusercontent.com/ahmednabeelshah/vincent-ai/$r/tools/opencode-engine/bootstrap.sh" | bash -s -- "$r"'
 ```
 
 The bootstrap fetches the pinned Git commit and checks out only the engine. It reuses an existing v2.6.7 binary or verifies the official Linux release checksum. The installer prints the launch and queue paths. From inside Debian, run `python3 "${XDG_DATA_HOME:-$HOME/.local/share}/vincent-opencode/current/interactive.py"`. The managed update keeps the prior profile. Roll back with `python3 "${XDG_DATA_HOME:-$HOME/.local/share}/vincent-opencode/current/install.py" --rollback`.
@@ -31,6 +31,20 @@ Every role may invoke `vincent_vincent_general_connection_probe` through the exi
 The managed launcher disables repository-local OpenCode configuration for the enhanced session, so a checkout cannot replace the managed permissions or MCP route. Other OpenCode sessions continue to use their ordinary configuration. Run the update command again to switch the managed profile, then start a new enhanced session to reload its tool definitions.
 
 [Runtime CI](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51210793037) passed all five agents at `2b680483b4f58ac2bd26796fbd13168c3876c85d` using the installed OpenCode v2.6.7 binary and launcher. A scripted inference transport and local GitHub/MCP fixtures exercised actual native tool execution. The API issued and received one-time approvals, ran Git and tests, wrote and edited a research file, started a native child session, returned the read-only probe for every role, redacted protected grep results, and denied an external write and the Databricks command. Global fixture config remained byte-for-byte intact. The [pinned reviewed suite](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51210793002) passed, and [issue #19](https://github.com/ahmednabeelshah/vincent-ai/issues/19#issuecomment-7973771324) carries the workflow receipt. The separate live read-only MCP probe still reported one visible active workload and all six standing attestations missing. No provider mutation or paid inference was performed for this update.
+
+## Scoped GitHub commands
+
+Use `gh auth status` or `gh auth status --hostname github.com` in Code or Verify. The enhanced session defaults GitHub CLI reads to `ahmednabeelshah/vincent-ai` and returns a short authentication result. Supported reads cover repository details, issues, pull requests, and Actions runs, including `gh run watch RUN_ID`. The CLI runs with the existing authentication. Commands that reveal tokens, target another repository, merge, dispatch, cancel or rerun CI remain denied.
+
+Vincent-Code can stage, commit and push from the checkout root on the current `research/` branch. Give each command one-time approval.
+
+```sh
+vincent-git add src/example.py
+vincent-git commit "Review source change"
+vincent-git push
+```
+
+The helper checks the exact Vincent origin and live same-branch remote base, rejects protected paths including workflows and deployment settings, and sends one non-force update to the checked-out research branch. For a new branch it requires ancestry from remote main. Main, force pushes, tags and direct Git pushes stay blocked. Verify can inspect changes and CI. The zero-model diagnostic checks these permission decisions without accessing GitHub or submitting any commands. [Runtime CI](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51215369720) verified both roles' auth status calls with sanitized fixture output, all five diagnostic roles and the Git push guard contracts. No live publishing was used to test the helper.
 
 ## Phone workspace and model-free diagnostic
 
