@@ -15,6 +15,12 @@ import tempfile
 import time
 from datetime import datetime, timezone
 
+ENGINE_DIR_BOOTSTRAP = os.environ.get("VINCENT_ENGINE_DIR", "")
+if not ENGINE_DIR_BOOTSTRAP:
+    raise RuntimeError("engine_path_missing")
+sys.path.insert(0, ENGINE_DIR_BOOTSTRAP)
+from experiments.v9b_engine.resources import enter
+enter(4)
 import requests
 import torch
 
@@ -203,14 +209,16 @@ def _encoded_batches(tokenizer, train_rows, val_rows, seed):
     training, _ = select_pilot_rows(tokenizer, train_rows, max_length=96,
                                     per_kind=2, seed=seed)
     validation, _ = select_pilot_rows(tokenizer, val_rows, max_length=96,
-                                      per_kind=2, seed=seed + 1000)
+                                      per_kind=4, seed=seed + 1000)
     if len(training) < 4 or len(validation) < 4:
         raise RuntimeError("native_pilot_rows")
     batches = [_collate_batch(training[i:i+2], tokenizer.pad_token_id) for i in (0, 2)]
-    heldout = _collate_batch(validation[:4], tokenizer.pad_token_id)
-    prompts = [r["messages"][0]["content"] for r in val_rows[:4]]
-    truths = [r["provenance"]["exact_answer"] for r in val_rows[:4]]
-    if len(prompts) != 4 or len(truths) != 4:
+    heldout = _collate_batch(validation, tokenizer.pad_token_id)
+    by_id = {row["id"]: row for row in val_rows}
+    selected = [by_id[row["row_id"]] for row in validation]
+    prompts = [row["messages"][0]["content"] for row in selected]
+    truths = [row["provenance"]["exact_answer"] for row in selected]
+    if len(prompts) != len(validation) or len(truths) != len(validation):
         raise RuntimeError("native_heldout_rows")
     return batches, heldout, prompts, truths
 
@@ -262,24 +270,60 @@ class _Muon:
 
 
 class _Int8AdamW:
-    """Blockwise uint8 sqrt(v), FP32 first moment, and AdamW update."""
-    def __init__(self, model, lr=0.0003, storage="ram", scratch=None, block_size=4096):
+    """Blockwise int8 first moment and uint8 sqrt(v), about 0.254x FP32 state."""
+    def __init__(self, model, lr=0.0003, storage="ram", scratch=None, block_size=256):
         self.params = dict(model.named_parameters())
         self.lr = lr
         self.block_size = block_size
         self.state = {}
         self.count = {}
-        self.max_state = sum(p.numel() * 5 for p in self.params.values())
+        self.max_state = sum(p.numel() * 8 for p in self.params.values())
 
     @property
     def resident(self):
-        return sum(s["m"].numel() * 4 + s["q"].numel() + s["scale"].numel() * 4
-                   for s in self.state.values())
+        return sum(
+            s["m_q"].numel() + s["m_s"].numel() * 4
+            + s["v_q"].numel() + s["v_s"].numel() * 4
+            for s in self.state.values()
+        )
+
+    @staticmethod
+    def _quant_signed(t, block_size):
+        flat = t.reshape(-1)
+        pad = (-flat.numel()) % block_size
+        if pad:
+            flat = torch.nn.functional.pad(flat, (0, pad))
+        blocks = flat.view(-1, block_size)
+        scale = blocks.abs().amax(dim=1).clamp_min(1e-12)
+        q = torch.round(blocks / scale.unsqueeze(1) * 127.0).clamp(-127, 127).to(torch.int8)
+        return q, scale.float()
+
+    @staticmethod
+    def _dequant_signed(q, scale, numel, shape):
+        return ((q.float() * (scale.unsqueeze(1) / 127.0)).reshape(-1)[:numel]).view(shape)
+
+    @staticmethod
+    def _quant_sqrt(t, block_size):
+        flat = t.clamp_min(0.0).reshape(-1)
+        pad = (-flat.numel()) % block_size
+        if pad:
+            flat = torch.nn.functional.pad(flat, (0, pad))
+        blocks = flat.view(-1, block_size)
+        scale = blocks.amax(dim=1).clamp_min(1e-12)
+        q = torch.round(blocks / scale.unsqueeze(1) * 255.0).clamp(0, 255)
+        q = torch.where(blocks > 0.0, q.clamp_min(1.0), q).to(torch.uint8)
+        return q, scale.float()
+
+    @staticmethod
+    def _dequant_sqrt(q, scale, numel, shape):
+        return ((q.float() * (scale.unsqueeze(1) / 255.0)).reshape(-1)[:numel]).view(shape)
 
     def items(self):
-        for name, state in self.state.items():
-            yield "mean." + name, state["m"]
-            yield "sqrt_v_u8." + name, state["q"]
+        for name, s in self.state.items():
+            yield "m_q." + name, s["m_q"]
+            yield "m_s." + name, s["m_s"]
+            yield "v_q." + name, s["v_q"]
+            yield "v_s." + name, s["v_s"]
 
     def close(self):
         self.state.clear()
@@ -294,41 +338,29 @@ class _Int8AdamW:
                 raise RuntimeError("native_nonfinite_gradient")
             state = self.state.get(name)
             if state is None:
-                count = p.numel()
-                blocks = (count + self.block_size - 1) // self.block_size
-                state = {
-                    "m": torch.zeros_like(p),
-                    "q": torch.zeros(count, dtype=torch.uint8),
-                    "scale": torch.zeros(blocks, dtype=torch.float32),
-                }
+                m_q, m_s = self._quant_signed(torch.zeros_like(g), self.block_size)
+                v_q, v_s = self._quant_sqrt(torch.zeros_like(g), self.block_size)
+                state = {"m_q": m_q, "m_s": m_s, "v_q": v_q, "v_s": v_s, "step": 0}
                 self.state[name] = state
-            step = self.count.get(name, 0) + 1
-            state["m"].lerp_(g, 0.1)
-            flat_grad = g.reshape(-1)
-            flat_q = state["q"]
-            root_values = torch.empty_like(flat_grad)
-            for block, start in enumerate(range(0, flat_grad.numel(), self.block_size)):
-                end = min(start + self.block_size, flat_grad.numel())
-                old_root = flat_q[start:end].float() * state["scale"][block]
-                variance = old_root.square().mul_(0.999).addcmul_(
-                    flat_grad[start:end], flat_grad[start:end], value=0.001
-                )
-                root = variance.clamp_min(0).sqrt()
-                scale = root.max().clamp_min(1e-30) / 255.0
-                quantized = torch.round(root / scale).clamp_(0, 255).to(torch.uint8)
-                flat_q[start:end].copy_(quantized)
-                state["scale"][block] = scale
-                root_values[start:end] = quantized.float() * scale
-            denom = root_values.reshape_as(p).div_((1.0 - 0.999 ** step) ** 0.5).add_(1e-8)
+            state["step"] += 1
+            step = state["step"]
+            m = self._dequant_signed(state["m_q"], state["m_s"], p.numel(), p.shape)
+            v_sqrt = self._dequant_sqrt(state["v_q"], state["v_s"], p.numel(), p.shape)
+            v = v_sqrt.square()
+            m = m * 0.9 + 0.1 * g
+            v = (v * 0.999 + 0.001 * g.square()).clamp_min(0.0)
+            update = (m / (1.0 - 0.9 ** step)) / (
+                (v / (1.0 - 0.999 ** step)).sqrt() + 1e-8
+            )
             p.mul_(1.0 - self.lr * 0.01)
-            p.addcdiv_(state["m"], denom, value=-(self.lr / (1.0 - 0.9 ** step)))
-            self.count[name] = step
+            p.add_(update, alpha=-self.lr)
+            state["m_q"], state["m_s"] = self._quant_signed(m, self.block_size)
+            state["v_q"], state["v_s"] = self._quant_sqrt(v.sqrt(), self.block_size)
             if not torch.isfinite(p).all():
                 raise RuntimeError("native_nonfinite_update")
             p.grad = None
             changed.append(name)
         return changed
-
 
 def _restore_fast(checkpoint, engine_dir):
     sys.path.insert(0, engine_dir)
@@ -399,18 +431,12 @@ def run_hypothesis(kind, volume, bridge_dir, engine_dir, tokenizer, provenance):
     from experiments.v9b_engine.train import graph
     root = os.path.join(volume, "native_unification_inputs_v2")
     checkpoint = os.path.join(volume, "native_sampled_recovery_v9b")
-    train_rows, _ = load_verified_trading_corpus(os.path.join(root, "corpus"))
     val_rows, _ = load_pinned_validation(os.path.join(root, "validation"))
-    train_rows, _ = partition_pilot_rows(train_rows)
-    seed_rows = []
-    del train_rows
     results = []
     for seed in (261213, 261214, 261215):
         train_rows, _ = load_verified_trading_corpus(os.path.join(root, "corpus"))
         train_rows, _ = partition_pilot_rows(train_rows)
-        batches, heldout, prompts, truths = _encoded_batches(
-            tokenizer, train_rows, val_rows, seed
-        )
+        batches, heldout, prompts, truths = _encoded_batches(tokenizer, train_rows, val_rows, seed)
         del train_rows
         model_ref, tok_ref, _, _ = _restore_fast(checkpoint, engine_dir)
         graph(model_ref)
