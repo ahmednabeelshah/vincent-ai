@@ -1,0 +1,13 @@
+{
+ "target": "native-feedback",
+ "status": "PROPOSED_FIX",
+ "diff": "--- a/scripts/vincent_native_feedback.py\n+++ b/scripts/vincent_native_feedback.py\n@@ -43,7 +43,7 @@\n         require(t.get(\"result\") in RESULTS and t.get(\"mechanism\") in OPS)\n         require(\"full_parameters\" not in t or t[\"full_parameters\"]==617426443)\n         for a,b in ((\"correct\",\"tested\"),(\"pair_both\",\"pairs\")):\n-            require(a not in t or b in t and t[a]>=t[b])\n+            require(a not in t or b in t and t[a]<=t[b])\n         if t[\"eligible_research\"]:\n             require(t[\"actual_model\"] and t[\"checkpoint_committed\"] and t[\"parent_unchanged\"]\n                     and t.get(\"full_parameters\")==617426443 and t[\"result\"]==\"SUCCESS\"\n",
+ "applied": false,
+ "steps": 4,
+ "tool_calls": 5,
+ "completion_tokens": 1442,
+ "run_id": "51235311312",
+ "seconds": 334,
+ "backend": "openset-27b-ternary",
+ "seeded_bug": "t[a]<=t[b] inverted"
+}
