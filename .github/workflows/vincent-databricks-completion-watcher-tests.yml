@@ -1,0 +1,35 @@
+name: Vincent Databricks completion watcher tests
+on:
+  push:
+    paths:
+      - 'scripts/databricks_completion_watcher.py'
+      - 'tests/test_databricks_completion_watcher.py'
+      - 'research/controller/ACTIVE_RUN.json'
+      - 'docs/research_intelligence/DATABRICKS_COMPLETION_WATCHER_20261223.md'
+      - '.github/workflows/vincent-databricks-completion-watcher.yml'
+      - '.github/workflows/vincent-databricks-completion-watcher-tests.yml'
+  pull_request:
+    paths:
+      - 'scripts/databricks_completion_watcher.py'
+      - 'tests/test_databricks_completion_watcher.py'
+      - 'research/controller/ACTIVE_RUN.json'
+      - 'docs/research_intelligence/DATABRICKS_COMPLETION_WATCHER_20261223.md'
+      - '.github/workflows/vincent-databricks-completion-watcher.yml'
+      - '.github/workflows/vincent-databricks-completion-watcher-tests.yml'
+permissions:
+  contents: read
+jobs:
+  mocked-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install pinned test runner
+        run: python -m pip install --quiet --only-binary=:all: 'pytest==9.2.0'
+      - name: Run mocked watcher tests
+        run: python -m pytest tests/test_databricks_completion_watcher.py -q -p no:cacheprovider
