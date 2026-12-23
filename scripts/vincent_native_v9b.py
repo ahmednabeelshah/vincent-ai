@@ -187,7 +187,24 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
     from native_recovery import restore_streamed
     restore_started = time.perf_counter()
     _CURRENT_PHASE = "native_restore"
-    model, tokenizer, manifest = restore_streamed(checkpoint)
+    try:
+        model, tokenizer, manifest = restore_streamed(checkpoint)
+    except RuntimeError as exc:
+        message = str(exc).lower()
+        if any(token in message for token in ("out of memory", "cannot allocate memory", "can't allocate memory")):
+            _CURRENT_PHASE = "native_restore_memory"
+        elif any(token in message for token in ("shape", "dimension", "size mismatch", "stride")):
+            _CURRENT_PHASE = "native_restore_tensor_shape"
+        elif any(token in message for token in ("dtype", "type mismatch")):
+            _CURRENT_PHASE = "native_restore_tensor_dtype"
+        elif any(token in message for token in ("storage", "data_ptr", "alias")):
+            _CURRENT_PHASE = "native_restore_tensor_storage"
+        elif any(token in message for token in ("peer", "block inventory")):
+            _CURRENT_PHASE = "native_restore_peer_graph"
+        else:
+            _CURRENT_PHASE = "native_restore_unclassified_runtime"
+        raise RuntimeError("native_restore_failed") from None
+    _CURRENT_PHASE = "native_graph_inventory"
     restore_seconds = time.perf_counter() - restore_started
     from vincent.neural_fusion.expanded_fusion import PeerBlockBank
     banks = [module for _, module in model.iter_peers()]
@@ -199,7 +216,9 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
     if (len(model.peer_ids) != EXPECTED_BANKS or len(banks) != EXPECTED_BANKS
             or blocks != EXPECTED_BLOCKS or trainable != EXPECTED_TRAINABLE
             or persistent != EXPECTED_PERSISTENT or total_state != EXPECTED_COEFFICIENTS):
+        _CURRENT_PHASE = "native_graph_inventory_mismatch"
         raise RuntimeError("native_graph_inventory")
+    _CURRENT_PHASE = "native_graph_verified"
     model.eval().requires_grad_(False)
     return model, tokenizer, manifest, {
         "native_model_loaded": True,
