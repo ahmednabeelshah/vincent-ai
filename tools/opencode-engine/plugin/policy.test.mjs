@@ -16,6 +16,7 @@ test('interactive HTTP 429 waits, then resolves another free model; hard quota h
         list: () => [first, second].map(id => ({providerID, id, cost})),
         remove: () => assert.fail('free fixture unexpectedly removed'),
       }) },
+      permission: { hook: async () => {} },
       session: { hook: (name, fn) => { hooks[name] = fn; } },
     });
     const event = { model: { providerID, id: first }, attempt: 1,

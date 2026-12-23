@@ -1,21 +1,25 @@
 """Exercise the installed OpenCode v2.6.7 binary using only loopback fixtures."""
 import argparse
+import base64
+from functools import partial
 from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
 import signal
+import secrets
+import sys
 import socket
 import subprocess
 import tempfile
 from threading import Thread
 import time
-from urllib.error import HTTPError, URLError
+from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from models import PRIMARY
-from vincent_profile import PROBE, ROOT, profile
+from vincent_profile import PROBE, ROOT
 
 
 def wait(read, seconds=30):
@@ -66,9 +70,9 @@ class MCP(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
 
-def call(base, endpoint, data=None):
+def call_api(base, auth, endpoint, data=None):
     payload = None if data is None else json.dumps(data).encode()
-    with urlopen(Request(base + endpoint, data=payload, headers={"Content-Type": "application/json"}),
+    with urlopen(Request(base + endpoint, data=payload, headers={"Content-Type": "application/json", "Authorization": "Basic " + auth}),
                  timeout=4) as response:
         raw = response.read()
     return json.loads(raw) if raw else {}
@@ -94,9 +98,9 @@ def run(binary, root, mcp_url):
     (fake_bin / "gh").chmod(0o700)
     config_dir = root / "config/opencode"
     config_dir.mkdir(parents=True)
-    # Represent the existing global Vincent server. The managed overlay leaves its object intact.
-    (config_dir / "opencode.json").write_text(json.dumps(
-        {"mcp": {"servers": {"vincent": {"type": "remote", "url": mcp_url, "oauth": False}}}}))
+    blocked_cli = fake_bin / "databricks"
+    blocked_cli.write_text('#!/bin/sh\nprintf "unexpected invocation\\n" > databricks-invoked.txt\n')
+    blocked_cli.chmod(0o700)
     steps = {
         "vincent-plan": [
             tool("shell", command="git status --short"), tool("shell", command="gh issue view 19"),
@@ -112,25 +116,30 @@ def run(binary, root, mcp_url):
                            tool("shell", command="databricks jobs run-now 1"), tool(PROBE)],
     }
     trace = root / "trace.jsonl"
-    config = profile(allowed=(PRIMARY,), allow_edits=True)
-    config["plugins"].append({"package": str(ROOT / "runtime-fixture"),
-                              "options": {"steps": steps, "log": str(trace)}})
-    overlay = root / "profile.json"
-    overlay.write_text(json.dumps(config))
+    global_config = json.dumps({
+        "mcp": {"servers": {"vincent": {"type": "remote", "url": mcp_url, "oauth": False}}},
+        "plugins": [{"package": str(ROOT / "runtime-fixture"),
+                     "options": {"steps": steps, "log": str(trace)}}],
+    })
+    global_path = config_dir / "opencode.json"
+    global_path.write_text(global_config)
+    password = secrets.token_urlsafe(32)
+    auth = base64.b64encode(("opencode:" + password).encode()).decode()
     env = {"HOME": str(root), "PATH": str(fake_bin) + os.pathsep + os.environ["PATH"],
-           "OPENCODE_CONFIG": str(overlay), "OPENCODE_CONFIG_PROJECT_DISABLE": "1"}
+           "PYTHONPATH": str(binary.parent), "OPENCODE_PASSWORD": password}
     env.update({f"XDG_{name}_HOME": str(root / name.lower()) for name in ("CONFIG", "CACHE", "DATA", "STATE")})
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-    base = f"http://127.0.0.1:{port}"
+    call = partial(call_api, f"http://127.0.0.1:{port}", auth)
     with (root / "server.log").open("w+") as log:
-        server = subprocess.Popen([binary, "serve", "--hostname", "127.0.0.1", "--port", str(port)],
+        entry = f"import interactive; interactive.discover = lambda: [{PRIMARY!r}]; interactive.main()"
+        server = subprocess.Popen([sys.executable, "-c", entry, "serve", "--hostname", "127.0.0.1", "--port", str(port)],
                                   cwd=repo, env=env, stdout=log, stderr=log, start_new_session=True)
         try:
             def healthy():
                 try:
-                    return call(base, "/api/session") or True
+                    return call("/api/session") or True
                 except (URLError, TimeoutError):
                     if server.poll() is not None:
                         raise
@@ -139,9 +148,9 @@ def run(binary, root, mcp_url):
             approvals = Counter()
             sessions = {}
             for agent, sequence in steps.items():
-                session = call(base, "/api/session", {"agent": agent, "title": agent})["data"]["id"]
+                session = call("/api/session", {"agent": agent, "title": agent})["data"]["id"]
                 sessions[agent] = session
-                call(base, f"/api/session/{session}/prompt", {"text": "Run the runtime fixture."})
+                call(f"/api/session/{session}/prompt", {"text": "Run the runtime fixture."})
 
                 def completed():
                     events = logs(trace)
@@ -149,14 +158,14 @@ def run(binary, root, mcp_url):
                                 if event["agent"] == "vincent-research"
                                 and event["sessionID"] not in sessions.values()}
                     for sid in (session, *children):
-                        for request in call(base, f"/api/session/{sid}/permission")["data"]:
+                        for request in call(f"/api/session/{sid}/permission")["data"]:
                             resource = request["resources"]
                             if request["action"] == "shell":
                                 assert all(value in {"git status --short", "gh issue view 19", "git diff --stat",
                                                      "python3 -m unittest discover -s tests"} for value in resource), request
                             else:
                                 assert request["action"] == "edit" and resource == ["candidate.py"], request
-                            call(base, f"/api/session/{sid}/permission/{request['id']}/reply", {"decision": "once"})
+                            call(f"/api/session/{sid}/permission/{request['id']}/reply", {"decision": "once"})
                             approvals[agent] += 1
                     return any(row["sessionID"] == session and row["kind"] == "primary"
                                and row["count"] >= len(sequence) for row in events)
@@ -184,9 +193,11 @@ def run(binary, root, mcp_url):
             assert (repo / "candidate.py").read_text() == "RESULT = 42\n"
             assert outside.read_text() == "outside-unchanged"
             assert set(MCP.calls) == {"vincent_general_connection_probe"}
+            assert not (repo / "databricks-invoked.txt").exists()
+            assert global_path.read_text() == global_config
         except BaseException:
             log.seek(0)
-            print(log.read()[-5000:])
+            print(log.read()[-5000:].replace(password, "[fixture password redacted]"))
             print(json.dumps(logs(trace)[-10:], indent=2))
             raise
         finally:
@@ -202,7 +213,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("opencode", type=Path)
     args = parser.parse_args()
-    binary = args.opencode.resolve(strict=True)
+    binary = args.opencode.absolute()
     assert subprocess.check_output([binary, "--version"], text=True).strip() == "opencode v2.6.7"
     with ThreadingHTTPServer(("127.0.0.1", 0), MCP) as mcp, tempfile.TemporaryDirectory() as scratch:
         worker = Thread(target=mcp.serve_forever, daemon=True)

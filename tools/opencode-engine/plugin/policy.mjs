@@ -1,3 +1,5 @@
+import {execFileSync} from 'node:child_process';
+
 // OpenCode v2 Promise hooks. Managed interactive sessions keep their existing
 // credentials; retries stay on the same free provider and honor its cooldown.
 const minimumDelay = 120_000;
@@ -54,6 +56,20 @@ export default {
         ? { retry: true, delay: providerUntil - now }
         : { retry: false };
     });
+    if (!ctx.options.automated) {
+      await ctx.permission.hook('evaluate', event => {
+        if (event.action !== 'edit') return;
+        let branch = '';
+        try {
+          branch = execFileSync('git', ['branch', '--show-current'], {
+            cwd: ctx.location.directory, encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'],
+          }).trim();
+        } catch {
+          // A moved session, a detached checkout or an unavailable Git must fail closed.
+        }
+        if (!branch.startsWith('research/')) event.effect = 'deny';
+      });
+    }
     await ctx.session.hook('context', event => {
       const tools = new Set(ctx.options.roleTools?.[event.agent] ?? []);
       for (const id of Object.keys(event.tools)) {
