@@ -631,6 +631,76 @@
    },
    "steps": 160
   },
+  "native160-cd_null-s4": {
+   "arm": "cd_null",
+   "experiment": "cd-native160",
+   "extra_tokens": 0,
+   "final": {
+    "reasoning": {
+     "content_exact": 0.0,
+     "copy_number_acc": 0.2351,
+     "derived_number_acc": 0.1197,
+     "format_exact": 0.4277,
+     "full_exact": 0.0,
+     "numbers_copy": 1876,
+     "numbers_derived": 1512,
+     "rows": 512
+    },
+    "retention": {
+     "response_ce": 3.1208,
+     "response_token_acc": 0.6667
+    },
+    "tf": {
+     "acc_by_class": {
+      "letter": 0.2422,
+      "number_copy": 0.3559,
+      "number_derived": 0.321,
+      "template": 0.9352
+     },
+     "ce": 0.7515,
+     "content_acc": 0.3303,
+     "exact_tf": 0.0,
+     "letter_acc_given_gold": 0.2422,
+     "token_acc": 0.748
+    }
+   },
+   "id": "native160-cd_null-s4",
+   "protocol": "native160",
+   "resumed_from_step": 0,
+   "seconds": 22.1,
+   "seed": 4,
+   "source": "ac13165c2d503f3f627e88cc28a44902995cac7a",
+   "step0": {
+    "reasoning": {
+     "content_exact": 0.0,
+     "copy_number_acc": 0.0,
+     "derived_number_acc": 0.0,
+     "format_exact": 0.0,
+     "full_exact": 0.0,
+     "numbers_copy": 852,
+     "numbers_derived": 696,
+     "rows": 256
+    },
+    "retention": {
+     "response_ce": 6.7896,
+     "response_token_acc": 0.0
+    },
+    "tf": {
+     "acc_by_class": {
+      "letter": 0.0,
+      "number_copy": 0.0,
+      "number_derived": 0.0,
+      "template": 0.0
+     },
+     "ce": 6.8077,
+     "content_acc": 0.0,
+     "exact_tf": 0.0,
+     "letter_acc_given_gold": 0.25,
+     "token_acc": 0.0
+    }
+   },
+   "steps": 160
+  },
   "native160-cdr-s0": {
    "arm": "cdr",
    "experiment": "cdr-native160",
@@ -1334,6 +1404,37 @@
  },
  "schema": 1,
  "verdicts": {
+  "cd-native160": {
+   "checks": {
+    "content_exact_guard": true,
+    "gain_seeds": true,
+    "margin_seeds": true,
+    "mean_gain": true,
+    "mean_margin": true,
+    "retention_guard": true,
+    "template_guard": false
+   },
+   "experiment": "cd-native160",
+   "mean_delta_vs_control": {
+    "content_acc": 0.0528,
+    "content_exact": 0.0008,
+    "copy_number_acc": 0.0687,
+    "derived_number_acc": 0.0691,
+    "full_exact": -0.0012,
+    "retention_ce": -0.1077,
+    "template_acc": -0.0533
+   },
+   "mean_margin_vs_null": 0.0736,
+   "scope": "stand-in testbed only; not a native model result",
+   "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "status": "NOT_SUPPORTED"
+  },
   "cdr-native160": {
    "checks": {
     "content_exact_guard": true,
