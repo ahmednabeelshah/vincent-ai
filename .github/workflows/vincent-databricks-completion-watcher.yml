@@ -76,6 +76,34 @@ jobs:
           echo "status=$status" >> "$GITHUB_OUTPUT"
           echo "result_status=$result_status" >> "$GITHUB_OUTPUT"
 
+      - name: Verify pinned source commit is on configured Git branch
+        if: ${{ success() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+          config = json.loads(Path("research/controller/ACTIVE_RUN.json").read_text(encoding="utf-8"))
+          branch = config.get("source_branch")
+          commit = config.get("source_commit")
+          if not isinstance(branch, str) or not re.fullmatch(r"[A-Za-z0-9._/-]{1,255}", branch):
+              raise SystemExit("missing or invalid pinned source branch")
+          if not isinstance(commit, str) or not re.fullmatch(r"[a-f0-9]{40}", commit):
+              raise SystemExit("missing or invalid pinned source commit")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write("VINCENT_SOURCE_BRANCH=" + branch + "\n")
+              env.write("VINCENT_SOURCE_COMMIT=" + commit + "\n")
+          PY
+          encoded_branch=$(python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$VINCENT_SOURCE_BRANCH")
+          comparison=$(gh api "repos/$GITHUB_REPOSITORY/compare/$VINCENT_SOURCE_COMMIT...$encoded_branch" --jq '.status')
+          case "$comparison" in
+            ahead|identical) echo "Pinned run commit is reachable from configured Git branch." ;;
+            *) echo "::error::Pinned run commit is not on the configured Git branch (compare status: $comparison)."; exit 1 ;;
+          esac
       - name: Enable recurring watcher after live M2M status probe
         if: ${{ success() && github.event_name == 'push' && (steps.poll.outputs.status == 'RUNNING' || steps.poll.outputs.status == 'VALIDATED_PROBE') }}
         env:
