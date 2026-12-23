@@ -242,6 +242,9 @@ def poll(config: dict, state_path: Path, results_dir: Path, *, client=None, host
     source_commit = _field(git_source, "git_commit") if git_source else None
     if not source_commit or source_commit != config.get("source_commit"):
         raise ValueError("Databricks source commit missing or mismatched")
+    source_branch = _field(git_source, "git_branch") if git_source else None
+    if config.get("source_branch") and source_branch != config.get("source_branch"):
+        raise ValueError("Databricks source branch missing or mismatched")
     tasks = _field(run, "tasks")
     if not isinstance(tasks, (list, tuple)) or not any(
         _field(task, "run_id") == task_run_id for task in tasks
