@@ -1,0 +1,30 @@
+name: tmp seg2 lookup
+on:
+  push:
+    branches: [research/cpu-bridge-folding-20261223]
+    paths: ['.github/workflows/tmp-seg2-lookup.yml']
+permissions:
+  actions: read
+  issues: write
+jobs:
+  lookup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Wait for the reviewed research runs and report their ids
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -u
+          out=""
+          for sha in 1b22109987438461c5e7de27f377c98bad0bff79 b71f73ba2428f2648c628e93f128a2b38cd988c1; do
+            line=none
+            for i in $(seq 1 70); do
+              line=$(gh api "repos/$REPO/actions/runs?head_sha=$sha&per_page=50" --jq '.workflow_runs[] | select(.name=="Vincent reviewed research") | "\(.id) \(.status) \(.conclusion)"' | head -1)
+              case "$line" in *" completed "*) break;; esac
+              sleep 30
+            done
+            out="$out $sha: ${line:-none};"
+          done
+          gh issue comment 19 --repo "$REPO" --body "seg2 lookup: reviewed-research$out"
