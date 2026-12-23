@@ -176,8 +176,10 @@ def run_h003(model, tokenizer, volume, provenance):
     root = os.path.join(volume, "native_unification_inputs_v2")
     train_rows, _ = load_verified_trading_corpus(os.path.join(root, "corpus"))
     validation_rows, _ = load_pinned_validation(os.path.join(root, "validation"))
+    from local_access import PANEL
     tasks, evidence = build_panels(train_rows, validation_rows)
-    if len(tasks) != 176 or evidence.get("exact_prompt_overlap") != 0:
+    if (len(tasks) != 176 or evidence.get("exact_prompt_overlap") != 0
+            or evidence.get("task_sha256") != PANEL):
         raise RuntimeError("native_eval_panel")
     restore_started = time.perf_counter()
     outputs = batch_greedy(model, tokenizer, [row["prompt"] for row in tasks],
