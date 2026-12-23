@@ -26,7 +26,8 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install pinned test runner
-        run: python3 -m pip install --quiet --only-binary=:all: 'pytest==9.2.0'
+        run: |
+          python3 -m pip install --quiet --only-binary=:all: 'pytest==9.2.0'
       - name: Run isolated bridge and existing trigger tests
         run: |
           python3 -m pytest research/controller/consumer/test_consumer_bridge.py research/controller/consumer/test_claude_routine_trigger.py -q -p no:cacheprovider
