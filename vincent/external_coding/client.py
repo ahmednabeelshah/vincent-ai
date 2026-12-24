@@ -158,7 +158,7 @@ class DatabricksClient:
         for index, model in enumerate((self.model_registry[role],)+self.role_fallbacks.get(role, ())) :
             try: return self.complete(model,messages,deadline=deadline)
             except ModelUnavailableError:
-                if index==len(FALLBACKS[role]): raise
+                if index==len(self.role_fallbacks.get(role, ())): raise
             except (QuotaExceededError,AuthenticationError,ProviderError):
                 # Quota, auth, permission and transient failures never trigger a fallback.
                 raise
