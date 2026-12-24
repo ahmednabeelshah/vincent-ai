@@ -1,4 +1,5 @@
 name: Vincent Unified continuous research
+# Authenticated acceptance receipts are checked against GitHub Actions run/artifact metadata.
 on:
   push:
     branches: [research/continuous-evolution-20261219, research/quota-aware-external-coding-20261224, main]
