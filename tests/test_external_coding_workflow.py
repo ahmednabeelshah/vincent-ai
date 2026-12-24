@@ -35,13 +35,16 @@ class ExternalCodingWorkflowGateTests(unittest.TestCase):
         self.assertIn("secrets: inherit", external)
         self.assertIn("github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'", external)
         self.assertIn("workflow_call:", self.source)
+        self.assertIn("external_coding_only: true", self.controller)
         self.assertNotIn("\n  schedule:", self.source)
         self.assertNotIn("vincent-databricks-completion-watcher.yml", self.controller)
 
     def test_reusable_coding_call_does_not_start_native_research_cycle(self):
+        self.assertIn("external_coding_only:", self.source)
+        claim = self.source.split("  external-coding-claim:", 1)[1].split("\n  external-coding-propose:", 1)[0]
+        self.assertIn("inputs.external_coding_only == true", claim)
         cycle = self.source.split("\n  cycle:", 1)[1]
-        self.assertIn("needs.contracts.result == 'success'", cycle)
-        self.assertNotIn("github.event_name == 'workflow_call'", cycle)
+        self.assertIn("inputs.external_coding_only != true", cycle)
 
     def test_proposal_runs_after_dispatch_with_skipped_contracts(self):
         proposal = self.source.split("  external-coding-propose:", 1)[1].split("\n  external-coding-test:", 1)[0]
