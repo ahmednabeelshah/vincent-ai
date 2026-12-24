@@ -43,6 +43,108 @@ class DynamicResearchTests(unittest.TestCase):
         (root/"vincent/alpha.py").write_text((root/"vincent/alpha.py").read_text()+"\n# new evidence\n")
         self.assertTrue(discovery.opportunities(root,attempted)[0])
 
+    def test_failed_scope_is_not_requeued_under_an_alternate_linked_test(self):
+        root = self.fixture()
+        alternate = root / "tests/test_alternate_link.py"
+        alternate.write_text("from vincent.alpha import calc\\ndef test_same_hypothesis():\\n    assert calc(4) == 7\\n")
+        subprocess.run(["git", "add", "tests/test_alternate_link.py"], cwd=root, check=True)
+        subprocess.run(["git", "-c", "user.name=CI", "-c", "user.email=ci@example.invalid",
+                        "commit", "-qm", "add alternate linked test"], cwd=root, check=True)
+        rows, _ = discovery.opportunities(root, {"tasks": []})
+        target = next(
+            spec for _, _, spec, _ in rows
+            if any(scope["path"] == "vincent/alpha.py" and scope["kind"] == "function"
+                   and scope["name"] == "calc" for scope in spec["scopes"])
+        )
+        # Reproduce the live-queue duplicate pattern: two separately consumed
+        # task IDs point at the same declaration and identical source digest.
+        failed = {"tasks": [
+            {
+                "task_id": "spent-noop-authorization-a",
+                "last_error_code": "PATCH_EMPTY",
+                "experiment_spec": target,
+            },
+            {
+                "task_id": "spent-noop-authorization-b",
+                "last_error_code": "PATCH_EMPTY",
+                "experiment_spec": target,
+            },
+        ]}
+        remaining, _ = discovery.opportunities(root, failed)
+        self.assertFalse(any(
+            any(scope["path"] == "vincent/alpha.py" and scope["kind"] == "function"
+                and scope["name"] == "calc" for scope in spec["scopes"])
+            for _, _, spec, _ in remaining
+        ))
+        # A source change creates new evidence and may be reconsidered.
+        with (root / "vincent/alpha.py").open("a") as stream:
+            stream.write("\n# changed source evidence\n")
+        refreshed, _ = discovery.opportunities(root, failed)
+        self.assertTrue(refreshed)
+
+    def test_empty_structured_replacement_has_precise_noop_diagnostics_and_no_retry(self):
+        source = "class C:\n    def value(self):\n        return 1\n"
+        scope = [{"path": "vincent/c.py", "kind": "class", "name": "C",
+                  "nodes": 6, "loops": 0, "branches": 0}]
+        with self.assertRaises(PatchValidationError) as caught:
+            structured.construct(source.rstrip(), {"vincent/c.py": source}, scope)
+        self.assertEqual(caught.exception.code, "PATCH_EMPTY")
+        self.assertEqual(caught.exception.diagnostics["reason"], "UNCHANGED_REPLACEMENT")
+        self.assertEqual(caught.exception.diagnostics["unchanged_paths"], ["vincent/c.py"])
+        self.assertEqual(
+            caught.exception.diagnostics["source_sha256"]["vincent/c.py"],
+            caught.exception.diagnostics["replacement_sha256"]["vincent/c.py"],
+        )
+        self.assertNotIn("response_text", caught.exception.diagnostics)
+
+        roles = []
+        class Client:
+            def complete_role(self, role, messages, deadline=None):
+                roles.append(role)
+                text = "One bounded hypothesis." if role == "reasoning" else source.rstrip()
+                return ModelResponse("system.ai.qwen3-next-80b-a3b-instruct", text, 1, 1, 1)
+
+        pipe = ExternalCodingPipeline(Client())
+        with self.assertRaises(PatchValidationError) as failed:
+            pipe.propose(
+                task_id="no-op-fixture", task="Make one evidence-backed improvement",
+                context=source, base_sha="c" * 40, editable_paths=["vincent/c.py"],
+                fingerprint="d" * 64, regenerate_malformed=True,
+                structured_replacement={"sources": {"vincent/c.py": source}, "scopes": scope},
+            )
+        self.assertEqual(failed.exception.code, "PATCH_EMPTY")
+        self.assertEqual(roles, ["reasoning", "coding"])
+        self.assertEqual(pipe.patch_regeneration_attempts, 0)
+        self.assertEqual(pipe.response_diagnostics[0]["parser_outcome"], "PATCH_EMPTY")
+        self.assertEqual(pipe.response_diagnostics[0]["parser_details"]["reason"], "UNCHANGED_REPLACEMENT")
+        self.assertNotIn("response_text", pipe.response_diagnostics[0])
+
+    def test_model_no_go_is_terminal_without_correction(self):
+        roles = []
+        self.assertIn("VINCENT_NO_GO:", structured.instruction(
+            [{"path": "vincent/c.py", "kind": "class", "name": "C"}]
+        ))
+        class Client:
+            def complete_role(self, role, messages, deadline=None):
+                roles.append(role)
+                text = "Hypothesis: one specific measurable behavior." if role == "reasoning" else "VINCENT_NO_GO: no safe behavior change is supported by the linked contract."
+                return ModelResponse("system.ai.qwen3-next-80b-a3b-instruct", text, 1, 1, 1)
+        pipe = ExternalCodingPipeline(Client())
+        with self.assertRaises(CodingEngineError) as caught:
+            pipe.propose(
+                task_id="no-go-fixture", task="Research bounded improvement",
+                context="public source", base_sha="c" * 40,
+                editable_paths=["vincent/c.py"], fingerprint="e" * 64,
+                structured_replacement={"sources": {"vincent/c.py": "class C:\n    pass\n"},
+                                         "scopes": [{"path":"vincent/c.py","kind":"class","name":"C",
+                                                     "nodes":4,"loops":0,"branches":0}]},
+                regenerate_malformed=True,
+            )
+        self.assertEqual(caught.exception.code, "NO_VERIFIED_IMPROVEMENT")
+        self.assertEqual(roles, ["reasoning", "coding"])
+        self.assertEqual(pipe.patch_regeneration_attempts, 0)
+        self.assertEqual(pipe.response_diagnostics[0]["parser_outcome"], "MODEL_NO_GO")
+
     def test_multi_file_class_function_module_and_independent_cpu_gate(self):
         root = self.fixture()
         a,b="vincent/alpha.py","vincent/beta.py"

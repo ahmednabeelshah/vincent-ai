@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from .client import (
-    CodingEngineError, ConfigurationError, DatabricksClient, ProviderError,
+    CodingEngineError, ConfigurationError, DatabricksClient, ProviderError, MODEL_REGISTRY,
     QuotaExceededError, AuthenticationError, assert_public_text,
 )
 from .pipeline import (
@@ -277,6 +277,11 @@ def command_claim(args) -> int:
         if status in ("OWNER_REVOKED", "PROVIDER_OR_SECURITY_HOLD"):
             (state / "DASHBOARD.md").write_text(standing.dashboard(state, queue, journal, policy))
             print(json.dumps({"claimed": False, "reason": status}))
+            _emit_output(claimed=False, task_id="", target_branch="")
+            return 0
+        if status == "ACTIVE" and standing.coding_route_exhausted(queue):
+            (state / "DASHBOARD.md").write_text(standing.dashboard(state, queue, journal, policy))
+            print(json.dumps({"claimed": False, "reason": "NO_VIABLE_MODEL_ROUTE"}))
             _emit_output(claimed=False, task_id="", target_branch="")
             return 0
         eligible = {"QUEUED", "REPAIR_PENDING", "PROVIDER_COOLDOWN"}
@@ -548,10 +553,12 @@ def command_propose(args) -> int:
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     with DatabricksClient() as client:
+        route = None
         if experiment or restricted:
             route = standing.evidence_coding_route(_read_json(state / "queue.json"))
             if route:
                 client.research_coding_model = route
+        args._coding_route = route or getattr(client, "research_coding_model", None)
         if policy:
             client.request_guard = lambda: standing.refresh_guard(
                 state, policy, task["task_id"], os.environ["GITHUB_RUN_ID"])
@@ -600,6 +607,11 @@ def command_propose(args) -> int:
             "correction_completed": pipeline.stage_status["correction"],
             "patch_regeneration_attempts": getattr(pipeline, "patch_regeneration_attempts", 0),
             "patch_regeneration_rules": getattr(pipeline, "patch_regeneration_rules", []),
+            "response_diagnostics": list(getattr(pipeline, "response_diagnostics", [])),
+            "coding_route": args._coding_route,
+            "routing_reason": ("two_distinct_patch_empty_tasks_on_previous_generation_model"
+                               if route == MODEL_REGISTRY["debugging"]
+                               else "evidence_based_registry_default_or_prior_structural_failure"),
         },
         "test_timeout_seconds": min(600, max(60, int(task.get("test_timeout_seconds", 360)))),
         "test_ram_mb": min(8192, max(512, int(task.get("test_ram_mb", 4096)))),
@@ -825,6 +837,13 @@ def command_record(args) -> int:
         "patch_sha256": failure.get("patch_sha256"),
         "patch_format_corrections": correction_count,
         "model_usage": failure.get("model_usage") or summarize_model_usage(failure.get("requests", [])),
+        "response_diagnostics": failure.get("response_diagnostics") or [],
+        "coding_route": failure.get("coding_route"),
+        "coding_model": (
+            (failure.get("models") or {}).get("coding")
+            or next((item.get("model") for item in failure.get("requests", [])
+                     if item.get("stage") in ("generation", "correction")), None)
+        ),
     }
     failure_diagnostics = {
         key: value for key, value in failure_diagnostics.items()
@@ -1052,6 +1071,8 @@ def main(argv=None) -> int:
                 "patch_format_corrections":pipeline.patch_format_corrections if pipeline else 0,
                 "patch_regeneration_attempts":getattr(pipeline, "patch_regeneration_attempts", 0),
                 "patch_regeneration_rules":getattr(pipeline, "patch_regeneration_rules", []),
+                "response_diagnostics":list(getattr(pipeline, "response_diagnostics", [])) if pipeline else [],
+                "coding_route":getattr(args, "_coding_route", None),
                 "models":pipeline.models if pipeline else {},
                 "usage":pipeline.usage if pipeline else {},
                 "retry_after_seconds":getattr(exc, "retry_after_seconds", None),

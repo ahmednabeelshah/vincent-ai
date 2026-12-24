@@ -158,6 +158,96 @@ class StandingTests(unittest.TestCase):
             with self.assertRaises(CodingEngineError):
                 standing.validate_function_scope(before, after, "f")
 
+    def test_two_distinct_noop_tasks_route_to_registered_debugging_model(self):
+        from vincent.external_coding.client import MODEL_REGISTRY
+        failed = []
+        for task_id in ("auto-research-one", "auto-research-two"):
+            failed.append({
+                "task_id": task_id,
+                "last_error_code": "PATCH_EMPTY",
+                "last_failure_diagnostics": {
+                    "validation_rule": "PATCH_EMPTY",
+                    "model_usage": {"by_model": {
+                        "system.ai.gpt-oss-120b": {"requests": 3, "input_tokens": 10, "output_tokens": 10}
+                    }},
+                },
+            })
+        self.assertEqual(
+            standing.evidence_coding_route({"tasks": failed}),
+            MODEL_REGISTRY["debugging"],
+        )
+        # Multiple request rows for one task are not independent evidence.
+        failed[1]["task_id"] = failed[0]["task_id"]
+        self.assertIsNone(standing.evidence_coding_route({"tasks": failed}))
+        failed[1]["task_id"] = "auto-research-two"
+        # This third historical receipt has a reasoning model plus a distinct
+        # generation model; stage-level request counts identify the latter.
+        failed.append({
+            "task_id": "auto-research-qwen-single",
+            "last_error_code": "PATCH_EMPTY",
+            "last_failure_diagnostics": {
+                "validation_rule": "PATCH_EMPTY",
+                "model_usage": {"by_model": {
+                    "system.ai.gpt-oss-120b": {"requests": 1, "input_tokens": 1, "output_tokens": 1},
+                    MODEL_REGISTRY["coding"]: {"requests": 3, "input_tokens": 3, "output_tokens": 3},
+                }, "by_stage": {
+                    "analysis": {"requests": 1, "input_tokens": 1, "output_tokens": 1},
+                    "generation": {"requests": 1, "input_tokens": 1, "output_tokens": 1},
+                    "correction": {"requests": 2, "input_tokens": 2, "output_tokens": 2},
+                }},
+            },
+        })
+        self.assertEqual(
+            standing.evidence_coding_route({"tasks": failed}),
+            MODEL_REGISTRY["debugging"],
+        )
+
+        # If the debugging route itself later has two independent no-op
+        # failures, select the remaining approved coding model, not the old one.
+        failed[1]["task_id"] = "auto-research-three"
+        failed.extend([
+            {"task_id": "auto-research-debug-one", "last_error_code": "PATCH_EMPTY",
+             "last_failure_diagnostics": {"validation_rule": "PATCH_EMPTY",
+               "model_usage": {"by_model": {MODEL_REGISTRY["debugging"]:
+                 {"requests": 2, "input_tokens": 1, "output_tokens": 1}}}}},
+            {"task_id": "auto-research-debug-two", "last_error_code": "PATCH_EMPTY",
+             "last_failure_diagnostics": {"validation_rule": "PATCH_EMPTY",
+               "model_usage": {"by_model": {MODEL_REGISTRY["debugging"]:
+                 {"requests": 2, "input_tokens": 1, "output_tokens": 1}}}}},
+        ])
+        self.assertEqual(
+            standing.evidence_coding_route({"tasks": failed}),
+            MODEL_REGISTRY["coding"],
+        )
+        for role in ("coding", "reasoning"):
+            for index in range(2):
+                failed.append({
+                    "task_id": f"auto-research-{role}-{index}",
+                    "last_error_code": "PATCH_EMPTY",
+                    "last_failure_diagnostics": {"validation_rule": "PATCH_EMPTY",
+                        "model_usage": {"by_model": {MODEL_REGISTRY[role]:
+                            {"requests": 2, "input_tokens": 1, "output_tokens": 1}}}},
+                })
+        self.assertTrue(standing.coding_route_exhausted({"tasks": failed}))
+
+    def test_noop_aware_task_template_is_immutable_and_explicit(self):
+        spec = {
+            "scopes": [{"path": "vincent/sample.py", "kind": "class", "name": "Sample",
+                        "nodes": 10, "loops": 1, "branches": 1}],
+            "files": {"vincent/sample.py": "a" * 64},
+            "test": "tests/test_sample.py",
+            "test_sha256": "b" * 64,
+            "experiment": "regression_or_efficiency",
+        }
+        task = standing.task_template(
+            spec, "c" * 40, standing.discovery.digest(spec), self.policy,
+            "hypothesis-noop-aware-v2",
+        )
+        standing.validate_standing_task(task, self.policy)
+        self.assertEqual(task["response_strategy"], "hypothesis-noop-aware-v2")
+        self.assertIn("VINCENT_NO_GO:", task["task"])
+        self.assertIn("test-observable behavior", task["task"])
+
     def test_request_guard_precedes_network(self):
         client = DatabricksClient(token="test")
         client.request_guard = lambda: (_ for _ in ()).throw(CodingEngineError("revoked"))

@@ -96,6 +96,20 @@ def opportunities(repo, queue):
                     {n.attr for n in ast.walk(r["tree"]) if isinstance(n, ast.Attribute)} for p,r in tests.items()}
     tokens = {p: estimate_tokens(r["source"]) for p,r in {**modules,**tests}.items()}
     attempted = {t.get("opportunity_evidence") for t in queue.get("tasks", []) if t.get("opportunity_evidence")}
+    # A structurally empty candidate consumes its task authorization. Suppress
+    # the same source declaration across alternate linked tests until its source
+    # digest changes; a new test filename alone is not a new hypothesis.
+    failed_scopes = set()
+    for task in queue.get("tasks", []):
+        rule = task.get("last_error_code") or (task.get("last_failure_diagnostics") or {}).get("validation_rule")
+        if rule != "PATCH_EMPTY":
+            continue
+        spec = task.get("experiment_spec") or {}
+        for scope in spec.get("scopes", []):
+            path = scope.get("path")
+            source_digest = (spec.get("files") or {}).get(path)
+            if path and source_digest:
+                failed_scopes.add((path, scope.get("kind"), scope.get("name"), source_digest))
     # Suppress already validated/attempted standalone contracts at the same
     # source bytes. An unrelated merge or run ID must not buy another attempt.
     old_contracts = {str(x) for t in queue.get("tasks", []) if not t.get("opportunity_evidence") for x in t.get("test_command", [])
@@ -134,6 +148,11 @@ def opportunities(repo, queue):
                     if a and b:
                         scopes.append([max(a, key=lambda d: d["nodes"]), max(b, key=lambda d: d["nodes"])])
             for scope in scopes:
+                if any(
+                    (d["path"], d["kind"], d["name"], modules[d["path"]]["sha256"]) in failed_scopes
+                    for d in scope
+                ):
+                    continue
                 editable = sorted({d["path"] for d in scope})
                 context = sorted(editable + [test_path])
                 context_tokens = sum(tokens[p] for p in context)
