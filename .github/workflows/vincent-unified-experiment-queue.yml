@@ -130,6 +130,7 @@ jobs:
     outputs:
       claimed: ${{ steps.claim.outputs.claimed }}
       task_id: ${{ steps.claim.outputs.task_id }}
+      target_branch: ${{ steps.claim.outputs.target_branch }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -179,7 +180,7 @@ jobs:
           submodules: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: main
+          ref: ${{ needs.external-coding-claim.outputs.target_branch }}
           path: target
           persist-credentials: false
           lfs: false

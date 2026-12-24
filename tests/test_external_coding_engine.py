@@ -12,7 +12,7 @@ from vincent.external_coding.pipeline import (
     split_source_file, validate_context_paths, validate_editable_paths, validate_patch,
 )
 from vincent.external_coding.sandbox import run_isolated_tests, validate_python_source, _benchmark_measurement
-from vincent.external_coding.worker import _validate_task_id, command_claim, command_commit, command_record
+from vincent.external_coding.worker import _validate_task_id, _validate_target_branch, command_claim, command_commit, command_record
 
 def make_diff(old, new, path="src/sample.py"):
     return (f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n"
@@ -108,6 +108,17 @@ class ClientContracts(unittest.TestCase):
             result=client.complete_role("reasoning",[{"role":"system","content":"s"},{"role":"user","content":"u"}])
         self.assertEqual(result.model,"system.ai.gpt-oss-20b")
         self.assertEqual(call.call_count,2)
+
+class TargetBranchContracts(unittest.TestCase):
+    def test_only_owner_approved_target_branches_are_accepted(self):
+        self.assertEqual(_validate_target_branch("main"), "main")
+        self.assertEqual(_validate_target_branch("research/cpu-inference-fpoc-20261224"),
+                         "research/cpu-inference-fpoc-20261224")
+        for value in ("master", "release", "research/other", "../main", "", None):
+            with self.subTest(value=value):
+                with self.assertRaises(CodingEngineError):
+                    _validate_target_branch(value)
+
 
 class PatchContextContracts(unittest.TestCase):
     def test_task_claim_uses_one_recoverable_lease(self):

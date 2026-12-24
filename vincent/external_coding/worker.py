@@ -48,6 +48,13 @@ def _validate_task_id(value: object) -> str:
         raise CodingEngineError("task_id must be 1-64 safe ASCII letters, digits, dot, underscore or hyphen")
     return value
 
+def _validate_target_branch(value: object) -> str:
+    # Explicitly admit main and the owner-designated CPU inference FPOC branch.
+    allowed = {"main", "research/cpu-inference-fpoc-20261224"}
+    if not isinstance(value, str) or value not in allowed:
+        raise CodingEngineError("target_branch is not in the owner-approved branch allowlist")
+    return value
+
 def _find_task(state_dir: Path, task_id: str | None = None) -> dict | None:
     if task_id is not None:
         task_id = _validate_task_id(task_id)
@@ -90,8 +97,13 @@ def command_claim(args) -> int:
         if current.get("run_id") != args.run_id:
             raise CodingEngineError("Another external coding cycle holds the state lease")
         _validate_task_id(current.get("task_id"))
-        print(json.dumps({"claimed": True, "task_id": current.get("task_id"), "reused": True}))
-        _emit_output(claimed=True, task_id=current.get("task_id", ""))
+        task = _find_task(state, current.get("task_id"))
+        if task is None:
+            raise CodingEngineError("Active lease has no queue task")
+        target_branch = _validate_target_branch(task.get("target_branch", "main"))
+        print(json.dumps({"claimed": True, "task_id": current.get("task_id"),
+                          "target_branch": target_branch, "reused": True}))
+        _emit_output(claimed=True, task_id=current.get("task_id", ""), target_branch=target_branch)
         return 0
     queue = _read_json(state / "queue.json", {"schema_version": 1, "tasks": []})
     task = next((x for x in queue.get("tasks", []) if isinstance(x, dict)
@@ -102,8 +114,9 @@ def command_claim(args) -> int:
         journal["active"] = None
         _write_json(journal_path, journal)
         print(json.dumps({"claimed": False, "reason": "QUEUE_EMPTY"}))
-        _emit_output(claimed=False, task_id="")
+        _emit_output(claimed=False, task_id="", target_branch="")
         return 0
+    target_branch = _validate_target_branch(task.get("target_branch", "main"))
     journal["active"] = {
         "task_id": str(task.get("task_id", "")),
         "run_id": str(args.run_id),
@@ -111,8 +124,9 @@ def command_claim(args) -> int:
         "expires_at": now + max(60, int(args.lease_seconds)),
     }
     _write_json(journal_path, journal)
-    print(json.dumps({"claimed": True, "task_id": task.get("task_id"), "reused": False}))
-    _emit_output(claimed=True, task_id=task.get("task_id", ""))
+    print(json.dumps({"claimed": True, "task_id": task.get("task_id"),
+                      "target_branch": target_branch, "reused": False}))
+    _emit_output(claimed=True, task_id=task.get("task_id", ""), target_branch=target_branch)
     return 0
 
 def _git(root: Path, *args: str):
@@ -159,8 +173,9 @@ def command_propose(args) -> int:
     active = _active_lease(state)
     if active.get("task_id") != task.get("task_id") or active.get("run_id") != os.environ.get("GITHUB_RUN_ID"):
         raise CodingEngineError("This workflow does not own the task lease")
-    if _git(repo, "branch", "--show-current") != "main":
-        raise CodingEngineError("External code proposals must be based on main")
+    target_branch = _validate_target_branch(task.get("target_branch", "main"))
+    if _git(repo, "branch", "--show-current") != target_branch:
+        raise CodingEngineError("Source checkout does not match the task target_branch")
     base_sha = _git(repo, "rev-parse", "HEAD")
     if _git(repo, "status", "--porcelain"):
         raise CodingEngineError("Source checkout must be clean")
@@ -223,6 +238,7 @@ def command_propose(args) -> int:
     metadata = candidate.metadata()
     metadata.update({
         "editable_paths": editable,
+        "target_branch": target_branch,
         "test_command": test_command,
         "benchmark_command": task.get("benchmark_command"),
         "context_hashes": context_hashes,
@@ -248,6 +264,9 @@ def command_test(args) -> int:
     if not state_task:
         raise CodingEngineError("Candidate task no longer exists in queue")
     try:
+        expected_target_branch = _validate_target_branch(state_task.get("target_branch", "main"))
+        if candidate.get("target_branch", "main") != expected_target_branch:
+            raise CodingEngineError("Candidate target branch differs from the queued task")
         if candidate.get("test_command") != state_task.get("test_command"):
             raise CodingEngineError("Task test command changed after proposal")
         if candidate.get("benchmark_command") != state_task.get("benchmark_command"):
@@ -286,6 +305,7 @@ def command_test(args) -> int:
         }
     result.update({
         "task_id": candidate["task_id"],
+        "target_branch": candidate.get("target_branch", "main"),
         "fingerprint": candidate["fingerprint"],
         "patch_sha256": candidate["patch_sha256"],
     })
@@ -303,6 +323,7 @@ def command_commit(args) -> int:
     result = _read_json(Path(args.test_result))
     patch = (candidate_dir / "candidate.patch").read_text(encoding="utf-8")
     if (not result.get("passed")
+            or result.get("target_branch", "main") != candidate.get("target_branch", "main")
             or result.get("patch_sha256") != candidate.get("patch_sha256")
             or result.get("task_id") != candidate.get("task_id")
             or result.get("fingerprint") != candidate.get("fingerprint")
