@@ -1383,3 +1383,50 @@ class ComprehensiveRepairRegression(unittest.TestCase):
         self.assertEqual(exc.exception.rule_id,"PATCH_TRUNCATED_RESPONSE")
         self.assertEqual(pipe.patch_regeneration_attempts,1)
         self.assertEqual(roles,["reasoning","coding","coding"])
+
+
+
+def _parallel_claim_worker(state_dir, run_id, barrier, results):
+    import io
+    from contextlib import redirect_stdout
+    from types import SimpleNamespace
+    from vincent.external_coding.worker import command_claim
+    barrier.wait(timeout=10)
+    output = io.StringIO()
+    try:
+        with redirect_stdout(output):
+            command_claim(SimpleNamespace(state_dir=state_dir, run_id=run_id, lease_seconds=900))
+        results.put(json.loads(output.getvalue()))
+    except Exception as exc:
+        results.put({"claimed": False, "error": type(exc).__name__})
+
+
+class ConcurrentAdmissionExactlyOnceTests(unittest.TestCase):
+    def test_two_simultaneous_processes_admit_exactly_one_task_cycle(self):
+        import multiprocessing
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            task_id = "concurrent-once"
+            task = {"task_id": task_id, "status": "QUEUED",
+                    "owner_authorization": owner_authorization(task_id)}
+            (state / "queue.json").write_text(json.dumps({"schema_version": 1, "tasks": [task]}))
+            (state / "journal.json").write_text(json.dumps({"schema_version": 1, "entries": {}, "active": None}))
+            ctx = multiprocessing.get_context("fork")
+            barrier, results = ctx.Barrier(2), ctx.Queue()
+            workers = [ctx.Process(target=_parallel_claim_worker,
+                                   args=(str(state), f"parallel-{i}", barrier, results))
+                       for i in range(2)]
+            for process in workers:
+                process.start()
+            for process in workers:
+                process.join(15)
+            self.assertTrue(all(not process.is_alive() for process in workers))
+            self.assertEqual([process.exitcode for process in workers], [0, 0])
+            outcomes = [results.get(timeout=2) for _ in workers]
+            self.assertEqual(sum(item.get("claimed") is True for item in outcomes), 1, outcomes)
+            saved_queue = json.loads((state / "queue.json").read_text())
+            saved_journal = json.loads((state / "journal.json").read_text())
+            self.assertEqual(len(saved_queue["tasks"]), 1)
+            self.assertEqual(saved_queue["tasks"][0]["owner_authorized_live_cycles_started"], 1)
+            self.assertIn(saved_journal["active"]["run_id"], {"parallel-0", "parallel-1"})
+            self.assertEqual(sum(1 for item in outcomes if item.get("claimed") is True), 1)
