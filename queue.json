@@ -31,7 +31,7 @@
           "Preserve provider-native output limits and continuation; do not add artificial token caps",
           "No quota bypass"
         ],
-        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's \u20b90 expenditure constraint.",
+        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's ₹0 expenditure constraint.",
         "source": "Explicit owner authorization in ChatGPT conversation",
         "stop_conditions": [
           "Any provider billing/charge indication",
@@ -785,7 +785,16 @@
         "patch_format_corrections": 0,
         "patch_sha256": "359fa889d0d39911bd0b8e748c2eb344d9faebe4abbf2009806114b4cbb31510",
         "stage": "correction_validation",
-        "validation_rule": "PATCH_EMPTY"
+        "validation_rule": "PATCH_EMPTY",
+        "run_id": "51575236162",
+        "patch_regeneration_attempts": 1,
+        "patch_regeneration_rules": [
+          "PATCH_EMPTY"
+        ],
+        "retry_eligible": false,
+        "request_count": 3,
+        "input_tokens": 28484,
+        "output_tokens": 15258
       },
       "logical_base_sha": "3d09ec68b2df83fba3f484e17073991aafd467cb",
       "logical_cycle_usage": {
@@ -884,7 +893,17 @@
         "patch_format_corrections": 0,
         "patch_sha256": "8a944cb176f9ed520ff0e0eddfb2c65384583bd550880070bfa609e4e96bdb12",
         "stage": "correction_validation",
-        "validation_rule": "PATCH_EMPTY"
+        "validation_rule": "PATCH_EMPTY",
+        "run_id": "51575756791",
+        "patch_regeneration_attempts": 2,
+        "patch_regeneration_rules": [
+          "PATCH_TRUNCATED_RESPONSE",
+          "PATCH_EMPTY"
+        ],
+        "retry_eligible": false,
+        "request_count": 3,
+        "input_tokens": 34123,
+        "output_tokens": 7581
       },
       "logical_base_sha": "3d09ec68b2df83fba3f484e17073991aafd467cb",
       "logical_cycle_usage": {
@@ -988,7 +1007,17 @@
         "patch_format_corrections": 0,
         "patch_sha256": "dda7c2e611d8ac541f79918cca0a536b2d055de899ff245e73ba882074b29352",
         "stage": "correction_validation",
-        "validation_rule": "PATCH_EMPTY"
+        "validation_rule": "PATCH_EMPTY",
+        "run_id": "51578137994",
+        "patch_regeneration_attempts": 2,
+        "patch_regeneration_rules": [
+          "PATCH_TRUNCATED_RESPONSE",
+          "PATCH_EMPTY"
+        ],
+        "retry_eligible": false,
+        "request_count": 4,
+        "input_tokens": 37115,
+        "output_tokens": 12318
       },
       "logical_base_sha": "e20c8c575381f78ebb18c0d2754f06e38c7dc782",
       "logical_cycle_usage": {
