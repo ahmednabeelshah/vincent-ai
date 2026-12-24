@@ -1,7 +1,7 @@
 # Vincent Delta checkpoint pointer fallback
 
 Date: 2026-12-24 IST  
-Status: isolated implementation in PR; live workflow is branch-scoped; promotion remains disabled.
+Status: isolated Files API 2.0 implementation with two successful live synthetic receipts; native base/caller integration remain unverified; promotion remains disabled.
 
 ## Dedicated storage and identity
 
@@ -84,3 +84,12 @@ Cross-run verification passed: run `51590262973` detected the existing v1 manife
 - The run found the existing `verification/cross-run/versions/v1/manifest.json` and restored it without reseeding. Verdict: `CROSS_RUN_RESTORE_PASS`.
 - Exact match: reconstructed SHA-256 `c631e7e2049e063d59a2f4bc32bdfaf2148cee79d6f6d841f30c5b62b617f941`; optimizer SHA-256 `b2d1c65c25d0de06742b7c2df76b283b7437daaca8be58cfde238721cd0e0300`; RNG SHA-256 `0a60494e5393ad6912e64f366be72a1e8a8f9057515c21d8fc7606f0d9da2c63`; 3 tensors; training step 17.
 - Remote writer race repeated: 2 writers, 1 commit, 1 conflict. Promotion false; active v0; zero CPU jobs submitted.
+
+
+## Reconciled live synthetic receipts (2026-12-24 IST)
+
+- Run [51589805017](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51589805017): Files API 2.0 M2M authenticated; isolated `verification/` namespace; two concurrent writers yielded one commit and one conflict; verdict `CROSS_RUN_SEED_PASS`.
+- Run [51590262973](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51590262973): separate workflow restored the three-tensor synthetic fixture at training step 17 with recorded optimizer/RNG/reconstructed-state hashes; same one-commit/one-conflict behavior; verdict `CROSS_RUN_RESTORE_PASS`.
+- Both receipts report zero CPU jobs, no Claude Volume access, no original checkpoint access, and promotion disabled. These receipts verify remote synthetic storage, not native base presence or native 617.43M synchronization.
+
+The function-level factory is present, but the exact existing native-controller call site is still unverified. The immutable base path/manifest in this Volume is unverified, and no native base/delta upload or production pointer mutation is permitted until the base lineage, sole writer, controller boundary and ₹0 transfer route are independently confirmed.
