@@ -1,15 +1,16 @@
 {
   "batch": 2,
   "job_id": 802778021441688,
-  "last_completed_batch": 1,
-  "last_run_id": 715219516282053,
-  "life_cycle_state": "RUNNING",
-  "result_state": null,
+  "last_completed_batch": 2,
+  "last_run_id": 422269984476165,
+  "life_cycle_state": "TERMINATED",
+  "result_path": "research/controller/results/2_422269984476165.json",
+  "result_state": "SUCCESS",
   "run_id": 422269984476165,
   "schema": 2,
   "source_branch": "research/cpu-bridge-folding-20261223",
   "source_commit": "05cbfd577de40e71091f135a6d874e49fbfd95e6",
-  "status": "RUNNING",
+  "status": "PUBLISHED",
   "task_key": "vincent",
   "task_run_id": 1049938041238414
 }
