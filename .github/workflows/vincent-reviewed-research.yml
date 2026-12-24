@@ -29,14 +29,14 @@ jobs:
           import hashlib, json, os, pathlib, re
           event = json.load(open(os.environ['GITHUB_EVENT_PATH']))
           msg = event['head_commit']['message']
-          matches = re.findall(r'^Vincent-Review: (notebooks/research/cpu_[A-Za-z0-9_-]+\\.py) ([0-9a-f]{64})$', msg, re.M)
+          matches = re.findall(r'^Vincent-Review: (notebooks/research/cpu_[A-Za-z0-9_-]+\.py) ([0-9a-f]{64})$', msg, re.M)
           assert len(matches) == 1, 'exactly one Vincent-Review notebook digest is required'
           path, digest = matches[0]
           entry = pathlib.Path(path)
           assert entry.is_file() and not entry.is_symlink()
           assert entry.resolve().is_relative_to(pathlib.Path.cwd())
           data = entry.read_bytes()
-          assert data.startswith(b'# Databricks notebook source\\n')
+          assert data.startswith(b'# Databricks notebook source\n')
           assert hashlib.sha256(data).hexdigest() == digest, 'reviewed notebook source digest mismatch'
           compile(data, path, 'exec')
           PY
