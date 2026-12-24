@@ -344,6 +344,30 @@ class TestCPUInferenceAcceleration(unittest.TestCase):
             with weight_cache(model, max_bytes=0) as rep:
                 self.assertFalse(rep["enabled"])
 
+    def test_private_streamed_restore_matches_synthetic_checkpoint(self):
+        import tempfile
+        from pathlib import Path
+        from vincent.neural_fusion.vincent_native.architecture import save_vincent_checkpoint
+        from experiments.v9b_r3.private_checkpoint_restore import restore_streamed
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "checkpoint"
+            manifest = save_vincent_checkpoint(
+                self.model, self.tok, root, max_shard_bytes=4 * 1024 * 1024
+            )
+            phases = []
+            restored, tokenizer, loaded_manifest = restore_streamed(
+                root, phase_hook=phases.append
+            )
+            self.assertEqual(manifest, loaded_manifest)
+            self.assertEqual(tokenizer.sha256(), self.tok.sha256())
+            before, after = self.model.state_dict(), restored.state_dict()
+            self.assertEqual(list(before), list(after))
+            self.assertTrue(all(torch.equal(before[k], after[k]) for k in before))
+            self.assertIn("checkpoint_integrity", phases)
+            self.assertIn("tensor_completeness", phases)
+            self.assertEqual(phases[-1], "restore_complete")
+
     def test_fast_restore_matches_reference(self):
         try:
             import safetensors.torch  # noqa: F401
