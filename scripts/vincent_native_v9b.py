@@ -1027,6 +1027,17 @@ def main():
     if index >= len(stages):
         print(json.dumps({"status": "NATIVE_SEQUENCE_COMPLETE", "actual_model": False}))
         return 0
+    if index > 0:
+        from scripts.vincent_native_v9b_continuation import stage_chain_accepted
+        if not stage_chain_accepted(state, index):
+            print(json.dumps({
+                "status": "PREVIOUS_NATIVE_STAGE_NOT_ACCEPTED",
+                "actual_model": False,
+                "blocked_stage": stages[index],
+                "completed_stages": index,
+                "checkpoint_writes": 0,
+            }, sort_keys=True), flush=True)
+            return 0
     stage = stages[index]
     _CURRENT_PHASE = "release_download"
     provenance = download_release(bundle_dir)
