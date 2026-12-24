@@ -15,7 +15,7 @@ This update supersedes earlier statements in the historical Stage I report that 
 
 ## CPU fold validation stage H-007
 
-An isolated implementation branch, `research/native-cpu-fold-h007-mainline-20261224`, is based on the latest main commit and adds H-007 to the existing native stage sequence after the receipt-gated H-003, H-004 and H-006 stages. It does not add a scheduler and does not run on the private checkpoint from a feature branch.
+An isolated implementation branch, `research/native-cpu-fold-h007-mainline-20261224` (commit `bd3e74ddb205e51fa094beb3c5a1acd81e256f61`), is based on the latest main commit and adds H-007 to the existing native stage sequence after the receipt-gated H-003, H-004 and H-006 stages. Synthetic-only CI run [51579548143](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51579548143) passed: 8 inference-safe bridge tests, 7 incremental/folding/LVPA tests, and 22 controller/resume/source-binding tests. Three training-only tests were explicitly deselected to keep this inference programme separate from the training-fold workstream. It does not add a scheduler and does not run on the private checkpoint from a feature branch.
 
 H-007 is designed to compare, on the actual 617.43M checkpoint and a deterministic stratified 50-prompt sample from the existing 176-task held-out suite:
 
@@ -35,7 +35,7 @@ Acceptance requires 50/50 exact greedy prompt agreement, 100% token-position agr
 - The Databricks source-review/admission status remains HOLD_SOURCE. It has not been bypassed and no new Databricks execution is claimed.
 - The existing main-only GitHub native CPU workflow is the authorized fallback. H-003 already proves it can access and restore the actual checkpoint under existing custody controls.
 - H-004 native run [51571019637](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51571019637) failed at the 1,800-second step timeout (exit 124) after pilot-batch encoding. No H-004 acceptance receipt or resumable progress was published; the state remains H-003 COMPLETED. No checkpoint writes occurred. Competing run 51571786042 was cancelled by the existing concurrency group.
-- The existing unified research workflow on `research/original-hypothesis-contract-gate` is separate and was not treated as a native CPU result. No native checkpoint job is currently active.
+- The existing main-only native CPU continuations 51577782777 (in progress) and 51578509331 (queued) are on main commit `e20c8c575381f78ebb18c0d2754f06e38c7dc782`; they were not launched by this branch. No additional native job was started. The unified research workflow on `research/original-hypothesis-contract-gate` is separate and was not treated as a native CPU result.
 - H-007 actual-checkpoint execution remains pending: H-004/H-006 must first satisfy their existing receipt gates, and the H-007 code must be reviewed and merged by the repository owner. No main merge, deployment, checkpoint modification, retraining, paid compute or GPU execution has occurred.
 - The H-007 runner preserves legacy source fingerprints for H-003/H-004/H-006 so its dispatch extension does not invalidate in-flight progress; H-007 uses a new digest including its driver and fold source.
 - The training-side `research/cpu-bridge-folding-20261223` workstream remains separate. H-007 uses the inference-only, non-mutating `install=False` compiler path and does not replace training-time folding.
