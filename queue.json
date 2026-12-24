@@ -25,7 +25,7 @@
           "Preserve provider-native output limits and continuation; do not add artificial token caps",
           "No quota bypass"
         ],
-        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's ₹0 expenditure constraint.",
+        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's \u20b90 expenditure constraint.",
         "source": "Explicit owner authorization in ChatGPT conversation",
         "stop_conditions": [
           "Any provider billing/charge indication",
@@ -619,22 +619,24 @@
         "test": "tests/candidate_contracts/metrics_logsumexp.py",
         "test_sha256": "08cf961d14a4b324a64a926b96de6f50039ec05120bcbd9bbc57492104751b4a"
       },
+      "failure_feedback": "Fresh owner-authorized validation after preserving task 003 as REVIEW_HOLD. Structural-response objective: emit one complete logsumexp function only; no prose, no diff, no additional declarations. The trusted engine owns patch construction. If the first response is malformed, use the existing one-time CPU self-correction/regeneration path with exact validation feedback. Preserve source/test scope and stop after one logical cycle.",
+      "last_error_code": null,
       "owner_authorization": {
-        "owner_authorized": true,
+        "allow_cpu_self_correction": true,
         "authorized_task_id": "benchmark-logsumexp-positive-infinity-004",
         "billing_status": "UNVERIFIED",
         "cost_risk_accepted": true,
-        "maximum_live_cycles": 1,
-        "allow_cpu_self_correction": true,
         "date": "2026-12-24",
-        "source": "Explicit owner authorization in current ChatGPT conversation: one fresh genuine Databricks validation cycle including automatic regeneration, model routing and CPU self-correction.",
-        "scope": "One fresh logical Databricks generation, independent review, authorized malformed-response regeneration/self-correction, isolated CPU validation and candidate publication cycle for this exact task. Inference pricing remains unverified and risk is explicitly accepted. No second logical cycle, paid fallback, account upgrade, GPU, additional paid compute, or quota bypass.",
+        "maximum_live_cycles": 1,
+        "owner_authorized": true,
         "routing_constraints": [
           "Preserve evidence-based role routing and model-unavailable-only fallback semantics",
           "No paid fallback",
           "Preserve provider-native output limits and continuation; no artificial token caps",
           "No quota bypass"
         ],
+        "scope": "One fresh logical Databricks generation, independent review, authorized malformed-response regeneration/self-correction, isolated CPU validation and candidate publication cycle for this exact task. Inference pricing remains unverified and risk is explicitly accepted. No second logical cycle, paid fallback, account upgrade, GPU, additional paid compute, or quota bypass.",
+        "source": "Explicit owner authorization in current ChatGPT conversation: one fresh genuine Databricks validation cycle including automatic regeneration, model routing and CPU self-correction.",
         "stop_conditions": [
           "Provider billing/charge indication requiring payment or non-zero expenditure",
           "Authentication or permission failure",
@@ -643,6 +645,9 @@
           "No automatic promotion or merge"
         ]
       },
+      "owner_authorized_live_cycle_started_at": 1798110921,
+      "owner_authorized_live_cycles_started": 1,
+      "previous_attempts": [],
       "status": "QUEUED",
       "target_branch": "main",
       "task": "Fix only logsumexp(xs) in vincent/benchmarks/metrics.py so positive infinity returns positive infinity unless NaN is present; propagate NaN regardless of ordering; preserve stable finite computation, empty/all-negative-infinity results, generator support, signature and TruthfulQA MC2 finite behavior. Return exactly one complete Python function declaration for logsumexp, with its original signature and no surrounding prose, diff, headers, or other declarations. The trusted engine constructs the patch deterministically. Immutable independent CPU contract is tests/candidate_contracts/metrics_logsumexp.py; require repeated baseline failure and repeated candidate pass. Do not modify any other function, tests, checkpoints, workflow or dependencies.",
@@ -655,10 +660,7 @@
         "tests/candidate_contracts/metrics_logsumexp.py"
       ],
       "test_ram_mb": 4096,
-      "test_timeout_seconds": 600,
-      "last_error_code": null,
-      "failure_feedback": "Fresh owner-authorized validation after preserving task 003 as REVIEW_HOLD. Structural-response objective: emit one complete logsumexp function only; no prose, no diff, no additional declarations. The trusted engine owns patch construction. If the first response is malformed, use the existing one-time CPU self-correction/regeneration path with exact validation feedback. Preserve source/test scope and stop after one logical cycle.",
-      "previous_attempts": []
+      "test_timeout_seconds": 600
     }
   ]
 }

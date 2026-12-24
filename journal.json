@@ -1,5 +1,10 @@
 {
-  "active": null,
+  "active": {
+    "claimed_at": 1798110921.2549405,
+    "expires_at": 1798114521.2549405,
+    "run_id": "51573343075",
+    "task_id": "benchmark-logsumexp-positive-infinity-004"
+  },
   "entries": {
     "0b7c95bf4d91552b124341eecb3bcb85b496273d9647ffde12469f10ecafde44": {
       "error_code": "PATCH_VALIDATION",
