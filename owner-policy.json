@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "policy_id": "vincent-external-research-20261224-v1",
+  "enabled": true,
+  "owner_authorized": true,
+  "billing_status": "UNVERIFIED",
+  "cost_risk_accepted": true,
+  "validation_task_id": "benchmark-logsumexp-positive-infinity-002",
+  "allowed_opportunities": [
+    "metrics-lcs-memory-v1",
+    "metrics-pass-at-k-precision-v1"
+  ],
+  "authorization_source": "Explicit owner standing authorization in 2026-12-24 conversation, conditional on successful genuine E2E live validation",
+  "scope": "Public trusted immutable CPU research opportunities only. Existing Databricks hosted inference pricing unverified, no upgrade, paid fallback, GPU, checkpoint edits, auto-merge or additional scheduler.",
+  "revocation": "Set enabled=false; missing policy disables standing authorization."
+}
