@@ -1,5 +1,6 @@
 """Dynamic inventory, independent experimental gate and multi-file structured edit tests."""
 import hashlib
+import json
 import importlib.util
 import os
 from pathlib import Path
@@ -200,12 +201,20 @@ class DynamicResearchTests(unittest.TestCase):
         test_sha = hashlib.sha256(test_source.encode("utf-8")).hexdigest()
         review = {"model": "system.ai.llama-4-maverick", "verdict": "PASS",
                   "hypothesis_id": proposal["hypothesis_id"], "test_sha256": test_sha}
-        baseline = {"status": "PASS", "run_id": "baseline-001", "test_sha256": test_sha,
+        baseline = {"status": "PASS", "run_id": "102", "test_sha256": test_sha,
                     "hypothesis_id": proposal["hypothesis_id"],
                     "os_isolation": "docker-network-none-read-only"}
-        mutation = {"status": "FAIL", "run_id": "mutation-001", "mutation_id": "return-zero",
+        mutation = {"status": "FAIL", "run_id": "103", "mutation_id": "return-zero",
                     "test_sha256": test_sha, "hypothesis_id": proposal["hypothesis_id"],
                     "os_isolation": "docker-network-none-read-only"}
+        receipts = (review, baseline, mutation)
+        for index, receipt in enumerate(receipts):
+            receipt["provenance"] = {
+                "run_id": str(101 + index), "run_attempt": 1, "head_sha": "a" * 40,
+                "workflow_path": ".github/workflows/vincent-acceptance-contract.yml",
+                "artifact_id": 501 + index, "artifact_name": f"acceptance-{index}",
+                "artifact_digest": "sha256:" + str(index + 1) * 64,
+            }
         contract = {
             "hypothesis_id": proposal["hypothesis_id"],
             "test_path": "tests/generated_contracts/test_gamma_sum_values.py",
@@ -221,20 +230,43 @@ class DynamicResearchTests(unittest.TestCase):
             "mutation_receipt_sha256": discovery.digest(mutation),
             "immutable_before_candidate_generation": True,
         }
-        admitted = discovery.validate_generated_contract(
-            proposal, contract, candidate_model="system.ai.gpt-oss-120b"
-        )
-        self.assertEqual(admitted["status"], "VALIDATED")
-        bad = dict(contract)
-        bad["review_receipt"] = dict(review, model="system.ai.gpt-oss-120b")
-        bad["review_receipt_sha256"] = discovery.digest(bad["review_receipt"])
-        with self.assertRaises(CodingEngineError):
-            discovery.validate_generated_contract(proposal, bad, "system.ai.gpt-oss-120b")
-        bad = dict(contract)
-        bad["mutation_receipt"] = dict(mutation, status="PASS")
-        bad["mutation_receipt_sha256"] = discovery.digest(bad["mutation_receipt"])
-        with self.assertRaises(CodingEngineError):
-            discovery.validate_generated_contract(proposal, bad, "system.ai.gpt-oss-120b")
+
+        class FakeResponse:
+            def __init__(self, value): self.value = json.dumps(value).encode()
+            def __enter__(self): return self
+            def __exit__(self, *_): return None
+            def read(self): return self.value
+
+        def fake_github(request, timeout=15):
+            import re
+            url = request.full_url
+            run_id = re.search(r"/actions/runs/(\\d+)", url).group(1)
+            if url.endswith("/artifacts"):
+                index = int(run_id) - 101
+                p = receipts[index]["provenance"]
+                return FakeResponse({"artifacts": [{"id": p["artifact_id"], "name": p["artifact_name"],
+                    "digest": p["artifact_digest"], "expired": False, "workflow_run": {"id": int(run_id)}}]})
+            return FakeResponse({"id": int(run_id), "run_attempt": 1, "head_sha": "a" * 40,
+                "conclusion": "success", "repository": {"full_name": "owner/repo"},
+                "path": ".github/workflows/vincent-acceptance-contract.yml@refs/heads/main"})
+
+        from unittest.mock import patch
+        with patch.dict(os.environ, {"GITHUB_TOKEN": "test-token", "GITHUB_REPOSITORY": "owner/repo"}), \\
+             patch("urllib.request.urlopen", side_effect=fake_github):
+            admitted = discovery.validate_generated_contract(
+                proposal, contract, candidate_model="system.ai.gpt-oss-120b"
+            )
+            self.assertEqual(admitted["status"], "VALIDATED")
+            bad = dict(contract)
+            bad["review_receipt"] = dict(review, model="system.ai.gpt-oss-120b")
+            bad["review_receipt_sha256"] = discovery.digest(bad["review_receipt"])
+            with self.assertRaises(CodingEngineError):
+                discovery.validate_generated_contract(proposal, bad, "system.ai.gpt-oss-120b")
+            bad = dict(contract)
+            bad["mutation_receipt"] = dict(mutation, status="PASS")
+            bad["mutation_receipt_sha256"] = discovery.digest(bad["mutation_receipt"])
+            with self.assertRaises(CodingEngineError):
+                discovery.validate_generated_contract(proposal, bad, "system.ai.gpt-oss-120b")
 
     def test_multi_file_class_function_module_and_independent_cpu_gate(self):
         root = self.fixture()
