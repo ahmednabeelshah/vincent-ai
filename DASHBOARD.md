@@ -7,9 +7,9 @@ No GPU, paid fallback, additional scheduler, checkpoint changes, or automatic ca
 
 | Task | Status | Logical cycles |
 |---|---|---:|
-| fpoc-persist-compiled-artifacts-001 | REVIEW_HOLD | 0 |
-| external-coding-cooldown-inspection-001 | REVIEW_HOLD | 0 |
-| bridge-fold-signature-memoization-001 | REVIEW_HOLD | 0 |
+| fpoc-persist-compiled-artifacts-001 | REVIEW_HOLD | historical/unknown |
+| external-coding-cooldown-inspection-001 | REVIEW_HOLD | historical/unknown |
+| bridge-fold-signature-memoization-001 | REVIEW_HOLD | historical/unknown |
 | bridge-fold-signature-memoization-002 | HOLD_INCOMPLETE_RECEIPT | 1 |
 | benchmark-logsumexp-positive-infinity-001 | REVIEW_HOLD | 1 |
 | benchmark-logsumexp-positive-infinity-002 | REVIEW_HOLD | 1 |
