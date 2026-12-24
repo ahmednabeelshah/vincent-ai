@@ -43,6 +43,31 @@ class DynamicResearchTests(unittest.TestCase):
         (root/"vincent/alpha.py").write_text((root/"vincent/alpha.py").read_text()+"\n# new evidence\n")
         self.assertTrue(discovery.opportunities(root,attempted)[0])
 
+    def test_failed_scope_is_not_requeued_under_an_alternate_linked_test(self):
+        root = self.fixture()
+        rows, _ = discovery.opportunities(root, {"tasks": []})
+        target = next(
+            spec for _, _, spec, _ in rows
+            if any(scope["path"] == "vincent/alpha.py" and scope["kind"] == "function"
+                   and scope["name"] == "calc" for scope in spec["scopes"])
+        )
+        failed = {"tasks": [{
+            "task_id": "spent-noop-authorization",
+            "last_error_code": "PATCH_EMPTY",
+            "experiment_spec": target,
+        }]}
+        remaining, _ = discovery.opportunities(root, failed)
+        self.assertFalse(any(
+            any(scope["path"] == "vincent/alpha.py" and scope["kind"] == "function"
+                and scope["name"] == "calc" for scope in spec["scopes"])
+            for _, _, spec, _ in remaining
+        ))
+        # A source change creates new evidence and may be reconsidered.
+        with (root / "vincent/alpha.py").open("a") as stream:
+            stream.write("\\n# changed source evidence\\n")
+        refreshed, _ = discovery.opportunities(root, failed)
+        self.assertTrue(refreshed)
+
     def test_empty_structured_replacement_has_precise_noop_diagnostics_and_no_retry(self):
         source = "class C:\\n    def value(self):\\n        return 1\\n"
         scope = [{"path": "vincent/c.py", "kind": "class", "name": "C",
