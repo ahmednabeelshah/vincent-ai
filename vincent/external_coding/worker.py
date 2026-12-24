@@ -492,10 +492,11 @@ def command_propose(args) -> int:
     _validate_task_authorization(task)
     policy = standing.read_policy(state)
     if task.get("owner_authorization", {}).get("standing_policy_id"):
-        if not policy or standing.standing_status(state, _read_json(state / "queue.json"),
+        queue_snapshot = _read_json(state / "queue.json")
+        if not policy or standing.standing_status(state, queue_snapshot,
                                                   _read_json(state / "journal.json"), policy) != "ACTIVE":
             raise CodingEngineError("Standing authorization unavailable")
-        standing.validate_standing_task(task, policy)
+        standing.validate_standing_task(task, policy, queue_snapshot)
     if policy and not policy["enabled"]:
         error = CodingEngineError("Owner revoked external coding")
         error.code = "OWNER_REVOKED"
