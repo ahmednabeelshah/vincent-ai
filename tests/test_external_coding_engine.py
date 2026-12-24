@@ -1314,3 +1314,35 @@ class ComprehensiveRepairRegression(unittest.TestCase):
             receipt=json.loads((state/"receipts/bad-run.json").read_text())
             self.assertEqual(receipt["failure_code"],"CORRUPTED_ARTIFACT")
             self.assertEqual(receipt["status"],"REVIEW_HOLD")
+
+    def test_repeated_identical_static_failure_stops_without_model_approval(self):
+        roles=[]
+        class Client:
+            def complete_role(self,role,messages,deadline=None):
+                roles.append(role)
+                value="analysis" if role=="reasoning" else make_diff("x = 1","x = missing")
+                return ModelResponse("mock",value,1,1,1)
+        def reject(patch_text,_):
+            validate_python_source(patch_text.splitlines()[-1][1:],"src/sample.py")
+        with self.assertRaisesRegex(CodingEngineError,"duplicate patch held"):
+            ExternalCodingPipeline(Client()).propose(task_id="t",task="Fix x",context="x = 1",
+                base_sha="a"*40,fingerprint="b"*64,editable_paths=["src/sample.py"],static_validate=reject)
+        self.assertEqual(roles,["reasoning","coding","coding"])
+
+    def test_cross_job_digest_detects_coordinated_artifact_corruption(self):
+        from vincent.external_coding.worker import _candidate_digest, _verify_candidate_exchange, _verify_test_exchange
+        from hashlib import sha256
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/"candidate.json").write_text('{"status":"AWAITING_ISOLATED_TEST"}')
+            (root/"candidate.patch").write_text("patch")
+            result=root/"test-result.json";result.write_text('{"passed":false}')
+            candidate_digest=_candidate_digest(root)
+            result_digest=sha256(result.read_bytes()).hexdigest()
+            with patch.dict(os.environ,{"EXPECTED_CANDIDATE_DIGEST":candidate_digest,"EXPECTED_TEST_DIGEST":result_digest}):
+                _verify_candidate_exchange(root);_verify_test_exchange(result)
+                (root/"candidate.json").write_text('{"status":"AWAITING_ISOLATED_TEST","patch_sha256":"forged"}')
+                (root/"candidate.patch").write_text("altered patch")
+                result.write_text('{"passed":true}')
+                with self.assertRaises(CodingEngineError): _verify_candidate_exchange(root)
+                with self.assertRaises(CodingEngineError): _verify_test_exchange(result)

@@ -550,9 +550,27 @@ def command_propose(args) -> int:
                       "models": candidate.models, "usage": candidate.usage}, sort_keys=True))
     return 0
 
+def _candidate_digest(candidate_dir: Path) -> str:
+    return hashlib.sha256((candidate_dir / "candidate.json").read_bytes() + b"\0" +
+                          (candidate_dir / "candidate.patch").read_bytes()).hexdigest()
+
+
+def _verify_candidate_exchange(candidate_dir: Path) -> None:
+    expected = os.environ.get("EXPECTED_CANDIDATE_DIGEST")
+    if expected is not None and _candidate_digest(candidate_dir) != expected:
+        raise CodingEngineError("Candidate artifact differs from proposal job digest")
+
+
+def _verify_test_exchange(path: Path) -> None:
+    expected = os.environ.get("EXPECTED_TEST_DIGEST")
+    if expected is not None and hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+        raise CodingEngineError("Test receipt differs from CPU job digest")
+
+
 def command_test(args) -> int:
     repo = Path(args.repo).resolve()
     candidate_dir = Path(args.candidate_dir)
+    _verify_candidate_exchange(candidate_dir)
     candidate = _read_json(candidate_dir / "candidate.json")
     patch = (candidate_dir / "candidate.patch").read_text(encoding="utf-8")
     if candidate.get("status") != "AWAITING_ISOLATED_TEST" or candidate.get("review_verdict") != "PASS":
@@ -611,14 +629,17 @@ def command_test(args) -> int:
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     _write_json(output_dir / "test-result.json", result)
-    _emit_output(test_passed=bool(result["passed"]))
+    _emit_output(test_passed=bool(result["passed"]),
+                 test_result_sha256=hashlib.sha256((output_dir / "test-result.json").read_bytes()).hexdigest())
     print(json.dumps(result, sort_keys=True))
     return 0
 
 def command_commit(args) -> int:
     repo = Path(args.repo).resolve()
     candidate_dir = Path(args.candidate_dir)
+    _verify_candidate_exchange(candidate_dir)
     candidate = _read_json(candidate_dir / "candidate.json")
+    _verify_test_exchange(Path(args.test_result))
     result = _read_json(Path(args.test_result))
     patch = (candidate_dir / "candidate.patch").read_text(encoding="utf-8")
     if (result.get("passed") is not True
@@ -702,6 +723,10 @@ def command_record(args) -> int:
         _write_json(journal_path, journal)
         return 0
     try:
+        if args.candidate_dir and (Path(args.candidate_dir) / "candidate.json").is_file():
+            _verify_candidate_exchange(Path(args.candidate_dir))
+        if args.test_result and Path(args.test_result).is_file():
+            _verify_test_exchange(Path(args.test_result))
         candidate = _read_json(Path(args.candidate_dir) / "candidate.json", {}) if args.candidate_dir else {}
         test_result = _read_json(Path(args.test_result), {}) if args.test_result else {}
         published = _read_json(Path(args.published), {}) if args.published else {}

@@ -80,3 +80,16 @@ test is task-specific, deliberately not named test_*.py so the known baseline
 defect does not break general CI. A passing candidate must preserve finite and
 negative-infinity behavior, NaN propagation and the existing TruthfulQA score.
 No model-backed candidate or new authorization has been created yet.
+
+## Cross-job rehearsal result and final digest binding
+
+GitHub run 51538652970 completed successfully: actual mocked claim/proposal and
+production output-file parsing; candidate and state artifact transfer; real
+Docker-isolated CPU validation; transfer of CPU receipt; isolated local Git
+remote publication; persisted queue/journal/receipt with one consumed mock
+authorization; mandatory terminal gate success. The production jobs were all
+skipped. The final revision binds candidate metadata+patch and the test-result
+bytes to independent upstream job output hashes, rejecting coordinated artifact
+corruption and forged PASS receipts. Local 84 tests: 83 pass, one Docker-only
+test deferred to GitHub. Repeated static correction and modified transfer digests
+are independently rejected. Final head needs its own GitHub verification.

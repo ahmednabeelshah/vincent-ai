@@ -79,6 +79,7 @@ jobs:
     outputs:
       candidate_ready: ${{ steps.gate.outputs.candidate_ready }}
       base_sha: ${{ steps.gate.outputs.base_sha }}
+      candidate_digest: ${{ steps.gate.outputs.candidate_digest }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -100,6 +101,8 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+    outputs:
+      test_digest: ${{ steps.cpu.outputs.test_result_sha256 }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -110,8 +113,10 @@ jobs:
       - name: Build production CPU dependency image
         run: docker build --tag vincent-external-cpu:local --file vincent/external_coding/Dockerfile.cpu vincent/external_coding
       - name: Run actual gated CPU validation of the transferred mocked candidate
+        id: cpu
         env:
           BASE_SHA: ${{ needs.external-coding-offline-output.outputs.base_sha }}
+          EXPECTED_CANDIDATE_DIGEST: ${{ needs.external-coding-offline-output.outputs.candidate_digest }}
           VINCENT_EXTERNAL_CPU_CONTAINER: vincent-external-cpu:local
           VINCENT_REQUIRE_OS_SANDBOX: "true"
         run: PYTHONPATH=. python3 tests/external_coding_offline_workflow.py test
@@ -141,6 +146,8 @@ jobs:
       - name: Publish to isolated local Git remote and reconcile durable receipt
         env:
           VINCENT_REQUIRE_OS_SANDBOX: "true"
+          EXPECTED_CANDIDATE_DIGEST: ${{ needs.external-coding-offline-output.outputs.candidate_digest }}
+          EXPECTED_TEST_DIGEST: ${{ needs.external-coding-offline-admission.outputs.test_digest }}
         run: PYTHONPATH=. python3 tests/external_coding_offline_workflow.py publish
       - uses: actions/upload-artifact@v4
         with:
@@ -241,6 +248,7 @@ jobs:
     outputs:
       candidate_ready: ${{ steps.candidate-ready.outputs.candidate_ready }}
       base_sha: ${{ steps.candidate-ready.outputs.base_sha }}
+      candidate_digest: ${{ steps.candidate-ready.outputs.candidate_digest }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -305,9 +313,11 @@ jobs:
           patch_path = Path("candidate/candidate.patch")
           ready = False
           base_sha = ""
+          candidate_digest = ""
           if metadata_path.is_file() and patch_path.is_file() and not Path("candidate/failure.json").exists():
               try:
-                  metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+                  metadata_bytes = metadata_path.read_bytes()
+                  metadata = json.loads(metadata_bytes)
                   patch = patch_path.read_bytes()
                   ready = (
                       metadata.get("status") == "AWAITING_ISOLATED_TEST"
@@ -321,11 +331,13 @@ jobs:
                   )
                   if ready:
                       base_sha = metadata["base_sha"]
+                      candidate_digest = hashlib.sha256(metadata_bytes + b"\0" + patch).hexdigest()
               except (OSError, ValueError, TypeError, AttributeError):
                   ready = False
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write(f"candidate_ready={str(ready).lower()}\n")
               output.write(f"base_sha={base_sha}\n")
+              output.write(f"candidate_digest={candidate_digest}\n")
           if not ready:
               print("No complete reviewed candidate artifact; isolated CPU test remains gated.")
           PY
@@ -345,6 +357,8 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+    outputs:
+      test_digest: ${{ steps.cpu.outputs.test_result_sha256 }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -373,9 +387,11 @@ jobs:
           name: vincent-external-candidate-${{ github.run_id }}
           path: candidate
       - name: Apply and test candidate in a credential-free CPU sandbox
+        id: cpu
         env:
           VINCENT_EXTERNAL_CPU_CONTAINER: vincent-external-cpu:local
           VINCENT_REQUIRE_OS_SANDBOX: "true"
+          EXPECTED_CANDIDATE_DIGEST: ${{ needs.external-coding-propose.outputs.candidate_digest }}
         run: python3 -m vincent.external_coding.worker test --repo target --state-dir external-state --candidate-dir candidate --output-dir test-results
       - name: Upload CPU test and benchmark receipt
         if: always()
@@ -436,6 +452,8 @@ jobs:
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
           TEST_JOB_RESULT: ${{ needs.external-coding-test.result }}
+          EXPECTED_CANDIDATE_DIGEST: ${{ needs.external-coding-propose.outputs.candidate_digest }}
+          EXPECTED_TEST_DIGEST: ${{ needs.external-coding-test.outputs.test_digest }}
           VINCENT_REQUIRE_OS_SANDBOX: "true"
         run: |
           mkdir -p test-results
@@ -449,6 +467,8 @@ jobs:
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
           TASK_ID: ${{ needs.external-coding-claim.outputs.task_id }}
+          EXPECTED_CANDIDATE_DIGEST: ${{ needs.external-coding-propose.outputs.candidate_digest }}
+          EXPECTED_TEST_DIGEST: ${{ needs.external-coding-test.outputs.test_digest }}
         run: |
           if [ -f candidate/candidate.json ] && [ ! -f test-results/test-result.json ] && [ ! -f candidate/failure.json ]; then
             python3 -m vincent.external_coding.worker failure --output candidate/failure.json --code CPU_RECEIPT_MISSING --message "Reviewed candidate did not produce a CPU test receipt"

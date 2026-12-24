@@ -26,7 +26,9 @@ def run_probe(root, output):
         subprocess.run(["bash", "-e", "-c", shell], cwd=root, env=env, check=True)
         actual = output.read_bytes()[len(old):]
         assert actual == (f"candidate_ready={str(expected).lower()}\nbase_sha=" +
-                          ("a"*40 if expected else "") + "\n").encode(), repr(actual)
+                          ("a"*40 if expected else "") + "\n" + "candidate_digest=" +
+                          (hashlib.sha256((candidate/"candidate.json").read_bytes()+b"\0"+patch).hexdigest()
+                           if expected else "") + "\n").encode(), repr(actual)
     with tempfile.TemporaryDirectory() as tmp:
         # Use a separate output file so invalid test cases cannot overwrite the
         # final valid output consumed by the actual downstream Actions job.
