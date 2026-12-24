@@ -3,9 +3,11 @@
   "entries": {
     "fpoc-persist-compiled-artifacts-001": {
       "error_code": "ENGINE_FAILURE",
-      "status": "REVIEW_HOLD",
+      "status": "REPAIR_PENDING",
       "task_id": "fpoc-persist-compiled-artifacts-001",
-      "updated_at": 1798078588
+      "repair_diagnostics_version": 1,
+      "previous_failure_runs": ["51489479617", "51489727468"],
+      "updated_at": 1798079400
     }
   },
   "schema_version": 1
