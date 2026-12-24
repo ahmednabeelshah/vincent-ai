@@ -40,6 +40,17 @@ class ExternalCodingWorkflowGateTests(unittest.TestCase):
         self.assertNotIn("\n  schedule:", self.source)
         self.assertNotIn("vincent-databricks-completion-watcher.yml", self.controller)
 
+    def test_successful_unified_run_continues_through_existing_controller(self):
+        self.assertIn('workflow_run:', self.controller)
+        self.assertIn('workflows: ["Vincent Unified continuous research"]', self.controller)
+        self.assertIn('types: [completed]', self.controller)
+        external = self.controller.split("\n  external-coding:", 1)[1]
+        self.assertIn("github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'", external)
+        # workflow_run continuation must not execute the controller's native CPU scan.
+        scan = self.controller.split("\n  scan:", 1)[1].split("\n  external-coding:", 1)[0]
+        self.assertNotIn("github.event_name == 'workflow_run'", scan)
+        self.assertIn("external_coding_only: true", external)
+
     def test_reusable_coding_call_does_not_start_native_research_cycle(self):
         self.assertIn("external_coding_only:", self.source)
         claim = self.source.split("  external-coding-claim:", 1)[1].split("\n  external-coding-propose:", 1)[0]
