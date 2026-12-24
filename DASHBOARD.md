@@ -18,7 +18,7 @@ No GPU, paid fallback, additional scheduler, checkpoint changes, or automatic ca
 | auto-research-473ba8a2418e32705e11ae1ab3175e1d | REVIEW_HOLD | 1 |
 | auto-research-b00f0561e4a5e52b8bc2f2971faedf6d | REVIEW_HOLD | 1 |
 | auto-research-0c02db6fcc5234de48fdce75c2a924b4 | REVIEW_HOLD | 1 |
-| auto-research-613a2ac080df51deec56af9e6618905c | QUEUED | 0 |
+| auto-research-613a2ac080df51deec56af9e6618905c | REVIEW_HOLD | 1 |
 
 Discovery inventory: {"modules_with_linked_tests": 56, "novel_experiments": 346, "public_modules_inspected": 100, "test_files_inspected": 51}
 
