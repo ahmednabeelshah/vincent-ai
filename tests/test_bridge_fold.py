@@ -173,3 +173,40 @@ def test_read_only_parity_runner_on_the_fixture():
     assert not any("forward" in b.__dict__ for b in m.modules() if isinstance(b, HeterogeneousPeerBranch))
     for k, v in m.state_dict().items():
         assert torch.equal(v, before[k]), k
+
+
+def test_persistent_compiled_artifact_cache_is_opt_in_and_reused(tmp_path):
+    from unittest.mock import patch
+    from vincent.neural_fusion.compiled_artifact_store import CompiledArtifactStore
+    m = model()
+    x, _ = batch()
+    store = CompiledArtifactStore(tmp_path / "fold-cache")
+    # Default mode remains memory-only and creates no persistent files.
+    default_folder = BF.BridgeFolder(m)
+    with torch.no_grad():
+        m(x)
+    default_folder.close()
+    assert list((tmp_path / "fold-cache").glob("*.vca")) == []
+
+    first = BF.BridgeFolder(m, artifact_store=store)
+    with torch.no_grad():
+        m(x)
+    first.close()
+    saved = list((tmp_path / "fold-cache").glob("*.vca"))
+    assert len(saved) == len(first.entries)
+
+    second = BF.BridgeFolder(m, artifact_store=store)
+    with patch.object(second, "_fold", side_effect=AssertionError("persistent cache miss")):
+        with torch.no_grad():
+            m(x)
+    second.close()
+
+    # Mutating an input tensor changes its content key and forces a fresh compiled artifact.
+    branch = next(e.branch for e in second.entries if e.kind == "swiglu")
+    with torch.no_grad():
+        branch.in_bridge.weight.add_(0.125)
+    third = BF.BridgeFolder(m, artifact_store=store)
+    with torch.no_grad():
+        m(x)
+    third.close()
+    assert len(list((tmp_path / "fold-cache").glob("*.vca"))) > len(saved)
