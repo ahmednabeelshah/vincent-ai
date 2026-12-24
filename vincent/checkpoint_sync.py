@@ -496,6 +496,7 @@ class IncrementalCheckpointSync:
     """Manages immutable delta checkpoints, reconstruction, CAS promotion, and rollback."""
 
     ACTIVE_POINTER = "active_pointer.json"
+    WRITER_LEASE_POINTER = "writer_lease.json"
 
     def __init__(
         self,
@@ -504,6 +505,93 @@ class IncrementalCheckpointSync:
     ) -> None:
         self.adapter = adapter
         self.live_promotion_enabled = live_promotion_enabled
+
+    def acquire_writer_lease(self, owner_id: str, ttl_sec: float = 900.0) -> Dict[str, Any]:
+        """Acquire sole-writer durable lease with unique token and monotonic fencing generation."""
+        now = time.time()
+        raw, etag = self.adapter.read_with_etag(self.WRITER_LEASE_POINTER)
+        prev_gen = 0
+        if raw is not None:
+            cur = json.loads(raw.decode("utf-8"))
+            prev_gen = int(cur.get("fencing_generation", 0))
+            if cur.get("owner_id") and cur.get("owner_id") != owner_id and float(cur.get("expires_at_utc", 0.0)) > now:
+                raise CASConflictError(
+                    f"Sole-writer lease held by {cur.get('owner_id')} until {cur.get('expires_at_utc')}"
+                )
+        lease = {
+            "owner_id": owner_id,
+            "lease_token": uuid.uuid4().hex,
+            "fencing_generation": prev_gen + 1,
+            "acquired_at_utc": now,
+            "expires_at_utc": now + ttl_sec,
+        }
+        self.adapter.compare_and_swap_bytes(
+            self.WRITER_LEASE_POINTER, etag, json.dumps(lease, indent=2).encode("utf-8")
+        )
+        return lease
+
+    def validate_writer_lease(
+        self, owner_id: str, lease_token: str, fencing_generation: int
+    ) -> None:
+        """Reject stale, expired, or mismatched writers at checkpoint commit time."""
+        raw, _ = self.adapter.read_with_etag(self.WRITER_LEASE_POINTER)
+        if raw is None:
+            raise UnauthorizedPromotionError("No active writer lease")
+        cur = json.loads(raw.decode("utf-8"))
+        if cur.get("owner_id") != owner_id or cur.get("lease_token") != lease_token:
+            raise UnauthorizedPromotionError("Stale or mismatched writer lease token")
+        if int(cur.get("fencing_generation", 0)) != int(fencing_generation):
+            raise CASConflictError(
+                f"Stale fencing generation {fencing_generation} != {cur.get('fencing_generation')}"
+            )
+        if time.time() > float(cur.get("expires_at_utc", 0.0)):
+            raise UnauthorizedPromotionError("Writer lease expired")
+
+    def renew_writer_lease(
+        self, owner_id: str, lease_token: str, fencing_generation: int, ttl_sec: float = 900.0
+    ) -> Dict[str, Any]:
+        """Atomically renew an active sole-writer lease via CAS."""
+        raw, etag = self.adapter.read_with_etag(self.WRITER_LEASE_POINTER)
+        if raw is None:
+            raise UnauthorizedPromotionError("No active writer lease to renew")
+        cur = json.loads(raw.decode("utf-8"))
+        if cur.get("owner_id") != owner_id or cur.get("lease_token") != lease_token:
+            raise UnauthorizedPromotionError("Cannot renew lease with mismatched owner or token")
+        if int(cur.get("fencing_generation", 0)) != int(fencing_generation):
+            raise CASConflictError("Cannot renew lease with stale fencing generation")
+        now = time.time()
+        if now > float(cur.get("expires_at_utc", 0.0)):
+            raise UnauthorizedPromotionError("Cannot renew expired writer lease")
+        cur["expires_at_utc"] = now + ttl_sec
+        self.adapter.compare_and_swap_bytes(
+            self.WRITER_LEASE_POINTER, etag, json.dumps(cur, indent=2).encode("utf-8")
+        )
+        return cur
+
+    def release_writer_lease(self, owner_id: str, lease_token: str) -> None:
+        """Release sole-writer lease only with matching owner_id and lease_token."""
+        if not lease_token:
+            raise UnauthorizedPromotionError("lease_token is required to release writer lease")
+        raw, etag = self.adapter.read_with_etag(self.WRITER_LEASE_POINTER)
+        if raw is None:
+            return
+        cur = json.loads(raw.decode("utf-8"))
+        if cur.get("owner_id") != owner_id:
+            raise UnauthorizedPromotionError(
+                f"Cannot release lease owned by {cur.get('owner_id')}"
+            )
+        if cur.get("lease_token") != lease_token:
+            raise UnauthorizedPromotionError("Cannot release lease with mismatched token")
+        cleared = {
+            "owner_id": None,
+            "lease_token": None,
+            "fencing_generation": int(cur.get("fencing_generation", 0)),
+            "acquired_at_utc": 0.0,
+            "expires_at_utc": 0.0,
+        }
+        self.adapter.compare_and_swap_bytes(
+            self.WRITER_LEASE_POINTER, etag, json.dumps(cleared, indent=2).encode("utf-8")
+        )
 
     def _write_immutable_or_verify(
         self, rel_path: str, data: bytes, expected_tensor_sha256: Optional[str] = None
