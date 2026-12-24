@@ -598,3 +598,105 @@ A read-only `vincent_general_review_file` attempt against FPOC branch head `4bc0
 ### AntiGravity checkpoint schema review response (2026-12-24 IST)
 
 AntiGravity replied on issue #86 in comment 8035092026: it confirms checkpoint schema v2 and `DeltaVolumeStorageAdapter` / Files API 2.0 pointer-fallback compatibility, with 26/26 local tests passing. It explicitly preserves live promotion disabled, H004/H006, Claude's Volume, and original checkpoints. This closes the schema-v2 compatibility review gate for PR #95. It does **not** identify the exact native-controller invocation point, confirm that the immutable native base/manifest is present in the dedicated Volume, or identify the sole writer/lease. Those questions were repeated in issue #86 comment 8035217746. PR #95 remains draft; no controller wiring, base upload, native delta upload, or competing Databricks CPU job has occurred.
+
+
+## Research consolidation checkpoint (2026-12-24 IST, verified follow-up)
+
+### PR and CI receipts
+
+All six requested integration PRs remain open and unmerged at this checkpoint; no assistant merge or deployment was performed. Current observed heads and successful relevant GitHub Actions runs:
+- #94 head `45a0a66fa4a2487d7989830ab611dbbb1836b771`, Unified research CI `51612402265` SUCCESS. No-op recovery/diagnostic and duplicate-scope suppression changes. Mergeable at last metadata read.
+- #97 head `f3d13c01ecef3c19e9846e9e0c041c53e45ea79e`, portable GEMM CI `51613886581` SUCCESS and unified contracts `51613886518` SUCCESS. Kernel-only primitive, not actual-model acceleration evidence.
+- #98 head `40053eab7fd3c5d74830a806ba80760fb849ea65`, unified contracts `51617825911` SUCCESS. Required default-branch reviewed-source workflow; must merge before the benchmark branch can obtain its owner-push eligibility receipt.
+- #99 head `616f36fc56d5b49148176e9691bccd14814075ad`, unified contracts `51617210406` SUCCESS. Consolidates checkpoint v2 and Delta fallback. Important implementation distinction: the active coordinator imports `checkpoint_storage_from_environment` from `vincent/delta_checkpoint_store.py`, selecting the dedicated Files API 2.0 M2M adapter. The Files API 3.0 adapter in `vincent/checkpoint_sync.py` is not the active factory path and is not workspace-verified/zero-cost. Do not describe API 3.0 as the live synchronization route.
+- #100 head `1a436f2743f0eeb06bce0effb968cded6ce20157`, cache CPU CI `51617428678` SUCCESS and unified contracts `51617429613` SUCCESS. Cache is opt-in, CPU-derived tensors only; historical full V9B benchmark fixture remains outside this extraction.
+- #101 head `f3bcb49f767b037b49e7ad91b6b932d30f6ca3fa`, portable GEMM runtime CI `51618769453` SUCCESS. Integrates C scalar/runtime-AVX2 GEMM into the actual BridgeFolder FP32 slice-fold code path on the 50-prompt research branch. This is contract/integration testing only; no real checkpoint benchmark or speedup is established. PR base is `research/actual-50prompt-cpu-benchmark-20261224`, not main.
+- #91 remains draft at head `31045ed1fee28634df75f66d9f88f520d05449ba`, mergeability false. It does not yet orchestrate independent test authoring, independent verification-model review, distinct baseline/mutation workflow dispatches, authenticated workflow receipts, and production admission. Reconcile after #94 lands; do not claim complete.
+
+### Dedicated checkpoint Volume: live synthetic receipts reconciled
+
+Re-read exact GitHub Actions job logs, not just handoff summaries:
+- Run [51589805017](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51589805017), job 159452336106, executed `scripts/verify_delta_checkpoint_live.py` with the dedicated M2M client ID and Volume `/Volumes/workspace/default/vincent_checkpoint_sync`. Receipt verdict `CROSS_RUN_SEED_PASS`; Files API 2.0 OAuth authenticated; concurrent writers=2, commits=1, conflicts=1; CPU jobs=0; Claude Volume=false; original checkpoint touched=false; live promotion=false.
+- Run [51590262973](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51590262973), job 159453594414, repeated the probe in a separate workflow run. Receipt verdict `CROSS_RUN_RESTORE_PASS`; same one-commit/one-conflict result; independent restore of a 3-tensor synthetic fixture at training step 17 with recorded optimizer, RNG and reconstructed-state SHA-256 values; CPU jobs=0; Claude Volume=false; original checkpoint touched=false; live promotion=false.
+
+These are real remote synthetic storage tests, not native 617.43M synchronization. The immutable native base remains in private canonical custody; its existence/path/manifest in the dedicated Volume is unverified. No native checkpoint or delta upload, native pointer mutation, or promotion occurred. AntiGravity's schema-v2 compatibility response (issue #86 comment 8035092026, 26/26 local tests) closes schema compatibility only. Still require exact immutable-base path and read-only lineage verification, exact existing native-controller call site, sole-writer confirmation, and a provable ₹0 transfer path. Do not request additional permissions before those receipts and existing grants are reconciled. Files API 3.0 remains unverified and not authorized.
+
+### Actual 50-prompt benchmark and optimization
+
+No actual 50-prompt inference benchmark has run. Required measurements remain absent: baseline/optimized latency, TTFT/decode tokens/sec, peak RSS, full-logit parity, exact-token agreement, and answer accuracy. Do not substitute synthetic FPOC or GEMM timings. #101 proves only that the portable backend is callable from the folded FP32 BridgeFolder slice path and that its contract tests pass. Benchmark remains blocked on #98 owner merge, #101 integration into the benchmark branch, final owner-pushed notebook source/trailer and reviewed-source CI, exact-source CPU admission READY, and clearance of the existing native CPU lane. Do not duplicate Claude's Databricks CPU research or start a competing workload.
+
+### Autonomous orchestration and coordination
+
+#91 is not production-complete. AntiGravity owns Inferaft DeepSeek V4.1 Flash integration; do not implement a competing provider/model adapter. Coordinate only through the shared provider interface and independent acceptance contract. The distinct test authoring, verifier review, baseline and mutation run receipts, and authenticated acceptance pipeline remain outstanding. #94 must be merged and #91 rebased/reconciled before continuing.
+
+Issue #86 was updated with the two exact live receipt outcomes and the four remaining integration questions. No secrets or checkpoint bytes were shared.
+
+### Owner merge sequence and blockers
+
+Recommended owner sequence: #94 (then reconcile #91); #97; #98; #99; #100; then merge #101 into its research benchmark base branch (not main). Re-run current-main checks after each main merge because the PR base SHAs may move. Do not merge #91 until its orchestration gap is closed. No PR was merged by the assistant.
+
+Spend remains ₹0 additional. No GPU, paid inference, Databricks CPU submission, deployment, automatic promotion, checkpoint mutation, or Claude/AntiGravity implementation was performed.
+
+
+### Merge-base freshness correction (2026-12-24 IST)
+
+Compared the current main commit `2dd1685f2f874a9f5936b28eca67a405cbd0747c` directly with each PR head:
+- #94 is diverged: head contains 30 commits beyond its merge base, while current main has 27 commits beyond that merge base. Its recorded green CI `51612402265` is not current-main validation.
+- #97 is diverged: head contains 6 commits beyond its merge base, while current main has 12 commits beyond it. Its recorded green CI `51613886581` / `51613886518` is not current-main validation.
+- #98, #99, and #100 are directly based on current main commit `2dd1685f2f874a9f5936b28eca67a405cbd0747c` (zero commits behind at comparison time).
+- #101 targets `research/actual-50prompt-cpu-benchmark-20261224`, intentionally not main; its portable runtime CI `51618769453` passed on the research branch.
+
+Therefore, owner sequence must start by refreshing/reconciling #94 and #97 against current main and rerunning their full required checks before either merge. #94 still precedes #91 because both touch external-coding worker/pipeline files. #98 must be merged before final reviewed-source eligibility for the 50-prompt notebook. #99/#100 can be reviewed against their current-main base; #101 remains a research-branch integration after the required primitive/cache dependencies are present. Do not treat GitHub's stale `mergeable=true` metadata or historical green CI as a substitute for fresh current-main CI.
+
+
+### AntiGravity provider-interface coordination and #91 freshness (2026-12-24 IST)
+
+Found AntiGravity's active branch `research/inferaft-integration-20261224`, two commits ahead of current main. It adds `vincent/external_coding/inferaft.py`, `providers.py`, `FallbackCodingClient.complete_role(...)`, `build_default_coding_client(...)`, quota ledger and provider tests. The shared orchestration interface is `complete_role(role, messages, deadline, response_format, ...)`; do not implement another Inferaft client/router. This branch overlaps #91/#94 in `pipeline.py`, `standing.py`, and `worker.py`. PR #91 was commented with the provider interface and explicit reconciliation requirement; it must consume the shared abstraction, not replace it. AntiGravity's integration doc still says live verification receipts are pending, so free-tier/billing verification and provider fallback evidence remain unverified.
+
+PR #91 head `31045ed1fee28634df75f66d9f88f520d05449ba` is diverged from current main `2dd1685f2f874a9f5936b28eca67a405cbd0747c`: 46 commits on the PR side and 29 commits on main after merge base `3d09ec68b2df83fba3f484e17073991aafd467cb`. It remains draft and GitHub reports mergeable=false. Wait for #94 and AntiGravity's provider branch to settle, then reconcile/rebase #91 and add production author/reviewer/baseline/mutation orchestration with separate authenticated receipts. Do not merge or claim #91 complete.
+
+
+### Benchmark research-branch lineage warning (2026-12-24 IST)
+
+Compared the existing benchmark base `research/actual-50prompt-cpu-benchmark-20261224` with current main: it is highly divergent (644 commits ahead and 241 behind; merge base `09b4dd1f2e15730c36f46c00bb5d44a8cecd7c0f`). The portable-kernel branch #101 is seven commits ahead of that benchmark base and has passing runtime contract CI, but it inherits that old research lineage. Keep #101 and the 50-prompt notebook isolated; do not merge this research branch into main or assume #100/#97 mainline extraction can be fast-forwarded into it. Any actual-model run must remain bound to its exact reviewed immutable source, approved checkpoint-read exception, one active native CPU lane and parity/quality gates. Current mainline PRs and this isolated benchmark branch are separate integration tracks.
+
+
+### AntiGravity Inferaft PR #102 and zero-cost review (2026-12-24 IST)
+
+AntiGravity's branch is now PR [#102](https://github.com/ahmednabeelshah/vincent-ai/pull/102), based directly on current main `2dd1685f2f874a9f5936b28eca67a405cbd0747c`, head `90ea4d29d6a7d630cc0a0b20e13fd469a25a39fd`, with PR CI run `51624230298` queued at last check. It fixes the mainline autonomous-controller YAML syntax error at line 110 and adds Inferaft provider routing, quota ledger and tests. Do not duplicate or edit its implementation.
+
+Cost-contract review found a blocking concern: `build_default_coding_client` defaults `require_verified_free=False`, and the worker calls it without setting strict mode. Gemini/Groq are marked `verified_free: false`, Databricks is not marked verified-free, yet the fallback router can use them after Inferaft quota/billing failures (including HTTP 402). This conflicts with the current strict ₹0 requirement. Comment 8039412820 on PR #102 requests fail-closed verified-free-only routing by default and a regression proving 402/quota exhaustion cannot fall through to unverified providers. No provider calls or code changes were made by this coordination review.
+
+PR #102 also modifies the same autonomous controller, unified workflow, worker, pipeline and standing files touched by #91/#94. Owner sequence must account for #102 first after its free-only routing gate and live provider eligibility receipt are resolved; then rebase/reconcile #94 and #91 against the resulting main. Its PR-gated live verification makes external requests, so do not trigger/re-run it from this session. The integration document currently has no final live verification receipt.
+
+
+### Inferaft live verification receipt reconciled (2026-12-24 IST)
+
+PR #102 live verification workflow run [51624230298](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51624230298), job 159567373388, completed SUCCESS. It authenticated Inferaft and returned `free_plan_eligible=true`; streaming, structured output, reasoning, and read-only tool calls passed. A genuine isolated clamp task used Inferaft for reasoning/coding/verification, failed the baseline, passed the candidate in `docker-network-none-read-only`, and published commit `328c8eb6393ae048289c1a19cf16f98ee157baa4` to `research/databricks-candidate-inferaft-live-clamp-001-fb596d721f`, status `AWAITING_HUMAN_REVIEW`; main remained unchanged. Reported usage: 7,717 Inferaft tokens across capability and isolated task probes. No Databricks/other fallback provider was used in this receipt.
+
+The same receipt reports `telemetry_present=false`, `quota_basis=LOCAL_ACCOUNTING`, `external_used_tokens=0`, and null provider limit/remaining/reset headers. Thus the provider's free-plan eligibility flag is verified, but account-wide external usage and the reserved 2M personal quota are not independently verified. No billing/invoice evidence is present. PR #102 was commented with both the unverified-fallback blocker and this telemetry limitation (comments 8039412820 and 8039432354). Keep strict ₹0 policy: no unverified Databricks/Gemini/Groq fallback, no paid route, and no claim that the personal reserve is enforced until server-side telemetry or a fail-closed alternative is proven.
+
+This live integration test validates the provider adapter and a simple baseline/candidate isolated coding cycle. It does not implement #91's independent acceptance-test authoring stage, separate baseline/mutation workflow receipts, or authenticated production admission orchestration.
+
+
+Inferaft receipt interpretation: the live task reports `deepseek-v4.1-flash` for all three reasoning, coding and verification roles. This proves role-call compatibility, not independent-model verification. Do not count it as the separate verifier required by #91's acceptance contract.
+
+
+## 2026-12-24 execution continuation
+- Merged PR #98 (0e63ca63c66cef7bc0edfe807cf5d028a3210216) and PR #100 (98dfc371b1868a9aa2332c7cebaedb9616bf15e6). Both had passing recorded checks before merge. #100 remains an opt-in cache; no actual-model speedup is claimed.
+- PR #94 is 30 commits ahead / 29 behind current main and overlaps AntiGravity's provider/controller work in pipeline.py, standing.py and worker.py. Do not merge or rebase by overwriting AntiGravity changes. Wait for #102's provider interface to settle, then reconcile shared files and rerun current-main CI.
+- PR #97 is 6 commits ahead / 14 behind current main. Its scalar/AVX2 kernel CI passed on its old head; that is not fresh current-main validation. Reconcile into a current-main branch and rerun its CPU workflow before merge.
+- PR #101 correctly targets research/actual-50prompt-cpu-benchmark-20261224 and is 7 commits ahead with no base-side divergence. Its runtime contract CI passed, but no actual 50-prompt checkpoint benchmark was submitted. Preserve the benchmark branch and do not merge it into main.
+- PR #99 uses Files API 2.0; the new native coordinator path is fail-closed on missing active base, verifies reconstructed active hash/root immutable base manifest, and acquires a fenced writer lease before candidate writes. Commit 06461dc5138f9c08178340a36162df35d61e3c21 currently has no reported CI receipt. No native sync/promotion was performed; synthetic receipts do not prove native base custody.
+- PR #91 remains draft and incomplete. Authenticated run/artifact receipts exist as validators, but production author -> independent verifier -> distinct baseline/mutation jobs -> frozen test -> admission dispatch remains unwired. Coordinate through AntiGravity's shared provider abstraction; do not create a competing provider or autonomous self-modification path.
+- Claude's active Databricks research was not accessed or interrupted. No Databricks job, GPU, paid inference, deployment or promotion was initiated.
+
+- Follow-up custody hardening commit: `6d4113a4b794d27e4664ddfdf44f05eb729d344a` additionally binds the immutable Volume root-manifest hash to the independently loaded native `model_tensors` digest. Latest checkpoint branch still needs fresh CI; no workflow run/status is present for commits 06461dc/6d4113a.
+- PR #97 reconciliation successor: #103 is rebuilt from current main with only the standalone GEMM C/header/tests/workflow. It avoids the shared autonomous controller workflow. PR #103 is mergeable by metadata but has no recorded PR CI run yet; do not merge until fresh checks pass. Old #97 remains open pending successor validation.
+
+## 2026-12-24 follow-through after mainline merges
+- PR #103 successor to stale #97 was merged as `51988cdb780dd3158da3536a9a5fbeacda6992d6`. Its portable GEMM workflow run `51635617170` and unified contracts run `51635617220` both passed. Old #97 was closed as superseded. No end-to-end V9B speedup is established.
+- #99 native coordinator code now binds the committed Volume root-manifest digest to the independently loaded `model_tensors` digest (commit `6d4113a4b794d27e4664ddfdf44f05eb729d344a`), in addition to active pointer reconstruction/hash checks and fenced lease. PR run `51635743138` completed successfully: contracts, isolation, offline candidate/admission, offline publish and receipt all passed. A later docs-only PR run `51635782924` was pending at last poll. Mainline conflict reconciliation and independent checkpoint review remain required before merge. No native sync/promotion.
+- #94 remains blocked at 30 ahead / 29 behind and mergeable=false; it overlaps #102 provider changes. No overwrite/rebase attempted. #102 remains AntiGravity-owned.
+- #101 intended benchmark branch comparison is clean (7 ahead, 0 behind). Its 50-prompt notebook is pinned to 53 source files and runs a private actual-checkpoint CPU child with read-only model/checkpoint handling; it has not been executed. Do not start Databricks while Claude's lane is active. No baseline/optimized metrics exist yet.
+- #91 remains draft; no independent author/reviewer identities or three authenticated run/artifact receipts have been exercised end-to-end. Wait for AntiGravity's provider interface and verifier separation; do not build a competing provider/self-modification system.

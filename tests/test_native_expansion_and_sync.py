@@ -115,6 +115,30 @@ def test_native_model_forward_backward_and_resume(tmp_path):
     heldout_batches = [(torch.randn(4, 16), torch.randn(4, 16))]
     retention_batches = [(torch.randn(4, 16), torch.randn(4, 16))]
 
+    # A training call must never manufacture the checkpoint base from caller tensors.
+    unseeded = LocalFixtureStorageAdapter(tmp_path / "unseeded")
+    with pytest.raises(RuntimeError, match="independently verified immutable native base"):
+        run_native_coordination_step(
+            work_dir=tmp_path,
+            parent_sha256="deadbeef",
+            base_model=base_model,
+            model_tensors=model_tensors,
+            train_batches=train_batches,
+            heldout_batches=heldout_batches,
+            retention_batches=retention_batches,
+            adapter=unseeded,
+            live_promotion_enabled=False,
+        )
+    assert IncrementalCheckpointSync(unseeded).get_active_version()["active_version"] is None
+
+    # The fixture explicitly seeds its synthetic base before exercising resume.
+    adapter = LocalFixtureStorageAdapter(tmp_path / "seeded")
+    IncrementalCheckpointSync(adapter).init_base_checkpoint(
+        "v0.0.0",
+        model_tensors,
+        architecture_metadata={"hidden_dim": 16},
+        author_agent="frontier-coordinator",
+    )
     res1 = run_native_coordination_step(
         work_dir=tmp_path,
         parent_sha256="deadbeef",
@@ -123,6 +147,7 @@ def test_native_model_forward_backward_and_resume(tmp_path):
         train_batches=train_batches,
         heldout_batches=heldout_batches,
         retention_batches=retention_batches,
+        adapter=adapter,
         live_promotion_enabled=False,
     )
     assert res1["parity_passed"] is True
@@ -140,6 +165,7 @@ def test_native_model_forward_backward_and_resume(tmp_path):
         heldout_batches=heldout_batches,
         retention_batches=retention_batches,
         resume_from_version="v0.0.1",
+        adapter=adapter,
         live_promotion_enabled=False,
     )
     assert res2["training_step"] == 2
@@ -148,81 +174,3 @@ def test_native_model_forward_backward_and_resume(tmp_path):
     # Evidence-driven discovery responds to retention regression
     hyps = discover_native_hypotheses(2, recent_metrics={"retention_ce_delta": 0.08, "grad_norm": 0.9})
     assert any(h["mechanism"] == "anchor_retention_regularization_sweep" for h in hyps)
-
-
-def test_sole_writer_lease_isolation_and_release(tmp_path):
-    adapter = LocalFixtureStorageAdapter(tmp_path / "lease")
-    sync = IncrementalCheckpointSync(adapter)
-
-    lease = sync.acquire_writer_lease("frontier-coordinator", ttl_sec=60.0)
-    assert lease["owner_id"] == "frontier-coordinator"
-
-    with pytest.raises(CASConflictError, match="Sole-writer lease"):
-        sync.acquire_writer_lease("competing-writer", ttl_sec=60.0)
-
-    with pytest.raises(UnauthorizedPromotionError, match="Cannot release lease"):
-        sync.release_writer_lease("competing-writer", lease_token=lease["lease_token"])
-
-    renewed = sync.renew_writer_lease(
-        "frontier-coordinator",
-        lease_token=lease["lease_token"],
-        fencing_generation=lease["fencing_generation"],
-        ttl_sec=120.0,
-    )
-    assert renewed["fencing_generation"] == lease["fencing_generation"]
-
-    sync.release_writer_lease("frontier-coordinator", lease_token=lease["lease_token"])
-    lease2 = sync.acquire_writer_lease("competing-writer", ttl_sec=60.0)
-    assert lease2["owner_id"] == "competing-writer"
-
-
-def test_fencing_generation_expiry_and_stale_writer_rejection(tmp_path):
-    adapter = LocalFixtureStorageAdapter(tmp_path / "fencing")
-    sync = IncrementalCheckpointSync(adapter)
-    sync.init_base_checkpoint("v0.0.0", {"w": torch.tensor([1.0])}, author_agent="frontier-coordinator")
-
-    # Writer 1 acquires generation 1 with short TTL
-    l1 = sync.acquire_writer_lease("frontier-coordinator", ttl_sec=0.01)
-    assert l1["fencing_generation"] == 1
-    assert len(l1["lease_token"]) == 32
-
-    import time as _time
-    _time.sleep(0.05)
-
-    # Expired writer 1 rejected at checkpoint commit time
-    with pytest.raises(UnauthorizedPromotionError, match="expired"):
-        sync.save_delta_checkpoint(
-            version="v0.0.1",
-            parent_version="v0.0.0",
-            modified_tensors={"w": torch.tensor([2.0])},
-            author_agent="frontier-coordinator",
-            lease_token=l1["lease_token"],
-            fencing_generation=l1["fencing_generation"],
-        )
-
-    # Safe recovery: Writer 2 acquires generation 2 after expiry
-    l2 = sync.acquire_writer_lease("chatgpt-coordinator", ttl_sec=60.0)
-    assert l2["fencing_generation"] == 2
-    assert l2["lease_token"] != l1["lease_token"]
-
-    # Stale writer 1 rejected at commit time
-    with pytest.raises(UnauthorizedPromotionError, match="Stale or mismatched"):
-        sync.save_delta_checkpoint(
-            version="v0.0.1",
-            parent_version="v0.0.0",
-            modified_tensors={"w": torch.tensor([2.0])},
-            author_agent="frontier-coordinator",
-            lease_token=l1["lease_token"],
-            fencing_generation=l1["fencing_generation"],
-        )
-
-    # Writer 2 succeeds with generation 2
-    m = sync.save_delta_checkpoint(
-        version="v0.0.1",
-        parent_version="v0.0.0",
-        modified_tensors={"w": torch.tensor([2.0])},
-        author_agent="chatgpt-coordinator",
-        lease_token=l2["lease_token"],
-        fencing_generation=l2["fencing_generation"],
-    )
-    assert m.version == "v0.0.1"

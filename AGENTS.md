@@ -273,3 +273,20 @@ Hard gates before first native delta:
 - Do not use Files API 3.0 until its availability in this Free Edition workspace is explicitly verified. No Databricks CPU job may be submitted while Claude's Batch 2/shared lease is active or unresolved.
 
 This amendment does not authorize Databricks compute, GPU, paid services, a new scheduler, inference, or any extension of the temporary read-only V9B GitHub workflow exception beyond its 2027-01-01 00:00 IST expiry. The original checkpoint remains immutable and private.
+
+
+## Coordination guardrails update (2026-12-24 IST)
+
+- The dedicated checkpoint identity `vincent-checkpoint-sync` and Volume `/Volumes/workspace/default/vincent_checkpoint_sync` have two verified live **synthetic** Files API 2.0 receipts: GitHub Actions runs 51589805017 (`CROSS_RUN_SEED_PASS`) and 51590262973 (`CROSS_RUN_RESTORE_PASS`). Both verified one-writer/one-CAS-conflict behavior; the second restored a three-tensor fixture. Neither proves the immutable 617.43M base exists in the Volume. No native checkpoint bytes or deltas have been uploaded.
+- The active native coordinator factory in `vincent/frontier_autonomy/native_coordinator.py` calls `checkpoint_storage_from_environment` from `vincent/delta_checkpoint_store.py`, which selects the dedicated M2M Files API 2.0 adapter. Files API 3.0 code in `vincent/checkpoint_sync.py` is not the active factory path and remains unavailable/unverified for this workspace. Do not switch to API 3.0 or claim zero-cost transfer without evidence.
+- Native synchronization remains blocked until the immutable base path/lineage is independently verified, the existing controller call site and sole writer are confirmed with AntiGravity, and the transfer route is proven ₹0. Preserve immutable base custody, fenced lease/CAS, and promotion disabled.
+- The portable GEMM is wired only into the research branch's FP32 BridgeFolder slice-fold path and has contract CI; it has no actual-model performance result. No 50-prompt actual-checkpoint benchmark is accepted yet. Benchmark admission requires PR #98 on main, PR #101 integrated into the benchmark branch, an owner-pushed reviewed notebook source, successful exact-source CI, READY admission, and the existing native CPU lane being clear. Do not interfere with Claude's Databricks native CPU research or AntiGravity's Inferaft provider integration.
+- PR #91 remains draft and incomplete: independent contract authoring, verification-model review, isolated baseline/mutation dispatches, authenticated receipts, and production admission orchestration are not yet connected end-to-end.
+
+
+## 2026-12-24 checkpoint route and merge update
+- Mainline now includes reviewed-source workflow PR #98 (merge 0e63ca63c66cef7bc0edfe807cf5d028a3210216) and compiled-artifact/cache PR #100 (merge 98dfc371b1868a9aa2332c7cebaedb9616bf15e6). Neither merge authorizes checkpoint sync or model promotion.
+- PR #99 uses the previously verified Files API 2.0 OAuth M2M route through `DeltaVolumeStorageAdapter` and the active factory in `vincent/delta_checkpoint_store.py`. Files API 3.0 remains inactive and must not be selected.
+- Native coordinator now fails closed if no committed active pointer exists, reconstructs and hash-checks the active Volume checkpoint, verifies the root manifest is PROMOTED with immutable base blob hash, then obtains/validates the fenced writer lease before writing a candidate. No base is seeded from caller-supplied tensors.
+- Historical live receipts 51589805017 and 51590262973 are synthetic Volume tests only. They do not prove the 617.43M native base exists in the Volume. No native synchronization or promotion is authorized until the exact base lineage/custody and zero-cost transfer are independently verified.
+- The coordinator's new custody/lease code commit is 06461dc5138f9c08178340a36162df35d61e3c21. No CI run/status was returned for this exact commit; do not merge #99 until a fresh passing run exists.
