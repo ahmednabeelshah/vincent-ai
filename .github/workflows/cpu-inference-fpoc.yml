@@ -1,3 +1,4 @@
+# Stage II: private actual-checkpoint validation remains isolated to the free CPU admission gate.
 name: CPU inference FPOC validation
 on:
   push:
