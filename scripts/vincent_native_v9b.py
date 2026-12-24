@@ -62,6 +62,7 @@ EXPECTED_BANKS = 27
 EXPECTED_BLOCKS = 56
 _ACTIVE_TOKENIZER = None
 _CURRENT_PHASE = "startup"
+_GRAPH_DIAGNOSTICS = None
 
 
 def _sha(path):
@@ -215,7 +216,7 @@ def download_release(bundle_dir):
 
 def restore_private_model(bundle_dir, volume, bridge_dir):
     """Validate the bundle and every original member, then restore actual native weights."""
-    global _CURRENT_PHASE
+    global _CURRENT_PHASE, _GRAPH_DIAGNOSTICS
     sys.path.insert(0, bridge_dir)
     import private_v9b_bundle
     def _bundle_phase(name):
@@ -244,16 +245,39 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
     model, tokenizer, manifest = restore_streamed(checkpoint, phase_hook=_restore_phase)
     restore_seconds = time.perf_counter() - restore_started
     from vincent.neural_fusion.expanded_fusion import PeerBlockBank
+    _CURRENT_PHASE = "native_graph_peer_inventory"
     banks = [module for _, module in model.iter_peers()]
     bank_modules = [module for module in banks if isinstance(module, PeerBlockBank)]
+    _CURRENT_PHASE = "native_graph_parameter_count"
     trainable = sum(int(p.numel()) for p in model.parameters())
     total_state = sum(int(t.numel()) for t in model.state_dict().values())
     persistent = total_state - trainable
     blocks = sum(len(module.blocks) for module in bank_modules)
+    _GRAPH_DIAGNOSTICS = {
+        "peer_ids": len(model.peer_ids),
+        "peer_modules": len(banks),
+        "wrapped_banks": len(bank_modules),
+        "expansion_blocks": blocks,
+        "trainable_coefficients": trainable,
+        "persistent_coefficients": persistent,
+        "total_state_coefficients": total_state,
+        "expected": {
+            "peer_ids": EXPECTED_BANKS,
+            "peer_modules": EXPECTED_BANKS,
+            "wrapped_banks": EXPECTED_BANKS,
+            "expansion_blocks": EXPECTED_BLOCKS,
+            "trainable_coefficients": EXPECTED_TRAINABLE,
+            "persistent_coefficients": EXPECTED_PERSISTENT,
+            "total_state_coefficients": EXPECTED_COEFFICIENTS,
+        },
+    }
+    _CURRENT_PHASE = "native_graph_validation"
     if (len(model.peer_ids) != EXPECTED_BANKS or len(banks) != EXPECTED_BANKS
-            or blocks != EXPECTED_BLOCKS or trainable != EXPECTED_TRAINABLE
-            or persistent != EXPECTED_PERSISTENT or total_state != EXPECTED_COEFFICIENTS):
+            or len(bank_modules) != EXPECTED_BANKS or blocks != EXPECTED_BLOCKS
+            or trainable != EXPECTED_TRAINABLE or persistent != EXPECTED_PERSISTENT
+            or total_state != EXPECTED_COEFFICIENTS):
         raise RuntimeError("native_graph_inventory")
+    _CURRENT_PHASE = "native_model_eval"
     model.eval().requires_grad_(False)
     return model, tokenizer, manifest, {
         "native_model_loaded": True,
@@ -1020,6 +1044,7 @@ def _entrypoint():
             "error_code": _safe_error_code(exc),
             "diagnostic_id": diagnostic_id,
             "memory": _memory_diagnostics(),
+            "graph_diagnostics": _GRAPH_DIAGNOSTICS,
             "actual_model": False,
         }, sort_keys=True), flush=True)
         return 2
