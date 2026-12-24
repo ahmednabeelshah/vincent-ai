@@ -1248,3 +1248,9 @@ Resolved the three review requests on the existing draft branch. Warm-cache FP32
 Final independent GitHub CPU PR run [51512555442](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51512555442), head eece37830295033d8646196152dc2eaf9ce563d3: SUCCESS, ubuntu-24.04, Python 3.12, PyTorch 2.11.0+cpu. 13 compiled-artifact-store tests + 14 complete bridge-fold tests = 27 passed. Synthetic CPU tests only. The first run caught two incorrect test fixture keys in the adversarial path tests; the fixtures were corrected and the full rerun passed.
 
 PR #68 remains DRAFT and unmerged pending independent reviewer re-review. No Databricks inference/task claim/candidate publication/schedule activation; no checkpoint, original model, Claude controller/watcher, provider quota/routing, production or main changes. ₹0 additional expenditure. Detailed evidence: docs/research_intelligence/COMPILED_ARTIFACT_CACHE_REPAIR_20261224.md.
+
+
+### Concurrent cache publication hardening (2026-12-24)
+- Replaced cache publication via replacing rename with atomic same-directory hard-link publication followed by temporary-name unlink. The final content-addressed path is now non-replacing under concurrent writers; an existing entry is never silently overwritten.
+- Added a two-process barrier-synchronized regression that races identical publishers, requires exactly one successful publication, reopens and validates the resulting safetensors payload, and checks that no temporary files remain.
+- Commits: `db655cd3` (non-replacing atomic publication), `91b4760a` (concurrent-writer test). New CPU CI is running; retain the prior 27/27 receipt as historical only until this new race test passes.
