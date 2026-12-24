@@ -240,7 +240,7 @@ class DynamicResearchTests(unittest.TestCase):
         def fake_github(request, timeout=15):
             import re
             url = request.full_url
-            run_id = re.search(r"/actions/runs/(\\d+)", url).group(1)
+            run_id = re.search(r"/actions/runs/(\d+)", url).group(1)
             if url.endswith("/artifacts"):
                 index = int(run_id) - 101
                 p = receipts[index]["provenance"]
@@ -251,7 +251,7 @@ class DynamicResearchTests(unittest.TestCase):
                 "path": ".github/workflows/vincent-acceptance-contract.yml@refs/heads/main"})
 
         from unittest.mock import patch
-        with patch.dict(os.environ, {"GITHUB_TOKEN": "test-token", "GITHUB_REPOSITORY": "owner/repo"}), \\
+        with patch.dict(os.environ, {"GITHUB_TOKEN": "test-token", "GITHUB_REPOSITORY": "owner/repo"}), \
              patch("urllib.request.urlopen", side_effect=fake_github):
             admitted = discovery.validate_generated_contract(
                 proposal, contract, candidate_model="system.ai.gpt-oss-120b"
