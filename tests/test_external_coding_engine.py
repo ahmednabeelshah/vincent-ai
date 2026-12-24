@@ -203,6 +203,19 @@ class PatchContextContracts(unittest.TestCase):
             with self.subTest(path=path):
                 with self.assertRaises(CodingEngineError): validate_editable_paths([path])
 
+    def test_patch_rejects_truncated_or_overlong_hunk_bodies(self):
+        malformed = (
+            "diff --git a/src/new.py b/src/new.py\\n"
+            "new file mode 100644\\n"
+            "--- /dev/null\\n"
+            "+++ b/src/new.py\\n"
+            "@@ -0,0 +1,1 @@\\n"
+            "+first\\n"
+            "+unaccounted trailing source\\n"
+        )
+        with self.assertRaisesRegex(CodingEngineError, "hunk"):
+            validate_patch(malformed, ["src/new.py"])
+
     def test_protected_native_context_is_never_sent_to_external_inference(self):
         self.assertEqual(validate_context_paths(["src/module.py"]), ["src/module.py"])
         for path in ("ckpt_frontier/bank.bin", "frontier_state/memory.json",
