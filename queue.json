@@ -5,7 +5,7 @@
       "task_id": "fpoc-persist-compiled-artifacts-001",
       "target_branch": "research/cpu-inference-fpoc-20261224",
       "task": "Implement an opt-in, versioned persistent compiled-operator artifact cache for the existing non-mutating BridgeFolder inference compiler. Keep persistence disabled by default and require an explicit cache directory and explicit opt-in. Key artifacts by complete source weight/bridge digests, branch topology, dtype, shape, compiler format/version and relevant execution metadata. Use a non-pickle tensor format, atomic writes, integrity verification, safe path handling, and fail-closed cache invalidation. Do not write into the repository, checkpoint directories, state_dict, neural banks or optimizer state. Use synthetic random V9B-shaped fixtures only for tests and benchmarks. Never persist or transmit actual checkpoint-derived tensors without separate owner authorization. Preserve the unfolded reference path and current default decoder behavior. Candidate acceptance additionally requires the target branch's independent CPU FPOC benchmark receipt and human review.",
-      "status": "PROVIDER_HOLD",
+      "status": "QUEUED",
       "editable_paths": [
         "vincent/neural_fusion/bridge_fold.py",
         "vincent/neural_fusion/compiled_artifact_store.py"
@@ -24,8 +24,25 @@
       ],
       "test_timeout_seconds": 360,
       "test_ram_mb": 4096,
-      "last_error_code": "ZERO_COST_NOT_VERIFIED",
-      "hold_reason": "Databricks Free Edition documentation does not establish free Foundation Model API tokens. Databricks publishes positive pay-per-token rates for Qwen 3.5 122B (3.143 DBU per 1M input tokens and 31.429 DBU per 1M output tokens), billed under Serverless Real-time Inference. No account-specific credit, grant, or contract evidence proves the exact route is ₹0. Do not claim or execute inference until zero-total-cost coverage is documented."
+      "owner_authorization": {
+        "date": "2026-12-24",
+        "source": "Explicit owner authorization in ChatGPT conversation",
+        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's ₹0 expenditure constraint.",
+        "billing_status": "UNVERIFIED",
+        "billing_claim": "This authorization is not evidence that Foundation Model API inference is free or included in Free Edition fair-use quotas.",
+        "stop_conditions": [
+          "Any provider billing/charge indication",
+          "Quota exhaustion or rate-limit response",
+          "Authentication or permission failure",
+          "Any paid fallback, upgrade, or non-zero expenditure requirement"
+        ],
+        "routing_constraints": [
+          "Preserve existing multi-model role routing and model-unavailable-only fallback semantics",
+          "No paid fallback",
+          "Preserve provider-native output limits and continuation; do not add artificial token caps",
+          "No quota bypass"
+        ]
+      }
     }
   ]
 }
