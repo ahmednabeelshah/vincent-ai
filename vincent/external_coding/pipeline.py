@@ -395,10 +395,24 @@ class ExternalCodingPipeline:
         else:
             analysis=self._call("analysis","reasoning",[
                 {"role":"system","content":system},
-                {"role":"user","content":f"Give concise mathematical/architectural assumptions, invariants, edge cases, measurable acceptance criteria. No code.\nTask:\n{task}\nContext:\n{context}"}],deadline=deadline)
+                {"role":"user","content":f"Before any code, produce one concise falsifiable hypothesis card: exact method/declaration, current behavior grounded in supplied source, proposed behavioral delta, measurable expected effect, and a falsifying edge case tied to the immutable test contract. Do not make broad class-wide claims or restate source. If no safe evidence-backed change is justified, return exactly 'VINCENT_NO_GO: <reason>'. No code.\\nTask:\\n{task}\\nContext:\\n{context}"}],deadline=deadline)
             models["reasoning"]=analysis.model; usage["reasoning"]=_usage(analysis)
             self.models=dict(models); self.usage=dict(usage)
         assert_public_text(analysis.text,"model analysis")
+        if analysis.text.lstrip().startswith("VINCENT_NO_GO:"):
+            self.response_diagnostics.append({
+                "stage": "analysis", "model": str(analysis.model)[:100],
+                "response_sha256": hashlib.sha256(analysis.text.encode("utf-8")).hexdigest(),
+                "response_chars": len(analysis.text),
+                "finish_reason": str(getattr(analysis, "finish_reason", "unknown"))[:32],
+                "parser_outcome": "MODEL_NO_GO",
+            })
+            error = CodingEngineError("No evidence-backed hypothesis; generation skipped")
+            error.code = "NO_VERIFIED_IMPROVEMENT"
+            self.failure_stage = "analysis"
+            self.failure_category = "RESEARCH_OUTCOME"
+            self.validation_rule = error.code
+            raise error
         prompt=("Return one complete unified git diff only. Do not execute code, edit tests, workflows, credentials, "
                 "checkpoints, model weights, native research state, or files outside this allowlist. Do not invent tests.\n"
                 f"Task:\n{task}\nAnalysis:\n{analysis.text}\nAllowlist:\n{json.dumps(allowed)}\nContext:\n{context}")
