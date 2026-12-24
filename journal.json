@@ -1,10 +1,11 @@
 {
-  "active": {
-    "claimed_at": 1798077630.978303,
-    "expires_at": 1798078530.978303,
-    "run_id": "51487469052",
-    "task_id": "fpoc-persist-compiled-artifacts-001"
+  "active": null,
+  "entries": {
+    "fpoc-persist-compiled-artifacts-001": {
+      "status": "HOLD_INCOMPLETE_RECEIPT",
+      "task_id": "fpoc-persist-compiled-artifacts-001",
+      "updated_at": 1798077643
+    }
   },
-  "entries": {},
   "schema_version": 1
 }

@@ -2,19 +2,38 @@
   "schema_version": 1,
   "tasks": [
     {
-      "task_id": "fpoc-persist-compiled-artifacts-001",
-      "target_branch": "research/cpu-inference-fpoc-20261224",
-      "task": "Implement an opt-in, versioned persistent compiled-operator artifact cache for the existing non-mutating BridgeFolder inference compiler. Keep persistence disabled by default and require an explicit cache directory and explicit opt-in. Key artifacts by complete source weight/bridge digests, branch topology, dtype, shape, compiler format/version and relevant execution metadata. Use a non-pickle tensor format, atomic writes, integrity verification, safe path handling, and fail-closed cache invalidation. Do not write into the repository, checkpoint directories, state_dict, neural banks or optimizer state. Use synthetic random V9B-shaped fixtures only for tests and benchmarks. Never persist or transmit actual checkpoint-derived tensors without separate owner authorization. Preserve the unfolded reference path and current default decoder behavior. Candidate acceptance additionally requires the target branch's independent CPU FPOC benchmark receipt and human review.",
-      "status": "QUEUED",
-      "editable_paths": [
-        "vincent/neural_fusion/bridge_fold.py",
-        "vincent/neural_fusion/compiled_artifact_store.py"
-      ],
       "context_paths": [
         "docs/research_intelligence/CPU_INFERENCE_PROGRAMME_20261224.md",
         "vincent/neural_fusion/bridge_fold.py",
         "tests/test_bridge_fold.py"
       ],
+      "editable_paths": [
+        "vincent/neural_fusion/bridge_fold.py",
+        "vincent/neural_fusion/compiled_artifact_store.py"
+      ],
+      "owner_authorization": {
+        "billing_claim": "This authorization is not evidence that Foundation Model API inference is free or included in Free Edition fair-use quotas.",
+        "billing_status": "UNVERIFIED",
+        "date": "2026-12-24",
+        "routing_constraints": [
+          "Preserve existing multi-model role routing and model-unavailable-only fallback semantics",
+          "No paid fallback",
+          "Preserve provider-native output limits and continuation; do not add artificial token caps",
+          "No quota bypass"
+        ],
+        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's \u20b90 expenditure constraint.",
+        "source": "Explicit owner authorization in ChatGPT conversation",
+        "stop_conditions": [
+          "Any provider billing/charge indication",
+          "Quota exhaustion or rate-limit response",
+          "Authentication or permission failure",
+          "Any paid fallback, upgrade, or non-zero expenditure requirement"
+        ]
+      },
+      "status": "HOLD_INCOMPLETE_RECEIPT",
+      "target_branch": "research/cpu-inference-fpoc-20261224",
+      "task": "Implement an opt-in, versioned persistent compiled-operator artifact cache for the existing non-mutating BridgeFolder inference compiler. Keep persistence disabled by default and require an explicit cache directory and explicit opt-in. Key artifacts by complete source weight/bridge digests, branch topology, dtype, shape, compiler format/version and relevant execution metadata. Use a non-pickle tensor format, atomic writes, integrity verification, safe path handling, and fail-closed cache invalidation. Do not write into the repository, checkpoint directories, state_dict, neural banks or optimizer state. Use synthetic random V9B-shaped fixtures only for tests and benchmarks. Never persist or transmit actual checkpoint-derived tensors without separate owner authorization. Preserve the unfolded reference path and current default decoder behavior. Candidate acceptance additionally requires the target branch's independent CPU FPOC benchmark receipt and human review.",
+      "task_id": "fpoc-persist-compiled-artifacts-001",
       "test_command": [
         "python3",
         "-m",
@@ -22,27 +41,8 @@
         "tests/test_bridge_fold.py",
         "-q"
       ],
-      "test_timeout_seconds": 360,
       "test_ram_mb": 4096,
-      "owner_authorization": {
-        "date": "2026-12-24",
-        "source": "Explicit owner authorization in ChatGPT conversation",
-        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's ₹0 expenditure constraint.",
-        "billing_status": "UNVERIFIED",
-        "billing_claim": "This authorization is not evidence that Foundation Model API inference is free or included in Free Edition fair-use quotas.",
-        "stop_conditions": [
-          "Any provider billing/charge indication",
-          "Quota exhaustion or rate-limit response",
-          "Authentication or permission failure",
-          "Any paid fallback, upgrade, or non-zero expenditure requirement"
-        ],
-        "routing_constraints": [
-          "Preserve existing multi-model role routing and model-unavailable-only fallback semantics",
-          "No paid fallback",
-          "Preserve provider-native output limits and continuation; do not add artificial token caps",
-          "No quota bypass"
-        ]
-      }
+      "test_timeout_seconds": 360
     }
   ]
 }
