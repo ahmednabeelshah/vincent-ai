@@ -411,7 +411,7 @@ class GroqFreeTierContracts(unittest.TestCase):
                         {"role":"system","content":"system"},
                         {"role":"user","content":"task"},
                     ])
-        self.assertEqual(result.text, "first\\nsecond")
+        self.assertEqual(result.text, "first\nsecond")
         self.assertEqual(result.total_tokens, 42)
         self.assertEqual(result.requests, 2)
         self.assertTrue(all(url.startswith("https://api.groq.com/openai/v1/") for url,_ in sent))
