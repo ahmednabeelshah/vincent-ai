@@ -45,6 +45,10 @@ class NativeH003BudgetContractTests(unittest.TestCase):
         self.assertNotIn("numeric_answer(str(truth))", source)
         self.assertNotIn("numeric_answer_fn(str(expected))", source)
         self.assertNotIn('row["provenance"]["exact_answer"]', source)
+        self.assertNotIn("max_length=96", source)
+        self.assertIn("for max_length in (256, 384, 512):", source)
+        self.assertIn('"native_phase": "pilot_batches_encoded"', source)
+        self.assertIn('"baseline_heldout_ce_mean"', source)
 
     def test_phase_timing_logs_are_aggregate_only(self):
         source = (ROOT / "scripts" / "vincent_native_v9b.py").read_text()

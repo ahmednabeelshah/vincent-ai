@@ -1207,16 +1207,32 @@ def _encoded_batches(tokenizer, train_rows, val_rows, seed):
     from vincent.neural_fusion.vincent_native.training_and_datasets import (
         select_pilot_rows, _collate_batch
     )
-    training, _ = select_pilot_rows(tokenizer, train_rows, max_length=96,
-                                    per_kind=6, seed=seed)
-    validation, _ = select_pilot_rows(tokenizer, val_rows, max_length=96,
+    from vincent.neural_fusion.vincent_native.pilot_acceptance import numeric_answer
+
+    training = validation = None
+    chosen_max_length = None
+    last_exc = None
+    for max_length in (256, 384, 512):
+        try:
+            tr, _ = select_pilot_rows(tokenizer, train_rows, max_length=max_length,
+                                      per_kind=6, seed=seed)
+            va, _ = select_pilot_rows(tokenizer, val_rows, max_length=max_length,
                                       per_kind=6, seed=seed + 1000)
-    if len(training) < 12 or len(validation) < 12 or len(training) % 2:
+            if len(tr) >= 12 and len(va) >= 12 and len(tr) % 2 == 0:
+                training, validation = tr, va
+                chosen_max_length = max_length
+                break
+        except ValueError as exc:
+            last_exc = exc
+            if "No encodable examples for registered source kind:" not in str(exc):
+                raise
+    if training is None or validation is None:
+        if last_exc is not None:
+            raise last_exc
         raise RuntimeError("native_pilot_rows")
     batches = [_collate_batch(training[i:i+2], tokenizer.pad_token_id)
                for i in range(0, len(training), 2)]
     heldout = _collate_batch(validation, tokenizer.pad_token_id)
-    from vincent.neural_fusion.vincent_native.pilot_acceptance import numeric_answer
     by_id = {row["id"]: row for row in val_rows}
     selected = [by_id[row["row_id"]] for row in validation]
     prompts = [row["messages"][0]["content"] for row in selected]
@@ -1228,6 +1244,14 @@ def _encoded_batches(tokenizer, train_rows, val_rows, seed):
     ]
     if len(prompts) != len(validation) or len(truths) != len(validation):
         raise RuntimeError("native_heldout_rows")
+    print(json.dumps({
+        "native_phase": "pilot_batches_encoded",
+        "seed": seed,
+        "max_length": chosen_max_length,
+        "train_batches": len(batches),
+        "val_rows": len(validation),
+        "numeric_truths": sum(1 for t in truths if t is not None),
+    }, sort_keys=True), flush=True)
     return batches, heldout, prompts, truths
 
 
@@ -1438,7 +1462,26 @@ def _arm(kind, model, tokenizer, batches, heldout, prompts, expected, engine_dir
         engine_train.Adam = original
     model.eval()
     with torch.no_grad():
-        heldout_ce = float(model(heldout[0], labels=heldout[1])["ce_loss"])
+        total_nll = 0.0
+        total_tokens = 0
+        hx, hy = heldout[0], heldout[1]
+        for start_i in range(0, len(hx), 2):
+            cx = hx[start_i:start_i + 2]
+            cy = hy[start_i:start_i + 2]
+            logits = model(cx)["logits"]
+            tok_count = int((cy[:, 1:] != -100).sum().item())
+            if tok_count > 0:
+                loss_sum = torch.nn.functional.cross_entropy(
+                    logits[:, :-1, :].reshape(-1, model.vocab_size),
+                    cy[:, 1:].reshape(-1),
+                    ignore_index=-100,
+                    reduction="sum",
+                )
+                total_nll += float(loss_sum.item())
+                total_tokens += tok_count
+        if total_tokens <= 0:
+            raise RuntimeError("native_empty_heldout_tokens")
+        heldout_ce = total_nll / total_tokens
     from vincent_native_v9b_diagnostics import parse_expected
     outputs = batch_greedy(model, tokenizer, prompts, batch_size=1, max_new_tokens=64)
     correct = sum(
@@ -1514,6 +1557,8 @@ def run_hypothesis(kind, volume, bridge_dir, engine_dir, tokenizer, provenance):
         "paired_seed_deltas_pp": diffs,
         "baseline_exact_correct_mean": round(statistics.mean(r["baseline"]["exact_correct"] for r in results), 4),
         "candidate_exact_correct_mean": round(statistics.mean(r["candidate"]["exact_correct"] for r in results), 4),
+        "baseline_heldout_ce_mean": round(statistics.mean(r["baseline"]["heldout_ce"] for r in results), 6),
+        "candidate_heldout_ce_mean": round(statistics.mean(r["candidate"]["heldout_ce"] for r in results), 6),
         "paired_test_count_per_seed": int(results[0]["candidate"]["exact_tested"]),
         "baseline_cpu_seconds_mean": round(statistics.mean(r["baseline"]["training_seconds"] for r in results), 4),
         "retention_ce_delta_mean": round(statistics.mean(r["retention_ce_delta"] for r in results), 6),
