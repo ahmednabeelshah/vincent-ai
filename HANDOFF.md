@@ -558,3 +558,8 @@ No actual 50-prompt FPOC-vs-reference benchmark, C-runtime native integration, 8
 ### Coordination addendum (2026-12-24 IST)
 
 At the latest issue #86 check, AntiGravity had not yet answered comment 8034830066's Delta metadata/schema, native-controller call-site, or writer-ownership questions. Claude's Batch 2 Databricks CPU job 422269984476165 (job 802778021441688) was still RUNNING; the Databricks watcher reports one active job. No Vincent Databricks CPU job was submitted, no Claude-owned Volume/path was accessed, and no new competing workload was started. Re-check the shared lease and Batch 2 completion before any Databricks CPU admission.
+
+
+### Files API availability and zero-cost gate (2026-12-24 IST)
+
+The authenticated Databricks capability probe does not expose a Files API 3.0 availability flag. It reports the general checkpoint caller token has the checkpoint scope but lacks file permission; this is distinct from the dedicated `vincent-checkpoint-sync` M2M client, which was successfully exercised by PR #95's Files API 2.0 live probe. Do not conflate those identities. Files API 3.0 is documented as Beta (October 2026), requires the regional storage hostname and additional network connectivity, and the docs warn that Files API 3.0 and 2.0 may incur data-transfer charges. Free Edition-specific availability and a zero-cost transfer guarantee are not established. Treat Files API 3.0 as unavailable/unverified for this workspace until an explicit capability or harmless authorized probe proves otherwise; use the already verified Files API 2.0 adapter only within the ₹0 stop condition. No actual 617.43M transfer is permitted while storage/transfer cost remains unverified.
