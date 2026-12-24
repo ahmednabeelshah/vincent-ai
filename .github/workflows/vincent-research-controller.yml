@@ -9,6 +9,8 @@ on:
       - 'vincent/learning_control/controller.py'
       - 'tests/test_research_controller.py'
       - 'research/controller/results/**'
+      - 'scripts/controller_ingest.py'
+      - 'tests/test_controller_ingest.py'
       - 'scripts/claude_routine_trigger.py'
       - 'tests/test_claude_routine_trigger.py'
       - 'scripts/databricks_completion_watcher.py'
@@ -42,14 +44,14 @@ jobs:
         run: |
           python3 -m pip install --quiet --only-binary=:all: 'pytest==9.2.0'
           python3 -m pytest tests/test_research_controller.py tests/test_claude_routine_trigger.py -q -p no:cacheprovider
-          python3 -m pytest tests/test_databricks_completion_watcher.py -q -p no:cacheprovider
+          python3 -m pytest tests/test_databricks_completion_watcher.py tests/test_controller_ingest.py -q -p no:cacheprovider
       - name: Ingest batch results
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           ls research/controller/results/*.json >/dev/null 2>&1 || exit 0
-          python3 -m vincent.learning_control.controller research/controller
+          python3 -m scripts.controller_ingest research/controller
           git add research/controller/REPORT.md research/controller/STATE.json
           git diff --cached --quiet && exit 0
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'controller: report and state (generated)'
@@ -95,4 +97,13 @@ jobs:
             [ -n "$line" ] && break
             sleep 30
           done
-          gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body "controller batch notebook commit $sha: reviewed research ci_run ${line:-pending}"
+          # deterministic receipt the submitter reads; no comment search, no person
+          [ -n "$line" ] || exit 1
+          git fetch -q --depth=1 origin "$sha"
+          digest=$(git show "$sha:notebooks/research/cpu_research_controller_v1.py" | sha256sum | cut -c1-64)
+          git pull -q --rebase origin "$GITHUB_REF_NAME"
+          printf '{"commit": "%s", "ci_run": %s, "conclusion": "%s", "notebook_sha256": "%s"}\n' "$sha" "${line% *}" "${line#* }" "$digest" > research/controller/CI_RECEIPT.json
+          git add research/controller/CI_RECEIPT.json
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'controller: reviewed research CI receipt (generated)'
+          git push -q origin "HEAD:${GITHUB_REF_NAME}"
