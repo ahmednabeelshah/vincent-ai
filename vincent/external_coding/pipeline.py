@@ -5,6 +5,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any, Mapping, Sequence
 from .client import CodingEngineError, DatabricksClient, ContextWindowError, estimate_tokens, assert_public_text
+from .diagnostics import classify_error
 
 PROTECTED = (
     "AGENTS.md", "HANDOFF.md", "docs/HANDOFF_LATEST.md", ".github/workflows/",
@@ -152,7 +153,25 @@ def _usage(response):
 
 class ExternalCodingPipeline:
     """Reason -> code -> independent review -> self-correction. Never executes the diff."""
-    def __init__(self,client:DatabricksClient): self.client=client
+    def __init__(self,client:DatabricksClient):
+        self.client=client
+        self.stage_status={"generation":False,"review":False,"correction":False}
+        self.failure_stage=None
+        self.failure_category=None
+    def _call(self, stage, role, messages, *, deadline):
+        self.client.current_stage=stage
+        try:
+            result=self.client.complete_role(role,messages,deadline=deadline)
+            if stage=="generation": self.stage_status["generation"]=True
+            elif stage=="review": self.stage_status["review"]=True
+            elif stage=="correction": self.stage_status["correction"]=True
+            return result
+        except Exception as exc:
+            self.failure_stage=stage
+            self.failure_category=classify_error(exc,stage)
+            raise
+        finally:
+            self.client.current_stage="pipeline"
     @staticmethod
     def _verdict(text: str) -> str:
         value_text = text.strip()
@@ -179,12 +198,12 @@ class ExternalCodingPipeline:
                 "Use only supplied public context. Never execute code.")
         models={}; usage={}
         if test_feedback:
-            analysis=self.client.complete_role("debugging",[
+            analysis=self._call("analysis","debugging",[
                 {"role":"system","content":system},
                 {"role":"user","content":f"Diagnose this independent CPU test failure with concise root causes and corrections.\nTask:\n{task}\nPrevious patch:\n{prior_patch}\nSanitized feedback:\n{test_feedback}"}],deadline=deadline)
             models["debugging"]=analysis.model; usage["debugging"]=_usage(analysis)
         else:
-            analysis=self.client.complete_role("reasoning",[
+            analysis=self._call("analysis","reasoning",[
                 {"role":"system","content":system},
                 {"role":"user","content":f"Give concise mathematical/architectural assumptions, invariants, edge cases, measurable acceptance criteria. No code.\nTask:\n{task}\nContext:\n{context}"}],deadline=deadline)
             models["reasoning"]=analysis.model; usage["reasoning"]=_usage(analysis)
@@ -194,12 +213,12 @@ class ExternalCodingPipeline:
                 f"Task:\n{task}\nAnalysis:\n{analysis.text}\nAllowlist:\n{json.dumps(allowed)}\nContext:\n{context}")
         if prior_patch: prompt+="\nPrior patch:\n"+prior_patch
         if test_feedback: prompt+="\nTest feedback:\n"+test_feedback
-        coded=self.client.complete_role("coding",[{"role":"system","content":system},{"role":"user","content":prompt}],deadline=deadline)
+        coded=self._call("generation","coding",[{"role":"system","content":system},{"role":"user","content":prompt}],deadline=deadline)
         models["coding"]=coded.model; usage["coding"]=_usage(coded)
         patch=extract_unified_diff(coded.text); changed=validate_patch(patch,allowed)
         patch_sha=hashlib.sha256(patch.encode()).hexdigest()
         while True:
-            review=self.client.complete_role("verification",[
+            review=self._call("review","verification",[
                 {"role":"system","content":system},
                 {"role":"user","content":(
                     "Statically review this untrusted patch for logic, edge cases, security, scope, compatibility, "
@@ -211,6 +230,10 @@ class ExternalCodingPipeline:
             old=usage.get("verification",{"requests":0,"prompt_tokens":0,"completion_tokens":0}); new=_usage(review)
             usage["verification"]={key:old[key]+new[key] for key in old}
             verdict=self._verdict(review.text)
+            if verdict=="INCONCLUSIVE":
+                self.failure_stage="review_verdict"
+                self.failure_category="REVIEW"
+                raise CodingEngineError("Independent model review inconclusive; candidate held")
             if verdict=="PASS": break
             if verdict!="FAIL": raise CodingEngineError("Independent model review inconclusive; candidate held")
             corrected=self.client.complete_role("coding",[
@@ -218,7 +241,13 @@ class ExternalCodingPipeline:
                 {"role":"user","content":f"Correct this full unified diff using independent review findings. Return diff only. Do not execute or edit tests.\nTask:\n{task}\nPrevious patch:\n{patch}\nReview:\n{review.text}\nAllowlist:\n{json.dumps(allowed)}"}],deadline=deadline)
             old=usage["coding"]; new=_usage(corrected)
             usage["coding"]={key:old[key]+new[key] for key in old}
-            candidate=extract_unified_diff(corrected.text); new_sha=hashlib.sha256(candidate.encode()).hexdigest()
+            try:
+                candidate=extract_unified_diff(corrected.text); new_sha=hashlib.sha256(candidate.encode()).hexdigest()
+                changed=validate_patch(candidate,allowed)
+            except Exception as exc:
+                self.failure_stage="correction_validation"
+                self.failure_category=classify_error(exc,"correction_validation")
+                raise
             if new_sha==patch_sha: raise CodingEngineError("Self-correction made no progress; duplicate patch held")
-            changed=validate_patch(candidate,allowed); patch,patch_sha=candidate,new_sha
+            patch,patch_sha=candidate,new_sha
         return CodingCandidate(task_id,base_sha,fingerprint,patch,patch_sha,changed,models,usage)
