@@ -90,7 +90,9 @@ class FilesApiV3Handler(BaseHTTPRequestHandler):
         if self.headers.get("If-None-Match") == "*" and current is not None:
             return self._respond(412)
         if self.headers.get("If-Match") is not None:
-            if current is None or self.headers.get("If-Match") != self._etag(current):
+            if current is None:
+                return self._respond(404)
+            if self.headers.get("If-Match") != self._etag(current):
                 return self._respond(412)
         elif self.headers.get("If-None-Match") != "*":
             return self._respond(428)
@@ -403,6 +405,8 @@ class DatabricksFilesApiV3Tests(unittest.TestCase):
         ))
         self.assertTrue(any(row["if_none_match"] == "*" for row in FilesApiV3Handler.seen))
         self.assertTrue(any(row["if_match"] == etag for row in FilesApiV3Handler.seen))
+        with self.assertRaises(CASConflictError):
+            self.adapter.compare_and_swap_bytes("versions/missing/active.json", etag, b"lost")
         self.assertTrue(all(
             row["content_length"] is not None
             for row in FilesApiV3Handler.seen if row["method"] == "PUT"
