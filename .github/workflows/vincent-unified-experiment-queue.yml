@@ -144,7 +144,7 @@ jobs:
           fi
       - name: Record missing Groq credential as a hold
         if: steps.groq-auth.outputs.available != 'true'
-        run: python3 -m vincent.external_coding.worker failure --output candidate/failure.json --code AUTH_OR_PERMISSION --message "DATABRICKS_TOKEN GitHub secret is not configured"
+        run: python3 -m vincent.external_coding.worker failure --output candidate/failure.json --code AUTH_OR_PERMISSION --message "GROQ_API_KEY GitHub secret is not configured"
       - name: Run Groq Free-tier reasoning, coding and independent review
         id: propose
         if: steps.groq-auth.outputs.available == 'true'
