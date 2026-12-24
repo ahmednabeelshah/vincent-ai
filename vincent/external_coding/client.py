@@ -31,11 +31,12 @@ class ContextWindowError(CodingEngineError): pass
 class EmptyModelResponse(CodingEngineError): pass
 class ProviderError(CodingEngineError):
     def __init__(self, message, status_code=None, code="PROVIDER_ERROR",
-                 retry_after_seconds=None, retry_at_epoch=None):
+                 retry_after_seconds=None, retry_at_epoch=None, retry_eligible=False):
         super().__init__(message)
         self.status_code, self.code = status_code, code
         self.retry_after_seconds = retry_after_seconds
         self.retry_at_epoch = retry_at_epoch
+        self.retry_eligible = bool(retry_eligible)
 class ModelUnavailableError(ProviderError): pass
 class QuotaExceededError(ProviderError): pass
 class TemporaryProviderUnavailableError(ProviderError): pass
@@ -184,15 +185,20 @@ class DatabricksClient:
             try:
                 body = json.loads(raw)
                 err = body.get("error", body)
-                code = str(err.get("code") or err.get("type") or "") if isinstance(err, Mapping) else ""
+                code = str(err.get("code") or err.get("type") or err.get("error_code") or body.get("error_code") or "") if isinstance(err, Mapping) else str(body.get("error_code") or "")
                 message = _safe_error(err.get("message", code) if isinstance(err, Mapping) else err)
             except (ValueError, TypeError):
                 body, err, code, message = {}, {}, "", _safe_error(raw)
             retry_after, retry_at = _retry_metadata(exc.headers, err)
             low = (code + " " + message).lower()
             if exc.code == 429 or "quota" in low or "rate_limit" in low or "resource_exhausted" in low:
+                # RESOURCE_EXHAUSTED without a reset is not blindly retried; Databricks
+                # warns that quota exhaustion may last hours. Known request-rate limits
+                # and provider-directed resets remain eligible for delayed recovery.
+                retry_eligible = (retry_after is not None or retry_at is not None
+                                  or "request_limit_exceeded" in low or "rate_limit" in low)
                 raise QuotaExceededError(message, exc.code, "QUOTA_OR_RATE_LIMIT",
-                                         retry_after, retry_at) from None
+                                         retry_after, retry_at, retry_eligible) from None
             if exc.code in (401, 403):
                 raise AuthenticationError(message, exc.code, "AUTH_OR_PERMISSION") from None
             if exc.code == 404:
@@ -201,7 +207,7 @@ class DatabricksClient:
             # 504 and ambiguous transport failures are not retried automatically.
             if exc.code == 503 or "temporarily_unavailable" in low:
                 raise TemporaryProviderUnavailableError(
-                    message, exc.code, "TEMPORARY_UNAVAILABLE", retry_after, retry_at
+                    message, exc.code, "TEMPORARY_UNAVAILABLE", retry_after, retry_at, True
                 ) from None
             raise ProviderError(message, exc.code, "HTTP_PROVIDER_ERROR") from None
         except (urllib.error.URLError,TimeoutError,OSError) as exc:
