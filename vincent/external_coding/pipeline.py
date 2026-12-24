@@ -286,6 +286,11 @@ class ExternalCodingPipeline:
         self.stage_status={"generation":False,"review":False,"correction":False}
         self.failure_stage=None
         self.failure_category=None
+        self.validation_rule=None
+        self.patch_sha256=None
+        self.patch_format_corrections=0
+        self.models={}
+        self.usage={}
     def _call(self, stage, role, messages, *, deadline):
         self.client.current_stage=stage
         try:
@@ -330,11 +335,13 @@ class ExternalCodingPipeline:
                 {"role":"system","content":system},
                 {"role":"user","content":f"Diagnose this independent CPU test failure with concise root causes and corrections.\nTask:\n{task}\nPrevious patch:\n{prior_patch}\nSanitized feedback:\n{test_feedback}"}],deadline=deadline)
             models["debugging"]=analysis.model; usage["debugging"]=_usage(analysis)
+            self.models=dict(models); self.usage=dict(usage)
         else:
             analysis=self._call("analysis","reasoning",[
                 {"role":"system","content":system},
                 {"role":"user","content":f"Give concise mathematical/architectural assumptions, invariants, edge cases, measurable acceptance criteria. No code.\nTask:\n{task}\nContext:\n{context}"}],deadline=deadline)
             models["reasoning"]=analysis.model; usage["reasoning"]=_usage(analysis)
+            self.models=dict(models); self.usage=dict(usage)
         assert_public_text(analysis.text,"model analysis")
         prompt=("Return one complete unified git diff only. Do not execute code, edit tests, workflows, credentials, "
                 "checkpoints, model weights, native research state, or files outside this allowlist. Do not invent tests.\n"
@@ -343,11 +350,18 @@ class ExternalCodingPipeline:
         if test_feedback: prompt+="\nTest feedback:\n"+test_feedback
         coded=self._call("generation","coding",[{"role":"system","content":system},{"role":"user","content":prompt}],deadline=deadline)
         models["coding"]=coded.model; usage["coding"]=_usage(coded)
+        self.models=dict(models); self.usage=dict(usage)
+        self.patch_sha256=hashlib.sha256(coded.text.encode("utf-8")).hexdigest()
         try:
-            patch=extract_unified_diff(coded.text); changed=validate_patch(patch,allowed)
+            patch=extract_unified_diff(coded.text)
+            patch, corrections=normalize_unified_diff_hunks(patch)
+            self.patch_format_corrections += corrections
+            self.patch_sha256=hashlib.sha256(patch.encode("utf-8")).hexdigest()
+            changed=validate_patch(patch,allowed)
         except Exception as exc:
             self.failure_stage="patch_validation"
             self.failure_category=classify_error(exc,"patch_validation")
+            self.validation_rule=getattr(exc,"rule_id",None)
             raise
         patch_sha=hashlib.sha256(patch.encode()).hexdigest()
         while True:
@@ -362,6 +376,7 @@ class ExternalCodingPipeline:
             models["verification"]=review.model
             old=usage.get("verification",{"requests":0,"prompt_tokens":0,"completion_tokens":0}); new=_usage(review)
             usage["verification"]={key:old[key]+new[key] for key in old}
+            self.models=dict(models); self.usage=dict(usage)
             verdict=self._verdict(review.text)
             if verdict=="INCONCLUSIVE":
                 self.failure_stage="review_verdict"
@@ -374,12 +389,19 @@ class ExternalCodingPipeline:
                 {"role":"user","content":f"Correct this full unified diff using independent review findings. Return diff only. Do not execute or edit tests.\nTask:\n{task}\nPrevious patch:\n{patch}\nReview:\n{review.text}\nAllowlist:\n{json.dumps(allowed)}"}],deadline=deadline)
             old=usage["coding"]; new=_usage(corrected)
             usage["coding"]={key:old[key]+new[key] for key in old}
+            self.models=dict(models); self.usage=dict(usage)
+            self.patch_sha256=hashlib.sha256(corrected.text.encode("utf-8")).hexdigest()
             try:
-                candidate=extract_unified_diff(corrected.text); new_sha=hashlib.sha256(candidate.encode()).hexdigest()
+                candidate=extract_unified_diff(corrected.text)
+                candidate,corrections=normalize_unified_diff_hunks(candidate)
+                self.patch_format_corrections += corrections
+                new_sha=hashlib.sha256(candidate.encode("utf-8")).hexdigest()
+                self.patch_sha256=new_sha
                 changed=validate_patch(candidate,allowed)
             except Exception as exc:
                 self.failure_stage="correction_validation"
                 self.failure_category=classify_error(exc,"correction_validation")
+                self.validation_rule=getattr(exc,"rule_id",None)
                 raise
             if new_sha==patch_sha: raise CodingEngineError("Self-correction made no progress; duplicate patch held")
             patch,patch_sha=candidate,new_sha
