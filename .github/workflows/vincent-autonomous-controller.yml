@@ -13,6 +13,10 @@ on:
       - 'tests/test_vincent_campaign.py'
       - 'scripts/vincent_model_coder.py'
       - 'tests/test_vincent_model_coder.py'
+      - 'vincent/external_coding/**'
+      - 'tests/test_external_coding_engine.py'
+      - 'tests/test_external_coding_workflow.py'
+      - '.github/workflows/vincent-unified-experiment-queue.yml'
   schedule:
     - cron: '2-59/5 * * * *'
   workflow_dispatch:
@@ -86,3 +90,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 -m scripts.vincent_autonomy --publish
+  external-coding:
+    # Reuse this existing five-minute controller cadence. The reusable workflow
+    # has its own owner/task authorization and provider quota/lease gates.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    uses: ./.github/workflows/vincent-unified-experiment-queue.yml
+    permissions:
+      contents: write
+      actions: read
+    secrets: inherit
