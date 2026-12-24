@@ -58,11 +58,12 @@ static int vf_skip_f32(FILE *f, size_t count) {
     return vf_checked_mul(count, sizeof(float), &bytes) == 0 ? vf_skip_exact(f, bytes) : -1;
 }
 
-static int vf_validate_mat(FILE *f, int rows) {
+static int vf_validate_mat(FILE *f, int rows, int expected_dt) {
     int dt = -1;
     size_t elements = 0, bytes = 0, scale_bytes = 0;
-    if (rows < 1 || rows > 16384 || (rows % 16) != 0) return -1;
-    if (vf_read_exact(f, &dt, sizeof(dt)) != 0 || dt < 0 || dt > 2) return -1;
+    if (rows < 64 || rows > 16384 || (rows % 64) != 0) return -1;
+    if (vf_read_exact(f, &dt, sizeof(dt)) != 0 || dt < 0 || dt > 2 ||
+        (expected_dt >= 0 && dt != expected_dt)) return -1;
     if (vf_checked_mul((size_t)rows, D, &elements) != 0) return -1;
     const size_t es = dt == 0 ? 4u : dt == 1 ? 2u : 1u;
     if (vf_checked_mul(elements, es, &bytes) != 0) return -1;
@@ -76,6 +77,9 @@ static int vf_validate_mat(FILE *f, int rows) {
  * or index any model tensor. The source is copied to a private file before parsing,
  * so vf_load reads exactly the bytes that were validated. */
 static int vf_validate_binary(const char *path) {
+    struct stat file_stat = {0};
+    if (stat(path, &file_stat) != 0 || !S_ISREG(file_stat.st_mode) ||
+        file_stat.st_size <= 0 || (uint64_t)file_stat.st_size > (UINT64_C(2) << 30)) return -1;
     FILE *f = fopen(path, "rb");
     if (!f) return -1;
     int hdr[7] = {0};
@@ -120,23 +124,21 @@ static int vf_validate_binary(const char *path) {
                 vf_read_exact(f, &coef, sizeof(coef)) != 0 ||
                 vf_read_exact(f, &bscale, sizeof(bscale)) != 0) goto done;
             if (kind < 0 || kind > 4 || peer < 0 || peer >= np ||
-                mid < 1 || mid > 16384 || (mid % 16) != 0 ||
+                mid < 64 || mid > 16384 || (mid % 64) != 0 ||
                 !isfinite(coef) || !isfinite(bscale)) goto done;
             if (vf_skip_f32(f, D) != 0) goto done; /* branch norm */
             if (kind == 0 || kind == 1) {
-                if ((mid % 64) != 0 ||
-                    vf_validate_mat(f, mid) != 0 ||
-                    vf_validate_mat(f, mid) != 0 ||
-                    vf_validate_mat(f, mid) != 0) goto done;
+                if (vf_validate_mat(f, mid, dt) != 0 ||
+                    vf_validate_mat(f, mid, dt) != 0 ||
+                    vf_validate_mat(f, mid, dt) != 0) goto done;
             } else if (kind == 2) {
-                if ((mid % 64) != 0 ||
-                    vf_validate_mat(f, mid) != 0 ||
-                    vf_validate_mat(f, mid) != 0) goto done;
+                if (vf_validate_mat(f, mid, dt) != 0 ||
+                    vf_validate_mat(f, mid, dt) != 0) goto done;
             } else if (kind == 3) {
-                if (mid != D || vf_validate_mat(f, D) != 0) goto done;
+                if (mid != D || vf_validate_mat(f, D, dt) != 0) goto done;
             } else {
-                if ((mid % 64) != 0 || vf_validate_mat(f, mid) != 0 ||
-                    vf_skip_f32(f, mid) != 0 || vf_validate_mat(f, mid) != 0) goto done;
+                if (vf_validate_mat(f, mid, dt) != 0 ||
+                    vf_skip_f32(f, mid) != 0 || vf_validate_mat(f, mid, dt) != 0) goto done;
             }
         }
     }
@@ -150,7 +152,8 @@ done:
 static int vf_copy_to_private_temp(const char *source, char *temp_path, size_t temp_cap) {
     if (!source || !temp_path || temp_cap < 32) return -1;
     struct stat before = {0}, opened = {0}, after = {0};
-    if (lstat(source, &before) != 0 || !S_ISREG(before.st_mode) || S_ISLNK(before.st_mode)) return -1;
+    if (lstat(source, &before) != 0 || !S_ISREG(before.st_mode) || S_ISLNK(before.st_mode) ||
+        before.st_size <= 0 || (uint64_t)before.st_size > (UINT64_C(2) << 30)) return -1;
     int in = open(source, O_RDONLY | O_NOFOLLOW);
     if (in < 0) return -1;
     if (fstat(in, &opened) != 0 || !S_ISREG(opened.st_mode) ||
@@ -179,7 +182,11 @@ static int vf_copy_to_private_temp(const char *source, char *temp_path, size_t t
         copied += (size_t)n;
     }
     if (fstat(in, &after) != 0 || after.st_size != opened.st_size ||
-        after.st_ino != opened.st_ino || copied != (size_t)opened.st_size) result = -1;
+        after.st_ino != opened.st_ino || copied != (size_t)opened.st_size ||
+        after.st_mtim.tv_sec != opened.st_mtim.tv_sec ||
+        after.st_mtim.tv_nsec != opened.st_mtim.tv_nsec ||
+        after.st_ctim.tv_sec != opened.st_ctim.tv_sec ||
+        after.st_ctim.tv_nsec != opened.st_ctim.tv_nsec) result = -1;
     if (fsync(out) != 0) result = -1;
     close(in);
     close(out);
@@ -274,7 +281,7 @@ VFoldGuardedCache *vf_cache_new_checked(Model *m, int capacity) {
     Cache *inner = (Cache *)calloc(1, sizeof(*inner));
     if (!inner) { pthread_mutex_unlock(&vf_guard_lock); return NULL; }
     size_t floats = 0, bytes = 0;
-    if (vf_checked_mul((size_t)m->maxseq, D, &floats) != 0 ||
+    if (vf_checked_mul((size_t)capacity, D, &floats) != 0 ||
         vf_checked_mul(floats, sizeof(float), &bytes) != 0) {
         free(inner);
         pthread_mutex_unlock(&vf_guard_lock);

@@ -95,7 +95,7 @@ jobs:
           print("E1_SYNTHETIC_PARITY_PASS")
           print(json.dumps(d, sort_keys=True))
           PY
-          PYTHONPATH="$GITHUB_WORKSPACE" /tmp/vincpu/bin/python experiments/v9b_r3/prototype/vfold_checked_smoke.py "$PROTO_WORK"
+          PYTHONPATH="$GITHUB_WORKSPACE" /tmp/vincpu/bin/python "$GITHUB_WORKSPACE/experiments/v9b_r3/prototype/vfold_checked_smoke.py" "$PROTO_WORK"
       - name: Measure dequantized unfolded FP32 baseline against folded incremental path
         run: PYTHONPATH="$GITHUB_WORKSPACE" /tmp/vincpu/bin/python experiments/v9b_r3/cpu_inference_unfolded_baseline.py
       - name: Measure LVPA latent-value cache break-even across context lengths

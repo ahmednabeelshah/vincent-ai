@@ -83,7 +83,7 @@ def write_manifest(
     *,
     topology: Mapping[str, Any],
     precision: str,
-    artifact_format: str = "vfold-matrix-bundle-v2",
+    artifact_format: str = "vfold-export-raw-v1",
     runtime_abi: str = RUNTIME_ABI,
     backend: str = "torch_cpu",
     runtime_library: str | os.PathLike[str] | None = None,
