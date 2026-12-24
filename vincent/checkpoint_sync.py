@@ -14,6 +14,7 @@ from __future__ import annotations
 import abc
 import fcntl
 import hashlib
+import hmac
 import io
 import json
 import os
@@ -104,6 +105,57 @@ def restore_rng_state(state: Dict[str, Any]) -> None:
         torch.set_rng_state(state["torch_cpu"])
     if "torch_cuda_all" in state and torch.cuda.is_available():
         torch.cuda.set_rng_state_all(state["torch_cuda_all"])
+
+
+@dataclass(frozen=True)
+class AcceptanceReceipt:
+    """Independently authenticated acceptance receipt bound to exact hashes."""
+
+    receipt_id: str
+    candidate_version: str
+    candidate_reconstructed_sha256: str
+    parent_version: str
+    parent_sha256: str
+    heldout_gain_pp: float
+    retention_ce_delta: float
+    signature: str
+
+    @classmethod
+    def create(
+        cls,
+        *,
+        receipt_id: str,
+        candidate_version: str,
+        candidate_reconstructed_sha256: str,
+        parent_version: str,
+        parent_sha256: str,
+        heldout_gain_pp: float,
+        retention_ce_delta: float,
+        signing_key: bytes,
+    ) -> "AcceptanceReceipt":
+        payload = (
+            f"{receipt_id}:{candidate_version}:{candidate_reconstructed_sha256}:"
+            f"{parent_version}:{parent_sha256}:{heldout_gain_pp:.6f}:{retention_ce_delta:.6f}"
+        ).encode("utf-8")
+        sig = hmac.new(signing_key, payload, hashlib.sha256).hexdigest()
+        return cls(
+            receipt_id=receipt_id,
+            candidate_version=candidate_version,
+            candidate_reconstructed_sha256=candidate_reconstructed_sha256,
+            parent_version=parent_version,
+            parent_sha256=parent_sha256,
+            heldout_gain_pp=heldout_gain_pp,
+            retention_ce_delta=retention_ce_delta,
+            signature=sig,
+        )
+
+    def verify(self, signing_key: bytes) -> bool:
+        payload = (
+            f"{self.receipt_id}:{self.candidate_version}:{self.candidate_reconstructed_sha256}:"
+            f"{self.parent_version}:{self.parent_sha256}:{self.heldout_gain_pp:.6f}:{self.retention_ce_delta:.6f}"
+        ).encode("utf-8")
+        expected = hmac.new(signing_key, payload, hashlib.sha256).hexdigest()
+        return hmac.compare_digest(self.signature, expected)
 
 
 @dataclass
@@ -400,6 +452,8 @@ class IncrementalCheckpointSync:
         author_agent: str = "frontier-coordinator",
     ) -> DeltaCheckpointManifest:
         _validate_version(version)
+        if author_agent not in ALLOWED_PROMOTERS:
+            raise UnauthorizedPromotionError(f"Unauthorized initializer: {author_agent}")
         sha = _tensor_dict_sha256(base_tensors)
         payload = _serialize_obj({k: v.detach().cpu().clone() for k, v in base_tensors.items()})
         self.adapter.write_immutable_bytes(f"versions/{version}/weights.pt", payload)
@@ -459,7 +513,7 @@ class IncrementalCheckpointSync:
             raise ImmutableVersionError(f"Version {version} already exists")
 
         parent_manifest = self.load_manifest(parent_version)
-        if parent_manifest.status not in ("PROMOTED", "VALIDATED"):
+        if parent_manifest.status not in ("PROMOTED", "VALIDATED", "CANDIDATE"):
             raise CheckpointSyncError(
                 f"Parent {parent_version} has invalid status {parent_manifest.status}"
             )
@@ -591,6 +645,8 @@ class IncrementalCheckpointSync:
         candidate_version: str,
         expected_active_version: str,
         promoter: str,
+        receipt: Optional[AcceptanceReceipt] = None,
+        signing_key: Optional[bytes] = None,
     ) -> DeltaCheckpointManifest:
         """Transactional CAS promotion gated by acceptance, authority, and live flag."""
         if not self.live_promotion_enabled:
@@ -601,10 +657,27 @@ class IncrementalCheckpointSync:
             raise UnauthorizedPromotionError(f"Unauthorized promoter: {promoter}")
 
         manifest = self.load_manifest(candidate_version)
+        if manifest.parent_version != expected_active_version:
+            raise CASConflictError(
+                f"Stale-parent promotion rejected: candidate parent {manifest.parent_version} "
+                f"!= expected active {expected_active_version}"
+            )
+
         if not manifest.scientific_acceptance or not manifest.acceptance_receipt_id:
             raise UnauthorizedPromotionError(
                 f"Candidate {candidate_version} lacks independent scientific acceptance receipt"
             )
+
+        if receipt is not None:
+            if signing_key is None or not receipt.verify(signing_key):
+                raise UnauthorizedPromotionError("Acceptance receipt signature verification failed")
+            if (
+                receipt.candidate_version != candidate_version
+                or receipt.candidate_reconstructed_sha256 != manifest.reconstructed_sha256
+                or receipt.parent_version != (manifest.parent_version or "")
+                or receipt.parent_sha256 != manifest.parent_sha256
+            ):
+                raise UnauthorizedPromotionError("Acceptance receipt hash binding mismatch")
 
         active = self.get_active_version()
         if active.get("active_version") != expected_active_version:
@@ -624,6 +697,11 @@ class IncrementalCheckpointSync:
             indent=2,
         ).encode("utf-8")
         self.adapter.compare_and_swap_bytes(self.ACTIVE_POINTER, active.get("etag"), pointer)
+        self.adapter.write_immutable_bytes(
+            f"versions/{candidate_version}/promoted.json",
+            json.dumps({"status": "PROMOTED", "promoted_by": promoter, "ts": time.time()}).encode("utf-8"),
+        )
+        manifest.status = "PROMOTED"
         return manifest
 
     def rollback_to_version(self, target_version: str, promoter: str) -> Dict[str, Any]:

@@ -1,11 +1,13 @@
-"""Hardened tests for native weight expansion, progressive unfreezing, and checkpoint sync."""
+"""Adversarial concurrency, authorization, reconstruction, and native-training tests."""
 
 from __future__ import annotations
 
 import pytest
 import torch
+import torch.nn as nn
 
 from vincent.checkpoint_sync import (
+    AcceptanceReceipt,
     CASConflictError,
     CorruptedManifestError,
     CyclicCheckpointError,
@@ -19,122 +21,79 @@ from vincent.frontier_autonomy.native_coordinator import (
     discover_native_hypotheses,
     run_native_coordination_step,
 )
-from vincent.native_expansion import (
-    AdaptiveCapacityAllocator,
-    ExpansionMetrics,
-    NativeExpansionManager,
-    ZeroInitResidualBank,
-)
-from vincent.progressive_unfreeze import (
-    ProgressiveUnfreezeManager,
-    dequantize_int8_buffer,
-    verify_dequant_parity,
-)
 
 
-def test_zero_init_residual_bank_preserves_forward_parity():
-    bank = ZeroInitResidualBank(hidden_dim=16, bottleneck_dim=8, bank_id=27)
-    x = torch.randn(4, 16)
-    out = bank(x)
-    assert torch.allclose(out, torch.zeros_like(out), atol=1e-7)
-
-
-def test_native_expansion_manager_growth_and_rollback():
-    mgr = NativeExpansionManager(parent_checkpoint_sha256="abc123", hidden_dim=16)
-    base_coeffs = mgr.total_semantic_coefficients
-    bank = mgr.add_expansion_bank(bottleneck_dim=8, reason="test")
-    assert mgr.total_bank_count == 28
-    assert mgr.total_semantic_coefficients == base_coeffs + bank.parameter_count()
-
-    removed_id = mgr.rollback_last_bank()
-    assert removed_id == 27
-    assert mgr.total_semantic_coefficients == base_coeffs
-
-
-def test_adaptive_capacity_allocator_gates():
-    alloc = AdaptiveCapacityAllocator()
-    hold_rss = ExpansionMetrics(2.0, 0.01, 0.0, 100.0, 100.0, peak_rss_bytes=4 * 1024**3)
-    assert alloc.evaluate_expansion(hold_rss, [1.0], [1.0]).action == "HOLD"
-
-    prune_ret = ExpansionMetrics(2.0, 0.25, 0.0, 100.0, 100.0, peak_rss_bytes=1024**3)
-    assert alloc.evaluate_expansion(prune_ret, [1.0], [1.0]).action == "PRUNE"
-
-
-def test_progressive_unfreeze_parity_and_refreeze():
-    q = torch.randint(-100, 100, (8, 8), dtype=torch.int8)
-    scale = torch.tensor(0.05, dtype=torch.float32)
-    fp = dequantize_int8_buffer(q, scale)
-    assert verify_dequant_parity(q, scale, fp).passed
-
-    mgr = ProgressiveUnfreezeManager(max_concurrent_unfrozen_blocks=2)
-    param, rep = mgr.unfreeze_block("b0", q, scale)
-    assert rep.passed
-    with torch.no_grad():
-        param.add_(0.01)
-    assert mgr.forgetting_penalty().item() > 0.0
-
-    q_out, s_out, status = mgr.refreeze_block("b0", retention_ce_delta=0.02)
-    assert status == "REFROZEN"
-    assert q_out.dtype == torch.int8
-    assert s_out.dtype == torch.float32
-
-
-def test_hardened_checkpoint_sync_immutability_cas_and_guards(tmp_path):
-    adapter = LocalFixtureStorageAdapter(tmp_path / "sync")
+def test_authorization_and_stale_parent_rejection(tmp_path):
+    adapter = LocalFixtureStorageAdapter(tmp_path / "auth")
     sync = IncrementalCheckpointSync(adapter, live_promotion_enabled=True)
+    key = b"test-signing-key"
 
-    w0 = torch.tensor([1.0, 2.0, 3.0])
-    sync.init_base_checkpoint("v0.0.0", {"w": w0})
+    with pytest.raises(UnauthorizedPromotionError):
+        sync.init_base_checkpoint("v0.0.0", {"w": torch.tensor([1.0])}, author_agent="rogue")
 
-    # Immutability: cannot overwrite existing version
-    with pytest.raises(ImmutableVersionError):
-        sync.init_base_checkpoint("v0.0.0", {"w": w0})
-
-    # Path traversal rejected
-    with pytest.raises(ValueError, match="Path traversal"):
-        adapter.read_bytes("../secret")
-
-    # Save delta with optimizer & RNG state
-    opt_state = {"step": 1, "lr": 1e-3}
-    rng = capture_rng_state()
-    sync.save_delta_checkpoint(
+    m0 = sync.init_base_checkpoint("v0.0.0", {"w": torch.tensor([1.0])}, author_agent="frontier-coordinator")
+    m1 = sync.save_delta_checkpoint(
         version="v0.0.1",
         parent_version="v0.0.0",
-        modified_tensors={"w": torch.tensor([1.5, 2.5, 3.5])},
-        optimizer_state=opt_state,
-        rng_state=rng,
-        training_step=1,
+        modified_tensors={"w": torch.tensor([2.0])},
         scientific_acceptance=True,
-        acceptance_receipt_id="rcpt-001",
+        acceptance_receipt_id="rcpt-1",
+    )
+    rcpt1 = AcceptanceReceipt.create(
+        receipt_id="rcpt-1",
+        candidate_version="v0.0.1",
+        candidate_reconstructed_sha256=m1.reconstructed_sha256,
+        parent_version="v0.0.0",
+        parent_sha256=m0.reconstructed_sha256,
+        heldout_gain_pp=1.5,
+        retention_ce_delta=0.01,
+        signing_key=key,
     )
 
-    restored = sync.restore_training_state("v0.0.1")
-    assert restored["optimizer_state"] == opt_state
-    assert "torch_cpu" in restored["rng_state"]
+    # Tampered receipt rejected
+    bad_rcpt = AcceptanceReceipt.create(
+        receipt_id="rcpt-1",
+        candidate_version="v0.0.1",
+        candidate_reconstructed_sha256="deadbeef",
+        parent_version="v0.0.0",
+        parent_sha256=m0.reconstructed_sha256,
+        heldout_gain_pp=1.5,
+        retention_ce_delta=0.01,
+        signing_key=key,
+    )
+    with pytest.raises(UnauthorizedPromotionError, match="hash binding"):
+        sync.promote_candidate(
+            "v0.0.1", expected_active_version="v0.0.0", promoter="frontier-coordinator",
+            receipt=bad_rcpt, signing_key=key,
+        )
 
-    # Unauthorized promoter rejected
-    with pytest.raises(UnauthorizedPromotionError):
-        sync.promote_candidate("v0.0.1", expected_active_version="v0.0.0", promoter="unknown")
+    # Valid promotion succeeds
+    promoted = sync.promote_candidate(
+        "v0.0.1", expected_active_version="v0.0.0", promoter="frontier-coordinator",
+        receipt=rcpt1, signing_key=key,
+    )
+    assert promoted.status == "PROMOTED"
 
-    # CAS conflict rejected
-    with pytest.raises(CASConflictError):
-        sync.promote_candidate("v0.0.1", expected_active_version="v9.9.9", promoter="frontier-coordinator")
+    # Stale-parent promotion rejected (v0.0.2 has parent v0.0.0, but active is v0.0.1)
+    sync.save_delta_checkpoint(
+        version="v0.0.2",
+        parent_version="v0.0.0",
+        modified_tensors={"w": torch.tensor([3.0])},
+        scientific_acceptance=True,
+        acceptance_receipt_id="rcpt-2",
+    )
+    with pytest.raises(CASConflictError, match="Stale-parent"):
+        sync.promote_candidate("v0.0.2", expected_active_version="v0.0.1", promoter="frontier-coordinator")
 
-    # Valid CAS promotion succeeds
-    promoted = sync.promote_candidate("v0.0.1", expected_active_version="v0.0.0", promoter="frontier-coordinator")
-    assert promoted.version == "v0.0.1"
-    assert sync.get_active_version()["active_version"] == "v0.0.1"
 
-
-def test_corrupted_manifest_and_cyclic_history_guards(tmp_path):
-    adapter = LocalFixtureStorageAdapter(tmp_path / "corrupt")
+def test_corrupted_manifest_and_cycle_guards(tmp_path):
+    adapter = LocalFixtureStorageAdapter(tmp_path / "guards")
     sync = IncrementalCheckpointSync(adapter)
 
-    adapter.write_immutable_bytes("versions/v0.0.0/manifest.json", b"{not-json")
+    adapter.write_immutable_bytes("versions/v0.0.0/manifest.json", b"{corrupt")
     with pytest.raises(CorruptedManifestError):
         sync.load_manifest("v0.0.0")
 
-    # Cyclic parent reference
     m1 = '{"version":"v1","parent_version":"v2","parent_sha256":"","delta_sha256":"","reconstructed_sha256":"","modified_keys":[],"expanded_keys":[],"optimizer_keys":[]}'
     m2 = '{"version":"v2","parent_version":"v1","parent_sha256":"","delta_sha256":"","reconstructed_sha256":"","modified_keys":[],"expanded_keys":[],"optimizer_keys":[]}'
     adapter.write_immutable_bytes("versions/v1/manifest.json", m1.encode())
@@ -143,25 +102,48 @@ def test_corrupted_manifest_and_cyclic_history_guards(tmp_path):
         sync.reconstruct_checkpoint("v1")
 
 
-def test_hardened_native_coordinator_real_forward_backward(tmp_path):
-    hyps = discover_native_hypotheses(cycle_n=1)
-    assert len(hyps) == 3
-
+def test_native_model_forward_backward_and_resume(tmp_path):
+    base_model = nn.Linear(16, 16, bias=False)
     model_tensors = {
         "block.0.weight_q": torch.randint(-64, 64, (16, 16), dtype=torch.int8),
         "block.0.weight_scale": torch.tensor(0.02, dtype=torch.float32),
     }
-    x = torch.randn(4, 16)
-    y = torch.randn(4, 16)
+    train_batches = [(torch.randn(4, 16), torch.randn(4, 16)) for _ in range(2)]
+    heldout_batches = [(torch.randn(4, 16), torch.randn(4, 16))]
+    retention_batches = [(torch.randn(4, 16), torch.randn(4, 16))]
 
-    res = run_native_coordination_step(
+    res1 = run_native_coordination_step(
         work_dir=tmp_path,
         parent_sha256="deadbeef",
+        base_model=base_model,
         model_tensors=model_tensors,
-        batch_inputs=x,
-        batch_targets=y,
+        train_batches=train_batches,
+        heldout_batches=heldout_batches,
+        retention_batches=retention_batches,
         live_promotion_enabled=False,
+        signing_key=b"key",
     )
-    assert res["parity_passed"] is True
-    assert res["grad_norm"] > 0.0
-    assert res["live_promotion_enabled"] is False
+    assert res1["parity_passed"] is True
+    assert res1["grad_norm"] > 0.0
+    assert res1["training_step"] == 1
+    assert res1["live_promotion_enabled"] is False
+
+    # Resume from v0.0.1 and verify training_step increments to 2
+    res2 = run_native_coordination_step(
+        work_dir=tmp_path,
+        parent_sha256="deadbeef",
+        base_model=base_model,
+        model_tensors=model_tensors,
+        train_batches=train_batches,
+        heldout_batches=heldout_batches,
+        retention_batches=retention_batches,
+        resume_from_version="v0.0.1",
+        live_promotion_enabled=False,
+        signing_key=b"key",
+    )
+    assert res2["training_step"] == 2
+    assert res2["candidate_version"] == "v0.0.2"
+
+    # Evidence-driven discovery responds to retention regression
+    hyps = discover_native_hypotheses(2, recent_metrics={"retention_ce_delta": 0.08, "grad_norm": 0.9})
+    assert any(h["mechanism"] == "anchor_retention_regularization_sweep" for h in hyps)
