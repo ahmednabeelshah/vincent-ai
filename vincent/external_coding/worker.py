@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from .client import (
-    CodingEngineError, ConfigurationError, DatabricksClient, ProviderError,
+    CodingEngineError, ConfigurationError, DatabricksClient, ProviderError, MODEL_REGISTRY,
     QuotaExceededError, AuthenticationError, assert_public_text,
 )
 from .pipeline import (
@@ -605,7 +605,7 @@ def command_propose(args) -> int:
             "response_diagnostics": list(pipeline.response_diagnostics),
             "coding_route": args._coding_route,
             "routing_reason": ("two_distinct_patch_empty_tasks_on_previous_generation_model"
-                               if route == __import__("vincent.external_coding.client", fromlist=["MODEL_REGISTRY"]).MODEL_REGISTRY["debugging"]
+                               if route == MODEL_REGISTRY["debugging"]
                                else "evidence_based_registry_default_or_prior_structural_failure"),
         },
         "test_timeout_seconds": min(600, max(60, int(task.get("test_timeout_seconds", 360)))),
