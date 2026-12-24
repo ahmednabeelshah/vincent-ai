@@ -35,3 +35,24 @@ This is synthetic CPU software validation only. It is not evidence of actual Vin
 - Databricks billing/free-inference coverage remains unverified; ₹0 budget is unchanged.
 - Original model, checkpoints, 27 neural banks, 56 expansion blocks, Claude controller/watcher, provider routing/quotas, existing schedules, production and main remain untouched.
 - Next gate: human review of PR #68 and any requested changes. Any later Databricks inference requires separate renewed authorization and verified no-cost coverage before a request is sent.
+
+
+## PR #68 review fixes (2026-12-24)
+
+Addressed all three requested review areas on the same draft PR branch.
+
+1. **Warm-cache training parity:** Added cold-populate/warm-load tests for FP32 and FP64. They cover forward outputs, every named parameter gradient (including None parity), BridgeFolder.unfold(), two AdamW optimizer steps, content-driven cache refresh after parameter updates, and mixed requires_grad states across slice and matrix_proj. The slice case explicitly checks that the folded matrix retains gradients when only the output bridge is trainable.
+2. **Path and symlink safety:** The store pins its cache directory using a directory file descriptor opened with O_DIRECTORY|O_NOFOLLOW. Entry reads use openat semantics with O_NOFOLLOW|O_NONBLOCK, then fstat regular-file validation. Writes reject existing symlink/nonregular entries, create exclusive no-follow temporary files relative to the pinned directory, fsync, and use descriptor-relative atomic rename. A raced symlink is replaced as a directory entry, never followed. Tests cover a symlink to an outside file, FIFO entries, and a symlinked root.
+3. **Non-pickle serialization:** Replaced torch.save/torch.load with safetensors.torch.save/load. The existing dependency lock already pins safetensors==0.7.0; no dependency or compute spend was added. The schema manifest, source-content key binding, SHA-256 payload checksum, dtype/shape manifest, and malformed-payload rejection remain in place. No pickle serialization/deserialization remains in the cache store.
+
+### Final independent CPU CI
+
+GitHub Actions PR run [51512555442](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51512555442), head eece37830295033d8646196152dc2eaf9ce563d3, completed SUCCESS on ubuntu-24.04, Python 3.12, pinned PyTorch 2.11.0+cpu:
+
+- tests/test_compiled_artifact_store.py: **13 passed**.
+- tests/test_bridge_fold.py: **14 passed**.
+- Total: **27 passed**.
+
+The first CPU attempt exposed two test-fixture mistakes (the symlink/FIFO test used an arbitrary key inconsistent with the synthetic tensor). The fixture keys were corrected to valid content hashes, then the complete PR workflow passed. No implementation failure remained in the final run.
+
+PR #68 remains DRAFT and unmerged pending independent reviewer re-review. No Databricks inference, task claim, candidate publication, schedule activation, checkpoint mutation, original-model modification, Claude controller/watcher change, provider quota/routing change, or production/main change occurred. Additional expenditure remains ₹0.
