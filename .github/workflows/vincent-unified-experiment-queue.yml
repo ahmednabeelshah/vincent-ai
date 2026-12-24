@@ -118,6 +118,33 @@ jobs:
           print("GATEWAY_MODEL_LIST_COUNT=" + str(len(names)))
           for name in names:
               print("GATEWAY_MODEL=" + name)
+
+          # A second read-only Unity Catalog inventory call lists only model
+          # services visible to this principal. It does not query/invoke a model.
+          service_url = "https://dbc-4f65fcb3-c7e8.cloud.databricks.com/api/2.1/unity-catalog/model-services"
+          service_request = urllib.request.Request(service_url, headers={
+              "Authorization": "Bearer " + token, "Accept": "application/json"
+          }, method="GET")
+          try:
+              with urllib.request.urlopen(service_request, timeout=20) as response:
+                  service_status = response.status
+                  service_payload = json.loads(response.read().decode("utf-8"))
+          except urllib.error.HTTPError as exc:
+              service_status = exc.code
+              service_payload = {}
+          except Exception as exc:
+              print("MODEL_SERVICE_LIST_ERROR=" + type(exc).__name__)
+              service_status = 0
+              service_payload = {}
+          print("MODEL_SERVICE_LIST_STATUS=" + str(service_status))
+          services = service_payload.get("model_services", []) if isinstance(service_payload, dict) else []
+          service_names = sorted({
+              item.get("name") for item in services
+              if isinstance(item, dict) and isinstance(item.get("name"), str)
+          })
+          print("ACCESSIBLE_MODEL_SERVICE_COUNT=" + str(len(service_names)))
+          for name in service_names:
+              print("ACCESSIBLE_MODEL_SERVICE=" + name)
           PY
 
   external-coding-claim:
