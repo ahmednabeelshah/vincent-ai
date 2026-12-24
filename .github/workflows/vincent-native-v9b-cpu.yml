@@ -40,14 +40,6 @@ jobs:
           persist-credentials: false
           lfs: false
           submodules: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: ahmednabeelshah/vincent-ai
-          ref: a678eb175d2fc31075ca190d53d858fcde3146e8
-          path: v9b-bridge
-          persist-credentials: false
-          lfs: false
-          submodules: false
       - name: Install pinned CPU runtime without caches
         shell: bash
         run: |
@@ -66,11 +58,11 @@ jobs:
           VINCENT_ENGINE_DIR: "${{ github.workspace }}/v9b-engine"
           VINCENT_PRIVATE_WORK_ROOT: "${{ runner.temp }}/vincent-native-v9b"
           VINCENT_PARENT_RUN_ID: "${{ github.event.workflow_run.id }}"
-          PYTHONPATH: "${{ github.workspace }}/v9b-engine:${{ github.workspace }}/v9b-bridge/bridge"
+          PYTHONPATH: "${{ github.workspace }}/v9b-engine:${{ github.workspace }}/bridge"
         run: |
           set -euo pipefail
           timeout --signal=TERM --kill-after=10s 840s \
             "$RUNNER_TEMP/v9b-venv/bin/python" scripts/vincent_native_v9b.py \
-              --bridge-dir "$GITHUB_WORKSPACE/v9b-bridge/bridge" \
+              --bridge-dir "$GITHUB_WORKSPACE/bridge" \
               --engine-dir "$GITHUB_WORKSPACE/v9b-engine" \
               --work-root "$RUNNER_TEMP/vincent-native-v9b"
