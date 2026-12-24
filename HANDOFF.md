@@ -345,3 +345,12 @@ against the unmodified dense step. Not a native model result.
 - The 15-minute watcher polls status only while RUNNING. Task output is read only after TERMINATED/SUCCESS. As of this handoff, the run is still RUNNING, so terminal output access has not yet been exercised.
 - Claude is dispatched only after a PUBLISHED terminal-success result; the consumer independently validates the publication, COMPLETE status, CPU/safety envelope and unit integrity receipts, then commits its write-ahead exactly-once reservation before firing the existing routine. No Claude API request has been made.
 - Preserve future-batch discovery and duplicate dispatch ledgers, the separate frontier autonomy workflow, and the existing 12-hour backup. No Databricks job mutation, checkpoint read/write or compute submission was made during watcher activation.
+
+
+## Databricks external coding engine — token rotation update (2026-12-24 IST)
+
+- Owner rotated `DATABRICKS_TOKEN` with AI Gateway access. Re-ran only the failed read-only auth job from Actions run 51480243209; job 159095021711 succeeded. Gateway GET `/ai-gateway/mlflow/v1/models` returned HTTP 200 and listed 11 identifiers (BGE Large, Gemma 3 12B, GPT-OSS 120B/20B, GTE Large, Llama 4 Maverick, Llama 3.1 8B, Llama 3.3 70B, Qwen3 embedding 0.6B, Qwen3-Next 80B A3B, Qwen3.5 122B A10B). No prompts or inference calls were sent.
+- The successful list proves authentication and model discovery only. It does not prove each model service is enabled in this workspace or the principal has `EXECUTE`, `USE CATALOG`, and `USE SCHEMA`; verify those in Unity Gateway before any later use.
+- Offline external-coding contracts passed (25 tests, 0.342 s). Downstream claim/cycle/proposal/test/publish jobs stayed skipped; no task was claimed and no candidate generated.
+- Zero-total-cost entitlement remains unverified. Public Databricks pricing shows nonzero pay-per-token rates for multiple discovered models; account credits/contract offsets and billable Gateway feature configuration are unknown. Keep `VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED=false`, live inference disabled, and queue task `fpoc-persist-compiled-artifacts-001` at `PROVIDER_HOLD`. No test prompt or inference is permitted under the ₹0 constraint.
+- Detailed receipt: `docs/research_intelligence/DATABRICKS_EXTERNAL_CODING_ACTIVATION_20261224.md`. Do not start the external coding cycle until exact workspace permissions and account-level ₹0 billing treatment are evidenced. No main, Claude watcher, checkpoint, or deployment changes.
