@@ -1,5 +1,10 @@
 {
-  "active": null,
+  "active": {
+    "claimed_at": 1798117237.768178,
+    "expires_at": 1798120837.768178,
+    "run_id": "51590197376",
+    "task_id": "auto-research-9aa3e98cca47825fb352d73b906268c3"
+  },
   "entries": {
     "0b7c95bf4d91552b124341eecb3bcb85b496273d9647ffde12469f10ecafde44": {
       "error_code": "PATCH_VALIDATION",
