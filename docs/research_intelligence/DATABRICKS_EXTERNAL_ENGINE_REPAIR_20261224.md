@@ -60,3 +60,23 @@ holding, incomplete finish-reason rejection, billing gate and logical-cycle cumu
 usage. Mocked CPU correction now publishes to a local isolated Git remote, verifies
 its main is unchanged and records one consumed authorization. Local 82 tests,
 81 pass and Docker-only test skipped; no live inference. Review remains required.
+
+## Third checkpoint and task-specific gate
+
+Second GitHub run 51537988431 passed every PR job, including real Docker non-root
+read-only and network denial, CPU failure-to-correction-to-isolated publication.
+Production jobs all skipped. The third revision rehearses independent production
+claim/propose, CPU test, and publication/receipt across actual GitHub separate jobs
+using deterministic Git fixture reconstruction, mocked provider roles, real
+candidate/state/test artifacts and final local bare-remote publication; no live state or
+credentials. The initial proposal portion passed locally. GitHub CI must verify the
+complete cross-job flow.
+
+A narrow proposed live task is `benchmark-logsumexp-positive-infinity-001`,
+confined to `vincent/benchmarks/metrics.py` and its numerical logsumexp behavior.
+Independent `tests/candidate_contracts/metrics_logsumexp.py` has four cases:
+the unchanged baseline passes three and fails the positive-infinity case. This
+test is task-specific, deliberately not named test_*.py so the known baseline
+defect does not break general CI. A passing candidate must preserve finite and
+negative-infinity behavior, NaN propagation and the existing TruthfulQA score.
+No model-backed candidate or new authorization has been created yet.

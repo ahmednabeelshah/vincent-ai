@@ -44,7 +44,10 @@ def _emit_output(**values) -> None:
         return
     with open(output, "a", encoding="utf-8") as handle:
         for key, value in values.items():
-            handle.write(f"{key}={str(value).lower() if isinstance(value, bool) else value}\n")
+            rendered = str(value).lower() if isinstance(value, bool) else str(value)
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]*", key) or "\n" in rendered or "\r" in rendered:
+                raise CodingEngineError("Invalid single-line workflow output")
+            handle.write(f"{key}={rendered}\n")
 
 def _validate_task_id(value: object) -> str:
     if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", value):
@@ -152,7 +155,7 @@ def command_inspect(args) -> int:
             break
         if status == "PROVIDER_COOLDOWN":
             try:
-                deadline = float(item.get("next_attempt_at", 0) or 0)
+                deadline = float(item.get("next_attempt_at"))
             except (TypeError, ValueError, OverflowError):
                 deadline = float("inf")
             if deadline <= now:
@@ -232,6 +235,12 @@ def command_claim(args) -> int:
     state = Path(args.state_dir)
     journal_path = state / "journal.json"
     queue_path = state / "queue.json"
+    if not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}", str(args.run_id)):
+        raise CodingEngineError("Invalid run identity")
+    if (state / "receipts" / f"{args.run_id}.json").is_file():
+        print(json.dumps({"claimed": False, "reason": "RUN_ALREADY_RECORDED"}))
+        _emit_output(claimed=False, task_id="", target_branch="")
+        return 0
     journal = _read_json(journal_path, {"schema_version": 1, "entries": {}, "active": None})
     now = time.time()
     current = journal.get("active")
@@ -277,7 +286,7 @@ def command_claim(args) -> int:
             break
         if status == "PROVIDER_COOLDOWN":
             try:
-                deadline = float(item.get("next_attempt_at", 0) or 0)
+                deadline = float(item.get("next_attempt_at"))
             except (TypeError, ValueError, OverflowError):
                 deadline = float("inf")
             if not math.isfinite(deadline):
@@ -364,7 +373,8 @@ def command_claim(args) -> int:
     _write_json(journal_path, journal)
     print(json.dumps({"claimed": True, "task_id": task.get("task_id"),
                       "target_branch": target_branch, "reused": False}))
-    _emit_output(claimed=True, task_id=task.get("task_id", ""), target_branch=target_branch)
+    _emit_output(claimed=True, task_id=task.get("task_id", ""), target_branch=target_branch,
+                 target_ref=task.get("logical_base_sha") or target_branch)
     return 0
 
 def _git(root: Path, *args: str):
@@ -457,9 +467,14 @@ def command_propose(args) -> int:
     if int(task.get("owner_authorized_live_cycles_started", 0)) < 1:
         raise CodingEngineError("Claim did not persist authorization consumption")
     target_branch = _validate_target_branch(task.get("target_branch", "main"))
-    if _git(repo, "branch", "--show-current") != target_branch:
+    checkout_branch = _git(repo, "branch", "--show-current")
+    if checkout_branch != target_branch and not (checkout_branch == "" and task.get("logical_base_sha")):
         raise CodingEngineError("Source checkout does not match the task target_branch")
     base_sha = _git(repo, "rev-parse", "HEAD")
+    args._proposal_base_sha = base_sha
+    pinned = task.get("logical_base_sha")
+    if pinned and pinned != base_sha:
+        raise CodingEngineError("Logical-cycle base changed; hold rather than retry on a different checkout")
     if _git(repo, "status", "--porcelain"):
         raise CodingEngineError("Source checkout must be clean")
     test_command = task.get("test_command")
@@ -695,6 +710,13 @@ def command_record(args) -> int:
         candidate, test_result, published = {}, {}, {}
         failure = {"code": "CORRUPTED_ARTIFACT", "stage": "receipt_validation"}
     now = int(time.time())
+    attempted_base = candidate.get("base_sha") or failure.get("base_sha")
+    if isinstance(attempted_base, str) and re.fullmatch(r"[a-f0-9]{40}", attempted_base):
+        if task.get("logical_base_sha") and task["logical_base_sha"] != attempted_base:
+            candidate, test_result, published = {}, {}, {}
+            failure = {"code": "BASE_MISMATCH", "stage": "receipt_validation"}
+        else:
+            task["logical_base_sha"] = attempted_base
     fingerprint = candidate.get("fingerprint") or task.get("last_fingerprint") or ""
     correction_count = failure.get("patch_format_corrections", 0)
     if isinstance(correction_count, bool) or not isinstance(correction_count, int) or correction_count < 0:
@@ -911,6 +933,7 @@ def main(argv=None) -> int:
                         classify_error(exc, stage))
             _write_json(Path(failure_output), {
                 "status":"FAILED", "code":safe_code, "error_type":type(exc).__name__,
+                "base_sha":getattr(args, "_proposal_base_sha", None),
                 "stage":stage, "error_category":category, "requests":requests,
                 "request_count":len(requests),
                 "input_tokens":sum(x["input_tokens"] for x in requests),

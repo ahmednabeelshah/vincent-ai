@@ -83,37 +83,74 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Exercise production gate against valid and corrupted artifacts
+      - name: Exercise production gate and mocked proposal/claim
         id: gate
-        run: python3 tests/external_coding_output_probe.py
+        run: PYTHONPATH=. python3 tests/external_coding_offline_workflow.py propose
       - uses: actions/upload-artifact@v4
         with:
           name: vincent-offline-candidate-${{ github.run_id }}
-          path: candidate/
+          path: |
+            candidate/
+            offline-state/
           if-no-files-found: error
   external-coding-offline-admission:
     if: needs.external-coding-offline-output.result == 'success' && needs.external-coding-offline-output.outputs.candidate_ready == 'true'
     needs: [external-coding-offline-output]
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: vincent-offline-candidate-${{ github.run_id }}
+      - name: Build production CPU dependency image
+        run: docker build --tag vincent-external-cpu:local --file vincent/external_coding/Dockerfile.cpu vincent/external_coding
+      - name: Run actual gated CPU validation of the transferred mocked candidate
+        env:
+          BASE_SHA: ${{ needs.external-coding-offline-output.outputs.base_sha }}
+          VINCENT_EXTERNAL_CPU_CONTAINER: vincent-external-cpu:local
+          VINCENT_REQUIRE_OS_SANDBOX: "true"
+        run: PYTHONPATH=. python3 tests/external_coding_offline_workflow.py test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vincent-offline-test-${{ github.run_id }}
+          path: offline-results/
+          if-no-files-found: error
+  external-coding-offline-publish:
+    if: needs.external-coding-offline-admission.result == 'success'
+    needs: [external-coding-offline-output, external-coding-offline-admission]
+    runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
       contents: read
     steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: vincent-offline-candidate-${{ github.run_id }}
-          path: candidate
-      - name: Verify actual downstream admission and artifact digest
+      - uses: actions/download-artifact@v4
+        with:
+          name: vincent-offline-test-${{ github.run_id }}
+          path: offline-results
+      - name: Publish to isolated local Git remote and reconcile durable receipt
         env:
-          BASE_SHA: ${{ needs.external-coding-offline-output.outputs.base_sha }}
-        run: |
-          python3 - <<'PY'
-          import hashlib, json, os
-          from pathlib import Path
-          meta = json.loads(Path("candidate/candidate.json").read_text())
-          assert os.environ["BASE_SHA"] == meta["base_sha"] == "a" * 40
-          assert hashlib.sha256(Path("candidate/candidate.patch").read_bytes()).hexdigest() == meta["patch_sha256"]
-          PY
+          VINCENT_REQUIRE_OS_SANDBOX: "true"
+        run: PYTHONPATH=. python3 tests/external_coding_offline_workflow.py publish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vincent-offline-final-receipt-${{ github.run_id }}
+          path: |
+            offline-published.json
+            offline-state/receipts/
+            offline-state/queue.json
+            offline-state/journal.json
+          if-no-files-found: error
   external-coding-offline-isolation:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
@@ -135,7 +172,7 @@ jobs:
           PYTHONPATH=tests:. python3 -m unittest test_external_coding_engine.ComprehensiveRepairRegression.test_cpu_failure_then_successful_correction_same_authorization -v
   external-coding-offline-receipt:
     if: always() && github.event_name == 'pull_request'
-    needs: [external-coding-offline-output, external-coding-offline-admission, external-coding-offline-isolation]
+    needs: [external-coding-offline-output, external-coding-offline-admission, external-coding-offline-publish, external-coding-offline-isolation]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions:
@@ -146,7 +183,8 @@ jobs:
           GATE: ${{ needs.external-coding-offline-output.result }}
           ADMISSION: ${{ needs.external-coding-offline-admission.result }}
           ISOLATION: ${{ needs.external-coding-offline-isolation.result }}
-        run: test "$GATE" = success && test "$ADMISSION" = success && test "$ISOLATION" = success
+          PUBLICATION: ${{ needs.external-coding-offline-publish.result }}
+        run: test "$GATE" = success && test "$ADMISSION" = success && test "$ISOLATION" = success && test "$PUBLICATION" = success
   external-coding-claim:
     # Owner consent and unverified-pricing acceptance are task-scoped in the state queue
     # and revalidated by worker.claim (exact task ID, cost_risk_accepted, one live cycle).
@@ -161,6 +199,7 @@ jobs:
       claimed: ${{ steps.claim.outputs.claimed }}
       task_id: ${{ steps.claim.outputs.task_id }}
       target_branch: ${{ steps.claim.outputs.target_branch }}
+      target_ref: ${{ steps.claim.outputs.target_ref }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -211,7 +250,7 @@ jobs:
           submodules: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ needs.external-coding-claim.outputs.target_branch }}
+          ref: ${{ needs.external-coding-claim.outputs.target_ref }}
           path: target
           persist-credentials: false
           lfs: false
