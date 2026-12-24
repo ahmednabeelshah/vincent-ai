@@ -648,6 +648,7 @@ class QuotaRecoveryLifecycleContracts(unittest.TestCase):
         subprocess.run(["git", "init", "--bare", "-q", str(remote)], check=True)
         subprocess.run(["git", "remote", "add", "origin", str(remote)], cwd=repo, check=True)
         subprocess.run(["git", "push", "-q", "-u", "origin", "main"], cwd=repo, check=True)
+        subprocess.run(["git", "--git-dir", str(remote), "symbolic-ref", "HEAD", "refs/heads/main"], check=True)
         return repo, remote, base
 
     def test_429_cooldown_resumes_one_pending_task_through_cpu_test_and_candidate_push(self):
