@@ -14,7 +14,7 @@ from vincent.external_coding.pipeline import (
 )
 from vincent.external_coding.sandbox import run_isolated_tests, validate_python_source, _benchmark_measurement
 from vincent.external_coding.diagnostics import classify_error
-from vincent.external_coding.worker import _validate_task_id, _validate_target_branch, _load_repair_feedback, command_claim, command_commit, command_record, command_propose, command_test
+from vincent.external_coding.worker import _validate_task_id, _validate_target_branch, _load_repair_feedback, command_claim, command_commit, command_record, command_propose, command_test, command_inspect
 
 def owner_authorization(task_id):
     return {
@@ -600,6 +600,59 @@ class QuotaAwareProviderContracts(unittest.TestCase):
         })
         self.assertEqual(delay, 90)
         self.assertIsNotNone(deadline)
+
+
+class ProviderCooldownInspectionContracts(unittest.TestCase):
+    def test_inspect_surfaces_future_cooldown_without_claiming_or_leaking_provider_text(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from types import SimpleNamespace
+        now = 1800000000
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            task = {
+                "task_id": "inspect-cooldown-001", "status": "PROVIDER_COOLDOWN",
+                "next_attempt_at": now + 600, "provider_retry_attempts": 2,
+                "last_error_code": "QUOTA_OR_RATE_LIMIT",
+                "last_error_message": "private provider response body must not be exposed",
+            }
+            (state / "queue.json").write_text(json.dumps({"schema_version": 1, "tasks": [task]}))
+            (state / "journal.json").write_text(json.dumps({"schema_version": 1, "entries": {}, "active": None}))
+            with patch("vincent.external_coding.worker.time.time", return_value=now):
+                with redirect_stdout(StringIO()) as output:
+                    command_inspect(SimpleNamespace(state_dir=str(state)))
+            result = json.loads(output.getvalue().splitlines()[-1])
+            self.assertFalse(result["ready"])
+            self.assertEqual(result["status"], "PROVIDER_COOLDOWN")
+            self.assertEqual(result["pending_task_id"], "inspect-cooldown-001")
+            self.assertEqual(result["next_attempt_at"], now + 600)
+            self.assertEqual(result["provider_retry_attempts"], 2)
+            self.assertEqual(result["last_error_code"], "QUOTA_OR_RATE_LIMIT")
+            self.assertNotIn("private provider response body", output.getvalue())
+            self.assertIsNone(json.loads((state / "journal.json").read_text())["active"])
+
+    def test_inspect_marks_due_cooldown_ready_without_claiming(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from types import SimpleNamespace
+        now = 1800000000
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            task = {
+                "task_id": "inspect-due-001", "status": "PROVIDER_COOLDOWN",
+                "next_attempt_at": now - 1, "provider_retry_attempts": 1,
+                "last_error_code": "TEMPORARY_UNAVAILABLE",
+            }
+            (state / "queue.json").write_text(json.dumps({"schema_version": 1, "tasks": [task]}))
+            (state / "journal.json").write_text(json.dumps({"schema_version": 1, "entries": {}, "active": None}))
+            with patch("vincent.external_coding.worker.time.time", return_value=now):
+                with redirect_stdout(StringIO()) as output:
+                    command_inspect(SimpleNamespace(state_dir=str(state)))
+            result = json.loads(output.getvalue().splitlines()[-1])
+            self.assertTrue(result["ready"])
+            self.assertEqual(result["task_id"], "inspect-due-001")
+            self.assertEqual(result["status"], "PROVIDER_COOLDOWN_READY")
+            self.assertIsNone(json.loads((state / "journal.json").read_text())["active"])
 
 
 class OwnerAuthorizationAndOneShotContracts(unittest.TestCase):
