@@ -49,7 +49,11 @@ class CheckpointSyncContracts(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             adapter = LocalFixtureStorageAdapter(tmp)
             sync = IncrementalCheckpointSync(adapter)
-            base = {"w": torch.tensor([[1.0, 2.0], [3.0, 4.0]])}
+            base = {
+                "w": torch.tensor([[1.0, 2.0], [3.0, 4.0]]),
+                "scale": torch.tensor(0.02),
+                "bf16": torch.tensor([1.0, 2.0], dtype=torch.bfloat16),
+            }
             base_manifest = sync.init_base_checkpoint("v1.0.0", base)
             candidate = {"w": torch.tensor([[5.0, 6.0], [7.0, 8.0]])}
             manifest = sync.save_delta_checkpoint(
@@ -94,6 +98,29 @@ class CheckpointSyncContracts(unittest.TestCase):
             adapter._file_url("generation-1/weights.bin"),
             "https://workspace.example/api/3.0/fs/files/Volumes/main/default/vincent_checkpoints/generation-1/weights.bin",
         )
+
+    def test_native_coordinator_never_seeds_remote_volume_with_synthetic_weights(self):
+        from vincent.checkpoint_sync import CheckpointStorageAdapter
+        from vincent.frontier_autonomy.native_coordinator import run_native_coordination_step
+
+        class RemoteStub(CheckpointStorageAdapter):
+            def read_bytes(self, rel_path):
+                raise FileNotFoundError(rel_path)
+
+            def write_bytes(self, rel_path, data):
+                raise AssertionError("remote writes must not occur")
+
+            def exists(self, rel_path):
+                return False
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(RuntimeError, "synthetic fixture tensors"):
+                run_native_coordination_step(
+                    work_dir=Path(tmp),
+                    parent_sha256="a" * 64,
+                    hidden_dim=8,
+                    adapter=RemoteStub(),
+                )
 
     def test_remote_adapter_uses_conditional_create_header(self):
         class Response:
