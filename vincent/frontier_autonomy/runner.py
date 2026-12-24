@@ -1,7 +1,7 @@
 """CLI entrypoint for Vincent's continuous 15-minute GitHub CPU frontier autonomy system.
 
 Commands:
-  bootstrap  Seed historical dedup registry and initial 14-track frontier hypotheses.
+  bootstrap  Seed historical dedup registry and initial 16-track frontier hypotheses.
   plan       Inspect hardware, reclaim expired leases, and print next eligible hypothesis.
   cycle      Run one bounded autonomous research cycle (execute, verify, follow-up, persist).
   status     Print persistent dashboard JSON.

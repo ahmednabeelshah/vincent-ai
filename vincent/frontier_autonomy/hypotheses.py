@@ -142,7 +142,7 @@ def _make_hyp(
 
 
 def seed_frontier_hypotheses() -> List[Dict[str, Any]]:
-    """Initial frontier research agenda covering all 14 tracks (priority-ordered)."""
+    """Initial frontier research agenda covering all 15 tracks (priority-ordered)."""
     return [
         _make_hyp(
             "H-001-NULL-BYPASS-SPARSE",

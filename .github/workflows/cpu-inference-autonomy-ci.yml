@@ -1,0 +1,59 @@
+name: CPU inference autonomy integration CI
+on:
+  push:
+    branches:
+      - research/cpu-inference-autonomy-integration-20261224
+    paths:
+      - 'vincent/frontier_autonomy/**'
+      - 'tests/test_frontier_autonomy.py'
+      - '.github/workflows/cpu-inference-autonomy-ci.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-cpu-inference-autonomy-ci-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  CUDA_VISIBLE_DEVICES: ""
+  OPENBLAS_NUM_THREADS: "2"
+  OMP_NUM_THREADS: "2"
+  VINCENT_CPU_PROFILE: github-public
+jobs:
+  synthetic-validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Enforce deployment isolation and install CPU-only dependencies
+        run: |
+          python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python3 -m venv /tmp/vincent-frontier
+          /tmp/vincent-frontier/bin/pip install --disable-pip-version-check numpy==2.2.6 torch==2.11.0+cpu --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+      - name: Existing frontier contract tests
+        run: |
+          /tmp/vincent-frontier/bin/python -m unittest discover -s tests -p 'test_vincent_autonomy.py' -v
+          /tmp/vincent-frontier/bin/python -m unittest discover -s tests -p 'test_vincent_evolution.py' -v
+          /tmp/vincent-frontier/bin/python -m unittest discover -s tests -p 'test_vincent_native_feedback.py' -v
+          /tmp/vincent-frontier/bin/python -m unittest discover -s tests -p 'test_frontier_autonomy.py' -v
+      - name: Execute the registered CPU-inference hypothesis (synthetic only)
+        run: |
+          PYTHONPATH="$GITHUB_WORKSPACE" /tmp/vincent-frontier/bin/python - <<'PY'
+          import json, time
+          from pathlib import Path
+          from vincent.frontier_autonomy import cpu_engine as CE, hypotheses as H
+          from vincent.frontier_autonomy.experiments import execute_hypothesis
+          hyp = next(x for x in H.seed_frontier_hypotheses() if x["id"] == "H-016-CPU-INFERENCE-FPOC")
+          result = execute_hypothesis(
+              hyp, hw=CE.probe_hardware(), ckpt_dir=Path("/tmp/cpu-inference-ckpt"),
+              deadline=time.monotonic() + 120.0,
+          )
+          assert result["actual_model"] is False
+          assert result["scope"] == "PUBLIC_SYNTHETIC_CPU_ONLY"
+          assert result["checks"]["synthetic_logit_parity"] is True
+          assert result["checks"]["cross_bank_cse_exercised"] is True
+          print("FRONTIER_CPU_INFERENCE_PASS")
+          print(json.dumps(result, sort_keys=True))
+          PY

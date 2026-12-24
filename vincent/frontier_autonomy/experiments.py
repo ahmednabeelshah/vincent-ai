@@ -1,4 +1,4 @@
-"""Real multi-seed PyTorch execution engine for all 14 frontier research tracks.
+"""Real multi-seed PyTorch execution engine for all 15 frontier research tracks.
 
 Features:
 - Parameter-matched controls + retention anchor split + held-out test + group bootstrap CI

@@ -55,7 +55,7 @@ def _reference_raw(x: torch.Tensor, b: dict[str, Any]) -> torch.Tensor:
     pre = F.linear(x, b["in"])
     g = F.linear(pre, b["gate"])
     u = F.linear(pre, b["up"])
-    return F.linear(F.silu(g) * u, b["down"]) @ b["out"]
+    return F.linear(F.linear(F.silu(g) * u, b["down"]), b["out"])
 
 
 def _fold_raw(x: torch.Tensor, mats: dict[str, torch.Tensor]) -> torch.Tensor:
