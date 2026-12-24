@@ -1,9 +1,9 @@
 {
   "discovery_inventory": {
-    "public_modules_inspected": 109,
-    "test_files_inspected": 48,
     "modules_with_linked_tests": 59,
     "novel_experiments": 353,
+    "public_modules_inspected": 109,
+    "test_files_inspected": 48,
     "weaknesses_detected": 97
   },
   "schema_version": 1,
@@ -2394,31 +2394,6 @@
       ]
     },
     {
-      "task_id": "auto-research-77d9e5bd319fc1c1aa1e7031acdffe8e",
-      "opportunity_id": "77d9e5bd319fc1c1aa1e7031acdffe8e25e1d5466368bf92c639c2a8902fb6ba",
-      "opportunity_evidence": "77d9e5bd319fc1c1aa1e7031acdffe8e25e1d5466368bf92c639c2a8902fb6ba",
-      "experiment_spec": {
-        "scopes": [
-          {
-            "path": "vincent/datafactory/generators/checks.py",
-            "kind": "function",
-            "name": "balance",
-            "nodes": 242,
-            "loops": 9,
-            "branches": 3
-          }
-        ],
-        "files": {
-          "vincent/datafactory/generators/checks.py": "17cf75e6a53eeae2c2a590aac21361c27c0372137fa68871788f102aa052148b"
-        },
-        "test": "tests/test_ws_data.py",
-        "test_sha256": "5950457c3524b9942abdb4324f86084e3db3beb2f10f99f497736dbb38335d20",
-        "experiment": "regression_or_efficiency"
-      },
-      "status": "QUEUED",
-      "target_branch": "main",
-      "logical_base_sha": "411578d9eb2245aec9bda9a9628f24f7e7951135",
-      "task": "Independently inspect this evidence-selected research scope: vincent/datafactory/generators/checks.py:balance. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "context_paths": [
         "tests/test_ws_data.py",
         "vincent/datafactory/generators/checks.py"
@@ -2426,6 +2401,43 @@
       "editable_paths": [
         "vincent/datafactory/generators/checks.py"
       ],
+      "experiment_spec": {
+        "experiment": "regression_or_efficiency",
+        "files": {
+          "vincent/datafactory/generators/checks.py": "17cf75e6a53eeae2c2a590aac21361c27c0372137fa68871788f102aa052148b"
+        },
+        "scopes": [
+          {
+            "branches": 3,
+            "kind": "function",
+            "loops": 9,
+            "name": "balance",
+            "nodes": 242,
+            "path": "vincent/datafactory/generators/checks.py"
+          }
+        ],
+        "test": "tests/test_ws_data.py",
+        "test_sha256": "5950457c3524b9942abdb4324f86084e3db3beb2f10f99f497736dbb38335d20"
+      },
+      "generate_independent_acceptance_test": true,
+      "logical_base_sha": "411578d9eb2245aec9bda9a9628f24f7e7951135",
+      "opportunity_evidence": "77d9e5bd319fc1c1aa1e7031acdffe8e25e1d5466368bf92c639c2a8902fb6ba",
+      "opportunity_id": "77d9e5bd319fc1c1aa1e7031acdffe8e25e1d5466368bf92c639c2a8902fb6ba",
+      "owner_authorization": {
+        "allow_cpu_self_correction": true,
+        "authorized_task_id": "auto-research-77d9e5bd319fc1c1aa1e7031acdffe8e",
+        "billing_status": "VERIFIED_FREE",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "owner_authorized": true,
+        "source": "Explicit owner authorization 2026-12-24 for live DeepSeek V4.1 Flash validation"
+      },
+      "owner_authorized_live_cycle_started_at": 1798135421,
+      "owner_authorized_live_cycles_started": 1,
+      "status": "QUEUED",
+      "target_branch": "main",
+      "task": "Independently inspect this evidence-selected research scope: vincent/datafactory/generators/checks.py:balance. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
+      "task_id": "auto-research-77d9e5bd319fc1c1aa1e7031acdffe8e",
       "test_command": [
         "python3",
         "-m",
@@ -2433,47 +2445,36 @@
         "-q",
         "tests/test_ws_data.py"
       ],
-      "test_timeout_seconds": 600,
       "test_ram_mb": 4096,
-      "owner_authorized_live_cycles_started": 0,
-      "owner_authorization": {
-        "owner_authorized": true,
-        "authorized_task_id": "auto-research-77d9e5bd319fc1c1aa1e7031acdffe8e",
-        "billing_status": "VERIFIED_FREE",
-        "cost_risk_accepted": true,
-        "maximum_live_cycles": 1,
-        "allow_cpu_self_correction": true,
-        "source": "Explicit owner authorization 2026-12-24 for live DeepSeek V4.1 Flash validation"
-      },
-      "generate_independent_acceptance_test": true,
+      "test_timeout_seconds": 600,
       "weakness_findings": [
         {
+          "detail": "_d contains nested loop depth 2",
           "kind": "nested_loop",
-          "path": "vincent/datafactory/generators/checks.py",
           "line": 164,
-          "severity": 5,
-          "detail": "_d contains nested loop depth 2"
+          "path": "vincent/datafactory/generators/checks.py",
+          "severity": 5
         },
         {
+          "detail": "code_batch contains nested loop depth 2",
           "kind": "nested_loop",
-          "path": "vincent/datafactory/generators/checks.py",
           "line": 318,
-          "severity": 5,
-          "detail": "code_batch contains nested loop depth 2"
+          "path": "vincent/datafactory/generators/checks.py",
+          "severity": 5
         },
         {
+          "detail": "c_kk contains nested loop depth 2",
           "kind": "nested_loop",
-          "path": "vincent/datafactory/generators/checks.py",
           "line": 354,
-          "severity": 5,
-          "detail": "c_kk contains nested loop depth 2"
+          "path": "vincent/datafactory/generators/checks.py",
+          "severity": 5
         },
         {
+          "detail": "c_struct contains nested loop depth 2",
           "kind": "nested_loop",
-          "path": "vincent/datafactory/generators/checks.py",
           "line": 565,
-          "severity": 5,
-          "detail": "c_struct contains nested loop depth 2"
+          "path": "vincent/datafactory/generators/checks.py",
+          "severity": 5
         }
       ]
     }
