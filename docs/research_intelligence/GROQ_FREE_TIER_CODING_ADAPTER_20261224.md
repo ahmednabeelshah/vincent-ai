@@ -45,6 +45,6 @@ Keep the variable unset/false until those checks are complete. On quota/429, 401
 
 ## Validation status
 
-Offline tests added for the fail-closed tier gate, Groq route, continuation, cumulative token accounting and quota-stop/no-fallback behavior. Workflow contract tests cover the 15-minute schedule and provider/billing gates. CI receipt must be recorded after PR checks complete. No live model output, inference receipt, CPU candidate-test receipt, or publication receipt exists yet.
+CI validation is pending on PR #62; do not merge before the workflow receipts pass. Offline tests added for the fail-closed tier gate, Groq route, continuation, cumulative token accounting and quota-stop/no-fallback behavior. Workflow contract tests cover the 15-minute schedule and provider/billing gates. CI receipt must be recorded after PR checks complete. No live model output, inference receipt, CPU candidate-test receipt, or publication receipt exists yet.
 
 No Databricks model calls, Claude controller changes, neural checkpoint access/modification, or production deployment.
