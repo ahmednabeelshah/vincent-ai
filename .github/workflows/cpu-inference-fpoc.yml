@@ -69,7 +69,9 @@ jobs:
         run: |
           mkdir -p v9b-engine/vincent/neural_fusion
           cp vincent/neural_fusion/bridge_fold.py v9b-engine/vincent/neural_fusion/bridge_fold.py
+          cd "$GITHUB_WORKSPACE/v9b-engine"
           PYTHONPATH="$GITHUB_WORKSPACE/v9b-engine:$GITHUB_WORKSPACE" /tmp/vincpu/bin/python - <<'PY'
+          import os
           import sys
           import unittest
           from experiments.v9b_engine.resources import enter
@@ -81,7 +83,8 @@ jobs:
           if not result.wasSuccessful():
               raise SystemExit(1)
           import pytest
-          raise SystemExit(pytest.main(["tests/test_bridge_fold.py", "-q"]))
+          root = os.environ["GITHUB_WORKSPACE"]
+          raise SystemExit(pytest.main([root + "/tests/test_bridge_fold.py", "-q"]))
           PY
       - name: Detect original prototype AVX-512 requirements
         id: isa
