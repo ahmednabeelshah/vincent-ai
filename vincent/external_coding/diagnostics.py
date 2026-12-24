@@ -13,6 +13,8 @@ def classify_error(exc: BaseException, stage: str) -> str:
     code = str(getattr(exc, "code", "") or "").upper()
     if isinstance(exc, QuotaExceededError) or code in {"QUOTA_OR_RATE_LIMIT", "QUOTA_EXCEEDED"}:
         return "QUOTA"
+    if code == "TEMPORARY_UNAVAILABLE":
+        return "TEMPORARY_UNAVAILABLE"
     if isinstance(exc, AuthenticationError) or code == "AUTH_OR_PERMISSION":
         return "AUTH_OR_PERMISSION"
     if isinstance(exc, ContextWindowError) or code in {"CONTEXT_OVERFLOW", "CYCLE_DEADLINE"}:
