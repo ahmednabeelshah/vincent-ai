@@ -81,6 +81,8 @@ class CompiledArtifactStore:
             header = json.loads(header_raw.decode("utf-8"))
             if header.get("schema") != _SCHEMA or header.get("key") != key:
                 raise ArtifactIntegrityError("compiled artifact schema or key mismatch")
+            if metadata is not None and header.get("metadata") != dict(metadata):
+                raise ArtifactIntegrityError("compiled artifact build metadata mismatch")
             if hashlib.sha256(payload).hexdigest() != header.get("payload_sha256"):
                 raise ArtifactIntegrityError("compiled artifact payload checksum mismatch")
             tensors = torch.load(io.BytesIO(payload), map_location="cpu", weights_only=True)
