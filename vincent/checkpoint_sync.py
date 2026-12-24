@@ -76,7 +76,7 @@ def _tensor_dict_sha256(tensors: Dict[str, torch.Tensor]) -> str:
             raw = tensor.int_repr()
         else:
             raw = tensor
-        h.update(raw.view(torch.uint8).numpy().tobytes())
+        h.update(raw.reshape(-1).view(torch.uint8).numpy().tobytes())
     return h.hexdigest()
 
 
