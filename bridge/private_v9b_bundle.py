@@ -71,7 +71,7 @@ def inventory(root, *, phase_hook=None):
     _phase(phase_hook, "inventory_marker_read")
     if mark.get('status') != 'PRIVATE_CHECKPOINT_READBACK_VERIFIED' or mark.get('manifest_sha256') != MANIFEST or mark.get('files') != files or mark.get('bytes') != SIZE or mark.get('public_distribution') is not False:
         raise ValueError('Checkpoint marker mismatch')
-    if not m['shard_sha256'] or not all(re.fullmatch(r'model-\\d+\\.safetensors', k) for k in m['shard_sha256']):
+    if not m['shard_sha256'] or not all(re.fullmatch(r'model-\d+\.safetensors', k) for k in m['shard_sha256']):
         raise ValueError('Unexpected shard names')
     expected = {**{PARENT+k: v for k,v in files.items()}, **PINS}
     result = {}
