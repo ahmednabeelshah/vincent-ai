@@ -212,3 +212,5 @@ dbutils.notebook.exit(json.dumps(metrics, sort_keys=True, allow_nan=False))
 # Admission invariant: the reviewed digest binds the complete 50-prompt notebook source.
 
 # Review contract: fixed source pins and zero-write execution remain mandatory.
+
+# Portable GEMM is optional and remains behind full-logit audit and exact-token checks.
