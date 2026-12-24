@@ -121,7 +121,13 @@ def task_template(spec: dict, base: str, evidence: str, policy: dict) -> dict:
     if not re.fullmatch(r"[a-f0-9]{40}", base) or evidence != discovery.digest(spec):
         raise CodingEngineError("Invalid research evidence or source identity")
     task_id = "auto-research-" + evidence[:32]
-    scope = ", ".join(d["path"] + ":" + (d["name"] or "module") for d in spec["scopes"])
+    scope = ", ".join(
+        d["path"] + ":" + (
+            d["class_name"] + "." + d["name"] if d["kind"] == "method"
+            else (d["name"] or "module")
+        )
+        for d in spec["scopes"]
+    )
     return {
         "task_id": task_id, "opportunity_id": evidence, "opportunity_evidence": evidence,
         "experiment_spec": spec, "status": "QUEUED", "target_branch": "main",
