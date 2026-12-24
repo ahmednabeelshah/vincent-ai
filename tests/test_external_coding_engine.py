@@ -526,6 +526,7 @@ class QuotaAwareProviderContracts(unittest.TestCase):
                         {"role": "system", "content": "s"}, {"role": "user", "content": "u"}
                     ])
         self.assertEqual(caught.exception.retry_after_seconds, retry_seconds)
+        self.assertTrue(caught.exception.retry_eligible)
         self.assertGreaterEqual(caught.exception.retry_at_epoch, before + retry_seconds - 2)
         self.assertEqual(len(client.request_diagnostics), 1)
         self.assertEqual(client.request_diagnostics[0]["http_status"], 429)
@@ -545,6 +546,42 @@ class QuotaAwareProviderContracts(unittest.TestCase):
         self.assertEqual(caught.exception.retry_after_seconds, 75)
         self.assertEqual(client.request_diagnostics[0]["error_category"], "TEMPORARY_UNAVAILABLE")
         self.assertEqual(len(client.request_diagnostics), 1)
+
+    def test_resource_exhausted_without_reset_is_not_automatically_retryable(self):
+        import io, urllib.error
+        error = urllib.error.HTTPError(
+            "https://unit.invalid", 429, "quota exhausted", {},
+            io.BytesIO(b'{"error_code":"RESOURCE_EXHAUSTED","message":"quota exhausted"}')
+        )
+        with patch("urllib.request.urlopen", side_effect=error):
+            with DatabricksClient(token="unit-test-token") as client:
+                with self.assertRaises(QuotaExceededError) as caught:
+                    client.complete_role("reasoning", [
+                        {"role": "system", "content": "s"}, {"role": "user", "content": "u"}
+                    ])
+        self.assertFalse(caught.exception.retry_eligible)
+        self.assertIsNone(caught.exception.retry_at_epoch)
+        self.assertEqual(len(client.request_diagnostics), 1)
+
+    def test_request_limit_exceeded_without_reset_uses_bounded_backoff(self):
+        import io, urllib.error, time
+        error = urllib.error.HTTPError(
+            "https://unit.invalid", 429, "rate limited", {},
+            io.BytesIO(b'{"error_code":"REQUEST_LIMIT_EXCEEDED","message":"request limit"}')
+        )
+        with patch("urllib.request.urlopen", side_effect=error):
+            with DatabricksClient(token="unit-test-token") as client:
+                with self.assertRaises(QuotaExceededError) as caught:
+                    client.complete_role("reasoning", [
+                        {"role": "system", "content": "s"}, {"role": "user", "content": "u"}
+                    ])
+        self.assertTrue(caught.exception.retry_eligible)
+        from vincent.external_coding.worker import _provider_retry_deadline
+        attempts, retry_at = _provider_retry_deadline({}, {
+            "retry_eligible": True
+        }, time.time())
+        self.assertEqual(attempts, 1)
+        self.assertGreaterEqual(retry_at, time.time() + 898)
 
     def test_provider_reset_metadata_is_extracted_from_retry_info_detail(self):
         from vincent.external_coding.client import _retry_metadata
@@ -619,7 +656,7 @@ class QuotaRecoveryLifecycleContracts(unittest.TestCase):
             failure_path = root / "failure.json"
             failure_path.write_text(json.dumps({
                 "status": "FAILED", "code": "QUOTA_OR_RATE_LIMIT", "error_category": "QUOTA",
-                "retry_after_seconds": 3600, "retry_at_epoch": retry_at,
+                "retry_after_seconds": 3600, "retry_at_epoch": retry_at, "retry_eligible": True,
             }))
             record = SimpleNamespace(
                 state_dir=str(state), task_id=task["task_id"], run_id="run-429",
