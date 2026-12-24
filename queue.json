@@ -1504,7 +1504,54 @@
         "test": "tests/test_ws_mathaudit.py",
         "test_sha256": "51639a50206aecc76b031c1bcbf982f357657522f77ce4dd3d8014b967966544"
       },
+      "last_error_code": "PATCH_STRUCTURED_DECLARATION_INVALID",
+      "last_failure_diagnostics": {
+        "error_category": "PATCH_VALIDATION",
+        "model_usage": {
+          "by_model": {
+            "system.ai.gpt-oss-120b": {
+              "input_tokens": 12617,
+              "output_tokens": 2130,
+              "requests": 1
+            },
+            "system.ai.qwen35-122b-a10b": {
+              "input_tokens": 45895,
+              "output_tokens": 8433,
+              "requests": 3
+            }
+          },
+          "by_stage": {
+            "analysis": {
+              "input_tokens": 12617,
+              "output_tokens": 2130,
+              "requests": 1
+            },
+            "correction": {
+              "input_tokens": 30662,
+              "output_tokens": 6611,
+              "requests": 2
+            },
+            "generation": {
+              "input_tokens": 15233,
+              "output_tokens": 1822,
+              "requests": 1
+            }
+          },
+          "input_tokens": 58512,
+          "output_tokens": 10563,
+          "request_count": 4
+        },
+        "patch_format_corrections": 0,
+        "patch_sha256": "fd5cb20349074c53caff31b27ffb9f64f6ade31c5a5cb563116520844e2b7f51",
+        "stage": "correction_validation",
+        "validation_rule": "PATCH_STRUCTURED_DECLARATION_INVALID"
+      },
       "logical_base_sha": "e20c8c575381f78ebb18c0d2754f06e38c7dc782",
+      "logical_cycle_usage": {
+        "input_tokens": 58512,
+        "output_tokens": 10563,
+        "request_count": 4
+      },
       "opportunity_evidence": "9aa3e98cca47825fb352d73b906268c321202b3025bf259e0731333918f8f4ef",
       "opportunity_id": "9aa3e98cca47825fb352d73b906268c321202b3025bf259e0731333918f8f4ef",
       "owner_authorization": {
@@ -1518,9 +1565,10 @@
         "standing_policy_id": "vincent-external-research-20261224-v1",
         "standing_policy_sha256": "ef8c7e525d2c26371c5716f473b32dfccf64e8bf32f84d558f6c66726d903e6f"
       },
+      "owner_authorized_live_cycle_completed_at": 1798117354,
       "owner_authorized_live_cycle_started_at": 1798117237,
       "owner_authorized_live_cycles_started": 1,
-      "status": "QUEUED",
+      "status": "REVIEW_HOLD",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/engine/router.py:NeuralRouter. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-9aa3e98cca47825fb352d73b906268c3",
