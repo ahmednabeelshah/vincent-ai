@@ -70,6 +70,63 @@ jobs:
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_workflow.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_continuation.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_h003_budget.py' -v
+  external-coding-offline-output:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    outputs:
+      candidate_ready: ${{ steps.gate.outputs.candidate_ready }}
+      base_sha: ${{ steps.gate.outputs.base_sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exercise production gate against valid and corrupted artifacts
+        id: gate
+        run: python3 tests/external_coding_output_probe.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vincent-offline-candidate-${{ github.run_id }}
+          path: candidate/
+          if-no-files-found: error
+  external-coding-offline-admission:
+    if: needs.external-coding-offline-output.result == 'success' && needs.external-coding-offline-output.outputs.candidate_ready == 'true'
+    needs: [external-coding-offline-output]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: vincent-offline-candidate-${{ github.run_id }}
+          path: candidate
+      - name: Verify actual downstream admission and artifact digest
+        env:
+          BASE_SHA: ${{ needs.external-coding-offline-output.outputs.base_sha }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          meta = json.loads(Path("candidate/candidate.json").read_text())
+          assert os.environ["BASE_SHA"] == meta["base_sha"] == "a" * 40
+          assert hashlib.sha256(Path("candidate/candidate.patch").read_bytes()).hexdigest() == meta["patch_sha256"]
+          PY
+  external-coding-offline-receipt:
+    if: always() && github.event_name == 'pull_request'
+    needs: [external-coding-offline-output, external-coding-offline-admission]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - name: Reject silent downstream skips
+        env:
+          GATE: ${{ needs.external-coding-offline-output.result }}
+          ADMISSION: ${{ needs.external-coding-offline-admission.result }}
+        run: test "$GATE" = success && test "$ADMISSION" = success
   external-coding-claim:
     # Owner consent and unverified-pricing acceptance are task-scoped in the state queue
     # and revalidated by worker.claim (exact task ID, cost_risk_accepted, one live cycle).
@@ -87,8 +144,8 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: main
-          persist-credentials: true
+          ref: ${{ github.sha }}
+          persist-credentials: false
           lfs: false
           submodules: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -103,12 +160,13 @@ jobs:
         id: claim
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
-        run: python3 -m vincent.external_coding.worker claim --state-dir external-state --run-id "$GITHUB_RUN_ID" --lease-seconds 900
+        run: python3 -m vincent.external_coding.worker claim --state-dir external-state --run-id "$GITHUB_RUN_ID" --lease-seconds 2400
       - name: Persist task lease (state branch only)
         run: |
           git -C external-state config user.name "Vincent External Coding Engine"
           git -C external-state config user.email "vincent-ai@users.noreply.github.com"
-          git -C external-state add journal.json
+          git -C external-state add queue.json journal.json
+          if [ -d external-state/receipts ]; then git -C external-state add receipts; fi
           if ! git -C external-state diff --cached --quiet; then
             git -C external-state commit -m "Claim external coding task"
             git -C external-state push origin HEAD:research/vincent-external-coding-state
@@ -174,37 +232,41 @@ jobs:
       - name: Verify candidate files and publish explicit test gate outputs
         id: candidate-ready
         if: always()
+        env:
+          EXPECTED_TASK_ID: ${{ needs.external-coding-claim.outputs.task_id }}
         run: |
           python3 - <<'PY'
           import hashlib
           import json
           import os
+          import re
           from pathlib import Path
 
           metadata_path = Path("candidate/candidate.json")
           patch_path = Path("candidate/candidate.patch")
           ready = False
           base_sha = ""
-          if metadata_path.is_file() and patch_path.is_file():
+          if metadata_path.is_file() and patch_path.is_file() and not Path("candidate/failure.json").exists():
               try:
                   metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
                   patch = patch_path.read_bytes()
                   ready = (
                       metadata.get("status") == "AWAITING_ISOLATED_TEST"
                       and metadata.get("review_verdict") == "PASS"
-                      and bool(metadata.get("task_id"))
+                      and metadata.get("task_id") == os.environ["EXPECTED_TASK_ID"]
                       and bool(metadata.get("fingerprint"))
-                      and bool(metadata.get("base_sha"))
+                      and isinstance(metadata.get("base_sha"), str)
+                      and bool(re.fullmatch(r"[0-9a-f]{40}", metadata["base_sha"]))
                       and bool(metadata.get("changed_paths"))
                       and hashlib.sha256(patch).hexdigest() == metadata.get("patch_sha256")
                   )
                   if ready:
                       base_sha = metadata["base_sha"]
-              except (OSError, ValueError, TypeError):
+              except (OSError, ValueError, TypeError, AttributeError):
                   ready = False
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"candidate_ready={str(ready).lower()}\\n")
-              output.write(f"base_sha={base_sha}\\n")
+              output.write(f"candidate_ready={str(ready).lower()}\n")
+              output.write(f"base_sha={base_sha}\n")
           if not ready:
               print("No complete reviewed candidate artifact; isolated CPU test remains gated.")
           PY
@@ -218,7 +280,7 @@ jobs:
           retention-days: 2
 
   external-coding-test:
-    if: needs.external-coding-propose.result == 'success' && needs.external-coding-propose.outputs.candidate_ready == 'true'
+    if: always() && needs.external-coding-propose.result == 'success' && needs.external-coding-propose.outputs.candidate_ready == 'true'
     needs: [external-coding-claim, external-coding-propose]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -270,7 +332,7 @@ jobs:
           retention-days: 2
 
   external-coding-publish:
-    if: always() && needs.external-coding-claim.outputs.claimed == 'true'
+    if: always() && needs.external-coding-claim.result == 'success' && needs.external-coding-claim.outputs.claimed == 'true'
     needs: [external-coding-claim, external-coding-propose, external-coding-test]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -318,9 +380,10 @@ jobs:
         continue-on-error: true
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
+          TEST_JOB_RESULT: ${{ needs.external-coding-test.result }}
         run: |
           mkdir -p test-results
-          if [ -f test-results/test-result.json ] && python3 -c "import json; raise SystemExit(0 if json.load(open('test-results/test-result.json')).get('passed') else 1)"; then
+          if [ "$TEST_JOB_RESULT" = success ] && [ -f test-results/test-result.json ] && python3 -c "import json; raise SystemExit(0 if json.load(open('test-results/test-result.json')).get('passed') else 1)"; then
             python3 -m vincent.external_coding.worker commit --repo target --candidate-dir candidate --test-result test-results/test-result.json --output published.json
           else
             printf '{"status":"NOT_PUBLISHED"}\n' > published.json
@@ -331,17 +394,30 @@ jobs:
           GITHUB_RUN_ID: ${{ github.run_id }}
           TASK_ID: ${{ needs.external-coding-claim.outputs.task_id }}
         run: |
+          if [ -f candidate/candidate.json ] && [ ! -f test-results/test-result.json ] && [ ! -f candidate/failure.json ]; then
+            python3 -m vincent.external_coding.worker failure --output candidate/failure.json --code CPU_RECEIPT_MISSING --message "Reviewed candidate did not produce a CPU test receipt"
+          fi
           python3 -m vincent.external_coding.worker record \
             --state-dir external-state --task-id "$TASK_ID" --run-id "$GITHUB_RUN_ID" \
             --candidate-dir candidate --test-result test-results/test-result.json \
             --published published.json --failure candidate/failure.json
           git -C external-state config user.name "Vincent External Coding Engine"
           git -C external-state config user.email "vincent-ai@users.noreply.github.com"
-          git -C external-state add queue.json journal.json pending receipts
+          git -C external-state add queue.json journal.json receipts
+          if [ -d external-state/pending ]; then git -C external-state add pending; fi
           if ! git -C external-state diff --cached --quiet; then
             git -C external-state commit -m "Record external coding cycle receipt"
             git -C external-state push origin HEAD:research/vincent-external-coding-state
           fi
+      - name: Surface incomplete or rejected execution after persisting receipt
+        if: always()
+        env:
+          PROPOSAL_RESULT: ${{ needs.external-coding-propose.result }}
+          TEST_RESULT: ${{ needs.external-coding-test.result }}
+        run: |
+          test "$PROPOSAL_RESULT" = success
+          test "$TEST_RESULT" = success
+          python3 -c "import json; assert json.load(open('published.json'))['status'] == 'TESTED_CANDIDATE_PUSHED'"
 
   native-continuation-admission:
     if: github.event_name == 'repository_dispatch' && github.event.action == 'native_v9b_continue'

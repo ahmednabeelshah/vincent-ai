@@ -325,7 +325,7 @@ class ExternalCodingPipeline:
         verdict=str(value.get("verdict","")).upper() if isinstance(value,Mapping) else ""
         return verdict if verdict in ("PASS","FAIL") else "INCONCLUSIVE"
     def propose(self, *, task_id,task,context,base_sha,editable_paths,fingerprint,
-                prior_patch="",test_feedback="",cycle_seconds=540.0):
+                prior_patch="",test_feedback="",cycle_seconds=540.0, static_validate=None):
         if not task.strip(): raise ValueError("Task cannot be empty")
         assert_public_text(task,"task"); assert_public_text(context,"repository context")
         if test_feedback: assert_public_text(test_feedback,"test feedback")
@@ -370,20 +370,35 @@ class ExternalCodingPipeline:
             self.validation_rule=getattr(exc,"rule_id",None)
             raise
         patch_sha=hashlib.sha256(patch.encode()).hexdigest()
+        seen = {patch_sha}
+        if prior_patch:
+            seen.add(hashlib.sha256(prior_patch.encode("utf-8")).hexdigest())
         while True:
-            review=self._call("review","verification",[
-                {"role":"system","content":system},
-                {"role":"user","content":(
-                    "Statically review this untrusted patch for logic, edge cases, security, scope, compatibility, "
-                    "CPU/RAM behavior and unsupported claims. Do not execute it. Return one JSON object with "
-                    'verdict ("PASS" or "FAIL"), findings (array), corrections (array). PASS is not proof.\n'
-                    f"Task:\n{task}\nPatch:\n{patch}")}],deadline=deadline)
-            assert_public_text(review.text,"independent model review")
-            models["verification"]=review.model
-            old=usage.get("verification",{"requests":0,"prompt_tokens":0,"completion_tokens":0}); new=_usage(review)
-            usage["verification"]={key:old[key]+new[key] for key in old}
-            self.models=dict(models); self.usage=dict(usage)
-            verdict=self._verdict(review.text)
+            static_error = None
+            if static_validate is not None:
+                try:
+                    static_validate(patch, allowed)
+                except CodingEngineError as exc:
+                    static_error = str(exc)
+                    assert_public_text(static_error, "static validation feedback")
+            if static_error is not None:
+                review_text = json.dumps({"verdict": "FAIL", "findings": [static_error]})
+                verdict = "FAIL"
+            else:
+                review=self._call("review","verification",[
+                    {"role":"system","content":system},
+                    {"role":"user","content":(
+                        "Statically review this untrusted patch for logic, edge cases, security, scope, compatibility, "
+                        "CPU/RAM behavior and unsupported claims. Do not execute it. Return one JSON object with "
+                        'verdict ("PASS" or "FAIL"), findings (array), corrections (array). PASS is not proof.\n'
+                        f"Task:\n{task}\nContext:\n{context}\nPatch:\n{patch}")}],deadline=deadline)
+                assert_public_text(review.text,"independent model review")
+                models["verification"]=review.model
+                old=usage.get("verification",{"requests":0,"prompt_tokens":0,"completion_tokens":0}); new=_usage(review)
+                usage["verification"]={key:old[key]+new[key] for key in old}
+                self.models=dict(models); self.usage=dict(usage)
+                verdict=self._verdict(review.text)
+                review_text = review.text
             if verdict=="INCONCLUSIVE":
                 self.failure_stage="review_verdict"
                 self.failure_category="REVIEW"
@@ -392,7 +407,7 @@ class ExternalCodingPipeline:
             if verdict!="FAIL": raise CodingEngineError("Independent model review inconclusive; candidate held")
             corrected=self._call("correction","coding",[
                 {"role":"system","content":system},
-                {"role":"user","content":f"Correct this full unified diff using independent review findings. Return diff only. Do not execute or edit tests.\nTask:\n{task}\nPrevious patch:\n{patch}\nReview:\n{review.text}\nAllowlist:\n{json.dumps(allowed)}"}],deadline=deadline)
+                {"role":"user","content":f"Correct this full unified diff using independent review findings. Return diff only. Do not execute or edit tests.\nTask:\n{task}\nPrevious patch:\n{patch}\nReview:\n{review_text}\nContext:\n{context}\nAllowlist:\n{json.dumps(allowed)}"}],deadline=deadline)
             old=usage["coding"]; new=_usage(corrected)
             usage["coding"]={key:old[key]+new[key] for key in old}
             self.models=dict(models); self.usage=dict(usage)
@@ -409,6 +424,7 @@ class ExternalCodingPipeline:
                 self.failure_category=classify_error(exc,"correction_validation")
                 self.validation_rule=getattr(exc,"rule_id",None)
                 raise
-            if new_sha==patch_sha: raise CodingEngineError("Self-correction made no progress; duplicate patch held")
+            if new_sha in seen: raise CodingEngineError("Self-correction made no progress; duplicate patch held")
+            seen.add(new_sha)
             patch,patch_sha=candidate,new_sha
         return CodingCandidate(task_id,base_sha,fingerprint,patch,patch_sha,changed,models,usage)

@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import ast
+import builtins
+import symtable
 import json
 import os
 import re
@@ -28,6 +30,22 @@ def validate_python_source(source: str, path: str) -> None:
         tree = ast.parse(source, filename=path)
     except SyntaxError as exc:
         raise CodingEngineError(f"Syntax validation failed for {path}: {exc.msg} at line {exc.lineno}") from None
+    # Python's symbol table resolves lexical scopes, including comprehensions and
+    # nonlocal bindings. Reject references to undeclared module globals (not
+    # just syntax errors); a model's PASS cannot waive this check.
+    table = symtable.symtable(source, path, "exec")
+    globals_defined = {symbol.get_name() for symbol in table.get_symbols()
+                       if symbol.is_assigned() or symbol.is_imported() or symbol.is_namespace()}
+    globals_defined.update(dir(builtins))
+    globals_defined.update({"__name__", "__file__", "__package__", "__spec__", "__loader__",
+                            "__cached__", "__builtins__", "__annotations__"})
+    def inspect_scope(scope):
+        for symbol in scope.get_symbols():
+            if symbol.is_referenced() and symbol.is_global() and symbol.get_name() not in globals_defined:
+                raise CodingEngineError(f"Undefined global {symbol.get_name()} in {path}:{scope.get_lineno()}")
+        for child in scope.get_children():
+            inspect_scope(child)
+    inspect_scope(table)
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -71,7 +89,7 @@ def _validate_test_command(command: Sequence[str], repo: Path) -> list[str]:
                 raise CodingEngineError(f"Test symlink refused: {arg}")
             if target.exists() and not target.resolve().is_relative_to(repo):
                 raise CodingEngineError(f"Test path escapes checkout: {arg}")
-    return args
+    return [sys.executable, *args[1:]]
 
 def _scrubbed_environment() -> dict[str, str]:
     blocked = ("TOKEN", "SECRET", "KEY", "PASS", "AUTH", "CREDENTIAL", "COOKIE")

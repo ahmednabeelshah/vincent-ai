@@ -1,0 +1,43 @@
+# External engine repair, 2026-12-24
+
+## Recovered evidence
+
+Run 51532085085: proposal completed, candidate artifact 17745992161 uploaded,
+CPU job skipped, publish job reported success without publishing. Downloaded ZIP checksum
+10100395cc52faf86d8322f62052fe2d52f89e6e9bc41aa662309e27e7109f6c matched API metadata;
+patch checksum b2143e79097fa69c177e14ae0f011b26a8cdd72cb07424f2163389c6941aa30d
+matched the task journal. Exact base ff52a754131a81a3c0dc8b7cbb47034beb791f63:
+git apply --check failed at bridge_fold.py:86. Patch independently also includes unresolved
+signature and removes BLOCK while retaining uses. It is not a repair input. Its 3
+successful requests used 33,547 input and 16,219 output tokens (49,766 total).
+Previous PRs 66, 67, 69, 74 reviewed; state branch shows task held and consumed.
+All historical state and authorizations unchanged.
+
+## Staged infrastructure changes
+
+- Correct actual newline bytes; validate expected task and SHA, reject failure artifacts.
+- PR-only output probe runs production shell against valid, missing, corrupted,
+  review-failed and injection-shaped artifacts, with actual Actions downstream job
+  requiring the two outputs and downloading/digest-checking an artifact. A mandatory
+  receipt job fails if downstream admission is skipped. No secret or model requests.
+- Persist queue consumption and lease in one state-branch commit; require successful
+  claim job before proposal or publication; retain expired lease as interrupted receipt.
+- Static clone/apply check before review; lexical global-name detection plus existing
+  AST validation; pass full available context to review and correction; repeated patch
+  digests rejected.
+- Explicitly opted-in new tasks may undergo up to two CPU-triggered correction attempts
+  under the original logical authorization, with exact CPU receipt and patch digest,
+  via existing controller cadence. No new scheduler or token caps.
+- Hold subsequent tasks during provider cooldown; no new fallback routing.
+- Surface untested or unpublished outcome as workflow failure after recording receipt.
+
+## Verification and outstanding gates
+
+Local baseline 74 tests; repaired 78 tests passed, including actual local CPU failure
+and corrected CPU pass with mocked model responses, and interrupted lease accounting.
+Production gate shell probe passed locally. Recovered patch rejected without inference.
+No GitHub CI or live Databricks success is claimed by this document.
+The local test harness is not a hostile-code OS isolation boundary: existing CPU runner
+still needs stronger isolation, comprehensive import/interface checks, aggregate
+authorization usage across retry receipts, and full independent workflow review.
+Do not activate the fresh logical cycle or merge until all required offline gates pass.
