@@ -90,14 +90,15 @@ class NativeContinuationTests(unittest.TestCase):
         )
 
     def test_existing_workflow_chains_only_verified_receipts(self):
-        workflow = Path(".github/workflows/vincent-native-v9b-cpu.yml").read_text()
-        self.assertIn("timeout-minutes: 35", workflow)
-        self.assertIn("1800s", workflow)
-        self.assertIn("Dispatch receipt-gated native continuation", workflow)
-        self.assertIn("if: success()", workflow)
-        self.assertIn(
-            "python3 scripts/vincent_native_v9b_continuation.py dispatch", workflow
-        )
+        cpu_workflow = Path(".github/workflows/vincent-native-v9b-cpu.yml").read_text()
+        continuation_workflow = Path(".github/workflows/vincent-native-v9b-continuation.yml").read_text()
+        self.assertIn("timeout-minutes: 35", cpu_workflow)
+        self.assertIn("1800s", cpu_workflow)
+        self.assertNotIn("Dispatch receipt-gated native continuation", cpu_workflow)
+        self.assertIn('workflows: ["Vincent native V9B CPU validation"]', continuation_workflow)
+        self.assertIn("types: [completed]", continuation_workflow)
+        self.assertIn("github.event.workflow_run.conclusion == 'success'", continuation_workflow)
+        self.assertIn("python3 scripts/vincent_native_v9b_continuation.py dispatch", continuation_workflow)
 
     def test_malformed_parent_is_rejected(self):
         self.assertIsNone(next_stage(self.state(1, "H-003"), "not-a-run-id"))
