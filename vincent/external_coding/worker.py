@@ -553,7 +553,7 @@ def command_propose(args) -> int:
             route = standing.evidence_coding_route(_read_json(state / "queue.json"))
             if route:
                 client.research_coding_model = route
-        args._coding_route = route or client.research_coding_model
+        args._coding_route = route or getattr(client, "research_coding_model", None)
         if policy:
             client.request_guard = lambda: standing.refresh_guard(
                 state, policy, task["task_id"], os.environ["GITHUB_RUN_ID"])
