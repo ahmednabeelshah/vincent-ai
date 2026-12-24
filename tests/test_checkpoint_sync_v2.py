@@ -139,6 +139,12 @@ class CheckpointSyncV2Tests(unittest.TestCase):
         self.assertEqual(_tensor_dict_sha256(self.sync.reconstruct_checkpoint("v0")),
                          _tensor_dict_sha256(self.base))
 
+    def test_identical_base_registration_is_idempotent(self):
+        first = self.sync.load_manifest("v0")
+        second = self.sync.init_base_checkpoint("v0", self.base)
+        self.assertEqual(second.reconstructed_sha256, first.reconstructed_sha256)
+        self.assertEqual(self.sync.get_active_version()["active_version"], "v0")
+
     def test_base_is_immutable_and_different_reinitialization_is_rejected(self):
         with self.assertRaises(CheckpointConflictError):
             self.sync.init_base_checkpoint(
