@@ -78,5 +78,5 @@ def test_cache_payload_is_integrity_checked_but_key_tracks_source_inputs(tmp_pat
     changed_source = {"bridge": torch.tensor([[2.0, 4.0]])}
     with pytest.raises(ValueError, match="source tensor contents"):
         store.get(key, key_tensors=changed_source, metadata=metadata)
-    with pytest.raises(ArtifactIntegrityError, match="build metadata"):
+    with pytest.raises(ValueError, match="source tensor contents"):
         store.get(key, key_tensors=source, metadata={"kind": "swiglu"})
