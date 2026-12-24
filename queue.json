@@ -25,7 +25,7 @@
           "Preserve provider-native output limits and continuation; do not add artificial token caps",
           "No quota bypass"
         ],
-        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's ₹0 expenditure constraint.",
+        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's \u20b90 expenditure constraint.",
         "source": "Explicit owner authorization in ChatGPT conversation",
         "stop_conditions": [
           "Any provider billing/charge indication",
@@ -196,6 +196,8 @@
       "test_timeout_seconds": 360
     },
     {
+      "candidate_artifact_id": 17745992161,
+      "candidate_artifact_sha256": "sha256:10100395cc52faf86d8322f62052fe2d52f89e6e9bc41aa662309e27e7109f6c",
       "context_paths": [
         "docs/research_intelligence/CPU_INFERENCE_PROGRAMME_20261224.md",
         "vincent/neural_fusion/bridge_fold.py",
@@ -204,6 +206,9 @@
       "editable_paths": [
         "vincent/neural_fusion/bridge_fold.py"
       ],
+      "failure_feedback": "The candidate passed the model review stage but the workflow candidate_ready output was malformed: the GITHUB_OUTPUT writer used a double-escaped newline, so the isolated CPU test gate did not receive candidate_ready=true. CPU test was skipped and no candidate branch was published. Static inspection also found clear candidate defects (undefined signature variable and removed BLOCK constant); do not apply or publish this patch. One live cycle consumed; no inference retry.",
+      "last_error_code": "CANDIDATE_GATE_OUTPUT_MALFORMED",
+      "last_patch_sha256": "b2143e79097fa69c177e14ae0f011b26a8cdd72cb07424f2163389c6941aa30d",
       "owner_authorization": {
         "authorized_task_id": "bridge-fold-signature-memoization-002",
         "billing_status": "UNVERIFIED",
@@ -227,6 +232,8 @@
           "After one logical cycle, preserve candidate or failure for human review and do not repeat generation."
         ]
       },
+      "owner_authorized_live_cycle_completed_at": 1798095967,
+      "owner_authorized_live_cycle_started_at": 1798095802,
       "owner_authorized_live_cycles_started": 1,
       "pre_inference_validation": {
         "authorization_task_id": "bridge-fold-signature-memoization-002",
@@ -251,6 +258,30 @@
         "validated": true,
         "validated_at": "2026-12-24"
       },
+      "previous_attempts": [
+        {
+          "authorization_cycle_started": 1,
+          "candidate_artifact_id": 17745992161,
+          "candidate_artifact_sha256": "sha256:10100395cc52faf86d8322f62052fe2d52f89e6e9bc41aa662309e27e7109f6c",
+          "candidate_published": false,
+          "cause": "Double-escaped newline in existing workflow GITHUB_OUTPUT writer caused candidate_ready output contract failure; test gate skipped. Patch also has static correctness defects and remains untrusted.",
+          "correction_completed": false,
+          "cpu_tests_run": false,
+          "databricks_requests": 3,
+          "input_tokens": 33547,
+          "models": {
+            "analysis": "system.ai.gpt-oss-120b",
+            "generation": "system.ai.qwen35-122b-a10b",
+            "review": "system.ai.llama-4-maverick"
+          },
+          "output_tokens": 16219,
+          "patch_sha256": "b2143e79097fa69c177e14ae0f011b26a8cdd72cb07424f2163389c6941aa30d",
+          "recovery_allowed": false,
+          "result": "HOLD_INCOMPLETE_RECEIPT",
+          "review_verdict": "PASS",
+          "run_id": "51532085085"
+        }
+      ],
       "provider_retry_attempts": 0,
       "status": "HOLD_INCOMPLETE_RECEIPT",
       "target_branch": "research/cpu-inference-fpoc-20261224",
@@ -264,45 +295,9 @@
         "-q"
       ],
       "test_ram_mb": 4096,
-      "test_timeout_seconds": 360,
-      "owner_authorized_live_cycle_started_at": 1798095802,
-      "owner_authorized_live_cycle_completed_at": 1798095967,
-      "last_error_code": "CANDIDATE_GATE_OUTPUT_MALFORMED",
-      "last_patch_sha256": "b2143e79097fa69c177e14ae0f011b26a8cdd72cb07424f2163389c6941aa30d",
-      "candidate_artifact_id": 17745992161,
-      "candidate_artifact_sha256": "sha256:10100395cc52faf86d8322f62052fe2d52f89e6e9bc41aa662309e27e7109f6c",
-      "failure_feedback": "The candidate passed the model review stage but the workflow candidate_ready output was malformed: the GITHUB_OUTPUT writer used a double-escaped newline, so the isolated CPU test gate did not receive candidate_ready=true. CPU test was skipped and no candidate branch was published. Static inspection also found clear candidate defects (undefined signature variable and removed BLOCK constant); do not apply or publish this patch. One live cycle consumed; no inference retry.",
-      "previous_attempts": [
-        {
-          "run_id": "51532085085",
-          "result": "HOLD_INCOMPLETE_RECEIPT",
-          "authorization_cycle_started": 1,
-          "databricks_requests": 3,
-          "input_tokens": 33547,
-          "output_tokens": 16219,
-          "models": {
-            "analysis": "system.ai.gpt-oss-120b",
-            "generation": "system.ai.qwen35-122b-a10b",
-            "review": "system.ai.llama-4-maverick"
-          },
-          "patch_sha256": "b2143e79097fa69c177e14ae0f011b26a8cdd72cb07424f2163389c6941aa30d",
-          "candidate_artifact_id": 17745992161,
-          "candidate_artifact_sha256": "sha256:10100395cc52faf86d8322f62052fe2d52f89e6e9bc41aa662309e27e7109f6c",
-          "review_verdict": "PASS",
-          "correction_completed": false,
-          "cpu_tests_run": false,
-          "candidate_published": false,
-          "cause": "Double-escaped newline in existing workflow GITHUB_OUTPUT writer caused candidate_ready output contract failure; test gate skipped. Patch also has static correctness defects and remains untrusted.",
-          "recovery_allowed": false
-        }
-      ]
+      "test_timeout_seconds": 360
     },
     {
-      "task_id": "benchmark-logsumexp-positive-infinity-001",
-      "status": "QUEUED",
-      "target_branch": "main",
-      "logical_base_sha": "265c00a39892bcc03b1581ba0c4531fac8b5ba3e",
-      "task": "Fix only vincent/benchmarks/metrics.py logsumexp(xs) so a positive infinity input returns positive infinity when no NaN is present, rather than NaN from infinity minus infinity; propagate NaN regardless of ordering; preserve stable finite computation, empty and all-negative-infinity results, generator support, the existing public function signature and TruthfulQA MC2 behavior on finite inputs. Do not edit other metrics, general benchmark behavior, tests, dependencies, checkpoints, workflows, or any other file. Return a minimal complete unified diff. Independent CPU gate is tests/candidate_contracts/metrics_logsumexp.py, which fails on the untouched baseline. No performance or benchmark improvement claim.",
       "context_paths": [
         "vincent/benchmarks/metrics.py",
         "tests/candidate_contracts/metrics_logsumexp.py"
@@ -310,6 +305,32 @@
       "editable_paths": [
         "vincent/benchmarks/metrics.py"
       ],
+      "logical_base_sha": "265c00a39892bcc03b1581ba0c4531fac8b5ba3e",
+      "owner_authorization": {
+        "allow_cpu_self_correction": true,
+        "authorized_task_id": "benchmark-logsumexp-positive-infinity-001",
+        "billing_status": "UNVERIFIED",
+        "cost_risk_accepted": true,
+        "date": "2026-12-24",
+        "infra_merge": "265c00a39892bcc03b1581ba0c4531fac8b5ba3e",
+        "maximum_live_cycles": 1,
+        "offline_verification_run": 51538953503,
+        "owner_authorized": true,
+        "scope": "One fresh logical Databricks coding cycle for this task, including independent review and authorized CPU-failure correction within same cycle, with existing quota recovery; no second task or repeat cycle, no account upgrade, no fallback paid provider, no GPU, no extra paid compute, no auto-merge.",
+        "source": "Explicit owner authorization in current ChatGPT conversation after complete offline verification",
+        "stop_conditions": [
+          "Any provider billing gate, authentication or permission failure",
+          "Provider quota exhaustion without verified reset; hold",
+          "Identical failure or two failed CPU correction attempts; hold",
+          "After successful isolated candidate publication; await human review"
+        ]
+      },
+      "owner_authorized_live_cycle_started_at": 1798098567,
+      "owner_authorized_live_cycles_started": 1,
+      "status": "QUEUED",
+      "target_branch": "main",
+      "task": "Fix only vincent/benchmarks/metrics.py logsumexp(xs) so a positive infinity input returns positive infinity when no NaN is present, rather than NaN from infinity minus infinity; propagate NaN regardless of ordering; preserve stable finite computation, empty and all-negative-infinity results, generator support, the existing public function signature and TruthfulQA MC2 behavior on finite inputs. Do not edit other metrics, general benchmark behavior, tests, dependencies, checkpoints, workflows, or any other file. Return a minimal complete unified diff. Independent CPU gate is tests/candidate_contracts/metrics_logsumexp.py, which fails on the untouched baseline. No performance or benchmark improvement claim.",
+      "task_id": "benchmark-logsumexp-positive-infinity-001",
       "test_command": [
         "python3",
         "-m",
@@ -321,28 +342,8 @@
         "metrics_logsumexp.py",
         "-v"
       ],
-      "test_timeout_seconds": 120,
       "test_ram_mb": 4096,
-      "owner_authorized_live_cycles_started": 0,
-      "owner_authorization": {
-        "owner_authorized": true,
-        "authorized_task_id": "benchmark-logsumexp-positive-infinity-001",
-        "billing_status": "UNVERIFIED",
-        "cost_risk_accepted": true,
-        "maximum_live_cycles": 1,
-        "allow_cpu_self_correction": true,
-        "date": "2026-12-24",
-        "source": "Explicit owner authorization in current ChatGPT conversation after complete offline verification",
-        "scope": "One fresh logical Databricks coding cycle for this task, including independent review and authorized CPU-failure correction within same cycle, with existing quota recovery; no second task or repeat cycle, no account upgrade, no fallback paid provider, no GPU, no extra paid compute, no auto-merge.",
-        "offline_verification_run": 51538953503,
-        "infra_merge": "265c00a39892bcc03b1581ba0c4531fac8b5ba3e",
-        "stop_conditions": [
-          "Any provider billing gate, authentication or permission failure",
-          "Provider quota exhaustion without verified reset; hold",
-          "Identical failure or two failed CPU correction attempts; hold",
-          "After successful isolated candidate publication; await human review"
-        ]
-      }
+      "test_timeout_seconds": 120
     }
   ]
 }
