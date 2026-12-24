@@ -190,3 +190,5 @@ except Exception as exc:
 metrics["elapsed_seconds"] = time.monotonic() - started
 metrics["parent_peak_rss_bytes"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
 dbutils.notebook.exit(json.dumps(metrics, sort_keys=True, allow_nan=False))
+
+# Reviewed entrypoint: actual-checkpoint 50-prompt CPU-only comparison; immutable PINS above.
