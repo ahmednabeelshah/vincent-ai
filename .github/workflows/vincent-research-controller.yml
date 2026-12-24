@@ -11,6 +11,7 @@ on:
       - 'research/controller/results/**'
       - 'scripts/controller_ingest.py'
       - 'tests/test_controller_ingest.py'
+      - 'scripts/controller_next.py'
       - 'scripts/claude_routine_trigger.py'
       - 'tests/test_claude_routine_trigger.py'
       - 'scripts/databricks_completion_watcher.py'
@@ -55,6 +56,7 @@ jobs:
           git add research/controller/REPORT.md research/controller/STATE.json
           git diff --cached --quiet && exit 0
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'controller: report and state (generated)'
+          git pull -q --rebase origin "$GITHUB_REF_NAME"
           git push -q origin "HEAD:${GITHUB_REF_NAME}"
           if python3 -c 'import json,sys; sys.exit(0 if json.load(open("research/controller/STATE.json"))["attention"] else 1)'; then
             gh issue comment 19 --repo "$GITHUB_REPOSITORY" --body "Research controller needs attention: $(cat research/controller/STATE.json)"

@@ -1,18 +1,19 @@
-# Controller status, 2026-12-24 11:10 UTC (HANDOFF addendum)
+# Controller status, 2026-12-24
 
-See RESEARCH_CONTROLLER.md for the procedure and findings.
+## Live (real runs)
+- Batch 2 submitted: Databricks run `422269984476165` (job 802778021441688, task run 1049938041238414), commit
+  `05cbfd577de40e71091f135a6d874e49fbfd95e6`, reviewed research CI `51538601846`. CPU only. Result not yet known.
+- Scheduled task "Vincent controller step" (01:17 and 13:17 UTC) now runs `scripts/controller_next.py` and the "One step" section of
+  RESEARCH_CONTROLLER.md. The record of submissions is `research/controller/SUBMISSIONS.json`.
+- CI: controller `51574380302`, main consumer tests `51574486834`, main watcher probe `51574486823` (all success).
 
-## Verified live
+## Tested only by simulation
+Submit lease, quota cooldown, bounded retries, resume after an outage (`tests/test_controller_ingest.py`); interrupted segment
+recovery (`tests/test_research_controller.py`); watcher cross job discovery (main `research/controller/test_watch.py`).
+No unattended collect and successor submission has happened yet.
 
-- ad386854, 49dbdb9c: ingest repair. Real CI regenerated `STATE.json` (attention 0, work_remaining 1) in bot commit 675d326b.
-- Run 51571021991 (controller, ad386854) failed at the ingest step; most likely a push race with the next commit (logs not readable).
-- Batch 2: commit 05cbfd577de40e71091f135a6d874e49fbfd95e6, reviewed research run 51538601846 success, `CI_RECEIPT.json` written.
-- Routine "Vincent controller step" fired 11:08:36 UTC (session_01SQpfBAKFCJLuBbyuz7kKbv): Databricks_MCP sign-in refused.
-
-## Not done
-
-- Batch 2 is NOT submitted. No Databricks run id exists for it. Successor batch continuation is not demonstrated.
-- Only external action needed: reauthorize Databricks_MCP in claude.ai connector settings. The routine then runs at 13:17 and
-  01:17 UTC and submits without further input.
-- Main watcher and main consumer were not changed (see open items in RESEARCH_CONTROLLER.md).
-- Quota exhaustion, stale lease, checkpoint violation and Claude outage were not newly tested.
+## Open
+- GitHub watcher: its read-only service principal has CAN_VIEW only on job 791539388474967. Each batch is a new job, so it cannot see
+  batch 2 until a workspace admin grants it view on the gateway's jobs. The scheduled task does not depend on the watcher.
+- Submission needs a Claude or ChatGPT session with the Databricks connector. If its sign-in expires, only the owner can renew it.
+- Checkpoint sync protocol (issue 86) stays disabled; this controller writes only its own `controller_v1` ledger and chain states.
