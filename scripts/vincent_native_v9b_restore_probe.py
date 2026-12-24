@@ -78,11 +78,15 @@ def main():
             "semantic_coefficients": executor.EXPECTED_COEFFICIENTS,
             "neural_banks": executor.EXPECTED_BANKS,
             "expansion_blocks": executor.EXPECTED_BLOCKS,
+            "expansion_buffer_elements": executor.EXPECTED_EXPANSION_BUFFER_ELEMENTS,
+            "total_state_elements": executor.EXPECTED_TOTAL_STATE_ELEMENTS,
         }
         observed = {
             "semantic_coefficients": provenance["semantic_coefficients"],
             "neural_banks": provenance["neural_banks"],
             "expansion_blocks": provenance["expansion_blocks"],
+            "expansion_buffer_elements": provenance["expansion_buffer_elements"],
+            "total_state_elements": provenance["total_state_elements"],
         }
         if observed != expected or manifest.get("tensor_count") <= 0:
             raise RuntimeError("native_inventory_mismatch")
