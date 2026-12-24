@@ -115,13 +115,22 @@ def _gates(layer, m):
 
 
 class _DecodeState:
-    """Per-row caches for one wave of prompts. Rows are compacted as they finish."""
+    """Per-row caches for one wave; LVPA stores latent values instead of expanded values."""
 
-    def __init__(self, model, plan, rows: int, capacity: int) -> None:
+    def __init__(self, model, plan, rows: int, capacity: int, *, lvpa: bool = False) -> None:
         a = model.layers[0].attn
         self.capacity = capacity
-        self.k = [torch.zeros(rows, a.num_heads, capacity, a.head_dim) for _ in model.layers]
-        self.v = [torch.zeros(rows, a.num_heads, capacity, a.head_dim) for _ in model.layers]
+        self.lvpa = bool(lvpa)
+        self.k = [torch.zeros(rows, layer.attn.num_heads, capacity, layer.attn.head_dim)
+                  for layer in model.layers]
+        if self.lvpa:
+            self.v = []
+            self.z = [torch.zeros(rows, capacity, layer.attn.kv_latent_dim)
+                      for layer in model.layers]
+        else:
+            self.v = [torch.zeros(rows, layer.attn.num_heads, capacity, layer.attn.head_dim)
+                      for layer in model.layers]
+            self.z = []
         self.seq: Dict[Tuple[int, int, int], torch.Tensor] = {}
         for li, (layer, peers) in enumerate(zip(model.layers, plan)):
             for pi, (kind, kinds) in enumerate(peers):
@@ -136,11 +145,15 @@ class _DecodeState:
 
     def compact(self, keep: torch.Tensor) -> None:
         self.k = [t.index_select(0, keep) for t in self.k]
-        self.v = [t.index_select(0, keep) for t in self.v]
+        if self.lvpa:
+            self.z = [t.index_select(0, keep) for t in self.z]
+        else:
+            self.v = [t.index_select(0, keep) for t in self.v]
         self.seq = {key: t.index_select(0, keep) for key, t in self.seq.items()}
 
     def nbytes(self) -> int:
-        ts = [*self.k, *self.v, *self.seq.values()]
+        values = self.z if self.lvpa else self.v
+        ts = [*self.k, *values, *self.seq.values()]
         return sum(t.numel() * t.element_size() for t in ts)
 
 
@@ -148,6 +161,59 @@ def _rope_rows(attn, pos: torch.Tensor, dtype):
     cos = attn.rope_cos[0, 0].index_select(0, pos).to(dtype)[:, None, None, :]
     sin = attn.rope_sin[0, 0].index_select(0, pos).to(dtype)[:, None, None, :]
     return cos, sin
+
+
+def _lvpa_attention(
+    q: torch.Tensor,
+    k: torch.Tensor,
+    latent_values: torch.Tensor,
+    value_weight: torch.Tensor,
+    *,
+    mask: Optional[torch.Tensor] = None,
+    is_causal: bool = False,
+) -> torch.Tensor:
+    """Exact latent-value pullback: softmax(QKᵀ)V becomes (softmax(QKᵀ)C)Wvᵀ.
+
+    q/k: [batch, heads, query/key, head_dim]
+    latent_values: [batch, key, latent_dim]
+    value_weight: [heads * head_dim, latent_dim]
+    """
+    if q.ndim != 4 or k.ndim != 4 or latent_values.ndim != 3 or value_weight.ndim != 2:
+        raise ValueError("LVPA tensor ranks")
+    batch, heads, query_len, head_dim = q.shape
+    key_len = k.shape[-2]
+    latent_dim = latent_values.shape[-1]
+    if (k.shape[:2] != (batch, heads) or k.shape[-1] != head_dim or
+            latent_values.shape[:2] != (batch, key_len) or
+            value_weight.shape != (heads * head_dim, latent_dim)):
+        raise ValueError("LVPA tensor dimensions")
+    if is_causal and query_len != key_len:
+        raise ValueError("LVPA causal prefill requires equal query/key lengths")
+    scores = torch.matmul(q.float(), k.float().transpose(-2, -1)) * (head_dim ** -0.5)
+    if is_causal:
+        allowed = torch.ones((query_len, key_len), dtype=torch.bool, device=q.device).tril()
+        scores = scores.masked_fill(~allowed[None, None, :, :], float("-inf"))
+    if mask is not None:
+        scores = scores.masked_fill(~mask.to(device=q.device, dtype=torch.bool), float("-inf"))
+    probabilities = torch.softmax(scores, dim=-1).to(latent_values.dtype)
+    latent_context = torch.matmul(probabilities, latent_values.unsqueeze(1))
+    per_head_value = value_weight.reshape(heads, head_dim, latent_dim).transpose(-1, -2)
+    return torch.matmul(latent_context, per_head_value[None, :, None, :, :])
+
+
+def _supports_lvpa(model) -> bool:
+    try:
+        for layer in model.layers:
+            a = layer.attn
+            w = a.v_up.weight
+            if (getattr(a.v_up, "bias", None) is not None or w.ndim != 2 or
+                    w.shape[0] != a.num_heads * a.head_dim or
+                    w.shape[1] != a.kv_latent_dim or
+                    a.kv_down.out_features != a.kv_latent_dim):
+                return False
+        return bool(len(model.layers))
+    except (AttributeError, TypeError, ValueError):
+        return False
 
 
 def _mamba_full(blk, x, last):
@@ -192,10 +258,11 @@ def _mla_finish(blk, attn):
 
 
 class _Runner:
-    def __init__(self, model, plan, operator_compiler=None) -> None:
+    def __init__(self, model, plan, operator_compiler=None, *, lvpa: bool = False) -> None:
         self.model = model
         self.plan = plan
         self.operator_compiler = operator_compiler
+        self.lvpa = bool(lvpa)
 
     def _positionwise(self, mod, x):
         if self.operator_compiler is not None:
@@ -242,7 +309,7 @@ class _Runner:
             q = attn.q_proj(a).view(n, length, attn.num_heads, attn.head_dim).transpose(1, 2)
             kv_lat = attn.kv_norm(attn.kv_down(a))
             k = attn.k_up(kv_lat).view(n, length, attn.num_heads, attn.head_dim).transpose(1, 2)
-            v = attn.v_up(kv_lat).view(n, length, attn.num_heads, attn.head_dim).transpose(1, 2)
+            v = None if self.lvpa else attn.v_up(kv_lat).view(n, length, attn.num_heads, attn.head_dim).transpose(1, 2)
             q = attn.q_norm(q)
             k = attn.k_norm(k)
             if prefill:
@@ -255,14 +322,24 @@ class _Runner:
             k = _apply_rope(k, cos, sin)
             if prefill:
                 st.k[li][rows, :, :length] = k
-                st.v[li][rows, :, :length] = v
-                out = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+                if self.lvpa:
+                    st.z[li][rows, :length] = kv_lat
+                    out = _lvpa_attention(q, k, kv_lat, attn.v_up.weight, is_causal=True)
+                else:
+                    st.v[li][rows, :, :length] = v
+                    out = F.scaled_dot_product_attention(q, k, v, is_causal=True)
             else:
                 ar = torch.arange(n)
                 st.k[li][ar, :, pos] = k[:, :, 0]
-                st.v[li][ar, :, pos] = v[:, :, 0]
                 width = mask.shape[-1]
-                out = F.scaled_dot_product_attention(q, st.k[li][:, :, :width], st.v[li][:, :, :width], attn_mask=mask)
+                if self.lvpa:
+                    st.z[li][ar, pos] = kv_lat[:, 0]
+                    out = _lvpa_attention(q, st.k[li][:, :, :width], st.z[li][:, :width],
+                                          attn.v_up.weight, mask=mask)
+                else:
+                    st.v[li][ar, :, pos] = v[:, :, 0]
+                    out = F.scaled_dot_product_attention(q, st.k[li][:, :, :width],
+                                                         st.v[li][:, :, :width], attn_mask=mask)
             out = out.transpose(1, 2).contiguous().view(n, length, attn.d_model)
             x = h + attn.o_proj(out)
             m = layer.moe_norm(x)
@@ -305,7 +382,7 @@ def _guard(logits, atol, rtol):
 @torch.inference_mode()
 def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, progress_check=None,
                        decode_rows=None, prefill_rows=8, atol=1e-3, rtol=1e-4, audit=None,
-                       report=None, fold_bridges=False):
+                       report=None, fold_bridges=False, lvpa=False):
     """Token-exact accelerated batch_greedy. Same arguments, same return value.
 
     decode_rows: prompts decoded together (rounded down to whole reference groups;
@@ -327,6 +404,11 @@ def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, 
             raise NotImplementedError("CPU only")
     except NotImplementedError as exc:
         report.update(mode="reference_fallback", reason=str(exc))
+        return batch_greedy(model, tok, prompts, max_new_tokens=max_new_tokens, batch_size=batch_size,
+                            progress_check=progress_check)
+    if lvpa and not _supports_lvpa(model):
+        report.update(mode="reference_fallback", lvpa_status="rejected",
+                      lvpa_reason="attention value projections do not satisfy the linear latent-pullback contract")
         return batch_greedy(model, tok, prompts, max_new_tokens=max_new_tokens, batch_size=batch_size,
                             progress_check=progress_check)
     operator_compiler = None
@@ -354,7 +436,7 @@ def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, 
     groups = [order[s:s + batch_size] for s in range(0, n, batch_size)]
     group_of = {i: g for g, members in enumerate(groups) for i in members}
     per_wave = len(groups) if decode_rows is None else max(1, int(decode_rows) // batch_size)
-    runner = _Runner(model, plan, operator_compiler)
+    runner = _Runner(model, plan, operator_compiler, lvpa=lvpa)
     outputs: List[List[int]] = [[] for _ in range(n)]
     pad = tok.pad_token_id
     stats = dict(mode="incremental", prompts=n, groups=len(groups), waves=0, fallbacks=[], audited_steps=0,
@@ -362,6 +444,7 @@ def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, 
                  decode_steps=0, kv_cache_bytes=0, prefill_seconds=0.0, decode_seconds=0.0,
                  reference_seconds=0.0, atol=atol, rtol=rtol, decode_rows=decode_rows,
                  fold_bridges=operator_compiler is not None,
+                 lvpa=bool(lvpa), value_cache_mode="latent" if lvpa else "expanded",
                  folded_branches=fold_info.get("folded_branches", 0),
                  folded_bytes=fold_info.get("folded_bytes", 0),
                  fold_compile_seconds=fold_info.get("fold_compile_seconds", 0.0))
@@ -388,7 +471,7 @@ def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, 
         rows = [i for g in wave_groups for i in g]
         stats["waves"] += 1
         capacity = max(len(encoded[i]) for i in rows) + max_new_tokens
-        st = _DecodeState(model, plan, len(rows), capacity)
+        st = _DecodeState(model, plan, len(rows), capacity, lvpa=lvpa)
         t0 = time.perf_counter()
         first = torch.empty(len(rows), model.vocab_size)
         for c0 in range(0, len(rows), max(1, prefill_rows)):

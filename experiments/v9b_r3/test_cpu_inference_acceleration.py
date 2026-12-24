@@ -98,6 +98,32 @@ class TestCPUInferenceAcceleration(unittest.TestCase):
         self.assertEqual(list(before), list(after))
         self.assertTrue(all(torch.equal(before[k], after[k]) for k in before))
 
+    def test_lvpa_incremental_matches_reference_and_reduces_cache(self):
+        prompts = self.prompts[:6]
+        ref = batch_greedy(self.model, self.tok, prompts, max_new_tokens=6, batch_size=2)
+        base_report, lvpa_report = {}, {}
+        base = exact_batch_greedy(self.model, self.tok, prompts, max_new_tokens=6, batch_size=2,
+                                  audit="all", report=base_report)
+        got = exact_batch_greedy(self.model, self.tok, prompts, max_new_tokens=6, batch_size=2,
+                                 audit="all", lvpa=True, report=lvpa_report)
+        self.assertEqual(ids(base), ids(ref))
+        self.assertEqual(ids(got), ids(ref))
+        self.assertEqual(lvpa_report["mode"], "incremental")
+        self.assertTrue(lvpa_report["lvpa"])
+        self.assertEqual(lvpa_report["value_cache_mode"], "latent")
+        self.assertLess(lvpa_report["kv_cache_bytes"], base_report["kv_cache_bytes"])
+        self.assertLessEqual(lvpa_report["max_abs_deviation"], lvpa_report["atol"])
+
+    def test_lvpa_combines_with_non_mutating_bridge_folding(self):
+        ref = batch_greedy(self.model, self.tok, self.prompts[:4], max_new_tokens=5, batch_size=2)
+        report = {}
+        got = exact_batch_greedy(self.model, self.tok, self.prompts[:4], max_new_tokens=5, batch_size=2,
+                                 audit="all", fold_bridges=True, lvpa=True, report=report)
+        self.assertEqual(ids(got), ids(ref))
+        self.assertTrue(report["fold_bridges"])
+        self.assertTrue(report["lvpa"])
+        self.assertLessEqual(report["max_abs_deviation"], report["atol"])
+
     def test_whole_group_waves(self):
         ref = batch_greedy(self.model, self.tok, self.prompts, max_new_tokens=8, batch_size=3)
         report = {}
