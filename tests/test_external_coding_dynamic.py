@@ -63,6 +63,11 @@ class DynamicResearchTests(unittest.TestCase):
         self.assertEqual(proposal["status"], "REQUIRES_INDEPENDENT_ACCEPTANCE_CONTRACT")
         self.assertEqual(proposal["contract_requirements"]["test_reviewer_role"], "verification")
         self.assertTrue(proposal["contract_requirements"]["mutation_suite_must_fail"])
+        accepted_queue = {"tasks": [], "generated_contracts": [
+            {"hypothesis_id": proposal["hypothesis_id"], "status": "VALIDATED"}
+        ]}
+        self.assertFalse(any(p["hypothesis_id"] == proposal["hypothesis_id"]
+                             for p in discovery.original_hypotheses(root, accepted_queue)))
 
         # Source-only proposals are persisted for contract authoring, never queued as runnable work.
         rows, _ = discovery.opportunities(root, {"tasks": []})
