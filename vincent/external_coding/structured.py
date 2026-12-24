@@ -72,7 +72,7 @@ def _parse_method(source):
     normalized = textwrap.dedent(source).strip("\n")
     if not normalized:
         raise _error("PATCH_STRUCTURED_FORMAT_INVALID", "Empty method replacement")
-    wrapped = "class _VincentMethodScope:\\n" + textwrap.indent(normalized, "    ") + "\n"
+    wrapped = "class _VincentMethodScope:\n" + textwrap.indent(normalized, "    ") + "\n"
     tree = _parse(wrapped)
     if (len(tree.body) != 1 or not isinstance(tree.body[0], ast.ClassDef)
             or len(tree.body[0].body) != 1
