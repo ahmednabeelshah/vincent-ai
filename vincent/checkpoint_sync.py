@@ -341,34 +341,13 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
             return response.status, response.read(), response.headers
 
     def _ensure_parent_directories(self, rel_path: str) -> None:
-        import urllib.error
-        import urllib.request
-
+        # Files API 3.0 directory creation is idempotent and creates missing
+        # parents, so a single PUT per parent avoids HEAD/PUT races.
         parts = _clean_relative_path(rel_path).split("/")[:-1]
         current = ""
         for part in parts:
             current = f"{current}/{part}" if current else part
-            url = self._directory_url(current)
-            req = urllib.request.Request(
-                url, headers={"Authorization": f"Bearer {self.token}"}, method="HEAD"
-            )
-            self._require_auth()
-            try:
-                with urllib.request.urlopen(req, timeout=self.timeout_sec):
-                    continue
-            except urllib.error.HTTPError as exc:
-                if exc.code != 404:
-                    raise
-            create = urllib.request.Request(
-                url, headers={"Authorization": f"Bearer {self.token}"}, method="PUT"
-            )
-            try:
-                with urllib.request.urlopen(create, timeout=self.timeout_sec):
-                    pass
-            except urllib.error.HTTPError as exc:
-                # A concurrent creator may win; all other errors remain fatal.
-                if exc.code not in (409, 412):
-                    raise
+            self._request("PUT", self._directory_url(current))
 
     def read_bytes(self, rel_path: str) -> bytes:
         data, etag = self.read_with_etag(rel_path)
