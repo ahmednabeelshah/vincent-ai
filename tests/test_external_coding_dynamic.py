@@ -45,6 +45,11 @@ class DynamicResearchTests(unittest.TestCase):
 
     def test_failed_scope_is_not_requeued_under_an_alternate_linked_test(self):
         root = self.fixture()
+        alternate = root / "tests/test_alternate_link.py"
+        alternate.write_text("from vincent.alpha import calc\\ndef test_same_hypothesis():\\n    assert calc(4) == 7\\n")
+        subprocess.run(["git", "add", "tests/test_alternate_link.py"], cwd=root, check=True)
+        subprocess.run(["git", "-c", "user.name=CI", "-c", "user.email=ci@example.invalid",
+                        "commit", "-qm", "add alternate linked test"], cwd=root, check=True)
         rows, _ = discovery.opportunities(root, {"tasks": []})
         target = next(
             spec for _, _, spec, _ in rows
