@@ -395,7 +395,7 @@ class ExternalCodingPipeline:
         else:
             analysis=self._call("analysis","reasoning",[
                 {"role":"system","content":system},
-                {"role":"user","content":f"Before any code, produce one concise falsifiable hypothesis card: exact method/declaration, current behavior grounded in supplied source, proposed behavioral delta, measurable expected effect, and a falsifying edge case tied to the immutable test contract. Do not make broad class-wide claims or restate source. If no safe evidence-backed change is justified, return exactly 'VINCENT_NO_GO: <reason>'. No code.\\nTask:\\n{task}\\nContext:\\n{context}"}],deadline=deadline)
+                {"role":"user","content":f"Before any code, produce one concise falsifiable hypothesis card: exact method/declaration, current behavior grounded in supplied source, proposed behavioral delta, measurable expected effect, and a falsifying edge case tied to the immutable test contract. Do not make broad class-wide claims or restate source. If no safe evidence-backed change is justified, return exactly 'VINCENT_NO_GO: <reason>'. No code.\nTask:\n{task}\nContext:\n{context}"}],deadline=deadline)
             models["reasoning"]=analysis.model; usage["reasoning"]=_usage(analysis)
             self.models=dict(models); self.usage=dict(usage)
         assert_public_text(analysis.text,"model analysis")
