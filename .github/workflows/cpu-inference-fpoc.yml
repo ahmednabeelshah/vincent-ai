@@ -47,6 +47,7 @@ jobs:
             experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_forced_fallback_reproduces_reference \
             experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_unverified_module_falls_back_to_reference
           /tmp/vincpu/bin/python -m pytest tests/test_bridge_fold.py -q
+          /tmp/vincpu/bin/python -m unittest experiments.v9b_r3.prototype.test_vfold_runtime_guard -v
       - name: Detect original prototype AVX-512 requirements
         id: isa
         shell: bash
