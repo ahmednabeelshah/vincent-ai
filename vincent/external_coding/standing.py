@@ -35,7 +35,7 @@ POLICY_KEYS = {x[0] for x in CATALOG}
 HOLD_CODES = {
     "BILLING_REQUIRED", "AUTH_OR_PERMISSION", "MODEL_NOT_FOUND",
     "TRANSPORT_ERROR", "HTTP_PROVIDER_ERROR", "CORRUPTED_ARTIFACT",
-    "BASE_MISMATCH", "PATCH_PROTECTED_PATH_FORBIDDEN", "OWNER_REVOKED",
+    "BASE_MISMATCH", "PATCH_PROTECTED_PATH_FORBIDDEN", "SECURITY_VALIDATION", "OWNER_REVOKED",
     "OWNER_POLICY_INVALID", "OWNER_POLICY_UNAVAILABLE",
     "INVALID_PROVIDER_RETRY_DEADLINE", "QUOTA_OR_RATE_LIMIT",
 }
@@ -55,7 +55,8 @@ def validate_policy(p: dict) -> dict:
             or p.get("owner_authorized") is not True
             or p.get("billing_status") != "UNVERIFIED"
             or p.get("cost_risk_accepted") is not True
-            or p.get("validation_task_id") != VALIDATION_TASK
+            or not isinstance(p.get("validation_task_id"), str)
+            or not re.fullmatch(r"benchmark-logsumexp-positive-infinity-\d{3,6}", p["validation_task_id"])
             or not isinstance(p.get("allowed_opportunities"), list)
             or not all(isinstance(x, str) and x in POLICY_KEYS for x in p["allowed_opportunities"])):
         raise CodingEngineError("Invalid standing owner policy; no standing inference allowed")
@@ -149,7 +150,7 @@ def task_template(row, base: str, evidence: str, policy: dict) -> dict:
     return {
         "task_id": task_id, "opportunity_id": opportunity, "opportunity_evidence": evidence,
         "priority": priority, "status": "QUEUED", "target_branch": "main",
-        "logical_base_sha": base, "task": hypothesis + " Return a minimal complete unified diff.",
+        "logical_base_sha": base, "task": hypothesis + " Follow the trusted engine complete-function output protocol.",
         "context_paths": [target, "tests/candidate_contracts/" + contract],
         "editable_paths": [target],
         "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests/candidate_contracts",
@@ -230,7 +231,9 @@ def dashboard(state: Path, queue: dict, journal: dict, policy: dict) -> str:
 
 
 def restricted_function(task: dict) -> str | None:
-    return {VALIDATION_TASK: "logsumexp", "auto-metrics-lcs-memory-v1": "_lcs",
+    if re.fullmatch(r"benchmark-logsumexp-positive-infinity-\d{3,6}", str(task.get("task_id", ""))):
+        return "logsumexp"
+    return {"auto-metrics-lcs-memory-v1": "_lcs",
             "auto-metrics-pass-at-k-precision-v1": "pass_at_k"}.get(task.get("task_id"))
 
 

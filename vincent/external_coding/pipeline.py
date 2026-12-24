@@ -1,6 +1,6 @@
 """Patch generation, context packing, independent review and correction."""
 from __future__ import annotations
-import hashlib, json, re, time
+import ast, difflib, hashlib, json, re, time
 from dataclasses import asdict, dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any, Mapping, Sequence
@@ -22,6 +22,52 @@ class PatchValidationError(CodingEngineError):
         super().__init__(message)
         self.code = rule_id
         self.rule_id = rule_id
+
+
+
+FUNCTION_END = "# VINCENT_FUNCTION_END"
+
+
+def scoped_function_diff(text: str, *, source: str, path: str, function: str) -> str:
+    """Compile a complete replacement function into an exact diff from trusted source.
+
+    No hunk reconstruction or inferred missing code. Explicit end marker, exact
+    declaration, single function AST, and all normal downstream gates are required.
+    """
+    assert_public_text(text, "function replacement")
+    text = text.strip()
+    if text.startswith("```python\n") and text.endswith("\n```"):
+        text = text[len("```python\n"):-len("\n```")].strip()
+    lines = text.splitlines()
+    if not lines or lines[-1] != FUNCTION_END:
+        raise PatchValidationError("PATCH_TRUNCATED_RESPONSE", "Complete function end marker absent")
+    body = "\n".join(lines[:-1]).rstrip() + "\n"
+    try:
+        new_tree = ast.parse(body)
+        old_tree = ast.parse(source)
+    except SyntaxError:
+        raise PatchValidationError("PATCH_FUNCTION_FORMAT_INVALID", "Function replacement syntax invalid") from None
+    old_nodes = [n for n in old_tree.body if isinstance(n, ast.FunctionDef) and n.name == function]
+    if (len(old_nodes) != 1 or len(new_tree.body) != 1
+            or not isinstance(new_tree.body[0], ast.FunctionDef)):
+        raise PatchValidationError("PATCH_FUNCTION_FORMAT_INVALID", "Expected exactly one replacement function")
+    old, new = old_nodes[0], new_tree.body[0]
+    if (new.name != function or old.decorator_list or new.decorator_list
+            or new.lineno != 1 or new.end_lineno != len(body.splitlines())
+            or ast.dump(old.args, include_attributes=False) != ast.dump(new.args, include_attributes=False)):
+        raise PatchValidationError("PATCH_FUNCTION_SCOPE_INVALID", "Function identity or signature differs")
+    old_ret = ast.dump(old.returns, include_attributes=False) if old.returns is not None else None
+    new_ret = ast.dump(new.returns, include_attributes=False) if new.returns is not None else None
+    if old_ret != new_ret or old.type_comment != new.type_comment:
+        raise PatchValidationError("PATCH_FUNCTION_SCOPE_INVALID", "Function annotations differ")
+    original = source.splitlines(keepends=True)
+    replacement = original[:old.lineno-1] + body.splitlines(keepends=True) + original[old.end_lineno:]
+    if not source.endswith("\n"):
+        raise PatchValidationError("PATCH_FUNCTION_FORMAT_INVALID", "Trusted source lacks final newline")
+    diff = "".join(difflib.unified_diff(original, replacement, fromfile="a/"+path, tofile="b/"+path))
+    if not diff:
+        raise PatchValidationError("PATCH_EMPTY", "Replacement is unchanged")
+    return f"diff --git a/{path} b/{path}\n" + diff
 
 
 @dataclass(frozen=True)
@@ -327,7 +373,7 @@ class ExternalCodingPipeline:
         verdict=str(value.get("verdict","")).upper() if isinstance(value,Mapping) else ""
         return verdict if verdict in ("PASS","FAIL") else "INCONCLUSIVE"
     def propose(self, *, task_id,task,context,base_sha,editable_paths,fingerprint,
-                prior_patch="",test_feedback="",cycle_seconds=540.0, static_validate=None, regenerate_malformed=False):
+                prior_patch="",test_feedback="",cycle_seconds=540.0, static_validate=None, regenerate_malformed=False, function_replacement=None):
         if not task.strip(): raise ValueError("Task cannot be empty")
         assert_public_text(task,"task"); assert_public_text(context,"repository context")
         if test_feedback: assert_public_text(test_feedback,"test feedback")
@@ -354,6 +400,17 @@ class ExternalCodingPipeline:
         prompt=("Return one complete unified git diff only. Do not execute code, edit tests, workflows, credentials, "
                 "checkpoints, model weights, native research state, or files outside this allowlist. Do not invent tests.\n"
                 f"Task:\n{task}\nAnalysis:\n{analysis.text}\nAllowlist:\n{json.dumps(allowed)}\nContext:\n{context}")
+        if function_replacement is not None:
+            if len(allowed) != 1 or function_replacement["path"] != allowed[0]:
+                raise CodingEngineError("Scoped function replacement requires exactly one authorized path")
+            output_contract = ("Return only the complete Python function " + function_replacement["function"] +
+                               " with the exact original signature. End with the separate literal line " +
+                               FUNCTION_END + ". No other functions, imports, diff headers, or commentary. "
+                               "This output contract overrides any diff formatting request in the task. "
+                               "The trusted engine constructs an exact unified diff from this complete function.")
+            prompt = output_contract + "\nTask:" + prompt.split("\nTask:", 1)[1]
+        else:
+            output_contract = "Return one complete unified git diff only."
         if prior_patch: prompt+="\nPrior patch:\n"+prior_patch
         if test_feedback: prompt+="\nTest feedback:\n"+test_feedback
         coded=self._call("generation","coding",[{"role":"system","content":system},{"role":"user","content":prompt}],deadline=deadline)
@@ -366,6 +423,7 @@ class ExternalCodingPipeline:
             "PATCH_TRUNCATED_RESPONSE", "PATCH_EMPTY", "PATCH_DIFF_MISSING",
             "PATCH_DIFF_HEADER_MISSING", "PATCH_DIFF_HEADER_INVALID",
             "PATCH_HUNK_BODY_INVALID", "PATCH_HUNK_HEADER_INVALID", "PATCH_HUNK_MISSING",
+            "PATCH_FUNCTION_FORMAT_INVALID", "PATCH_FUNCTION_SCOPE_INVALID",
         })
         failed_raw_digests = set()
         def parse_response(response, stage):
@@ -373,7 +431,8 @@ class ExternalCodingPipeline:
                 raw_hash = hashlib.sha256(response.text.encode("utf-8")).hexdigest()
                 self.patch_sha256 = raw_hash
                 try:
-                    patch_text = extract_unified_diff(response.text)
+                    patch_text = (scoped_function_diff(response.text, **function_replacement)
+                                  if function_replacement is not None else extract_unified_diff(response.text))
                     patch_text, corrections = normalize_unified_diff_hunks(patch_text)
                     self.patch_format_corrections += corrections
                     self.patch_sha256 = hashlib.sha256(patch_text.encode("utf-8")).hexdigest()
@@ -396,10 +455,8 @@ class ExternalCodingPipeline:
                         {"role":"system", "content":system},
                         {"role":"user", "content":prompt +
                          "\nThe previous response failed deterministic format validation: " +
-                         self.validation_rule +
-                         ". Generate an entirely new, minimal COMPLETE unified Git diff from the supplied exact source. "
-                         "Use no Markdown fences, no commentary, exact hunk counts, and no omitted lines. "
-                         "Do not invent missing context, modify tests or protected paths."},
+                         self.validation_rule + ". Generate a fresh complete response. " + output_contract +
+                         " Do not invent missing context, modify tests or protected paths."},
                     ], deadline=deadline)
                     old = usage["coding"]; new = _usage(response)
                     usage["coding"] = {key:old[key]+new[key] for key in old}
@@ -421,6 +478,10 @@ class ExternalCodingPipeline:
                 try:
                     static_validate(patch, allowed)
                 except CodingEngineError as exc:
+                    if function_replacement is not None and str(exc).startswith("Security validation rejected"):
+                        exc.code = "SECURITY_VALIDATION"
+                        self.failure_stage = "static_validation"
+                        raise
                     static_error = str(exc)
                     assert_public_text(static_error, "static validation feedback")
             if static_error is not None:
@@ -449,7 +510,7 @@ class ExternalCodingPipeline:
             if verdict!="FAIL": raise CodingEngineError("Independent model review inconclusive; candidate held")
             corrected=self._call("correction","coding",[
                 {"role":"system","content":system},
-                {"role":"user","content":f"Correct this full unified diff using independent review findings. Return diff only. Do not execute or edit tests.\nTask:\n{task}\nPrevious patch:\n{patch}\nReview:\n{review_text}\nContext:\n{context}\nAllowlist:\n{json.dumps(allowed)}"}],deadline=deadline)
+                {"role":"user","content":f"Correct this full unified diff using independent review findings. {output_contract} Do not execute or edit tests.\nTask:\n{task}\nPrevious patch:\n{patch}\nReview:\n{review_text}\nContext:\n{context}\nAllowlist:\n{json.dumps(allowed)}"}],deadline=deadline)
             old=usage["coding"]; new=_usage(corrected)
             usage["coding"]={key:old[key]+new[key] for key in old}
             self.models=dict(models); self.usage=dict(usage)
