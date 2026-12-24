@@ -1,7 +1,7 @@
 {
   "discovery_inventory": {
     "modules_with_linked_tests": 56,
-    "novel_experiments": 348,
+    "novel_experiments": 347,
     "public_modules_inspected": 100,
     "test_files_inspected": 51
   },
@@ -918,6 +918,62 @@
         "pytest",
         "-q",
         "tests/test_ws_improve_engine.py"
+      ],
+      "test_ram_mb": 4096,
+      "test_timeout_seconds": 600
+    },
+    {
+      "context_paths": [
+        "tests/test_ws_knowledge.py",
+        "vincent/knowledge/consistency.py"
+      ],
+      "editable_paths": [
+        "vincent/knowledge/consistency.py"
+      ],
+      "experiment_spec": {
+        "experiment": "regression_or_efficiency",
+        "files": {
+          "vincent/knowledge/consistency.py": "c38554a1d4fc6d2f678c44e7e9b750f94c8b7d90ed1e66b11876fe489d118e38"
+        },
+        "scopes": [
+          {
+            "branches": 15,
+            "kind": "function",
+            "loops": 17,
+            "name": "check_consistency",
+            "nodes": 1112,
+            "path": "vincent/knowledge/consistency.py"
+          }
+        ],
+        "test": "tests/test_ws_knowledge.py",
+        "test_sha256": "51a1962838b1323a4a0986c2924949addb30201fbb0c2cae6a9d4dfe968c5b85"
+      },
+      "logical_base_sha": "e20c8c575381f78ebb18c0d2754f06e38c7dc782",
+      "opportunity_evidence": "0c02db6fcc5234de48fdce75c2a924b476a37b906d61751c34b4e9668e45c54a",
+      "opportunity_id": "0c02db6fcc5234de48fdce75c2a924b476a37b906d61751c34b4e9668e45c54a",
+      "owner_authorization": {
+        "allow_cpu_self_correction": true,
+        "authorized_task_id": "auto-research-0c02db6fcc5234de48fdce75c2a924b4",
+        "billing_status": "UNVERIFIED",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "owner_authorized": true,
+        "source": "Durable owner authorization after verified genuine live validation",
+        "standing_policy_id": "vincent-external-research-20261224-v1",
+        "standing_policy_sha256": "ef8c7e525d2c26371c5716f473b32dfccf64e8bf32f84d558f6c66726d903e6f"
+      },
+      "owner_authorized_live_cycle_started_at": 1798112724,
+      "owner_authorized_live_cycles_started": 1,
+      "status": "QUEUED",
+      "target_branch": "main",
+      "task": "Independently inspect this evidence-selected research scope: vincent/knowledge/consistency.py:check_consistency. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
+      "task_id": "auto-research-0c02db6fcc5234de48fdce75c2a924b4",
+      "test_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_ws_knowledge.py"
       ],
       "test_ram_mb": 4096,
       "test_timeout_seconds": 600

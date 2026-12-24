@@ -17,8 +17,9 @@ No GPU, paid fallback, additional scheduler, checkpoint changes, or automatic ca
 | benchmark-logsumexp-positive-infinity-004 | AWAITING_HUMAN_REVIEW | 1 |
 | auto-research-473ba8a2418e32705e11ae1ab3175e1d | REVIEW_HOLD | 1 |
 | auto-research-b00f0561e4a5e52b8bc2f2971faedf6d | REVIEW_HOLD | 1 |
+| auto-research-0c02db6fcc5234de48fdce75c2a924b4 | QUEUED | 0 |
 
-Discovery inventory: {"modules_with_linked_tests": 56, "novel_experiments": 348, "public_modules_inspected": 100, "test_files_inspected": 51}
+Discovery inventory: {"modules_with_linked_tests": 56, "novel_experiments": 347, "public_modules_inspected": 100, "test_files_inspected": 51}
 
 Persistent queue, journal and per-run receipts are the authoritative research memory.
 Dynamic source/test inventory is re-evaluated each eligible cycle; exact attempted evidence is not repeated.
