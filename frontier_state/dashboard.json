@@ -649,24 +649,6 @@
       ],
       "tier": "tier1_modular",
       "track": "nonstandard_training"
-    },
-    {
-      "benchmark_617m": {
-        "actual_model": true,
-        "asset_count": 6,
-        "checkpoint_writes": 0,
-        "expansion_blocks": 56,
-        "neural_banks": 27,
-        "semantic_coefficients": 617426443
-      },
-      "cpu_s": 4180.3565,
-      "id": "NAT-H003-MMAP-OPT",
-      "mean_delta_pp": 0.0,
-      "retention_ratio": 1.0,
-      "status": "BASELINE_MATCH",
-      "t_ci95_pp": null,
-      "tier": "native_617m_cpu",
-      "track": "native_617m_validation"
     }
   ],
   "actual_model_modified": false,
@@ -692,7 +674,7 @@
     "permanent_fingerprints": 49,
     "reclaimed_interrupted": 0,
     "replications_allowed": 13,
-    "semantic_duplicates_prevented": 2318
+    "semantic_duplicates_prevented": 2338
   },
   "experiments_completed": 39,
   "experiments_queued": 0,
@@ -779,336 +761,16 @@
     "note": "Public synthetic wins do NOT imply actual 617M promotion without separate protected validation.",
     "public_proxy_accepted_count": 10
   },
-  "native_v9b_activation": {
-    "actual_model": true,
-    "authorization_expires_ist": "2027-01-01T00:00:00+05:30",
-    "checkpoint_mutated": false,
-    "claude_controller_touched": false,
-    "parent_run_id": "51552631918",
-    "stage": "H-003",
-    "status": "BASELINE_MATCH"
-  },
-  "native_v9b_results": [
-    {
-      "actual_model": true,
-      "asset_count": 6,
-      "asset_sha256_verified": true,
-      "batch_parity_fallbacks": [],
-      "batch_sizes_used": [
-        4
-      ],
-      "bundle_files_verified": 16,
-      "checkpoint_inventory_verified": true,
-      "checkpoint_writes": 0,
-      "cpu_seconds": 4180.3565,
-      "effective_batch_size": 4,
-      "elapsed_seconds": 1246.1562,
-      "exact_accuracy": 0.068182,
-      "exact_correct": 12,
-      "expansion_blocks": 56,
-      "frozen_persistent_coefficients": 543840384,
-      "historical_reference_exact": 12,
-      "hypothesis": "H-003-FULL-617M-CPU-OPT",
-      "id": "NAT-H003-MMAP-OPT",
-      "inference_seconds": 947.2599,
-      "matched_restore_comparison": {
-        "config_hash_match": true,
-        "elapsed_seconds": 121.9499,
-        "expanded_contains_answer_prefix_count": 6,
-        "expanded_exact_count": 1,
-        "expanded_logits_summary": {
-          "all_finite": true,
-          "answer_prefix_first_tok_prob_max": 0.999771,
-          "answer_prefix_first_tok_prob_mean": 0.958962,
-          "dtype": "torch.float32",
-          "eos_or_end_is_top1_count": 0,
-          "max": 15.560337,
-          "mean": -1.61168,
-          "min": -6.584091,
-          "std": 1.709916,
-          "top1_categories": {
-            "merge": 6
-          }
-        },
-        "expanded_nonempty_count": 6,
-        "expanded_parsed_count": 6,
-        "expanded_restore_memory": null,
-        "expanded_restore_status": "OK",
-        "first_diff_step_min": null,
-        "generated_ids_exact_matches": 6,
-        "logits_exact_matches": 6,
-        "logits_max_abs_diff": 0.0,
-        "logits_mean_abs_diff": 0.0,
-        "prompt_token_hash_matches": 6,
-        "prompts": 6,
-        "rope_exact_match": true,
-        "runtime": {
-          "buffer_dtypes": [
-            "torch.float32",
-            "torch.int8"
-          ],
-          "deterministic_algorithms": true,
-          "device": "cpu",
-          "num_threads": 4,
-          "param_dtypes": [
-            "torch.float32"
-          ],
-          "torch_version": "2.11.0+cpu"
-        },
-        "shard_audit": {
-          "shard_all_exact": true,
-          "shard_bytes_exact_match_count": 645,
-          "shard_shape_or_dtype_mismatch_count": 0,
-          "shard_tensor_count": 645,
-          "shard_value_mismatch_count": 0
-        },
-        "state_all_exact": true,
-        "state_counts_match": true,
-        "state_exact_match_count": 645,
-        "state_finite_mismatch_count": 0,
-        "state_shape_or_dtype_mismatch_count": 0,
-        "state_tensor_count_expanded": 645,
-        "state_tensor_count_streamed": 645,
-        "state_value_mismatch_count": 0,
-        "streamed_contains_answer_prefix_count": 6,
-        "streamed_exact_count": 1,
-        "streamed_logits_summary": {
-          "all_finite": true,
-          "answer_prefix_first_tok_prob_max": 0.999771,
-          "answer_prefix_first_tok_prob_mean": 0.958962,
-          "dtype": "torch.float32",
-          "eos_or_end_is_top1_count": 0,
-          "max": 15.560337,
-          "mean": -1.61168,
-          "min": -6.584091,
-          "std": 1.709916,
-          "top1_categories": {
-            "merge": 6
-          }
-        },
-        "streamed_nonempty_count": 6,
-        "streamed_parsed_count": 6,
-        "streamed_top_k_per_layer": [
-          9,
-          9,
-          9
-        ],
-        "tokenizer_answer_roundtrip_ok": true,
-        "tokenizer_chat_prefix_roundtrip_ok": 6,
-        "tokenizer_chat_prefix_roundtrip_total": 6,
-        "tokenizer_hash_match": true,
-        "top_k_match": true
-      },
-      "model_or_data_published": false,
-      "native_model_loaded": true,
-      "neural_banks": 27,
-      "optimizer_probe_gradient": "constant 0.001 mechanics probe; not a learning/accuracy trial",
-      "optimizer_probe_parameters": 73586059,
-      "optimizer_profile_seconds": 1.6564,
-      "optimizer_state_bytes_factored_adamw": 2442592,
-      "optimizer_state_bytes_fp32_adamw": 588690052,
-      "optimizer_state_bytes_int8_adamw": 149557200,
-      "optimizer_state_ratio_factored_vs_fp32": 0.004149,
-      "optimizer_state_ratio_int8_vs_fp32": 0.254051,
-      "optimizer_step_seconds_factored": 0.1084,
-      "optimizer_step_seconds_fp32": 0.2241,
-      "optimizer_step_seconds_int8": 0.6393,
-      "output_diagnostics": {
-        "contains_answer_casefold_count": 176,
-        "contains_answer_label_count": 176,
-        "contains_digit_count": 176,
-        "distinct_output_hashes": 17,
-        "empty_count": 0,
-        "exact_correct": 12,
-        "hit_max_tokens_count": 0,
-        "max_generated_tokens": 10,
-        "mean_generated_tokens": 5.886,
-        "min_generated_tokens": 5,
-        "non_ascii_count": 0,
-        "parsed_count": 172,
-        "per_family": {
-          "add": {
-            "contains_answer_label": 16,
-            "exact_correct": 0,
-            "parsed": 16,
-            "predicted_0": 0,
-            "predicted_1": 8,
-            "tested": 16
-          },
-          "divide": {
-            "contains_answer_label": 16,
-            "exact_correct": 1,
-            "parsed": 16,
-            "predicted_0": 0,
-            "predicted_1": 8,
-            "tested": 16
-          },
-          "funding": {
-            "contains_answer_label": 20,
-            "exact_correct": 0,
-            "parsed": 20,
-            "predicted_0": 0,
-            "predicted_1": 9,
-            "tested": 20
-          },
-          "margin": {
-            "contains_answer_label": 20,
-            "exact_correct": 0,
-            "parsed": 20,
-            "predicted_0": 0,
-            "predicted_1": 4,
-            "tested": 20
-          },
-          "microstructure": {
-            "contains_answer_label": 4,
-            "exact_correct": 0,
-            "parsed": 4,
-            "predicted_0": 0,
-            "predicted_1": 0,
-            "tested": 4
-          },
-          "multiply": {
-            "contains_answer_label": 16,
-            "exact_correct": 0,
-            "parsed": 16,
-            "predicted_0": 0,
-            "predicted_1": 6,
-            "tested": 16
-          },
-          "pnl": {
-            "contains_answer_label": 20,
-            "exact_correct": 1,
-            "parsed": 20,
-            "predicted_0": 0,
-            "predicted_1": 0,
-            "tested": 20
-          },
-          "research": {
-            "contains_answer_label": 4,
-            "exact_correct": 0,
-            "parsed": 4,
-            "predicted_0": 0,
-            "predicted_1": 0,
-            "tested": 4
-          },
-          "risk": {
-            "contains_answer_label": 20,
-            "exact_correct": 1,
-            "parsed": 20,
-            "predicted_0": 0,
-            "predicted_1": 7,
-            "tested": 20
-          },
-          "scanner": {
-            "contains_answer_label": 20,
-            "exact_correct": 8,
-            "parsed": 16,
-            "predicted_0": 0,
-            "predicted_1": 15,
-            "tested": 20
-          },
-          "sizing": {
-            "contains_answer_label": 4,
-            "exact_correct": 0,
-            "parsed": 4,
-            "predicted_0": 0,
-            "predicted_1": 0,
-            "tested": 4
-          },
-          "subtract": {
-            "contains_answer_label": 16,
-            "exact_correct": 1,
-            "parsed": 16,
-            "predicted_0": 0,
-            "predicted_1": 8,
-            "tested": 16
-          }
-        },
-        "per_panel": {
-          "legacy_32": {
-            "contains_answer_label": 32,
-            "exact_correct": 0,
-            "max_len": 10,
-            "mean_len": 8.188,
-            "min_len": 5,
-            "parsed": 28,
-            "stopped_early": 32,
-            "sum_len": 262,
-            "tested": 32
-          },
-          "post_checkpoint_paraphrases": {
-            "contains_answer_label": 72,
-            "exact_correct": 5,
-            "max_len": 7,
-            "mean_len": 5.236,
-            "min_len": 5,
-            "parsed": 72,
-            "stopped_early": 72,
-            "sum_len": 377,
-            "tested": 72
-          },
-          "structured_72": {
-            "contains_answer_label": 72,
-            "exact_correct": 7,
-            "max_len": 7,
-            "mean_len": 5.514,
-            "min_len": 5,
-            "parsed": 72,
-            "stopped_early": 72,
-            "sum_len": 397,
-            "tested": 72
-          }
-        },
-        "predicted_0_count": 0,
-        "predicted_1_count": 65,
-        "predicted_negative_count": 31,
-        "predicted_other_count": 76,
-        "replacement_char_count": 0,
-        "stopped_end_count": 176,
-        "stopped_eos_count": 0,
-        "sum_generated_tokens": 1036,
-        "top_output_hash_count": 65,
-        "total": 176
-      },
-      "parent_run_id": "51552631918",
-      "parity_checks_completed": 6,
-      "peak_rss_bytes": 2501087232,
-      "process_cpu_seconds": 4171.4689,
-      "process_peak_rss_bytes": 2501087232,
-      "quantization_scale_metadata_coefficients": 177957,
-      "release_id": 484448688,
-      "restore_plus_inference_seconds": 948.8605,
-      "restore_seconds": 1.6006,
-      "resume_chunks_completed": 11,
-      "resumed_from_count": 0,
-      "route_accuracy_delta_pp": 0.0,
-      "route_baseline_exact": 1,
-      "route_batch_size": 4,
-      "route_latency_speedup": 0.5829,
-      "route_profile_seconds": 108.5346,
-      "route_prompts": 6,
-      "route_selective_exact": 1,
-      "route_width_restored": true,
-      "selective_route": "top_k_1_of_9",
-      "semantic_coefficients": 617426443,
-      "stage": "H-003",
-      "status": "BASELINE_MATCH",
-      "tested": 176,
-      "total_state_elements": 617604400,
-      "trainable_coefficients": 73586059,
-      "wall_seconds_this_run": 1121.2741
-    }
-  ],
   "next_research_directions": [],
   "recent_error_corrections": [],
   "resources": {
     "consecutive_meaningful_cycles": 13,
     "cpu_hours_consumed": 0.251411,
-    "cycles_completed": 128,
+    "cycles_completed": 129,
     "peak_ram_bytes": 875667456,
     "peak_ram_mib": 835.1,
     "runner_cpu_model": "Intel(R) Xeon(R) 6975P-C",
-    "runner_mem_available_mib": 14633.0,
+    "runner_mem_available_mib": 14606.8,
     "runner_simd_flags": [
       "sse4_2",
       "avx2",
@@ -1131,6 +793,6 @@
     "paid_compute": false
   },
   "status": "IDLE",
-  "updated_at_utc": "2026-12-24T09:30:54.063182+00:00",
-  "workflow_run_id": "51555997817"
+  "updated_at_utc": "2026-12-24T09:36:41.498965+00:00",
+  "workflow_run_id": "51556962089"
 }
