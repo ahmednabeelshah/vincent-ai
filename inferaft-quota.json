@@ -5,11 +5,11 @@
   "date_utc": "2026-12-24",
   "expired_uncertain_tokens": 72062,
   "external_used_tokens": 0,
-  "last_updated_at": 1798136358.7537916,
+  "last_updated_at": 1798136616.3663545,
   "personal_reserve": 2000000,
   "previous_day": null,
   "provider": "inferaft",
-  "request_count": 11,
+  "request_count": 15,
   "reservations": {},
   "reset_at_epoch": 1798156800,
   "run_usage": {
@@ -34,6 +34,13 @@
       "vincent_prompt_tokens": 25040,
       "vincent_used_tokens": 61130
     },
+    "51642469293": {
+      "expired_uncertain_tokens": 0,
+      "request_count": 4,
+      "vincent_completion_tokens": 21025,
+      "vincent_prompt_tokens": 15118,
+      "vincent_used_tokens": 36143
+    },
     "pr102-live-probes-20261224": {
       "expired_uncertain_tokens": 0,
       "request_count": 1,
@@ -45,7 +52,7 @@
   "schema_version": 2,
   "telemetry": null,
   "vincent_cap": 3000000,
-  "vincent_completion_tokens": 48614,
-  "vincent_prompt_tokens": 65192,
-  "vincent_used_tokens": 185868
+  "vincent_completion_tokens": 69639,
+  "vincent_prompt_tokens": 80310,
+  "vincent_used_tokens": 222011
 }

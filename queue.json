@@ -2546,8 +2546,20 @@
         "test": "tests/test_ws_data.py",
         "test_sha256": "5950457c3524b9942abdb4324f86084e3db3beb2f10f99f497736dbb38335d20"
       },
+      "failed_patch_sha256s": [
+        "23ee9a0e377abd09701e208beac53ad876a500f73af433c1e68581b80b002189"
+      ],
+      "failure_feedback": "Test runner result:\n{'failure_code': 'VALIDATION_ERROR', 'returncode': -1, 'stderr_tail': 'CodingEngineError', 'stdout_tail': '', 'timed_out': False}\nBenchmark result:\nNone\nResearch experiment:\n{}",
       "generate_independent_acceptance_test": true,
+      "last_error_code": "VALIDATION_ERROR",
+      "last_fingerprint": "fa55ccbed91e2eb3e0836750cd6ab63d33d5f27262445cb1f915e6d6d8753cfd",
+      "last_patch_sha256": "23ee9a0e377abd09701e208beac53ad876a500f73af433c1e68581b80b002189",
       "logical_base_sha": "4adf81fdd7cec62b1021f3cdef30c0075b67586f",
+      "logical_cycle_usage": {
+        "input_tokens": 15118,
+        "output_tokens": 21025,
+        "request_count": 4
+      },
       "opportunity_evidence": "0adfb08c002ffce7db3c4882648151e4b69dec9b275329fba492b8c4443af51c",
       "opportunity_id": "0adfb08c002ffce7db3c4882648151e4b69dec9b275329fba492b8c4443af51c",
       "owner_authorization": {
@@ -2559,9 +2571,10 @@
         "owner_authorized": true,
         "source": "Explicit owner authorization 2026-12-24 for live DeepSeek V4.1 Flash validation"
       },
+      "owner_authorized_live_cycle_completed_at": 1798136616,
       "owner_authorized_live_cycle_started_at": 1798136413,
       "owner_authorized_live_cycles_started": 1,
-      "status": "QUEUED",
+      "status": "REVIEW_HOLD",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/datafactory/generators/langid.py:detect. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-0adfb08c002ffce7db3c4882648151e4",

@@ -1,10 +1,5 @@
 {
-  "active": {
-    "claimed_at": 1798136413.0603445,
-    "expires_at": 1798140013.0603445,
-    "run_id": "51642469293",
-    "task_id": "auto-research-0adfb08c002ffce7db3c4882648151e4"
-  },
+  "active": null,
   "entries": {
     "0b7c95bf4d91552b124341eecb3bcb85b496273d9647ffde12469f10ecafde44": {
       "error_code": "PATCH_VALIDATION",
@@ -993,6 +988,12 @@
       "status": "REVIEW_HOLD",
       "task_id": "external-coding-cooldown-inspection-001",
       "updated_at": 1798092061
+    },
+    "fa55ccbed91e2eb3e0836750cd6ab63d33d5f27262445cb1f915e6d6d8753cfd": {
+      "patch_sha256": "23ee9a0e377abd09701e208beac53ad876a500f73af433c1e68581b80b002189",
+      "status": "REVIEW_HOLD",
+      "task_id": "auto-research-0adfb08c002ffce7db3c4882648151e4",
+      "updated_at": 1798136616
     },
     "fpoc-persist-compiled-artifacts-001": {
       "error_code": "PATCH_VALIDATION",

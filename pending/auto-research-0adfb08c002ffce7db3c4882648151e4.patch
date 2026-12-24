@@ -1,0 +1,39 @@
+diff --git a/vincent/datafactory/generators/langid.py b/vincent/datafactory/generators/langid.py
+--- a/vincent/datafactory/generators/langid.py
++++ b/vincent/datafactory/generators/langid.py
+@@ -23,11 +23,10 @@
+ 
+ 
+ def detect(text: str) -> str:
+-    letters = [c for c in text if c.isalpha()]
+-    if not letters:
+-        return "unk"
+     sc: Counter = Counter()
+-    for c in letters:
++    for c in text:
++        if not c.isalpha():
++            continue
+         o = ord(c)
+         if 0x4E00 <= o <= 0x9FFF:
+             sc["zh"] += 1
+@@ -39,13 +38,17 @@
+             sc["hi"] += 1
+         else:
+             sc["latin"] += 1
++    if not sc:
++        return "unk"
+     script, n = sc.most_common(1)[0]
+     if script != "latin":
+         return script
+-    toks = re.findall(r"[^\W\d_]+", text.lower())
+-    score = Counter({l: sum(t in set(ws) for t in toks) for l, ws in STOP.items()})
++    lower = text.lower()
++    toks = re.findall(r"[^\W\d_]+", lower)
++    stop_sets = {l: set(ws) for l, ws in STOP.items()}
++    score = Counter({l: sum(t in stop_sets[l] for t in toks) for l in STOP})
+     for l, cs in CUES.items():
+-        score[l] += sum(text.lower().count(c) for c in cs) * 0.5
++        score[l] += sum(lower.count(c) for c in cs) * 0.5
+     best = score.most_common(2)
+     if not best or best[0][1] == 0 or (len(best) > 1 and best[0][1] == best[1][1]):
+         return "unk"

@@ -1,0 +1,157 @@
+{
+  "acceptance_test_receipt": null,
+  "auto_merge": {
+    "reasons": [
+      "CANDIDATE_NOT_PUBLISHED"
+    ],
+    "status": "NOT_ELIGIBLE"
+  },
+  "candidate_branch": null,
+  "error_category": null,
+  "execution_diagnostics": {
+    "correction_completed": false,
+    "fallback_events": [],
+    "generation_completed": true,
+    "input_tokens": 15118,
+    "output_tokens": 21025,
+    "patch_regeneration_attempts": 0,
+    "patch_regeneration_rules": [],
+    "quota_snapshot": {
+      "active_reserved_tokens": 0,
+      "billing_blocked": false,
+      "daily_allowance": 5000000,
+      "date_utc": "2026-12-24",
+      "expired_uncertain_tokens": 72062,
+      "external_used_tokens": 0,
+      "personal_reserve": 2000000,
+      "provider": "inferaft",
+      "quota_basis": "LOCAL_ACCOUNTING",
+      "request_count": 15,
+      "reset_at_epoch": 1798156800,
+      "safe_remaining_tokens": 2777989,
+      "telemetry_present": false,
+      "vincent_cap": 3000000,
+      "vincent_completion_tokens": 69639,
+      "vincent_prompt_tokens": 80310,
+      "vincent_used_tokens": 222011
+    },
+    "request_count": 4,
+    "requests": [
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 3393,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 10524,
+        "provider": "inferaft",
+        "stage": "acceptance_test"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 3409,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 5388,
+        "provider": "inferaft",
+        "stage": "analysis"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 4377,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 2322,
+        "provider": "inferaft",
+        "stage": "generation"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 3939,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 2791,
+        "provider": "inferaft",
+        "stage": "review"
+      }
+    ],
+    "review_completed": true
+  },
+  "failure_code": null,
+  "failure_diagnostics": {
+    "model_usage": {
+      "by_model": {},
+      "by_stage": {},
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "request_count": 0
+    },
+    "patch_format_corrections": 0
+  },
+  "failure_stage": null,
+  "fallback_events": [],
+  "fingerprint": "fa55ccbed91e2eb3e0836750cd6ab63d33d5f27262445cb1f915e6d6d8753cfd",
+  "models": {
+    "coding": "deepseek-v4.1-flash",
+    "reasoning": "deepseek-v4.1-flash",
+    "verification": "deepseek-v4.1-flash"
+  },
+  "patch_sha256": "23ee9a0e377abd09701e208beac53ad876a500f73af433c1e68581b80b002189",
+  "primary_provider": "inferaft",
+  "quota_merge_error": null,
+  "quota_snapshot": {
+    "active_reserved_tokens": 0,
+    "billing_blocked": false,
+    "daily_allowance": 5000000,
+    "date_utc": "2026-12-24",
+    "expired_uncertain_tokens": 72062,
+    "external_used_tokens": 0,
+    "personal_reserve": 2000000,
+    "provider": "inferaft",
+    "quota_basis": "LOCAL_ACCOUNTING",
+    "request_count": 15,
+    "reset_at_epoch": 1798156800,
+    "safe_remaining_tokens": 2777989,
+    "telemetry_present": false,
+    "vincent_cap": 3000000,
+    "vincent_completion_tokens": 69639,
+    "vincent_prompt_tokens": 80310,
+    "vincent_used_tokens": 222011
+  },
+  "research_experiment": null,
+  "run_id": "51642469293",
+  "status": "REVIEW_HOLD",
+  "task_id": "auto-research-0adfb08c002ffce7db3c4882648151e4",
+  "test_metrics": {
+    "benchmark_baseline_throughput_per_second": null,
+    "benchmark_candidate_throughput_per_second": null,
+    "benchmark_throughput_change_percent": null,
+    "cpu_seconds": null,
+    "os_isolation": null,
+    "peak_child_rss_bytes": null,
+    "wall_seconds": null
+  },
+  "test_passed": false,
+  "updated_at": 1798136616,
+  "usage": {
+    "coding": {
+      "completion_tokens": 2322,
+      "prompt_tokens": 4377,
+      "requests": 1
+    },
+    "reasoning": {
+      "completion_tokens": 5388,
+      "prompt_tokens": 3409,
+      "requests": 1
+    },
+    "verification": {
+      "completion_tokens": 2791,
+      "prompt_tokens": 3939,
+      "requests": 1
+    }
+  },
+  "validation_rule": null
+}
