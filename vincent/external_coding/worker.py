@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
@@ -86,12 +87,16 @@ def _provider_retry_deadline(task: dict, failure: dict, now: float) -> tuple[int
     delay = failure.get("retry_after_seconds")
     try:
         deadline = float(provider_at) if provider_at is not None else None
-    except (TypeError, ValueError):
+        if deadline is not None and not math.isfinite(deadline):
+            deadline = None
+    except (TypeError, ValueError, OverflowError):
         deadline = None
     if deadline is None:
         try:
             seconds = float(delay) if delay is not None else None
-        except (TypeError, ValueError):
+            if seconds is not None and not math.isfinite(seconds):
+                seconds = None
+        except (TypeError, ValueError, OverflowError):
             seconds = None
         if seconds is not None and seconds >= 0:
             deadline = now + seconds
@@ -246,7 +251,18 @@ def command_claim(args) -> int:
         if status in ("QUEUED", "REPAIR_PENDING"):
             task = item
             break
-        if status == "PROVIDER_COOLDOWN" and float(item.get("next_attempt_at", 0) or 0) <= now:
+        if status == "PROVIDER_COOLDOWN":
+            try:
+                deadline = float(item.get("next_attempt_at", 0) or 0)
+            except (TypeError, ValueError, OverflowError):
+                deadline = float("inf")
+            if not math.isfinite(deadline):
+                item["status"] = "PROVIDER_HOLD"
+                item["last_error_code"] = "INVALID_PROVIDER_RETRY_DEADLINE"
+                queue_changed = True
+                continue
+            if deadline > now:
+                continue
             resume = item.get("provider_resume_status", "QUEUED")
             if resume not in ("QUEUED", "REPAIR_PENDING"):
                 raise CodingEngineError("Provider cooldown has an invalid resume status")
