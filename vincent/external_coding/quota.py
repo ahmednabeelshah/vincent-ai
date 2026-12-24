@@ -238,7 +238,7 @@ class QuotaReservation:
 class DailyTokenLedger:
     """Thread/process-safe daily token ledger with atomic reservations and UTC reset."""
 
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
 
     def __init__(
         self,
@@ -287,6 +287,8 @@ class DailyTokenLedger:
             "vincent_completion_tokens": 0,
             "external_used_tokens": 0,
             "expired_uncertain_tokens": 0,
+            "base_used_tokens": 0,
+            "run_usage": {},
             "request_count": 0,
             "billing_blocked": False,
             "telemetry": None,
@@ -322,7 +324,7 @@ class DailyTokenLedger:
     def _validate_state(self, data: Any) -> bool:
         if not isinstance(data, dict):
             return False
-        if data.get("schema_version") != self.SCHEMA_VERSION:
+        if data.get("schema_version") not in (1, self.SCHEMA_VERSION):
             return False
         if data.get("provider") != self.provider:
             return False
@@ -339,6 +341,25 @@ class DailyTokenLedger:
             val = data.get(key)
             if isinstance(val, bool) or not isinstance(val, int) or val < 0:
                 return False
+        base_used = data.get("base_used_tokens", 0)
+        if isinstance(base_used, bool) or not isinstance(base_used, int) or base_used < 0:
+            return False
+        run_usage = data.get("run_usage", {})
+        if not isinstance(run_usage, dict):
+            return False
+        for rid, item in run_usage.items():
+            if not isinstance(rid, str) or not rid or not isinstance(item, dict):
+                return False
+            for k in (
+                "vincent_used_tokens",
+                "vincent_prompt_tokens",
+                "vincent_completion_tokens",
+                "expired_uncertain_tokens",
+                "request_count",
+            ):
+                v = item.get(k, 0)
+                if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+                    return False
         if not isinstance(data.get("billing_blocked"), bool):
             return False
         if not isinstance(data.get("reservations"), dict):
@@ -354,6 +375,48 @@ class DailyTokenLedger:
                 return False
         return True
 
+    def _normalize_v2(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Upgrade a validated v1 ledger dict to v2 without losing prior usage."""
+        out = dict(data)
+        if out.get("schema_version") == 1 or "run_usage" not in out:
+            out["schema_version"] = self.SCHEMA_VERSION
+            out.setdefault("run_usage", {})
+            if "base_used_tokens" not in out:
+                out["base_used_tokens"] = int(out.get("vincent_used_tokens", 0))
+        return out
+
+    def _record_run_usage(
+        self,
+        state: dict[str, Any],
+        run_id: str,
+        *,
+        used: int = 0,
+        prompt: int = 0,
+        completion: int = 0,
+        uncertain: int = 0,
+        requests: int = 0,
+    ) -> None:
+        key = str(run_id or "").strip()[:100]
+        if not key:
+            state["base_used_tokens"] = int(state.get("base_used_tokens", 0)) + int(used)
+            return
+        run_usage = state.setdefault("run_usage", {})
+        bucket = run_usage.setdefault(
+            key,
+            {
+                "vincent_used_tokens": 0,
+                "vincent_prompt_tokens": 0,
+                "vincent_completion_tokens": 0,
+                "expired_uncertain_tokens": 0,
+                "request_count": 0,
+            },
+        )
+        bucket["vincent_used_tokens"] += int(used)
+        bucket["vincent_prompt_tokens"] += int(prompt)
+        bucket["vincent_completion_tokens"] += int(completion)
+        bucket["expired_uncertain_tokens"] += int(uncertain)
+        bucket["request_count"] += int(requests)
+
     def _load_unlocked(self, now: float) -> tuple[dict[str, Any], bool]:
         today = utc_date_str(now)
         if not self.path.exists():
@@ -365,11 +428,10 @@ class DailyTokenLedger:
             return {}, True
         if not self._validate_state(data):
             return {}, True
+        data = self._normalize_v2(data)
         if data["date_utc"] != today:
             # Automatic UTC midnight reset; keep sanitized previous day summary.
-            # Note: billing_blocked stays sticky across midnight only if explicitly needed;
-            # on a fresh UTC day free-tier counters reset to 0 while billing_blocked carries
-            # forward so a billing block is never silently bypassed without review.
+            # billing_blocked carries forward so a billing block is never silently bypassed.
             prev_summary = {
                 "date_utc": data["date_utc"],
                 "vincent_used_tokens": data["vincent_used_tokens"],
@@ -403,6 +465,13 @@ class DailyTokenLedger:
             tokens = int(entry.get("reserved_tokens", 0))
             state["expired_uncertain_tokens"] += tokens
             state["vincent_used_tokens"] += tokens
+            self._record_run_usage(
+                state,
+                str(entry.get("run_id", "")),
+                used=tokens,
+                uncertain=tokens,
+                requests=0,
+            )
         return True
 
     def _active_reserved_tokens(self, state: dict[str, Any]) -> int:
@@ -545,12 +614,27 @@ class DailyTokenLedger:
                     state["vincent_used_tokens"] += int(charged)
                     state["expired_uncertain_tokens"] += int(charged)
                     state["request_count"] += 1
+                    self._record_run_usage(
+                        state,
+                        reservation.run_id,
+                        used=int(charged),
+                        uncertain=int(charged),
+                        requests=1,
+                    )
                 else:
                     charged = actual_total if actual_total > 0 else (entry["reserved_tokens"] if entry else reservation.reserved_tokens)
                     state["vincent_used_tokens"] += int(charged)
                     state["vincent_prompt_tokens"] += p_tok
                     state["vincent_completion_tokens"] += c_tok
                     state["request_count"] += 1
+                    self._record_run_usage(
+                        state,
+                        reservation.run_id,
+                        used=int(charged),
+                        prompt=p_tok,
+                        completion=c_tok,
+                        requests=1,
+                    )
                 if telemetry is not None and (telemetry.has_token_data() or telemetry.header_malformed):
                     state["telemetry"] = telemetry.to_dict()
                     if (
@@ -592,34 +676,113 @@ class DailyTokenLedger:
         self._with_lock(op)
 
     def merge_snapshot(self, remote_state: Mapping[str, Any]) -> dict[str, Any]:
-        """Conservatively merge an exported quota snapshot (never reduces usage counts)."""
+        """Conservatively merge an exported quota snapshot across independent/concurrent runs.
+
+        Uses per-run usage buckets so distinct concurrent runs sum accurately while
+        re-merging the same run_id remains idempotent. Never reduces usage counts.
+        """
         if not self._validate_state(remote_state):
             raise ValueError("Refusing to merge invalid quota snapshot")
+        remote = self._normalize_v2(dict(remote_state))
 
         def op(state: dict[str, Any], now: float):
             self._reclaim_expired(state, now)
-            if remote_state["date_utc"] == state["date_utc"]:
-                for key in (
-                    "vincent_used_tokens",
-                    "vincent_prompt_tokens",
-                    "vincent_completion_tokens",
-                    "external_used_tokens",
-                    "expired_uncertain_tokens",
-                    "request_count",
-                ):
-                    state[key] = max(int(state[key]), int(remote_state[key]))
-                if remote_state.get("billing_blocked"):
+            if remote["date_utc"] == state["date_utc"]:
+                state["base_used_tokens"] = max(
+                    int(state.get("base_used_tokens", 0)),
+                    int(remote.get("base_used_tokens", 0)),
+                )
+                local_runs = state.setdefault("run_usage", {})
+                for rid, rbucket in (remote.get("run_usage") or {}).items():
+                    lbucket = local_runs.setdefault(
+                        rid,
+                        {
+                            "vincent_used_tokens": 0,
+                            "vincent_prompt_tokens": 0,
+                            "vincent_completion_tokens": 0,
+                            "expired_uncertain_tokens": 0,
+                            "request_count": 0,
+                        },
+                    )
+                    for k in (
+                        "vincent_used_tokens",
+                        "vincent_prompt_tokens",
+                        "vincent_completion_tokens",
+                        "expired_uncertain_tokens",
+                        "request_count",
+                    ):
+                        lbucket[k] = max(int(lbucket.get(k, 0)), int(rbucket.get(k, 0)))
+
+                sum_used = state["base_used_tokens"] + sum(
+                    int(b.get("vincent_used_tokens", 0)) for b in local_runs.values()
+                )
+                sum_prompt = sum(int(b.get("vincent_prompt_tokens", 0)) for b in local_runs.values())
+                sum_completion = sum(int(b.get("vincent_completion_tokens", 0)) for b in local_runs.values())
+                sum_uncertain = sum(int(b.get("expired_uncertain_tokens", 0)) for b in local_runs.values())
+                sum_requests = sum(int(b.get("request_count", 0)) for b in local_runs.values())
+
+                state["vincent_used_tokens"] = max(
+                    int(state["vincent_used_tokens"]), int(remote["vincent_used_tokens"]), sum_used
+                )
+                state["vincent_prompt_tokens"] = max(
+                    int(state["vincent_prompt_tokens"]), int(remote["vincent_prompt_tokens"]), sum_prompt
+                )
+                state["vincent_completion_tokens"] = max(
+                    int(state["vincent_completion_tokens"]), int(remote["vincent_completion_tokens"]), sum_completion
+                )
+                state["expired_uncertain_tokens"] = max(
+                    int(state["expired_uncertain_tokens"]), int(remote["expired_uncertain_tokens"]), sum_uncertain
+                )
+                state["request_count"] = max(
+                    int(state["request_count"]), int(remote["request_count"]), sum_requests
+                )
+                state["external_used_tokens"] = max(
+                    int(state["external_used_tokens"]), int(remote["external_used_tokens"])
+                )
+                if remote.get("billing_blocked"):
                     state["billing_blocked"] = True
-                rt = remote_state.get("telemetry")
+                rt = remote.get("telemetry")
                 lt = state.get("telemetry")
                 if isinstance(rt, dict):
                     if not isinstance(lt, dict) or (rt.get("observed_at") or 0) >= (lt.get("observed_at") or 0):
                         state["telemetry"] = dict(rt)
-            elif remote_state.get("billing_blocked"):
+            elif remote.get("billing_blocked"):
                 state["billing_blocked"] = True
             return self._snapshot_unlocked(state), True
 
         return self._with_lock(op)
+
+    def ensure_safe_to_claim(self, min_tokens: int = 1024) -> dict[str, Any]:
+        """Fail closed before claiming work if quota state is corrupt, blocked, or exhausted."""
+        snap = self.snapshot()
+        if snap.get("billing_blocked"):
+            raise QuotaExceededError(
+                "Provider billing hold is active; refusing task claim",
+                status_code=402,
+                code="BILLING_REQUIRED",
+                retry_eligible=False,
+            )
+        if snap.get("quota_basis") in (
+            "TELEMETRY_MALFORMED",
+            "TELEMETRY_REQUIRED",
+            "PROVIDER_LIMIT_BELOW_RESERVE",
+        ):
+            raise QuotaExceededError(
+                f"Cannot establish quota safety ({snap.get('quota_basis')}); failing closed",
+                status_code=None,
+                code="QUOTA_UNKNOWN_FAIL_CLOSED",
+                retry_at_epoch=int(snap.get("reset_at_epoch") or 0) or None,
+                retry_eligible=False,
+            )
+        if int(snap.get("safe_remaining_tokens", 0)) < max(1, int(min_tokens)):
+            raise QuotaExceededError(
+                "Insufficient daily Vincent token quota remaining; failing closed",
+                status_code=429,
+                code="QUOTA_OR_RATE_LIMIT",
+                retry_at_epoch=int(snap.get("reset_at_epoch") or 0) or None,
+                retry_eligible=True,
+            )
+        return snap
 
     def _snapshot_unlocked(self, state: dict[str, Any]) -> dict[str, Any]:
         safe, basis = self._compute_safe_remaining(state)

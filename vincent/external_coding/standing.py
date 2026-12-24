@@ -39,8 +39,6 @@ def _is_admitted_model(model: object) -> bool:
         or name == "deepseek-v4.1-flash"
         or name == "openrouter/free"
         or name.endswith(":free")
-        or name.startswith("gemini-")
-        or name.startswith("llama-")
     )
 
 
@@ -51,17 +49,35 @@ def read_policy(state: Path) -> dict | None:
     return validate_policy(json.loads(path.read_text(encoding="utf-8")))
 
 
+POLICY_IDS = frozenset({
+    POLICY_ID,
+    "vincent-external-research-20261224-v2-deepseek",
+})
+
+
 def validate_policy(p: dict) -> dict:
-    if (not isinstance(p, dict) or p.get("schema_version") != 2
-            or p.get("policy_id") != POLICY_ID
+    if (not isinstance(p, dict)
+            or p.get("schema_version") not in (2, 3)
+            or p.get("policy_id") not in POLICY_IDS
             or type(p.get("enabled")) is not bool
             or p.get("owner_authorized") is not True
             or p.get("billing_status") not in ("UNVERIFIED", "VERIFIED_FREE")
             or p.get("cost_risk_accepted") is not True
             or not isinstance(p.get("validation_task_id"), str)
-            or not re.fullmatch(r"benchmark-logsumexp-positive-infinity-\d{3,6}", p["validation_task_id"])
+            or not (
+                re.fullmatch(r"benchmark-logsumexp-positive-infinity-\d{3,6}", p["validation_task_id"])
+                or re.fullmatch(r"[a-z0-9][a-z0-9-]{3,63}", p["validation_task_id"])
+                and p.get("schema_version") == 3
+            )
             or p.get("discovery_scope") != "public-research-python"):
         raise CodingEngineError("Invalid standing owner policy; no standing inference allowed")
+    if p.get("schema_version") == 3:
+        if "auto_merge_low_risk" in p and type(p["auto_merge_low_risk"]) is not bool:
+            raise CodingEngineError("Invalid auto_merge_low_risk flag in standing policy")
+        if "max_patch_lines" in p:
+            mpl = p["max_patch_lines"]
+            if isinstance(mpl, bool) or not isinstance(mpl, int) or not (1 <= mpl <= 500):
+                raise CodingEngineError("Invalid max_patch_lines in standing policy")
     return p
 
 
@@ -75,7 +91,7 @@ def policy_digest(p: dict) -> str:
 
 def live_verified(state: Path, queue: dict, journal: dict, policy: dict) -> bool:
     task = next((t for t in queue["tasks"] if t.get("task_id") == policy["validation_task_id"]), {})
-    if (task.get("status") != "AWAITING_HUMAN_REVIEW"
+    if (task.get("status") not in ("AWAITING_HUMAN_REVIEW", "AUTO_MERGED")
             or task.get("owner_authorized_live_cycles_started") != 1
             or task.get("owner_authorization", {}).get("allow_cpu_self_correction") is not True):
         return False
@@ -96,12 +112,12 @@ def live_verified(state: Path, queue: dict, journal: dict, policy: dict) -> bool
                        if r.get("http_status") == 200 and r.get("completion_status") == "COMPLETED"
                        and _is_admitted_model(r.get("model"))}
         digest = receipt.get("patch_sha256") or ""
-        if (receipt.get("status") == "AWAITING_HUMAN_REVIEW" and receipt.get("test_passed") is True
+        if (receipt.get("status") in ("AWAITING_HUMAN_REVIEW", "AUTO_MERGED") and receipt.get("test_passed") is True
                 and diagnostics.get("generation_completed") is True and diagnostics.get("review_completed") is True
                 and {"analysis", "generation", "review"}.issubset(successful)
                 and re.fullmatch(r"[a-f0-9]{64}", digest)
                 and re.fullmatch(r"[a-f0-9]{64}", fp or "")
-                and entry.get("status") == "AWAITING_HUMAN_REVIEW" and entry.get("task_id") == task["task_id"]
+                and entry.get("status") in ("AWAITING_HUMAN_REVIEW", "AUTO_MERGED") and entry.get("task_id") == task["task_id"]
                 and entry.get("patch_sha256") == digest
                 and entry.get("base_sha") == task.get("logical_base_sha")
                 and re.fullmatch(r"[a-f0-9]{40}", entry.get("candidate_commit") or "")
@@ -116,9 +132,13 @@ def live_verified(state: Path, queue: dict, journal: dict, policy: dict) -> bool
 def standing_status(state: Path, queue: dict, journal: dict, policy: dict) -> str:
     if not policy["enabled"]:
         return "OWNER_REVOKED"
+    ignore_legacy = bool(policy.get("ignore_legacy_databricks_holds")) and policy.get("billing_status") == "VERIFIED_FREE"
+    pid = policy.get("policy_id", POLICY_ID)
     for task in queue["tasks"]:
         auth = task.get("owner_authorization", {})
-        if task.get("task_id") != policy["validation_task_id"] and auth.get("standing_policy_id") != POLICY_ID:
+        if task.get("task_id") != policy["validation_task_id"] and auth.get("standing_policy_id") not in (pid, POLICY_ID):
+            continue
+        if ignore_legacy and auth.get("billing_status") == "UNVERIFIED":
             continue
         if task.get("status") == "PROVIDER_COOLDOWN":
             continue
@@ -135,7 +155,19 @@ def task_template(spec: dict, base: str, evidence: str, policy: dict) -> dict:
         raise CodingEngineError("Invalid research evidence or source identity")
     task_id = "auto-research-" + evidence[:32]
     scope = ", ".join(d["path"] + ":" + (d["name"] or "module") for d in spec["scopes"])
-    return {
+    is_v3_free = policy.get("schema_version") == 3 and policy.get("billing_status") == "VERIFIED_FREE"
+    auth = {
+        "owner_authorized": True,
+        "authorized_task_id": task_id,
+        "billing_status": "VERIFIED_FREE" if is_v3_free else "UNVERIFIED",
+        "cost_risk_accepted": True,
+        "maximum_live_cycles": 1,
+        "allow_cpu_self_correction": True,
+        "standing_policy_id": policy.get("policy_id", POLICY_ID),
+        "standing_policy_sha256": policy_digest(policy),
+        "source": "Durable owner authorization after verified genuine live validation",
+    }
+    task = {
         "task_id": task_id, "opportunity_id": evidence, "opportunity_evidence": evidence,
         "experiment_spec": spec, "status": "QUEUED", "target_branch": "main",
         "logical_base_sha": base,
@@ -149,19 +181,19 @@ def task_template(spec: dict, base: str, evidence: str, policy: dict) -> dict:
         "test_command": ["python3", "-m", "pytest", "-q", spec["test"]],
         "test_timeout_seconds": 600, "test_ram_mb": 4096,
         "owner_authorized_live_cycles_started": 0,
-        "owner_authorization": {"owner_authorized": True, "authorized_task_id": task_id,
-            "billing_status": "UNVERIFIED", "cost_risk_accepted": True, "maximum_live_cycles": 1,
-            "allow_cpu_self_correction": True, "standing_policy_id": POLICY_ID,
-            "standing_policy_sha256": policy_digest(policy),
-            "source": "Durable owner authorization after verified genuine live validation"}
+        "owner_authorization": auth,
     }
+    if is_v3_free and policy.get("auto_merge_low_risk") is True:
+        task["generate_independent_acceptance_test"] = True
+    return task
 
 
 def validate_standing_task(task: dict, policy: dict) -> None:
     expected = task_template(task.get("experiment_spec"), task["logical_base_sha"],
                              task["opportunity_evidence"], policy)
+    allowed_extra = {"status", "owner_authorized_live_cycles_started", "weakness_findings"}
     for key, value in expected.items():
-        if key not in {"status", "owner_authorized_live_cycles_started"} and task.get(key) != value:
+        if key not in allowed_extra and task.get(key) != value:
             raise CodingEngineError("Standing task differs from immutable evidence-derived template")
 
 
@@ -172,7 +204,27 @@ def discover(repo: Path, queue: dict, policy: dict) -> list[dict]:
     if not ranked:
         return []
     score, evidence, spec, _ = ranked[0]
+    # For schema v3 auto-merge policies, prefer the highest-ranked low-risk module.
+    if policy.get("schema_version") == 3 and policy.get("auto_merge_low_risk") is True:
+        from .automerge import is_low_risk_path
+        for cand in ranked:
+            paths = list((cand[2].get("files") or {}).keys())
+            if paths and all(is_low_risk_path(p) for p in paths):
+                score, evidence, spec, _ = cand
+                break
     task = task_template(spec, base, evidence, policy)
+    # Attach deterministic AST weakness findings for targeted hypothesis generation.
+    try:
+        findings = []
+        for rel in task["editable_paths"]:
+            p = repo / rel
+            if p.is_file():
+                src = p.read_text(encoding="utf-8")
+                findings.extend(discovery.scan_weaknesses(src, ast.parse(src), rel)[:5])
+        if findings:
+            task["weakness_findings"] = findings[:10]
+    except (OSError, SyntaxError, UnicodeError):
+        pass
     queue["tasks"].append(task)
     return [{"opportunity_id": evidence, "score": score, "status": "QUEUED", **stats}]
 

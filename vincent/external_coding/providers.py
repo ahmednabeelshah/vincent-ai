@@ -300,11 +300,13 @@ def build_default_coding_client(
     environ: Mapping[str, str] | None = None,
     run_id: str = "",
     task_id: str = "",
-    require_verified_free: bool = False,
+    require_verified_free: bool = True,
 ) -> Any:
-    """Build the primary Inferaft client with authorized fallback providers.
+    """Build the primary Inferaft client with verified-free-only fallback providers.
 
-    Preserves DatabricksClient compatibility when INFERAFT_API_KEY is absent.
+    Fallback providers without verified free eligibility (gemini, groq, and
+    databricks when VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED != 'true')
+    are disabled by default when require_verified_free=True.
     """
     env = os.environ if environ is None else environ
     raw_order = env.get("VINCENT_CODING_PROVIDER_ORDER", "")
@@ -314,6 +316,7 @@ def build_default_coding_client(
         order = DEFAULT_PROVIDER_ORDER
 
     allow_extra_fallbacks = env.get("VINCENT_ENABLE_FREE_FALLBACKS", "true").lower() not in ("0", "false", "no")
+    databricks_free_confirmed = env.get("VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED", "").lower() == "true"
     providers: list[Any] = []
     seen: set[str] = set()
 
@@ -350,11 +353,21 @@ def build_default_coding_client(
                     )
                 )
         elif name == "databricks":
+            if require_verified_free and not databricks_free_confirmed:
+                continue
             token = env.get("DATABRICKS_TOKEN", "")
             if token:
-                providers.append(databricks_cls(token=token))
+                client = databricks_cls(token=token)
+                if databricks_free_confirmed:
+                    try:
+                        client.verified_free = True
+                    except Exception:
+                        pass
+                providers.append(client)
         elif name in FALLBACK_PROVIDER_SPECS and allow_extra_fallbacks:
             spec = FALLBACK_PROVIDER_SPECS[name]
+            if require_verified_free and not bool(spec["verified_free"]):
+                continue
             key = env.get(spec["env"], "")
             if key:
                 providers.append(
@@ -370,6 +383,8 @@ def build_default_coding_client(
                 )
 
     if not providers:
+        if require_verified_free:
+            raise ConfigurationError("No verified-free external coding provider is configured")
         # Preserve legacy error behavior when no provider secrets exist.
         return databricks_cls(token=env.get("DATABRICKS_TOKEN", ""))
     return FallbackCodingClient(providers, require_verified_free=require_verified_free)

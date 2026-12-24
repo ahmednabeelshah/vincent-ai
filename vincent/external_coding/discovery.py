@@ -79,6 +79,58 @@ def declarations(record):
     return result
 
 
+def scan_weaknesses(source: str, tree: ast.AST, path: str) -> list[dict]:
+    """Deterministically detect real Python code weaknesses without executing code."""
+    findings: list[dict] = []
+
+    def add(kind: str, lineno: int, severity: int, detail: str) -> None:
+        findings.append({
+            "kind": kind,
+            "path": path,
+            "line": int(lineno),
+            "severity": int(severity),
+            "detail": detail,
+        })
+
+    def loop_depth(node: ast.AST, depth: int = 0) -> int:
+        if isinstance(node, (ast.For, ast.While, ast.AsyncFor)):
+            depth += 1
+        best = depth
+        for child in ast.iter_child_nodes(node):
+            best = max(best, loop_depth(child, depth))
+        return best
+
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for default in list(node.args.defaults) + [d for d in node.args.kw_defaults if d is not None]:
+                if isinstance(default, (ast.List, ast.Dict, ast.Set)):
+                    add("mutable_default_arg", node.lineno, 8, f"{node.name} has mutable default argument")
+            depth = loop_depth(node)
+            if depth >= 2:
+                add("nested_loop", node.lineno, 3 + min(depth, 3), f"{node.name} contains nested loop depth {depth}")
+        elif isinstance(node, ast.ExceptHandler):
+            if node.type is None:
+                add("bare_except", node.lineno, 7, "Bare except catches SystemExit and KeyboardInterrupt")
+            if len(node.body) == 1 and isinstance(node.body[0], ast.Pass):
+                add("except_pass", node.lineno, 6, "Exception handler silently discards error with pass")
+        elif isinstance(node, ast.Call):
+            if isinstance(node.func, ast.Name) and node.func.id == "open":
+                # Flag standalone open() calls that are likely not context-managed.
+                add("open_call_review", node.lineno, 3, "Verify open() is managed with a context manager")
+        elif isinstance(node, ast.Assert):
+            if path.startswith("vincent/"):
+                add("assert_in_prod", node.lineno, 4, "assert used in library module (stripped under python -O)")
+        elif isinstance(node, ast.Compare):
+            for op, comp in zip(node.ops, node.comparators):
+                if isinstance(op, (ast.Eq, ast.NotEq)) and isinstance(comp, ast.Call):
+                    if isinstance(comp.func, ast.Name) and comp.func.id == "float" and comp.args:
+                        arg0 = comp.args[0]
+                        if isinstance(arg0, ast.Constant) and str(arg0.value).lower() == "nan":
+                            add("nan_equality", node.lineno, 9, "Direct NaN equality comparison is always False/True")
+
+    return sorted(findings, key=lambda f: (-f["severity"], f["line"], f["kind"]))
+
+
 def opportunities(repo, queue):
     modules, tests = inventory(repo)
     # Test imports anchor independent regression evidence. No unaudited new test
@@ -92,6 +144,7 @@ def opportunities(repo, queue):
                 tests_for[index[name]].append(test_path)
     module_imports = {p: imports(r["tree"]) for p, r in modules.items()}
     declaration_index = {p: declarations(r) for p,r in modules.items()}
+    weakness_index = {p: scan_weaknesses(r["source"], r["tree"], p) for p, r in modules.items()}
     test_symbols = {p: {n.id for n in ast.walk(r["tree"]) if isinstance(n, ast.Name)} |
                     {n.attr for n in ast.walk(r["tree"]) if isinstance(n, ast.Attribute)} for p,r in tests.items()}
     tokens = {p: estimate_tokens(r["source"]) for p,r in {**modules,**tests}.items()}
@@ -105,6 +158,7 @@ def opportunities(repo, queue):
         if not linked:
             continue
         rec = modules[path]
+        mod_weakness_score = sum(w["severity"] for w in weakness_index.get(path, [])[:5])
         for test_path in sorted(set(linked)):
             test = tests[test_path]
             special = test_path.startswith("tests/candidate_contracts/")
@@ -152,13 +206,15 @@ def opportunities(repo, queue):
                                for t in prior_module)
                 # Failed experiment evidence lowers rank, including an independently
                 # unavailable baseline; unrelated source changes create new identities.
-                # Estimate complexity, confidence in test association, and historical
-                # outcomes; never mistake these heuristics for measured speedup.
-                score = (40 if special else 0) + sum(d["loops"]*12+d["branches"]*3+min(d["nodes"], 1000)/20 for d in scope) - 20*failures - 15*measured - 5*len(prior_module)
+                # Estimate complexity, concrete AST weaknesses, test association, and
+                # historical outcomes; never mistake heuristics for measured speedup.
+                weakness_bonus = min(30, mod_weakness_score)
+                score = (40 if special else 0) + weakness_bonus + sum(d["loops"]*12+d["branches"]*3+min(d["nodes"], 1000)/20 for d in scope) - 20*failures - 15*measured - 5*len(prior_module)
                 observations.append((score, evidence, payload, context))
     stats = {"public_modules_inspected": len(modules), "test_files_inspected": len(tests),
              "modules_with_linked_tests": sum(bool(x) for x in tests_for.values()),
-             "novel_experiments": len(observations)}
+             "novel_experiments": len(observations),
+             "weaknesses_detected": sum(len(v) for v in weakness_index.values())}
     return sorted(observations, key=lambda x: (-x[0], x[1])), stats
 
 
