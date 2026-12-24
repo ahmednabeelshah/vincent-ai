@@ -11,6 +11,7 @@ from vincent.external_coding.client import (
 from vincent.external_coding.pipeline import (
     ExternalCodingPipeline, extract_unified_diff, make_fingerprint, pack_context,
     split_source_file, validate_context_paths, validate_editable_paths, validate_patch,
+    PatchValidationError, normalize_unified_diff_hunks,
 )
 from vincent.external_coding.sandbox import run_isolated_tests, validate_python_source, _benchmark_measurement
 from vincent.external_coding.diagnostics import classify_error
@@ -224,8 +225,10 @@ class PatchContextContracts(unittest.TestCase):
             "+first\n"
             "+unaccounted trailing source\n"
         )
-        with self.assertRaisesRegex(CodingEngineError, "hunk"):
-            validate_patch(malformed, ["src/new.py"])
+        normalized, corrections = normalize_unified_diff_hunks(malformed)
+        self.assertEqual(corrections, 1)
+        self.assertIn("@@ -0,0 +1,2 @@", normalized)
+        self.assertEqual(validate_patch(normalized, ["src/new.py"]), ["src/new.py"])
 
     def test_protected_native_context_is_never_sent_to_external_inference(self):
         self.assertEqual(validate_context_paths(["src/module.py"]), ["src/module.py"])
@@ -991,3 +994,167 @@ class QuotaRecoveryLifecycleContracts(unittest.TestCase):
                 text=True,
             ).splitlines()
             self.assertIn("src/calc.py", remote_files)
+
+class PatchValidationDiagnosticsContracts(unittest.TestCase):
+    def _patch(self, hunk, path="src/sample.py"):
+        return (
+            f"diff --git a/{path} b/{path}\n"
+            f"--- a/{path}\n+++ b/{path}\n{hunk}"
+        )
+
+    def test_understated_hunk_count_is_repaired_without_content_changes(self):
+        patch = self._patch("@@ -1 +1 @@\n-a = 1\n+a = 2\n+b = 3\n")
+        normalized, corrections = normalize_unified_diff_hunks(patch)
+        self.assertEqual(corrections, 1)
+        self.assertIn("@@ -1,1 +1,2 @@", normalized)
+        self.assertIn("+b = 3", normalized)
+        self.assertEqual(validate_patch(normalized, ["src/sample.py"]), ["src/sample.py"])
+
+    def test_declared_hunk_larger_than_received_is_truncated_and_rejected(self):
+        patch = self._patch("@@ -1,1 +1,3 @@\n-a = 1\n+a = 2\n")
+        with self.assertRaises(PatchValidationError) as caught:
+            normalize_unified_diff_hunks(patch)
+        self.assertEqual(caught.exception.code, "PATCH_TRUNCATED_RESPONSE")
+        self.assertEqual(caught.exception.rule_id, "PATCH_TRUNCATED_RESPONSE")
+
+    def test_malformed_hunk_header_has_stable_rule(self):
+        patch = self._patch("@@ malformed @@\n-a = 1\n+a = 2\n")
+        with self.assertRaises(PatchValidationError) as caught:
+            normalize_unified_diff_hunks(patch)
+        self.assertEqual(caught.exception.code, "PATCH_HUNK_HEADER_INVALID")
+
+    def test_invalid_hunk_body_has_stable_rule(self):
+        patch = self._patch("@@ -1 +1 @@\n-a = 1\nunexpected\n")
+        with self.assertRaises(PatchValidationError) as caught:
+            normalize_unified_diff_hunks(patch)
+        self.assertEqual(caught.exception.code, "PATCH_HUNK_BODY_INVALID")
+
+    def test_protected_path_is_rejected_with_rule_identifier(self):
+        patch = self._patch("@@ -1 +1 @@\n-a = 1\n+a = 2\n",
+                            "vincent/external_coding/client.py")
+        with self.assertRaises(PatchValidationError) as caught:
+            validate_patch(patch, ["src/sample.py"])
+        self.assertEqual(caught.exception.code, "PATCH_PROTECTED_PATH_FORBIDDEN")
+
+    def test_path_outside_allowlist_is_rejected(self):
+        patch = self._patch("@@ -1 +1 @@\n-a = 1\n+a = 2\n", "src/other.py")
+        with self.assertRaises(PatchValidationError) as caught:
+            validate_patch(patch, ["src/sample.py"])
+        self.assertEqual(caught.exception.code, "PATCH_PATH_OUTSIDE_ALLOWLIST")
+
+    def test_binary_and_symlink_rejections_have_precise_rules(self):
+        cases = (
+            ("diff --git a/src/sample.py b/src/sample.py\nGIT binary patch\n",
+             "PATCH_BINARY_UNSUPPORTED"),
+            ("diff --git a/src/sample.py b/src/sample.py\nnew file mode 120000\n",
+             "PATCH_SYMLINK_UNSUPPORTED"),
+        )
+        for patch, expected in cases:
+            with self.subTest(expected=expected):
+                with self.assertRaises(PatchValidationError) as caught:
+                    validate_patch(patch, ["src/sample.py"])
+                self.assertEqual(caught.exception.code, expected)
+
+    def test_empty_and_missing_diff_rejections_are_distinct(self):
+        for value, expected in (("", "PATCH_EMPTY"), ("plain response", "PATCH_DIFF_MISSING")):
+            with self.subTest(expected=expected):
+                with self.assertRaises(PatchValidationError) as caught:
+                    extract_unified_diff(value)
+                self.assertEqual(caught.exception.code, expected)
+
+    def test_unclosed_patch_fence_is_reported_as_truncated(self):
+        value = chr(96) * 3 + "diff\n" + self._patch("@@ -1 +1 @@\n-a = 1\n+a = 2\n")
+        with self.assertRaises(PatchValidationError) as caught:
+            extract_unified_diff(value)
+        self.assertEqual(caught.exception.code, "PATCH_TRUNCATED_RESPONSE")
+
+    def test_valid_patch_is_byte_stable_and_has_no_correction(self):
+        patch = self._patch("@@ -1 +1 @@\n-a = 1\n+a = 2\n")
+        normalized, corrections = normalize_unified_diff_hunks(patch)
+        self.assertEqual(normalized, patch)
+        self.assertEqual(corrections, 0)
+        self.assertEqual(validate_patch(normalized, ["src/sample.py"]), ["src/sample.py"])
+
+    def test_pipeline_retains_validation_rule_hash_and_partial_model_usage(self):
+        patch = self._patch("@@ -1,1 +1,3 @@\n-a = 1\n+a = 2\n")
+
+        class Dummy:
+            def complete_role(self, role, messages, deadline=None):
+                if role == "reasoning":
+                    return ModelResponse("system.ai.gpt-oss-120b", "analysis", 11, 7, 1)
+                if role == "coding":
+                    return ModelResponse("system.ai.qwen35-122b-a10b", patch, 13, 5, 1)
+                raise AssertionError(role)
+
+        pipeline = ExternalCodingPipeline(Dummy())
+        with self.assertRaises(PatchValidationError):
+            pipeline.propose(task_id="t", task="Change value", context="a = 1",
+                             base_sha="a" * 40, editable_paths=["src/sample.py"],
+                             fingerprint="b" * 64)
+        self.assertEqual(pipeline.failure_stage, "patch_validation")
+        self.assertEqual(pipeline.failure_category, "PATCH_VALIDATION")
+        self.assertEqual(pipeline.validation_rule, "PATCH_TRUNCATED_RESPONSE")
+        self.assertRegex(pipeline.patch_sha256, r"^[0-9a-f]{64}$")
+        self.assertEqual(pipeline.usage["reasoning"]["prompt_tokens"], 11)
+        self.assertEqual(pipeline.usage["coding"]["completion_tokens"], 5)
+
+    def test_failure_receipt_persists_rule_stage_hash_and_aggregated_model_usage(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            task = {
+                "task_id": "patch-diagnostic-001",
+                "status": "QUEUED",
+                "owner_authorized_live_cycles_started": 1,
+                "owner_authorization": owner_authorization("patch-diagnostic-001"),
+            }
+            (state / "queue.json").write_text(json.dumps({"schema_version": 1, "tasks": [task]}))
+            (state / "journal.json").write_text(json.dumps({
+                "schema_version": 1, "entries": {},
+                "active": {"task_id": task["task_id"], "run_id": "diag-run"},
+            }))
+            failure_path = state / "failure.json"
+            failure_path.write_text(json.dumps({
+                "status": "FAILED",
+                "code": "PATCH_TRUNCATED_RESPONSE",
+                "stage": "patch_validation",
+                "error_category": "PATCH_VALIDATION",
+                "validation_rule": "PATCH_TRUNCATED_RESPONSE",
+                "patch_sha256": "a" * 64,
+                "patch_format_corrections": 0,
+                "requests": [
+                    {"stage": "analysis", "model": "system.ai.gpt-oss-120b",
+                     "input_tokens": 10, "output_tokens": 2},
+                    {"stage": "generation", "model": "system.ai.qwen35-122b-a10b",
+                     "input_tokens": 20, "output_tokens": 4},
+                ],
+            }))
+            args = SimpleNamespace(
+                state_dir=str(state), task_id=task["task_id"], run_id="diag-run",
+                candidate_dir=None, test_result=None, published=None,
+                failure=str(failure_path),
+            )
+            with redirect_stdout(StringIO()):
+                command_record(args)
+            saved_task = json.loads((state / "queue.json").read_text())["tasks"][0]
+            journal = json.loads((state / "journal.json").read_text())
+            receipt = json.loads((state / "receipts" / "diag-run.json").read_text())
+            self.assertEqual(saved_task["status"], "REVIEW_HOLD")
+            self.assertEqual(saved_task["last_failure_diagnostics"]["validation_rule"],
+                             "PATCH_TRUNCATED_RESPONSE")
+            entry = journal["entries"]["patch-diagnostic-001"]["failure_diagnostics"]
+            self.assertEqual(entry["stage"], "patch_validation")
+            self.assertEqual(entry["patch_sha256"], "a" * 64)
+            self.assertEqual(receipt["validation_rule"], "PATCH_TRUNCATED_RESPONSE")
+            self.assertEqual(receipt["failure_stage"], "patch_validation")
+            self.assertEqual(receipt["patch_sha256"], "a" * 64)
+            self.assertEqual(receipt["execution_diagnostics"]["model_usage"]["request_count"], 2)
+            self.assertEqual(receipt["execution_diagnostics"]["model_usage"]["input_tokens"], 30)
+            self.assertEqual(receipt["execution_diagnostics"]["model_usage"]["output_tokens"], 6)
+            serialized = json.dumps(receipt)
+            self.assertNotIn("prompt", serialized.lower())
+            self.assertNotIn("response_text", serialized.lower())
+
+
