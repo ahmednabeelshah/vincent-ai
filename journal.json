@@ -1,10 +1,5 @@
 {
-  "active": {
-    "claimed_at": 1798134291.45721,
-    "expires_at": 1798137891.45721,
-    "run_id": "51637109915",
-    "task_id": "auto-research-89185d26b90c5c7822fe466877959bbb"
-  },
+  "active": null,
   "entries": {
     "0b7c95bf4d91552b124341eecb3bcb85b496273d9647ffde12469f10ecafde44": {
       "error_code": "PATCH_VALIDATION",
@@ -430,6 +425,58 @@
       "status": "REVIEW_HOLD",
       "task_id": "auto-research-638ac312d36892155c5bfec2ea74cde6",
       "updated_at": 1798118225
+    },
+    "auto-research-89185d26b90c5c7822fe466877959bbb": {
+      "error_code": "PATCH_TRUNCATED_RESPONSE",
+      "failure_diagnostics": {
+        "error_category": "PATCH_VALIDATION",
+        "model_usage": {
+          "by_model": {
+            "deepseek-v4.1-flash": {
+              "input_tokens": 31152,
+              "output_tokens": 31060,
+              "requests": 7
+            },
+            "unknown": {
+              "input_tokens": 4155,
+              "output_tokens": 0,
+              "requests": 1
+            }
+          },
+          "by_stage": {
+            "acceptance_test": {
+              "input_tokens": 16230,
+              "output_tokens": 12288,
+              "requests": 4
+            },
+            "analysis": {
+              "input_tokens": 4022,
+              "output_tokens": 9451,
+              "requests": 1
+            },
+            "correction": {
+              "input_tokens": 10113,
+              "output_tokens": 5648,
+              "requests": 2
+            },
+            "generation": {
+              "input_tokens": 4942,
+              "output_tokens": 3673,
+              "requests": 1
+            }
+          },
+          "input_tokens": 35307,
+          "output_tokens": 31060,
+          "request_count": 8
+        },
+        "patch_format_corrections": 0,
+        "patch_sha256": "71896f385f8a2e4f99fc1b05849406995d646af8715850cfd7f82344748f5d4c",
+        "stage": "correction_validation",
+        "validation_rule": "PATCH_TRUNCATED_RESPONSE"
+      },
+      "status": "REVIEW_HOLD",
+      "task_id": "auto-research-89185d26b90c5c7822fe466877959bbb",
+      "updated_at": 1798134523
     },
     "auto-research-9aa3e98cca47825fb352d73b906268c3": {
       "error_code": "PATCH_STRUCTURED_DECLARATION_INVALID",
