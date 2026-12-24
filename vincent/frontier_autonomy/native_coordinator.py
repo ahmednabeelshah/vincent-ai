@@ -80,6 +80,10 @@ def run_native_coordination_step(
     sync = IncrementalCheckpointSync(storage)
 
     if sync.get_active_version().get("active_version") is None:
+        if not isinstance(storage, LocalFixtureStorageAdapter):
+            raise RuntimeError(
+                "Refusing to seed a remote checkpoint volume with synthetic fixture tensors"
+            )
         base_q = torch.randint(-64, 64, (hidden_dim, hidden_dim), dtype=torch.int8)
         base_s = torch.tensor(0.02, dtype=torch.float32)
         sync.init_base_checkpoint(
@@ -138,14 +142,16 @@ def run_native_coordination_step(
         author_agent="frontier-coordinator",
         metrics={"intelligence_gain_pp": m.intelligence_gain_pp, "decision": decision.action},
     )
-    promoted = sync.promote_candidate(cand_ver, expected_active_version=active_ver)
-
+    # This coordinator only creates a candidate. Promotion is a separate
+    # admission step requiring an independently reviewed CPU receipt digest.
     return {
         "decision": decision.action,
         "parity_passed": parity.passed,
         "refreeze_status": refreeze_status,
         "candidate_version": cand_ver,
-        "promoted_version": promoted.version,
-        "reconstructed_sha256": promoted.reconstructed_sha256,
+        "candidate_status": manifest.status,
+        "promotion_status": "AWAITING_INDEPENDENT_VALIDATION",
+        "promoted_version": None,
+        "reconstructed_sha256": manifest.reconstructed_sha256,
         "total_semantic_coefficients": exp_mgr.total_semantic_coefficients,
     }
