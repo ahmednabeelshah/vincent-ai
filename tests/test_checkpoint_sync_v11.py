@@ -16,6 +16,7 @@ from vincent.checkpoint_sync import (
     IncrementalCheckpointSync,
     LocalFixtureStorageAdapter,
     UnauthorizedPromotionError,
+    _serialize_obj,
     _tensor_dict_sha256,
 )
 
@@ -89,7 +90,7 @@ class CheckpointSyncV11Contracts(unittest.TestCase):
             sync = IncrementalCheckpointSync(adapter)
             sync.init_base_checkpoint("v1", {"w": torch.ones(2)})
             sync.save_delta_checkpoint("v2", "v1", {"w": torch.zeros(2)})
-            (root / "versions" / "v2" / "delta.pt").write_bytes(b"tampered")
+            (root / "versions" / "v2" / "delta.pt").write_bytes(_serialize_obj({"w": torch.full((2,), 9.0)}))
             with self.assertRaisesRegex(Exception, "Delta digest mismatch"):
                 sync.reconstruct_checkpoint("v2")
 
