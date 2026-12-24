@@ -1,0 +1,66 @@
+{
+  "acceptance_test_receipt": null,
+  "auto_merge": {
+    "reasons": [
+      "CANDIDATE_NOT_PUBLISHED"
+    ],
+    "status": "NOT_ELIGIBLE"
+  },
+  "candidate_branch": null,
+  "error_category": null,
+  "execution_diagnostics": {
+    "correction_completed": false,
+    "fallback_events": [],
+    "generation_completed": false,
+    "input_tokens": 0,
+    "model_usage": {
+      "by_model": {},
+      "by_stage": {},
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "request_count": 0
+    },
+    "output_tokens": 0,
+    "patch_regeneration_attempts": 0,
+    "patch_regeneration_rules": [],
+    "request_count": 0,
+    "requests": [],
+    "review_completed": false
+  },
+  "failure_code": null,
+  "failure_diagnostics": {
+    "model_usage": {
+      "by_model": {},
+      "by_stage": {},
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "request_count": 0
+    },
+    "patch_format_corrections": 0
+  },
+  "failure_stage": null,
+  "fallback_events": [],
+  "fingerprint": "",
+  "models": {},
+  "patch_sha256": null,
+  "primary_provider": null,
+  "quota_merge_error": null,
+  "quota_snapshot": null,
+  "research_experiment": null,
+  "run_id": "51637948681",
+  "status": "HOLD_INCOMPLETE_RECEIPT",
+  "task_id": "auto-research-9ff38595189af65bd17999acb1688ad9",
+  "test_metrics": {
+    "benchmark_baseline_throughput_per_second": null,
+    "benchmark_candidate_throughput_per_second": null,
+    "benchmark_throughput_change_percent": null,
+    "cpu_seconds": null,
+    "os_isolation": null,
+    "peak_child_rss_bytes": null,
+    "wall_seconds": null
+  },
+  "test_passed": null,
+  "updated_at": 1798135295,
+  "usage": {},
+  "validation_rule": null
+}
