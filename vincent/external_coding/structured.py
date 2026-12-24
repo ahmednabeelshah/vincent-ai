@@ -43,7 +43,7 @@ def instruction(scopes):
             "or module source, followed by the separate literal line " + BLOCK_END +
             ". End the entire response with the separate literal line " + END +
             ". Preserve public signatures, do not omit lines, and never change independent tests. "
-            "Approved headers:\\n" + "\n".join(rows))
+            "Approved headers:\n" + "\n".join(rows))
 
 
 def _named(tree, scope):
