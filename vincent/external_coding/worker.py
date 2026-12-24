@@ -148,6 +148,28 @@ def command_inspect(args) -> int:
     _emit_output(ready=ready, task_id=task.get("task_id", "") if ready else "")
     return 0
 
+def _validate_task_authorization(task: dict) -> int:
+    """Require explicit task-scoped owner consent; unverified pricing is one-cycle only."""
+    auth = task.get("owner_authorization")
+    if not isinstance(auth, dict) or auth.get("owner_authorized") is not True:
+        raise CodingEngineError("Task lacks explicit owner authorization")
+    if auth.get("authorized_task_id") != task.get("task_id"):
+        raise CodingEngineError("Owner authorization does not match this task")
+    billing = auth.get("billing_status")
+    try:
+        max_cycles = int(auth.get("maximum_live_cycles", 1))
+    except (TypeError, ValueError):
+        raise CodingEngineError("Invalid owner-authorized live-cycle limit") from None
+    if not 1 <= max_cycles <= 3:
+        raise CodingEngineError("Owner-authorized live-cycle limit is outside policy")
+    if billing == "UNVERIFIED":
+        if auth.get("cost_risk_accepted") is not True or max_cycles != 1:
+            raise CodingEngineError("Unverified inference pricing requires explicit one-cycle cost-risk acceptance")
+    elif billing != "VERIFIED_FREE":
+        raise CodingEngineError("Inference billing status is not admitted")
+    return max_cycles
+
+
 def command_claim(args) -> int:
     state = Path(args.state_dir)
     journal_path = state / "journal.json"
@@ -162,6 +184,7 @@ def command_claim(args) -> int:
         task = _find_task(state, current.get("task_id"))
         if task is None:
             raise CodingEngineError("Active lease has no queue task")
+        _validate_task_authorization(task)
         target_branch = _validate_target_branch(task.get("target_branch", "main"))
         print(json.dumps({"claimed": True, "task_id": current.get("task_id"),
                           "target_branch": target_branch, "reused": True}))
@@ -169,6 +192,8 @@ def command_claim(args) -> int:
         return 0
     queue = _read_json(queue_path, {"schema_version": 1, "tasks": []})
     task = None
+    resume_from_cooldown = False
+    queue_changed = False
     for item in queue.get("tasks", []):
         if not isinstance(item, dict):
             continue
@@ -185,15 +210,57 @@ def command_claim(args) -> int:
             item.pop("provider_resume_status", None)
             item.pop("provider_retry_after_seconds", None)
             task = item
+            resume_from_cooldown = True
+            queue_changed = True
             break
     if task is not None:
         _validate_task_id(task.get("task_id"))
+        try:
+            max_cycles = _validate_task_authorization(task)
+        except CodingEngineError:
+            task["status"] = "PROVIDER_HOLD"
+            task["last_error_code"] = "OWNER_AUTHORIZATION_REQUIRED"
+            _write_json(queue_path, queue)
+            journal["active"] = None
+            _write_json(journal_path, journal)
+            print(json.dumps({"claimed": False, "reason": "OWNER_AUTHORIZATION_REQUIRED"}))
+            _emit_output(claimed=False, task_id="", target_branch="")
+            return 0
+        started = int(task.get("owner_authorized_live_cycles_started", 0) or 0)
+        if resume_from_cooldown:
+            if started != 1 or max_cycles != 1:
+                task["status"] = "PROVIDER_HOLD"
+                task["last_error_code"] = "INVALID_COOLDOWN_RESUME"
+                _write_json(queue_path, queue)
+                journal["active"] = None
+                _write_json(journal_path, journal)
+                print(json.dumps({"claimed": False, "reason": "INVALID_COOLDOWN_RESUME"}))
+                _emit_output(claimed=False, task_id="", target_branch="")
+                return 0
+            task["provider_resume_count"] = int(task.get("provider_resume_count", 0) or 0) + 1
+        else:
+            if started >= max_cycles:
+                task["status"] = "REVIEW_HOLD"
+                task["last_error_code"] = "OWNER_LIVE_CYCLE_LIMIT"
+                _write_json(queue_path, queue)
+                journal["active"] = None
+                _write_json(journal_path, journal)
+                print(json.dumps({"claimed": False, "reason": "OWNER_LIVE_CYCLE_LIMIT"}))
+                _emit_output(claimed=False, task_id="", target_branch="")
+                return 0
+            task["owner_authorized_live_cycles_started"] = started + 1
+            task["owner_authorized_live_cycle_started_at"] = int(now)
+            queue_changed = True
     if task is None:
         journal["active"] = None
+        if queue_changed:
+            _write_json(queue_path, queue)
         _write_json(journal_path, journal)
         print(json.dumps({"claimed": False, "reason": "QUEUE_EMPTY_OR_COOLDOWN"}))
         _emit_output(claimed=False, task_id="", target_branch="")
         return 0
+    if queue_changed or resume_from_cooldown:
+        _write_json(queue_path, queue)
     target_branch = _validate_target_branch(task.get("target_branch", "main"))
     journal["active"] = {
         "task_id": str(task.get("task_id", "")),
@@ -498,6 +565,7 @@ def command_record(args) -> int:
             and published.get("fingerprint") == candidate.get("fingerprint")
             and published.get("commit_sha")):
         task["status"] = "AWAITING_HUMAN_REVIEW"
+        task["owner_authorized_live_cycle_completed_at"] = now
         task["provider_retry_attempts"] = 0
         task.pop("next_attempt_at", None)
         task.pop("provider_resume_status", None)
@@ -521,7 +589,14 @@ def command_record(args) -> int:
         pending.unlink(missing_ok=True)
         (state / "pending" / f"{task_id}.patch").unlink(missing_ok=True)
     elif candidate and test_result and not test_result.get("passed"):
-        task["status"] = "REPAIR_PENDING"
+        auth = task.get("owner_authorization", {})
+        max_cycles = int(auth.get("maximum_live_cycles", 0) or 0) if isinstance(auth, dict) else 0
+        live_cycles = int(task.get("owner_authorized_live_cycles_started", 0) or 0)
+        one_shot_complete = max_cycles == 1 and live_cycles >= 1
+        task["status"] = "REVIEW_HOLD" if one_shot_complete else "REPAIR_PENDING"
+        if one_shot_complete:
+            task["last_error_code"] = "OWNER_LIVE_CYCLE_COMPLETED"
+            task["owner_authorized_live_cycle_completed_at"] = now
         task["last_patch_sha256"] = candidate.get("patch_sha256")
         task["last_fingerprint"] = fingerprint
         task["failure_feedback"] = (
@@ -536,7 +611,7 @@ def command_record(args) -> int:
             "test_feedback": task["failure_feedback"], "last_patch_sha256": candidate.get("patch_sha256"),
             "updated_at": now,
         })
-        entries[fingerprint] = {"status": "REPAIR_PENDING", "task_id": task_id,
+        entries[fingerprint] = {"status": task["status"], "task_id": task_id,
                                 "patch_sha256": candidate.get("patch_sha256"), "updated_at": now}
     elif failure:
         code = str(failure.get("code", "ENGINE_FAILURE"))
@@ -577,6 +652,16 @@ def command_record(args) -> int:
         "run_id": args.run_id, "task_id": task_id, "status": task.get("status"),
         "fingerprint": fingerprint, "patch_sha256": candidate.get("patch_sha256"),
         "models": candidate.get("models", {}), "usage": candidate.get("usage", {}),
+        "execution_diagnostics": candidate.get("execution_diagnostics") or {
+            "requests": failure.get("requests", []),
+            "request_count": failure.get("request_count", 0),
+            "input_tokens": failure.get("input_tokens", 0),
+            "output_tokens": failure.get("output_tokens", 0),
+            "generation_completed": failure.get("generation_completed", False),
+            "review_completed": failure.get("review_completed", False),
+            "correction_completed": failure.get("correction_completed", False),
+        },
+        "failure_code": failure.get("code"),
         "test_passed": test_result.get("passed"), "candidate_branch": published.get("branch"),
         "test_metrics": {
             "wall_seconds": (test_result.get("test") or {}).get("wall_seconds"),
