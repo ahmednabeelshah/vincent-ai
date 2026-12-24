@@ -444,6 +444,11 @@ def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, 
     stats = dict(mode="incremental", prompts=n, groups=len(groups), waves=0, fallbacks=[], audited_steps=0,
                  audited_rows=0, max_abs_deviation=0.0, max_rel_deviation=0.0, min_margin=None,
                  decode_steps=0, kv_cache_bytes=0, prefill_seconds=0.0, decode_seconds=0.0,
+                 prefill_chunk_seconds=[], prefill_chunk_rows=[],
+                 decode_step_seconds=[], decode_step_rows=[],
+                 distribution_positions=0, distribution_kl_sum=0.0, distribution_kl_max=0.0,
+                 distribution_tv_sum=0.0, distribution_tv_max=0.0,
+                 sum_sq_logit_error=0.0, sum_sq_reference_logits=0.0,
                  reference_seconds=0.0, atol=atol, rtol=rtol, decode_rows=decode_rows,
                  fold_bridges=operator_compiler is not None,
                  lvpa=bool(lvpa), value_cache_mode="latent" if lvpa else "expanded",
@@ -491,7 +496,10 @@ def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, 
             for j, s in enumerate(seqs):
                 ids[j, :len(s)] = torch.tensor(s, dtype=torch.long)
             last = torch.tensor([len(s) - 1 for s in seqs])
+            chunk_t0 = time.perf_counter()
             first[chunk] = runner.forward(ids, st, torch.tensor(chunk), None, last, True)
+            stats["prefill_chunk_seconds"].append(time.perf_counter() - chunk_t0)
+            stats["prefill_chunk_rows"].append(len(chunk))
         stats["prefill_seconds"] += time.perf_counter() - t0
         stats["kv_cache_bytes"] = max(stats["kv_cache_bytes"], st.nbytes())
         active = list(rows)  # global prompt index per state row
@@ -523,9 +531,24 @@ def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, 
                     if int(ref.argmax(-1)) != int(ids[r]):
                         raise RuntimeError(f"Exact token audit mismatch at prompt {i} step {step}")
                     if bool(torch.isfinite(logits[r]).all()):
-                        d = float((logits[r] - ref).abs().max())
+                        ref_f = ref.float()
+                        got_f = logits[r].float()
+                        diff = got_f - ref_f
+                        d = float(diff.abs().max())
                         stats["max_abs_deviation"] = max(stats["max_abs_deviation"], d)
-                        stats["max_rel_deviation"] = max(stats["max_rel_deviation"], d / max(float(ref.abs().max()), 1e-30))
+                        stats["max_rel_deviation"] = max(stats["max_rel_deviation"], d / max(float(ref_f.abs().max()), 1e-30))
+                        stats["sum_sq_logit_error"] += float(torch.sum(diff * diff))
+                        stats["sum_sq_reference_logits"] += float(torch.sum(ref_f * ref_f))
+                        ref_logp = F.log_softmax(ref_f, dim=-1)
+                        got_logp = F.log_softmax(got_f, dim=-1)
+                        ref_prob = ref_logp.exp()
+                        kl = float(torch.sum(ref_prob * (ref_logp - got_logp)))
+                        tv = float(0.5 * torch.sum(torch.abs(ref_prob - got_logp.exp())))
+                        stats["distribution_kl_sum"] += max(0.0, kl)
+                        stats["distribution_kl_max"] = max(stats["distribution_kl_max"], max(0.0, kl))
+                        stats["distribution_tv_sum"] += tv
+                        stats["distribution_tv_max"] = max(stats["distribution_tv_max"], tv)
+                        stats["distribution_positions"] += 1
                     stats["audited_rows"] += 1
             keep, nxt = [], []
             for r, i in enumerate(active):
@@ -535,15 +558,37 @@ def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, 
                     keep.append(r)
                     nxt.append(tok_id)
             stats["decode_steps"] += 1
+            step_rows = len(active)
             if not keep or step == max_new_tokens - 1:
-                stats["decode_seconds"] += time.perf_counter() - t0
+                elapsed = time.perf_counter() - t0
+                stats["decode_seconds"] += elapsed
+                stats["decode_step_seconds"].append(elapsed)
+                stats["decode_step_rows"].append(step_rows)
                 break
             if len(keep) != len(active):
                 st.compact(torch.tensor(keep))
                 active = [active[r] for r in keep]
             pos = torch.tensor([len(encoded[i]) + len(outputs[i]) - 1 for i in active])
             logits = runner.forward(torch.tensor(nxt)[:, None], st, None, pos, None, False)
-            stats["decode_seconds"] += time.perf_counter() - t0
+            elapsed = time.perf_counter() - t0
+            stats["decode_seconds"] += elapsed
+            stats["decode_step_seconds"].append(elapsed)
+            stats["decode_step_rows"].append(step_rows)
+    positions = stats["distribution_positions"]
+    stats["distribution_kl_mean"] = stats["distribution_kl_sum"] / positions if positions else None
+    stats["distribution_total_variation_mean"] = stats["distribution_tv_sum"] / positions if positions else None
+    stats["relative_l2_logit_deviation"] = (
+        (stats["sum_sq_logit_error"] / stats["sum_sq_reference_logits"]) ** 0.5
+        if stats["sum_sq_reference_logits"] > 0 else None
+    )
+    stats["decode_token_latency_seconds"] = [
+        elapsed / max(rows, 1) for elapsed, rows in
+        zip(stats["decode_step_seconds"], stats["decode_step_rows"])
+    ]
+    stats["prefill_amortized_ttft_seconds"] = [
+        elapsed / max(rows, 1) for elapsed, rows in
+        zip(stats["prefill_chunk_seconds"], stats["prefill_chunk_rows"])
+    ]
     stats["fallback_count"] = len(stats["fallbacks"])
     if operator_compiler is not None:
         stats["branch_cse_hits"] = operator_compiler.branch_cse_hits
