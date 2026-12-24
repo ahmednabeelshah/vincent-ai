@@ -108,3 +108,24 @@ Therefore:
 - Continue only read-only checks and standard free GitHub CPU tests unless/until account billing evidence explicitly proves the exact intended route is ₹0.
 
 To clear the hold, the workspace/account owner must verify the exact service's destination type, model-specific access, any enabled paid Gateway features, and the effective billing treatment after credits/contract in the Databricks Usage Dashboard or billing records. Databricks documents the cost table and billing usage as the source for charge analysis; model catalogue visibility alone is insufficient.
+
+
+## 2026-12-24 Free Edition / Qwen3.5 cost verification
+
+Official Databricks documentation reviewed on 2026-12-24:
+
+- Free Edition is described as a no-cost workspace subject to fair-use quotas. Its published limitations enumerate serverless compute, SQL warehouse, jobs, endpoint availability and related resource constraints. They do not state that Foundation Model API pay-per-token inference is included free. Free Edition endpoint restrictions include no provisioned throughput and limits on active endpoints. Source: https://docs.databricks.com/aws/en/getting-started/free-edition-limitations
+- Databricks Foundation Model APIs explicitly offer Pay-per-token and Provisioned Throughput modes. The API documentation describes preconfigured pay-per-token model services in the workspace's AI Gateway. Source: https://docs.databricks.com/aws/en/machine-learning/foundation-model-apis/
+- The official Foundation Model Serving pricing page lists Qwen 3.5 122B at 3.143 DBU per million input tokens and 31.429 DBU per million output tokens. It states that final price is SKU price multiplied by DBU rate, and most model usage appears on the Serverless Real-time Inference SKU. Source: https://www.databricks.com/product/pricing/foundation-model-serving
+
+Conclusion: Free Edition's fair-use quotas are not documented as a free-token allowance for Foundation Model APIs. The selected Databricks-hosted Qwen3.5 122B pay-per-token route has published positive rates. The workspace owner may have account-specific credits or contractual coverage, but no billing artifact available to this workflow proves that those rates are fully offset. Therefore the exact Qwen3.5 inference route cannot be certified as ₹0.
+
+Hard gate:
+- Keep `VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED=false`.
+- Keep live inference disabled; no test prompt or token generation.
+- Keep `fpoc-persist-compiled-artifacts-001` at `PROVIDER_HOLD`, now coded `ZERO_COST_NOT_VERIFIED`.
+- Do not claim a task, generate/review/correct model code, run model-dependent CPU tests, publish a candidate, or enable recurring execution.
+- Continue only read-only verification and standard free GitHub CPU tests.
+- No changes to main, Claude controller, checkpoints, or deployment state.
+
+To reconsider the hold, require owner-visible billing evidence showing the exact Qwen3.5 endpoint usage is fully offset to zero for input and output tokens, including any Gateway feature charges and taxes/fees, and confirm that the evidence covers the planned autonomous experiment's expected volume. A general Free Edition account label or endpoint permission is insufficient.
