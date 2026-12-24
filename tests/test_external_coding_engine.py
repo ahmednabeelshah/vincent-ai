@@ -659,6 +659,12 @@ class QuotaRecoveryLifecycleContracts(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             repo, remote, base = self._make_public_repo(root)
+            proposal_repo = root / "proposal_repo"
+            test_repo = root / "test_repo"
+            publish_repo = root / "publish_repo"
+            subprocess.run(["git", "clone", str(repo), str(proposal_repo)], check=True, capture_output=True)
+            subprocess.run(["git", "clone", str(remote), str(test_repo)], check=True, capture_output=True)
+            subprocess.run(["git", "clone", str(remote), str(publish_repo)], check=True, capture_output=True)
             state = root / "state"
             state.mkdir()
             task = {
@@ -762,7 +768,7 @@ class QuotaRecoveryLifecycleContracts(unittest.TestCase):
 
             candidate_dir = root / "candidate"
             args = SimpleNamespace(
-                repo=str(repo), state_dir=str(state), task_id=task["task_id"],
+                repo=str(proposal_repo), state_dir=str(state), task_id=task["task_id"],
                 output_dir=str(candidate_dir), cycle_seconds=120, failure_output=str(root / "failure-live.json"),
             )
             with patch_env({"GITHUB_RUN_ID": "run-recovered"}), \
@@ -774,7 +780,7 @@ class QuotaRecoveryLifecycleContracts(unittest.TestCase):
             self.assertEqual(received_proposal["test_feedback"], "Earlier CPU test failed before provider quota hold.")
 
             test_args = SimpleNamespace(
-                repo=str(repo), state_dir=str(state), candidate_dir=str(candidate_dir),
+                repo=str(test_repo), state_dir=str(state), candidate_dir=str(candidate_dir),
                 output_dir=str(root / "test-results"),
             )
             with redirect_stdout(StringIO()):
@@ -784,7 +790,7 @@ class QuotaRecoveryLifecycleContracts(unittest.TestCase):
 
             publish_path = root / "published.json"
             commit_args = SimpleNamespace(
-                repo=str(repo), candidate_dir=str(candidate_dir),
+                repo=str(publish_repo), candidate_dir=str(candidate_dir),
                 test_result=str(root / "test-results" / "test-result.json"), output=str(publish_path),
             )
             with redirect_stdout(StringIO()):
