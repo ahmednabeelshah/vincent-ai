@@ -272,19 +272,33 @@ class DynamicResearchTests(unittest.TestCase):
 
     def test_pipeline_logs_structural_response_shape_without_raw_content(self):
         path = "vincent/alpha.py"
-        sources = {path: "def calc(x):\n    return x\n"}
-        scope = {"path": path, "kind": "function", "name": "calc"}
+        sources = {
+            path: "def calc(x):\n    return x\n\ndef helper(x):\n    return x\n"
+        }
+        scopes = [
+            {"path": path, "kind": "function", "name": "calc"},
+            {"path": path, "kind": "function", "name": "helper"},
+        ]
+        correction = (
+            "# VINCENT_EDIT vincent/alpha.py function calc\n"
+            "def calc(x):\n    return x + 1\n"
+            "# VINCENT_EDIT_END\n"
+            "# VINCENT_EDIT vincent/alpha.py function helper\n"
+            "def helper(x):\n    return x * 2\n"
+            "# VINCENT_EDIT_END\n"
+            "# VINCENT_REPLACEMENTS_END"
+        )
 
         class Client:
             def __init__(self):
                 self.coding = iter([
-                    ModelResponse("mock-coder", "", 1, 0, 1),
-                    ModelResponse("mock-coder", "def calc(x):\n    return x + 1\n", 1, 6, 1),
+                    ModelResponse("mock-coder", "# VINCENT_REPLACEMENTS_END", 1, 1, 1),
+                    ModelResponse("mock-coder", correction, 1, 24, 1),
                 ])
 
             def complete_role(self, role, messages, deadline=None):
                 if role == "reasoning":
-                    return ModelResponse("mock-reasoner", "Preserve the signature.", 1, 4, 1)
+                    return ModelResponse("mock-reasoner", "Preserve both signatures.", 1, 4, 1)
                 if role == "verification":
                     return ModelResponse("mock-verifier", '{"verdict":"PASS","issues":[]}', 1, 2, 1)
                 return next(self.coding)
@@ -292,22 +306,23 @@ class DynamicResearchTests(unittest.TestCase):
         pipeline = ExternalCodingPipeline(Client())
         candidate = pipeline.propose(
             task_id="shape-diagnostics",
-            task="Improve calc",
+            task="Improve calc and helper",
             context=sources[path],
             base_sha="a" * 40,
             editable_paths=[path],
             fingerprint="b" * 64,
-            structured_replacement={"sources": sources, "scopes": [scope]},
+            structured_replacement={"sources": sources, "scopes": scopes},
             regenerate_malformed=True,
         )
         self.assertTrue(candidate.patch)
         self.assertEqual(len(pipeline.response_diagnostics), 2)
         first, second = pipeline.response_diagnostics
-        self.assertTrue(first["is_empty"])
         self.assertEqual(first["validation_rule"], "PATCH_EMPTY")
+        self.assertTrue(first["has_structured_end"])
+        self.assertFalse(first["has_structured_header"])
         self.assertFalse(first["has_python_declaration"])
-        self.assertFalse(second["is_empty"])
         self.assertIsNone(second["validation_rule"])
+        self.assertTrue(second["has_structured_header"])
         self.assertTrue(second["has_python_declaration"])
         self.assertNotIn("text", first)
         self.assertNotIn("raw_text", first)
