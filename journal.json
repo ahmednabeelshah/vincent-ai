@@ -1,5 +1,10 @@
 {
-  "active": null,
+  "active": {
+    "claimed_at": 1798095802.9595625,
+    "expires_at": 1798096702.9595625,
+    "run_id": "51532085085",
+    "task_id": "bridge-fold-signature-memoization-002"
+  },
   "entries": {
     "0b7c95bf4d91552b124341eecb3bcb85b496273d9647ffde12469f10ecafde44": {
       "error_code": "PATCH_VALIDATION",
