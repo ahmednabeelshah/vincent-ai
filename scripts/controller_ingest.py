@@ -9,6 +9,8 @@ NEEDED = {"units_run", "halted", "work_remaining", "fold_verdict", "noise_verdic
 
 
 def result_of(payload):
+    if isinstance(payload, dict) and payload.get("reports"):   # a whole run_status response
+        payload = payload["reports"][0]
     body = payload.get("report", payload) if isinstance(payload, dict) else {}
     body = body.get("quality_gate", body)
     res = body.get("result") or body.get("metrics") or body
