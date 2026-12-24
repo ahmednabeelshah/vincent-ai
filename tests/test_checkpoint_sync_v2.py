@@ -31,6 +31,7 @@ class FilesApiV3Handler(BaseHTTPRequestHandler):
     files: dict[str, bytes] = {}
     seen: list[dict[str, str | None]] = []
     expected_token = "scoped-checkpoint-token"
+    directories: set[str] = set()
 
     def log_message(self, *_args):
         return
@@ -84,6 +85,10 @@ class FilesApiV3Handler(BaseHTTPRequestHandler):
     def do_PUT(self):
         if not self._authorized():
             return self._respond(403)
+        if self.path.startswith("/api/3.0/fs/directories"):
+            directory = self.path[len("/api/3.0/fs/directories"):].rstrip("/")
+            type(self).directories.add(directory)
+            return self._respond(200)
         key = self._key()
         data = self.rfile.read(int(self.headers.get("Content-Length", "0")))
         current = type(self).files.get(key)
@@ -358,6 +363,7 @@ class DatabricksFilesApiV3Tests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         FilesApiV3Handler.files = {}
+        FilesApiV3Handler.directories = set()
         FilesApiV3Handler.seen = []
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), FilesApiV3Handler)
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
@@ -372,10 +378,11 @@ class DatabricksFilesApiV3Tests(unittest.TestCase):
 
     def setUp(self):
         FilesApiV3Handler.files = {}
+        FilesApiV3Handler.directories = set()
         FilesApiV3Handler.seen = []
         self.adapter = DatabricksVolumeStorageAdapter(
             "/Volumes/main/default/vincent-checkpoints",
-            host=self.host,
+            regional_host=self.host,
             token=FilesApiV3Handler.expected_token,
             allow_insecure_localhost=True,
         )
@@ -405,32 +412,48 @@ class DatabricksFilesApiV3Tests(unittest.TestCase):
         self.assertTrue(any(row["if_match"] == etag for row in FilesApiV3Handler.seen))
         self.assertTrue(all(
             row["content_length"] is not None
-            for row in FilesApiV3Handler.seen if row["method"] == "PUT"
+            for row in FilesApiV3Handler.seen
+            if row["method"] == "PUT" and "/fs/files/" in row["path"]
         ))
+        self.assertIn(
+            "/Volumes/main/default/vincent-checkpoints/versions/v0",
+            FilesApiV3Handler.directories,
+        )
 
     def test_adapter_never_falls_back_to_inference_token(self):
         with patch.dict(os.environ, {"DATABRICKS_TOKEN": "inference-only"}, clear=True):
             adapter = DatabricksVolumeStorageAdapter(
                 "/Volumes/main/default/vincent-checkpoints",
-                host=self.host,
+                regional_host=self.host,
                 allow_insecure_localhost=True,
             )
             with self.assertRaisesRegex(RuntimeError, "DATABRICKS_CHECKPOINT_TOKEN"):
                 adapter.exists("active_pointer.json")
 
-    def test_production_host_requires_https_and_volume_scope_is_fixed(self):
+    def test_production_host_requires_regional_https_and_volume_scope_is_fixed(self):
         with self.assertRaises(ValueError):
             DatabricksVolumeStorageAdapter(
                 "/Volumes/main/default/vincent-checkpoints",
-                host=self.host,
+                regional_host=self.host,
                 token="scoped",
             )
         with self.assertRaises(ValueError):
             DatabricksVolumeStorageAdapter(
-                "/Volumes/main/default/other-volume",
-                host="https://example.databricks.com",
+                "/Volumes/main/default/vincent-checkpoints",
+                regional_host="https://example.databricks.com",
                 token="scoped",
-            )._url("../other-volume/secret")
+            )
+        regional = DatabricksVolumeStorageAdapter(
+            "/Volumes/main/default/vincent-checkpoints",
+            regional_host="https://1234567890123456.storage.us-west-2.cloud.databricks.com",
+            token="scoped",
+        )
+        self.assertIn(
+            "1234567890123456.storage.us-west-2.cloud.databricks.com/api/3.0/fs/files",
+            regional._url("versions/v0/manifest.json"),
+        )
+        with self.assertRaises(ValueError):
+            regional._url("../other-volume/secret")
         self.assertEqual(FilesApiV3Handler.files, {})
 
 
