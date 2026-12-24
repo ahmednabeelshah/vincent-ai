@@ -22,6 +22,8 @@ class FunctionProtocol(unittest.TestCase):
         self.assertEqual(validate_patch(patch, ["src/calc.py"]), ["src/calc.py"])
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
+            # Docker runs as nobody; the trusted synthetic fixture must be readable.
+            root.chmod(0o755)
             (root / "src").mkdir()
             (root / "src/calc.py").write_text(SOURCE)
             subprocess.run(["git", "init", "-q"], cwd=root, check=True)
@@ -57,6 +59,8 @@ class FunctionProtocol(unittest.TestCase):
                 return ModelResponse("mock", text, 1, 1, 1)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
+            # Docker runs as nobody; the trusted synthetic fixture must be readable.
+            root.chmod(0o755)
             (root / "src").mkdir()
             (root / "tests").mkdir()
             (root / "src/calc.py").write_text(SOURCE)
@@ -74,7 +78,7 @@ class FunctionProtocol(unittest.TestCase):
             result = run_isolated_tests(root, candidate.patch, editable_paths=["src/calc.py"], base_sha=base,
                                         test_command=["python3", "-m", "unittest", "discover", "-s", "tests"],
                                         timeout_seconds=60, max_ram_mb=1024)
-            self.assertTrue(result["passed"])
+            self.assertTrue(result["passed"], result)
             if os.environ.get("VINCENT_REQUIRE_OS_SANDBOX") == "true":
                 self.assertEqual(result["test"]["os_isolation"], "docker-network-none-read-only")
 

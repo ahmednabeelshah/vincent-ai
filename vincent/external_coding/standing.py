@@ -223,7 +223,7 @@ def dashboard(state: Path, queue: dict, journal: dict, policy: dict) -> str:
              "", "| Task | Status | Logical cycles |", "|---|---|---:|"]
     for task in queue["tasks"]:
         lines.append("| " + str(task.get("task_id")) + " | " + str(task.get("status"))
-                     + " | " + str(task.get("owner_authorized_live_cycles_started", 0)) + " |")
+                     + " | " + str(task.get("owner_authorized_live_cycles_started", "historical/unknown")) + " |")
     lines += ["", "Persistent queue, journal and per-run receipts are the authoritative research memory.",
               "Unmet immutable contracts are prioritized; attempted opportunities are not automatically repeated.",
               "Scaling and native intelligence targets remain research hypotheses, not verified capabilities.", ""]
