@@ -1,9 +1,15 @@
 name: Vincent native V9B executor contracts
 on:
   push:
-    branches: [research/native-v9b-bundle-phases-20261224]
+    branches: [research/native-v9b-inplace-restore-20261224]
     paths:
       - 'scripts/vincent_native_v9b.py'
+      - 'scripts/vincent_native_v9b_restore_probe.py'
+      - 'bridge/native_recovery.py'
+      - 'bridge/private_v9b_bundle.py'
+      - 'bridge/local_access.py'
+      - 'bridge/restore_source.py'
+      - 'bridge/test_recovery.py'
       - '.github/workflows/vincent-native-v9b-cpu.yml'
       - '.github/workflows/vincent-native-v9b-branch-check.yml'
 permissions:
@@ -20,7 +26,7 @@ env:
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -32,14 +38,6 @@ jobs:
           repository: ahmednabeelshah/vincent-ai
           ref: 957dec79aaf5c074a188f443831b72f6526f76b5
           path: v9b-engine
-          persist-credentials: false
-          lfs: false
-          submodules: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: ahmednabeelshah/vincent-ai
-          ref: a678eb175d2fc31075ca190d53d858fcde3146e8
-          path: v9b-bridge
           persist-credentials: false
           lfs: false
           submodules: false
@@ -62,6 +60,38 @@ jobs:
           from pathlib import Path
           source = Path("scripts/vincent_native_v9b.py").read_text()
           ast.parse(source)
+          probe = Path("scripts/vincent_native_v9b_restore_probe.py").read_text()
+          probe_tree = ast.parse(probe)
+          assert "NATIVE_RESTORE_OK" in probe
+          assert "phase_hook" in Path("bridge/native_recovery.py").read_text()
+          bundle_source = Path("bridge/private_v9b_bundle.py").read_text()
+          assert r"r'model-\d+\.safetensors'" in bundle_source
+          assert "private_v9b_bundle.unpack" not in probe
+          restore_fast = next(n for n in ast.walk(ast.parse(source))
+                              if isinstance(n, ast.FunctionDef) and n.name == "_restore_fast")
+          restore_calls = [n.func.id if isinstance(n.func, ast.Name)
+                           else n.func.attr if isinstance(n.func, ast.Attribute) else ""
+                           for n in ast.walk(restore_fast) if isinstance(n, ast.Call)]
+          assert "restore_streamed" in restore_calls
+          assert "load_student" not in restore_calls and "fast_restore" not in restore_calls
+          restore_insert_paths = [n.args[1].id for n in ast.walk(restore_fast)
+                                  if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                                  and n.func.attr == "insert" and len(n.args) > 1
+                                  and isinstance(n.args[1], ast.Name)]
+          assert restore_insert_paths[:2] == ["engine_dir", "bridge_dir"]
+          restore_call_sites = [n for n in ast.walk(ast.parse(source))
+                                if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+                                and n.func.id == "_restore_fast"]
+          assert len(restore_call_sites) == 2
+          assert all(len(n.args) == 3 and isinstance(n.args[2], ast.Name)
+                     and n.args[2].id == "bridge_dir" for n in restore_call_sites)
+          assert "graph_diagnostics" in source
+          assert "EXPECTED_QUANTIZATION_SCALE_METADATA = 177_957" in source
+          assert "EXPECTED_TOTAL_STATE_ELEMENTS = 617_604_400" in source
+          assert '"quantization_scale_metadata_coefficients"' in source
+          assert '"total_state_elements"' in source
+          assert '"native_graph_peer_inventory"' in source
+          assert '"native_graph_validation"' in source
           workflow = Path(".github/workflows/vincent-native-v9b-cpu.yml").read_text()
           assert "ubuntu-24.04" in workflow
           assert "workflow_run:" in workflow
@@ -93,7 +123,7 @@ jobs:
       - name: Run CPU engine and native restore regression tests
         shell: bash
         env:
-          PYTHONPATH: "${{ github.workspace }}/v9b-engine:${{ github.workspace }}/v9b-bridge/bridge"
+          PYTHONPATH: "${{ github.workspace }}/v9b-engine:${{ github.workspace }}/bridge"
           VINCENT_ENGINE_DIR: "${{ github.workspace }}/v9b-engine"
         run: |
           cd "$GITHUB_WORKSPACE/v9b-engine"
@@ -110,5 +140,17 @@ jobs:
           if not result.wasSuccessful():
               raise SystemExit(1)
           raise SystemExit(pytest.main(["-q", "-p", "no:cacheprovider",
-                                       "../v9b-bridge/bridge/test_recovery.py"]))
+                                       "../bridge/test_recovery.py"]))
           PY
+
+      - name: Restore actual immutable V9B checkpoint and verify FP32 inference
+        shell: bash
+        env:
+          GITHUB_TOKEN: "${{ github.token }}"
+          VINCENT_ENGINE_DIR: "${{ github.workspace }}/v9b-engine"
+          VINCENT_PRIVATE_WORK_ROOT: "${{ runner.temp }}/vincent-native-v9b-restore-probe"
+          PYTHONPATH: "${{ github.workspace }}/v9b-engine:${{ github.workspace }}/bridge"
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 1140s \
+            "$RUNNER_TEMP/v9b-venv/bin/python" scripts/vincent_native_v9b_restore_probe.py

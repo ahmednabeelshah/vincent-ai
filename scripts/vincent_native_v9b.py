@@ -58,10 +58,13 @@ EXPIRES_UTC = datetime(2026, 12, 31, 18, 30, tzinfo=timezone.utc)
 EXPECTED_COEFFICIENTS = 617_426_443
 EXPECTED_TRAINABLE = 73_586_059
 EXPECTED_PERSISTENT = 543_840_384
+EXPECTED_QUANTIZATION_SCALE_METADATA = 177_957
+EXPECTED_TOTAL_STATE_ELEMENTS = 617_604_400
 EXPECTED_BANKS = 27
 EXPECTED_BLOCKS = 56
 _ACTIVE_TOKENIZER = None
 _CURRENT_PHASE = "startup"
+_GRAPH_DIAGNOSTICS = None
 
 
 def _sha(path):
@@ -74,6 +77,48 @@ def _sha(path):
 
 def _rss():
     return int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024)
+
+
+def _memory_diagnostics():
+    fields = {}
+    try:
+        with open("/proc/self/status", encoding="ascii") as stream:
+            for line in stream:
+                key, sep, value = line.partition(":")
+                if sep and key in ("VmRSS", "VmSize", "VmHWM"):
+                    fields[key] = int(value.strip().split()[0]) * 1024
+    except (OSError, ValueError, IndexError):
+        pass
+    limit, _ = resource.getrlimit(resource.RLIMIT_AS)
+    return {
+        "rss_bytes": fields.get("VmRSS"),
+        "virtual_bytes": fields.get("VmSize"),
+        "peak_rss_bytes": max(fields.get("VmHWM", 0), _rss()),
+        "address_limit_bytes": None if limit == resource.RLIM_INFINITY else int(limit),
+    }
+
+
+def _safe_error_code(exc):
+    message = str(exc).lower()
+    if isinstance(exc, MemoryError) or any(x in message for x in (
+        "out of memory", "cannot allocate memory", "can't allocate memory",
+        "defaultcpuallocator", "bad_alloc"
+    )):
+        return "MEMORY_ALLOCATION"
+    if any(x in message for x in ("mmap", "cannot map", "address space")):
+        return "ADDRESS_SPACE_OR_MAPPING"
+    if any(x in message for x in ("size mismatch", "shape mismatch", "tensor shape")):
+        return "TENSOR_SHAPE_MISMATCH"
+    if "dtype" in message or "scalar type" in message:
+        return "TENSOR_DTYPE_MISMATCH"
+    if "safetensors" in message:
+        return "SAFETENSORS_READ"
+    return "UNCLASSIFIED"
+
+
+def _restore_phase(name):
+    global _CURRENT_PHASE
+    _CURRENT_PHASE = "native_restore:" + name
 
 
 def _request(session, method, url, **kwargs):
@@ -173,40 +218,103 @@ def download_release(bundle_dir):
 
 def restore_private_model(bundle_dir, volume, bridge_dir):
     """Validate the bundle and every original member, then restore actual native weights."""
-    global _CURRENT_PHASE
+    global _CURRENT_PHASE, _GRAPH_DIAGNOSTICS
     sys.path.insert(0, bridge_dir)
     import private_v9b_bundle
+    def _bundle_phase(name):
+        global _CURRENT_PHASE
+        _CURRENT_PHASE = "bundle_unpack:" + name
+
+    def _inventory_phase(name):
+        global _CURRENT_PHASE
+        _CURRENT_PHASE = "bundle_inventory:" + name
+
     _CURRENT_PHASE = "bundle_unpack"
-    result = private_v9b_bundle.unpack(bundle_dir, volume)
+    result = private_v9b_bundle.unpack(
+        bundle_dir, volume, phase_hook=_bundle_phase
+    )
     _CURRENT_PHASE = "bundle_unpack_receipt_verify"
     if result.get("private_import_verified") is not True:
         raise RuntimeError("bundle_inventory")
     _CURRENT_PHASE = "bundle_inventory_verify"
-    inventory = private_v9b_bundle.inventory(volume)
+    inventory = private_v9b_bundle.inventory(
+        volume, phase_hook=_inventory_phase
+    )
     checkpoint = os.path.join(volume, "native_sampled_recovery_v9b")
     from native_recovery import restore_streamed
     restore_started = time.perf_counter()
     _CURRENT_PHASE = "native_restore"
-    model, tokenizer, manifest = restore_streamed(checkpoint)
+    model, tokenizer, manifest = restore_streamed(checkpoint, phase_hook=_restore_phase)
     restore_seconds = time.perf_counter() - restore_started
     from vincent.neural_fusion.expanded_fusion import PeerBlockBank
+    _CURRENT_PHASE = "native_graph_peer_inventory"
     banks = [module for _, module in model.iter_peers()]
     bank_modules = [module for module in banks if isinstance(module, PeerBlockBank)]
+    _CURRENT_PHASE = "native_graph_parameter_count"
     trainable = sum(int(p.numel()) for p in model.parameters())
-    total_state = sum(int(t.numel()) for t in model.state_dict().values())
-    persistent = total_state - trainable
+    state = model.state_dict()
+    total_state = sum(int(t.numel()) for t in state.values())
+    # Quantization scale buffers remain strictly loaded and verified as
+    # checkpoint tensors, but are metadata rather than semantic coefficients.
+    # Exclude only buffers: 83 trainable branch_scale parameters also end in
+    # "_scale" and remain part of the coefficient total.
+    parameter_names = set(dict(model.named_parameters()))
+    buffer_elements_by_suffix = {}
+    buffer_tensors_by_suffix = {}
+    for name, tensor in state.items():
+        if name not in parameter_names:
+            suffix = name.rsplit(".", 1)[-1]
+            buffer_elements_by_suffix[suffix] = buffer_elements_by_suffix.get(suffix, 0) + int(tensor.numel())
+            buffer_tensors_by_suffix[suffix] = buffer_tensors_by_suffix.get(suffix, 0) + 1
+    scale_metadata = sum(
+        int(t.numel()) for name, t in state.items()
+        if name not in parameter_names and name.endswith("_scale")
+    )
+    semantic_total = total_state - scale_metadata
+    persistent = semantic_total - trainable
     blocks = sum(len(module.blocks) for module in bank_modules)
+    _GRAPH_DIAGNOSTICS = {
+        "peer_ids": len(model.peer_ids),
+        "peer_modules": len(banks),
+        "wrapped_banks": len(bank_modules),
+        "expansion_blocks": blocks,
+        "trainable_coefficients": trainable,
+        "persistent_coefficients": persistent,
+        "quantization_scale_metadata_coefficients": scale_metadata,
+        "buffer_elements_by_suffix": buffer_elements_by_suffix,
+        "buffer_tensors_by_suffix": buffer_tensors_by_suffix,
+        "tensor_elements_in_checkpoint_state": total_state,
+        "semantic_coefficients": semantic_total,
+        "expected": {
+            "peer_ids": EXPECTED_BANKS,
+            "peer_modules": EXPECTED_BANKS,
+            "wrapped_banks": EXPECTED_BANKS,
+            "expansion_blocks": EXPECTED_BLOCKS,
+            "trainable_coefficients": EXPECTED_TRAINABLE,
+            "persistent_coefficients": EXPECTED_PERSISTENT,
+            "semantic_coefficients": EXPECTED_COEFFICIENTS,
+            "quantization_scale_metadata_coefficients": EXPECTED_QUANTIZATION_SCALE_METADATA,
+            "tensor_elements_in_checkpoint_state": EXPECTED_TOTAL_STATE_ELEMENTS,
+        },
+    }
+    _CURRENT_PHASE = "native_graph_validation"
     if (len(model.peer_ids) != EXPECTED_BANKS or len(banks) != EXPECTED_BANKS
-            or blocks != EXPECTED_BLOCKS or trainable != EXPECTED_TRAINABLE
-            or persistent != EXPECTED_PERSISTENT or total_state != EXPECTED_COEFFICIENTS):
+            or len(bank_modules) != EXPECTED_BANKS or blocks != EXPECTED_BLOCKS
+            or trainable != EXPECTED_TRAINABLE or persistent != EXPECTED_PERSISTENT
+            or semantic_total != EXPECTED_COEFFICIENTS
+            or scale_metadata != EXPECTED_QUANTIZATION_SCALE_METADATA
+            or total_state != EXPECTED_TOTAL_STATE_ELEMENTS):
         raise RuntimeError("native_graph_inventory")
+    _CURRENT_PHASE = "native_model_eval"
     model.eval().requires_grad_(False)
     return model, tokenizer, manifest, {
         "native_model_loaded": True,
         "actual_model": True,
-        "semantic_coefficients": total_state,
+        "semantic_coefficients": semantic_total,
         "trainable_coefficients": trainable,
         "frozen_persistent_coefficients": persistent,
+        "quantization_scale_metadata_coefficients": scale_metadata,
+        "total_state_elements": total_state,
         "neural_banks": len(banks),
         "expansion_blocks": blocks,
         "checkpoint_writes": 0,
@@ -558,12 +666,29 @@ class _Int8AdamW:
             changed.append(name)
         return changed
 
-def _restore_fast(checkpoint, engine_dir):
+def _restore_fast(checkpoint, engine_dir, bridge_dir):
+    """Restore comparison models in place, without fast_restore's full state copy."""
+    from pathlib import Path
     sys.path.insert(0, engine_dir)
-    from experiments.v9b_engine.fit import load_student
-    from experiments.v9b_engine.checkpoint import sha
-    manifest_sha = sha(os.path.join(checkpoint, "provenance_manifest.json"))
-    return load_student(checkpoint, manifest_sha)
+    sys.path.insert(0, bridge_dir)
+    from experiments.v9b_engine.resources import ensure, require
+    from experiments.v9b_engine.checkpoint import sha, regular
+    from experiments.v9b_engine.train import graph
+    from native_recovery import restore_streamed
+
+    root = Path(checkpoint)
+    marker = root / "provenance_manifest.json"
+    require(not root.is_symlink() and root.is_dir(), "invalid checkpoint root")
+    regular(marker)
+    manifest_sha = sha(marker)
+    ensure()
+    model, tokenizer, manifest = restore_streamed(root)
+    graph(model)
+    require(
+        tokenizer.vocab_size == model.vocab_size and sha(marker) == manifest_sha,
+        "restore drift",
+    )
+    return model, tokenizer, manifest, {"in_place_restore": True}
 
 
 def _arm(kind, model, tokenizer, batches, heldout, prompts, expected, engine_dir):
@@ -632,11 +757,11 @@ def run_hypothesis(kind, volume, bridge_dir, engine_dir, tokenizer, provenance):
         train_rows, _ = load_verified_trading_corpus(os.path.join(root, "corpus"))
         batches, heldout, prompts, truths = _encoded_batches(tokenizer, train_rows, val_rows, seed)
         del train_rows
-        model_ref, tok_ref, _, _ = _restore_fast(checkpoint, engine_dir)
+        model_ref, tok_ref, _, _ = _restore_fast(checkpoint, engine_dir, bridge_dir)
         graph(model_ref)
         baseline = _arm("adam", model_ref, tok_ref, batches, heldout, prompts, truths, engine_dir)
         del model_ref, tok_ref
-        model_cand, tok_cand, _, _ = _restore_fast(checkpoint, engine_dir)
+        model_cand, tok_cand, _, _ = _restore_fast(checkpoint, engine_dir, bridge_dir)
         graph(model_cand)
         candidate_kind = "muon" if kind == "H-004" else "int8"
         candidate = _arm(candidate_kind, model_cand, tok_cand, batches, heldout,
@@ -939,9 +1064,20 @@ def _entrypoint():
     try:
         return main()
     except Exception as exc:
-        # Publish only a fixed phase token and exception class, never exception text.
-        print(json.dumps({"status": "FAILED", "phase": _CURRENT_PHASE,
-                          "error_type": type(exc).__name__, "actual_model": False}), flush=True)
+        # Keep checkpoint paths, tensor names, payloads and exception text out of logs.
+        diagnostic_id = hashlib.sha256(
+            (type(exc).__name__ + "\\0" + str(exc)).encode("utf-8", "replace")
+        ).hexdigest()[:16]
+        print(json.dumps({
+            "status": "FAILED",
+            "phase": _CURRENT_PHASE,
+            "error_type": type(exc).__name__,
+            "error_code": _safe_error_code(exc),
+            "diagnostic_id": diagnostic_id,
+            "memory": _memory_diagnostics(),
+            "graph_diagnostics": _GRAPH_DIAGNOSTICS,
+            "actual_model": False,
+        }, sort_keys=True), flush=True)
         return 2
     finally:
         private_root = os.environ.get("VINCENT_PRIVATE_WORK_ROOT")

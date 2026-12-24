@@ -1,3 +1,19 @@
+## V9B native checkpoint restoration verified, 2026-12-24 IST
+
+Branch: `research/native-v9b-inplace-restore-20261224`
+Verified branch head before documentation updates: `6812dfb6ba236b0b2983021ab63238aa2cfeb8ef`
+Real restore and FP32 probe: [GitHub Actions run 51524428048](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51524428048), SUCCESS.
+
+- All six immutable release assets passed pinned size and SHA-256 verification; bundle unpack and pinned original-file inventory verification passed.
+- Actual checkpoint restored: 27 peer banks, 56 expansion blocks, 617,426,443 semantic coefficients. The complete checkpoint state contains 617,604,400 tensor elements, including 177,957 quantization-scale buffer elements. These scale buffers remain in the strict tensor inventory and are loaded/verified; they are excluded only from the semantic coefficient count. All 83 trainable `branch_scale` parameters remain counted.
+- FP32 inference succeeded with deterministic repeated-output parity. Original checkpoint inventory was unchanged; checkpoint writes 0; no checkpoint or model data published.
+- Peak RSS 1,381,101,568 bytes under the 4 GiB address-space cap.
+- Regression: 21 pinned CPU engine tests and 7 native recovery tests passed.
+- Restoration fixes: replace the full-model `deepcopy` in `install_blocks` with in-place expansion installation on a newly constructed restore model; correct coefficient accounting without weakening shard, tensor-key, shape, dtype, hash or completeness checks.
+- No native H-003/H-004/H-006 experiment has completed yet. The existing main workflow runs one native stage per successful parent cycle in order H-003, H-004, H-006. Three consecutive native cycles and measured experiment outcomes remain pending; do not infer them from the restore probe or synthetic results.
+- The main dashboard has not been promoted to operational native research yet. Keep its native research status false until an integrated stage receipt is published by the existing workflow. The restore probe's `actual_model: true` attests only the successful real restore and inference in run 51524428048.
+- No checkpoint mutation, repository visibility change, new scheduler, GPU, paid resource, Databricks job or Claude controller change. Temporary public CPU read exception is recorded in AGENTS.md and expires 2027-01-01 00:00 IST.
+
 ## Databricks completion watcher and Claude result bridge: merged, gated off, 2026-12-23 IST
 
 Owner authorized merge order completed: PR #37 consumer bridge merged first (`da4020e22eea89c682d61460a7c03946632336f5`), then PR #36 watcher (`bd2b3e42ed13c28457b29e734822c8938d556350`). No content conflicts remain. Only the isolated consumer components and watcher files were added; no unrelated research-branch notebooks, experiments, registry, checkpoints or visibility changes.
