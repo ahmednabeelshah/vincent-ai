@@ -452,7 +452,7 @@ class ExternalCodingPipeline:
                     "has_structured_end": "# VINCENT_REPLACEMENTS_END" in response_text,
                     "has_function_end": FUNCTION_END in response_text,
                     "has_python_declaration": bool(re.search(
-                        r"(?m)^\\s*(?:async\\s+)?def\\s+|^\\s*class\\s+", response_text
+                        r"(?m)^\s*(?:async\s+)?def\s+|^\s*class\s+", response_text
                     )),
                 }
                 self.response_diagnostics.append(response_diagnostic)
