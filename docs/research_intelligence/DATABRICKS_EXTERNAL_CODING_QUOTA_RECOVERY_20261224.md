@@ -54,3 +54,5 @@ The end-to-end test uses synthetic fixtures and a mocked model pipeline. It cons
 No live Databricks inference, task claim, candidate, recurring dispatch, provider setting, native checkpoint, neural bank, Claude controller/watcher, native research workflow, production deployment, or paid resource was changed or invoked.
 
 The existing GitHub CPU/native research path remains independent and unchanged. External coding remains optional and skipped unless the verified zero-cost gate and owner authorization both pass. A distinct non-Claude recurring dispatcher and one successful live, zero-cost, independently CPU-validated first cycle remain prerequisites for recurring activation. No schedule has been added or enabled in this change.
+
+Pre-merge safety note: main is unchanged and its current manual external-coding claim predicate still checks VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'false'. The true-only zero-cost predicate is in this unmerged draft PR only. Do not manually dispatch the main workflow while billing coverage is unverified. Review and merge the fail-closed guard correction before any future activation.
