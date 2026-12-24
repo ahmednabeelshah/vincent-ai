@@ -71,6 +71,7 @@ jobs:
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_standing.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_function_protocol.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_dynamic.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_checkpoint_sync_v11.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_continuation.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_h003_budget.py' -v
   external-coding-offline-output:
