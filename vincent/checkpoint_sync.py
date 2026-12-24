@@ -321,7 +321,7 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
     def _directory_url(self, rel_path: str) -> str:
         return (
             f"{self.host}/api/3.0/fs/directories{self.volume_base_path}/"
-            f"{self._encoded_path(rel_path)}"
+            f"{self._encoded_path(rel_path)}/"
         )
 
     def _request(
