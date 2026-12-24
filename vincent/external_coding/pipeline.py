@@ -15,6 +15,15 @@ PROTECTED = (
     "experiments/v9b_", "data/", "datasets/", "vercel.json",
 )
 
+class PatchValidationError(CodingEngineError):
+    """A patch rejection with a stable, sanitized rule identifier."""
+
+    def __init__(self, rule_id: str, message: str):
+        super().__init__(message)
+        self.code = rule_id
+        self.rule_id = rule_id
+
+
 @dataclass(frozen=True)
 class ContextChunk:
     path: str
@@ -64,95 +73,173 @@ def validate_context_paths(paths: Sequence[str]) -> list[str]:
     return result
 
 def validate_editable_paths(paths: Sequence[str]) -> list[str]:
-    if not paths: raise CodingEngineError("An explicit editable path allowlist is required")
-    result=sorted({safe_path(p) for p in paths})
+    if not paths:
+        raise PatchValidationError("PATCH_ALLOWLIST_EMPTY", "An explicit editable path allowlist is required")
+    result = []
+    for value in paths:
+        try:
+            path = safe_path(value)
+        except CodingEngineError:
+            raise PatchValidationError("PATCH_PATH_UNSAFE", "An editable path is unsafe") from None
+        result.append(path)
+    result = sorted(set(result))
     for path in result:
-        if path.startswith(("tests/","test/")): raise CodingEngineError("Existing tests are immutable")
-        if any(path==p.rstrip("/") or path.startswith(p) for p in PROTECTED):
-            raise CodingEngineError(f"Protected Vincent path cannot be edited: {path}")
+        if path.startswith(("tests/", "test/")):
+            raise PatchValidationError("PATCH_TEST_PATH_FORBIDDEN", "Existing tests are immutable")
+        if any(path == item.rstrip("/") or path.startswith(item) for item in PROTECTED):
+            raise PatchValidationError("PATCH_PROTECTED_PATH_FORBIDDEN", "Protected Vincent paths cannot be edited")
     return result
 
-def _validate_unified_diff_hunks(patch: str) -> None:
-    """Reject truncated or internally inconsistent unified-diff hunks."""
-    hunk = None
 
-    def finish():
-        if hunk is None:
+_HUNK_HEADER = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$")
+
+
+def normalize_unified_diff_hunks(patch: str) -> tuple[str, int]:
+    """Recompute understated hunk counts; never shrink a hunk or invent missing lines."""
+    output: list[str] = []
+    active = None
+    corrections = 0
+
+    def finish_hunk():
+        nonlocal active, corrections
+        if active is None:
             return
-        if hunk["old_seen"] != hunk["old_expected"] or hunk["new_seen"] != hunk["new_expected"]:
-            raise CodingEngineError("Unified diff hunk line counts do not match the patch body")
+        old_seen = active["old_seen"]
+        new_seen = active["new_seen"]
+        if old_seen < active["old_expected"] or new_seen < active["new_expected"]:
+            raise PatchValidationError(
+                "PATCH_TRUNCATED_RESPONSE",
+                "Unified diff hunk ended before its declared line counts were present",
+            )
+        header = active["header"]
+        if old_seen > active["old_expected"] or new_seen > active["new_expected"]:
+            header = (
+                f"@@ -{active['old_start']},{old_seen} "
+                f"+{active['new_start']},{new_seen} @@{active['suffix']}"
+            )
+            corrections += 1
+        output.append(header)
+        output.extend(active["body"])
+        active = None
 
     for line in patch.splitlines():
-        if line.startswith("diff --git "):
-            finish()
-            hunk = None
-            continue
-        if line.startswith("@@ "):
-            finish()
-            match = re.match(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: .*)?$", line)
+        if active is not None and (line.startswith("diff --git ") or line.startswith("@@ ")):
+            finish_hunk()
+        if line.startswith("@@"):
+            match = _HUNK_HEADER.match(line)
             if not match:
-                raise CodingEngineError("Malformed unified diff hunk header")
-            hunk = {
+                raise PatchValidationError("PATCH_HUNK_HEADER_INVALID", "Unified diff hunk header is malformed")
+            if active is not None:
+                finish_hunk()
+            active = {
+                "header": line,
+                "old_start": int(match.group(1)),
                 "old_expected": int(match.group(2) or 1),
+                "new_start": int(match.group(3)),
                 "new_expected": int(match.group(4) or 1),
+                "suffix": match.group(5),
                 "old_seen": 0,
                 "new_seen": 0,
+                "body": [],
             }
             continue
-        if hunk is None:
+        if active is None:
+            output.append(line)
             continue
-        if line.startswith("\\ No newline at end of file"):
-            continue
-        if line.startswith(" "):
-            hunk["old_seen"] += 1
-            hunk["new_seen"] += 1
+        if line.startswith(r"\ No newline at end of file"):
+            active["body"].append(line)
+        elif line.startswith(" "):
+            active["old_seen"] += 1
+            active["new_seen"] += 1
+            active["body"].append(line)
         elif line.startswith("-"):
-            hunk["old_seen"] += 1
+            active["old_seen"] += 1
+            active["body"].append(line)
         elif line.startswith("+"):
-            hunk["new_seen"] += 1
+            active["new_seen"] += 1
+            active["body"].append(line)
         else:
-            raise CodingEngineError("Unexpected line inside unified diff hunk")
-        if (hunk["old_seen"] > hunk["old_expected"]
-                or hunk["new_seen"] > hunk["new_expected"]):
-            raise CodingEngineError("Unified diff hunk body exceeds declared line counts")
-    finish()
+            raise PatchValidationError("PATCH_HUNK_BODY_INVALID", "Unified diff hunk contains an invalid body line")
+    finish_hunk()
+    if not any(line.startswith("@@") for line in output):
+        raise PatchValidationError("PATCH_HUNK_MISSING", "Unified diff contains no hunks")
+    normalized = "\n".join(output).rstrip() + "\n"
+    return normalized, corrections
 
 
 def validate_patch(patch: str, editable_paths: Sequence[str]) -> list[str]:
-    if not patch.strip(): raise CodingEngineError("Empty patch")
-    if len(patch.encode("utf-8"))>2*1024*1024: raise CodingEngineError("Patch exceeds 2 MiB safety ceiling")
-    assert_public_text(patch,field="generated patch")
-    _validate_unified_diff_hunks(patch)
-    if "GIT binary patch" in patch or "Binary files " in patch: raise CodingEngineError("Binary patch rejected")
-    if re.search(r"(?m)^(?:new file mode|old mode|deleted file mode|new mode) 120000$",patch):
-        raise CodingEngineError("Symlink patch rejected")
-    allowed=set(validate_editable_paths(editable_paths)); changed=set()
+    if not isinstance(patch, str) or not patch.strip():
+        raise PatchValidationError("PATCH_EMPTY", "Patch content is empty")
+    try:
+        encoded = patch.encode("utf-8")
+    except UnicodeEncodeError:
+        raise PatchValidationError("PATCH_ENCODING_INVALID", "Patch is not valid UTF-8 text") from None
+    if len(encoded) > 2 * 1024 * 1024:
+        raise PatchValidationError("PATCH_SIZE_LIMIT", "Patch exceeds the 2 MiB safety ceiling")
+    try:
+        assert_public_text(patch, field="generated patch")
+    except CodingEngineError:
+        raise PatchValidationError("PATCH_SECRET_LIKE_CONTENT", "Patch contains a blocked secret-like value") from None
+    if "GIT binary patch" in patch or "Binary files " in patch:
+        raise PatchValidationError("PATCH_BINARY_UNSUPPORTED", "Binary patches are not accepted")
+    if re.search(r"(?m)^(?:new file mode|old mode|deleted file mode|new mode) 120000$", patch):
+        raise PatchValidationError("PATCH_SYMLINK_UNSUPPORTED", "Symlink changes are not accepted")
+    if not any(line.startswith("diff --git ") for line in patch.splitlines()):
+        raise PatchValidationError("PATCH_DIFF_HEADER_MISSING", "A canonical git diff header is required")
+    _, hunk_corrections = normalize_unified_diff_hunks(patch)
+    if hunk_corrections:
+        raise PatchValidationError(
+            "PATCH_HUNK_COUNTS_UNNORMALIZED",
+            "Patch hunk counts must be canonicalized before validation",
+        )
+
+    allowed = set(validate_editable_paths(editable_paths))
+    changed = set()
     for line in patch.splitlines():
-        candidate=None
-        if line.startswith("+++ b/"): candidate=line[6:]
-        elif line.startswith("--- a/"): candidate=line[6:]
+        candidate = None
+        if line.startswith("+++ b/"):
+            candidate = line[6:]
+        elif line.startswith("--- a/"):
+            candidate = line[6:]
         elif line.startswith("diff --git "):
-            match=re.match(r"diff --git a/(.*?) b/(.*?)$",line)
-            if not match or match.group(1)!=match.group(2): raise CodingEngineError("Rename/malformed diff rejected")
-            candidate=match.group(2)
-        if candidate and candidate!="/dev/null":
-            path=safe_path(candidate)
-            if any(path==p.rstrip("/") or path.startswith(p) for p in PROTECTED):
-                raise CodingEngineError(f"Patch targets protected path: {path}")
+            match = re.match(r"diff --git a/(.*?) b/(.*?)$", line)
+            if not match:
+                raise PatchValidationError("PATCH_DIFF_HEADER_INVALID", "Git diff file header is malformed")
+            if match.group(1) != match.group(2):
+                raise PatchValidationError("PATCH_RENAME_UNSUPPORTED", "Rename patches are not accepted")
+            candidate = match.group(2)
+        if candidate and candidate != "/dev/null":
+            try:
+                path = safe_path(candidate)
+            except CodingEngineError:
+                raise PatchValidationError("PATCH_PATH_UNSAFE", "Patch contains an unsafe path") from None
+            if any(path == item.rstrip("/") or path.startswith(item) for item in PROTECTED):
+                raise PatchValidationError("PATCH_PROTECTED_PATH_FORBIDDEN", "Patch targets a protected Vincent path")
             changed.add(path)
-    if not changed: raise CodingEngineError("Patch contains no file changes")
-    extra=changed-allowed
-    if extra: raise CodingEngineError("Patch outside allowlist: "+", ".join(sorted(extra)))
+    if not changed:
+        raise PatchValidationError("PATCH_NO_FILE_CHANGES", "Patch contains no file changes")
+    extra = changed - allowed
+    if extra:
+        raise PatchValidationError("PATCH_PATH_OUTSIDE_ALLOWLIST", "Patch changes a path outside the explicit allowlist")
     return sorted(changed)
 
+
 def extract_unified_diff(text: str) -> str:
-    value=text.strip()
-    fence=re.search(r"\x60{3}(?:diff|patch)\s*\n(.*?)\x60{3}",value,flags=re.I|re.S)
-    if fence: value=fence.group(1).strip()
-    start=value.find("diff --git ")
-    if start>=0: value=value[start:]
-    elif not re.search(r"(?m)^--- a/",value): raise CodingEngineError("No unified diff in model response")
-    return value.rstrip()+"\n"
+    if not isinstance(text, str) or not text.strip():
+        raise PatchValidationError("PATCH_EMPTY", "Model response contains no patch text")
+    value = text.strip()
+    fence = re.search(chr(96) * 3 + r"(?:diff|patch)\s*\n(.*?)" + chr(96) * 3, value, flags=re.I | re.S)
+    if fence:
+        value = fence.group(1).strip()
+    elif re.search(r"(?m)^" + chr(96) * 3 + r"(?:diff|patch)?\s*$", value):
+        raise PatchValidationError("PATCH_TRUNCATED_RESPONSE", "Model response contains an unclosed patch fence")
+    start = value.find("diff --git ")
+    if start >= 0:
+        value = value[start:]
+    elif not re.search(r"(?m)^--- a/", value):
+        raise PatchValidationError("PATCH_DIFF_MISSING", "Model response contains no unified diff")
+    return value.rstrip() + "\n"
+
 
 def split_source_file(path: str, content: str, *, max_tokens: int) -> list[ContextChunk]:
     path=safe_path(path)
@@ -205,6 +292,11 @@ class ExternalCodingPipeline:
         self.stage_status={"generation":False,"review":False,"correction":False}
         self.failure_stage=None
         self.failure_category=None
+        self.validation_rule=None
+        self.patch_sha256=None
+        self.patch_format_corrections=0
+        self.models={}
+        self.usage={}
     def _call(self, stage, role, messages, *, deadline):
         self.client.current_stage=stage
         try:
@@ -249,11 +341,13 @@ class ExternalCodingPipeline:
                 {"role":"system","content":system},
                 {"role":"user","content":f"Diagnose this independent CPU test failure with concise root causes and corrections.\nTask:\n{task}\nPrevious patch:\n{prior_patch}\nSanitized feedback:\n{test_feedback}"}],deadline=deadline)
             models["debugging"]=analysis.model; usage["debugging"]=_usage(analysis)
+            self.models=dict(models); self.usage=dict(usage)
         else:
             analysis=self._call("analysis","reasoning",[
                 {"role":"system","content":system},
                 {"role":"user","content":f"Give concise mathematical/architectural assumptions, invariants, edge cases, measurable acceptance criteria. No code.\nTask:\n{task}\nContext:\n{context}"}],deadline=deadline)
             models["reasoning"]=analysis.model; usage["reasoning"]=_usage(analysis)
+            self.models=dict(models); self.usage=dict(usage)
         assert_public_text(analysis.text,"model analysis")
         prompt=("Return one complete unified git diff only. Do not execute code, edit tests, workflows, credentials, "
                 "checkpoints, model weights, native research state, or files outside this allowlist. Do not invent tests.\n"
@@ -262,11 +356,18 @@ class ExternalCodingPipeline:
         if test_feedback: prompt+="\nTest feedback:\n"+test_feedback
         coded=self._call("generation","coding",[{"role":"system","content":system},{"role":"user","content":prompt}],deadline=deadline)
         models["coding"]=coded.model; usage["coding"]=_usage(coded)
+        self.models=dict(models); self.usage=dict(usage)
+        self.patch_sha256=hashlib.sha256(coded.text.encode("utf-8")).hexdigest()
         try:
-            patch=extract_unified_diff(coded.text); changed=validate_patch(patch,allowed)
+            patch=extract_unified_diff(coded.text)
+            patch, corrections=normalize_unified_diff_hunks(patch)
+            self.patch_format_corrections += corrections
+            self.patch_sha256=hashlib.sha256(patch.encode("utf-8")).hexdigest()
+            changed=validate_patch(patch,allowed)
         except Exception as exc:
             self.failure_stage="patch_validation"
             self.failure_category=classify_error(exc,"patch_validation")
+            self.validation_rule=getattr(exc,"rule_id",None)
             raise
         patch_sha=hashlib.sha256(patch.encode()).hexdigest()
         while True:
@@ -281,6 +382,7 @@ class ExternalCodingPipeline:
             models["verification"]=review.model
             old=usage.get("verification",{"requests":0,"prompt_tokens":0,"completion_tokens":0}); new=_usage(review)
             usage["verification"]={key:old[key]+new[key] for key in old}
+            self.models=dict(models); self.usage=dict(usage)
             verdict=self._verdict(review.text)
             if verdict=="INCONCLUSIVE":
                 self.failure_stage="review_verdict"
@@ -293,12 +395,19 @@ class ExternalCodingPipeline:
                 {"role":"user","content":f"Correct this full unified diff using independent review findings. Return diff only. Do not execute or edit tests.\nTask:\n{task}\nPrevious patch:\n{patch}\nReview:\n{review.text}\nAllowlist:\n{json.dumps(allowed)}"}],deadline=deadline)
             old=usage["coding"]; new=_usage(corrected)
             usage["coding"]={key:old[key]+new[key] for key in old}
+            self.models=dict(models); self.usage=dict(usage)
+            self.patch_sha256=hashlib.sha256(corrected.text.encode("utf-8")).hexdigest()
             try:
-                candidate=extract_unified_diff(corrected.text); new_sha=hashlib.sha256(candidate.encode()).hexdigest()
+                candidate=extract_unified_diff(corrected.text)
+                candidate,corrections=normalize_unified_diff_hunks(candidate)
+                self.patch_format_corrections += corrections
+                new_sha=hashlib.sha256(candidate.encode("utf-8")).hexdigest()
+                self.patch_sha256=new_sha
                 changed=validate_patch(candidate,allowed)
             except Exception as exc:
                 self.failure_stage="correction_validation"
                 self.failure_category=classify_error(exc,"correction_validation")
+                self.validation_rule=getattr(exc,"rule_id",None)
                 raise
             if new_sha==patch_sha: raise CodingEngineError("Self-correction made no progress; duplicate patch held")
             patch,patch_sha=candidate,new_sha

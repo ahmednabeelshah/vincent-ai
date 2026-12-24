@@ -1,3 +1,14 @@
+## External coding patch diagnostics repair, 2026-12-24 IST
+
+PR #74: [Add precise external coding patch diagnostics](https://github.com/ahmednabeelshah/vincent-ai/pull/74), branch `fix/external-coding-patch-diagnostics-20261224`.
+
+- Historical run [51525753706](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51525753706), failed proposal job `159240074762`, artifact `17742792726`: failure stage `patch_validation`, category `PATCH_VALIDATION`; two successful HTTP 200 model requests consumed 27,210 input and 5,036 output tokens. The artifact and persistent receipt omitted the response, patch hash and rule identifier, so the exact historical validation rule is unrecoverable. No inference was repeated.
+- The existing `bridge-fold-signature-memoization-001` task remains `REVIEW_HOLD`; its exact task-scoped one-cycle authorization remains consumed, and the state journal lease remains null.
+- Adds stable `PATCH_*` identifiers for extraction, hunk, content, binary/symlink, unsafe/protected path and allowlist rejection. Sanitized persistent receipts now retain validation rule, execution stage/category, patch SHA-256, partial model identities/usage, aggregate request/token usage and hunk normalization count. Prompts and model response text are not stored.
+- Deterministic correction is limited to recalculating understated unified-diff hunk line counts from the existing body. Declared-but-missing lines remain `PATCH_TRUNCATED_RESPONSE`; the code never invents/removes lines, changes hunk positions, or bypasses path/content/security validation. Validation and publication require canonical hunk counts.
+- Offline contract CI at head `43a14d81887514d11b2eeb7211a4b176bc5ce7f3`, run [51527498711](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51527498711): SUCCESS. `tests/test_external_coding_engine.py`: 67 passed; external workflow gates: 7 passed; native-continuation contract tests: 9 passed. Native continuation and all Databricks proposal/claim/test/publish jobs were skipped for the pull request.
+- No new scheduler, live inference, native cycle, checkpoint access/write, Claude controller change, paid fallback or authorization reset.
+
 ## V9B native checkpoint restoration verified, 2026-12-24 IST
 
 Branch: `research/native-v9b-inplace-restore-20261224`
