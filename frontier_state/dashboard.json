@@ -649,24 +649,6 @@
       ],
       "tier": "tier1_modular",
       "track": "nonstandard_training"
-    },
-    {
-      "benchmark_617m": {
-        "actual_model": true,
-        "asset_count": 6,
-        "checkpoint_writes": 0,
-        "expansion_blocks": 56,
-        "neural_banks": 27,
-        "semantic_coefficients": 617426443
-      },
-      "cpu_s": 4885.9667,
-      "id": "NAT-H003-MMAP-OPT",
-      "mean_delta_pp": 0.0,
-      "retention_ratio": 1.0,
-      "status": "BASELINE_DRIFT",
-      "t_ci95_pp": null,
-      "tier": "native_617m_cpu",
-      "track": "native_617m_validation"
     }
   ],
   "actual_model_modified": false,
@@ -692,7 +674,7 @@
     "permanent_fingerprints": 49,
     "reclaimed_interrupted": 0,
     "replications_allowed": 13,
-    "semantic_duplicates_prevented": 2098
+    "semantic_duplicates_prevented": 2118
   },
   "experiments_completed": 39,
   "experiments_queued": 0,
@@ -779,88 +761,20 @@
     "note": "Public synthetic wins do NOT imply actual 617M promotion without separate protected validation.",
     "public_proxy_accepted_count": 10
   },
-  "native_v9b_activation": {
-    "actual_model": true,
-    "authorization_expires_ist": "2027-01-01T00:00:00+05:30",
-    "checkpoint_mutated": false,
-    "claude_controller_touched": false,
-    "parent_run_id": "51540220544",
-    "stage": "H-003",
-    "status": "BASELINE_DRIFT"
-  },
-  "native_v9b_results": [
-    {
-      "actual_model": true,
-      "asset_count": 6,
-      "asset_sha256_verified": true,
-      "bundle_files_verified": 16,
-      "checkpoint_inventory_verified": true,
-      "checkpoint_writes": 0,
-      "cpu_seconds": 4885.9667,
-      "elapsed_seconds": 1262.3739,
-      "exact_accuracy": 0.0,
-      "exact_correct": 0,
-      "expansion_blocks": 56,
-      "frozen_persistent_coefficients": 543840384,
-      "historical_reference_exact": 12,
-      "hypothesis": "H-003-FULL-617M-CPU-OPT",
-      "id": "NAT-H003-MMAP-OPT",
-      "inference_seconds": 1180.4846,
-      "model_or_data_published": false,
-      "native_model_loaded": true,
-      "neural_banks": 27,
-      "optimizer_probe_gradient": "constant 0.001 mechanics probe; not a learning/accuracy trial",
-      "optimizer_probe_parameters": 73586059,
-      "optimizer_profile_seconds": 2.0514,
-      "optimizer_state_bytes_factored_adamw": 2442592,
-      "optimizer_state_bytes_fp32_adamw": 588690052,
-      "optimizer_state_bytes_int8_adamw": 149557200,
-      "optimizer_state_ratio_factored_vs_fp32": 0.004149,
-      "optimizer_state_ratio_int8_vs_fp32": 0.254051,
-      "optimizer_step_seconds_factored": 0.1662,
-      "optimizer_step_seconds_fp32": 0.2352,
-      "optimizer_step_seconds_int8": 0.9824,
-      "parent_run_id": "51540220544",
-      "peak_rss_bytes": 2525523968,
-      "process_cpu_seconds": 4887.0591,
-      "process_peak_rss_bytes": 2525523968,
-      "quantization_scale_metadata_coefficients": 177957,
-      "release_id": 484448688,
-      "restore_plus_inference_seconds": 1182.4065,
-      "restore_seconds": 1.9219,
-      "route_accuracy_delta_pp": 0.0,
-      "route_baseline_exact": 0,
-      "route_latency_speedup": 0.7291,
-      "route_profile_seconds": 62.6579,
-      "route_prompts": 6,
-      "route_selective_exact": 0,
-      "route_width_restored": true,
-      "selective_route": "top_k_1_of_9",
-      "semantic_coefficients": 617426443,
-      "stage": "H-003",
-      "status": "BASELINE_DRIFT",
-      "tested": 176,
-      "total_state_elements": 617604400,
-      "trainable_coefficients": 73586059
-    }
-  ],
   "next_research_directions": [],
   "recent_error_corrections": [],
   "resources": {
     "consecutive_meaningful_cycles": 13,
     "cpu_hours_consumed": 0.251411,
-    "cycles_completed": 117,
+    "cycles_completed": 118,
     "peak_ram_bytes": 875667456,
     "peak_ram_mib": 835.1,
-    "runner_cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C",
-    "runner_mem_available_mib": 14804.3,
+    "runner_cpu_model": "AMD EPYC 7763 64-Core Processor",
+    "runner_mem_available_mib": 14836.2,
     "runner_simd_flags": [
       "sse4_2",
       "avx2",
-      "fma",
-      "avx512f",
-      "avx512_vnni",
-      "avx512_bf16"
+      "fma"
     ],
     "runner_visible_cpus": 4,
     "throughput_seeds_per_cpu_min": 12.66
@@ -876,6 +790,6 @@
     "paid_compute": false
   },
   "status": "IDLE",
-  "updated_at_utc": "2026-12-24T08:15:44.910475+00:00",
-  "workflow_run_id": "51543523440"
+  "updated_at_utc": "2026-12-24T08:30:54.437408+00:00",
+  "workflow_run_id": "51545992341"
 }
