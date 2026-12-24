@@ -101,6 +101,7 @@ class CheckpointSyncV2Tests(unittest.TestCase):
         self.base = {
             "weight": torch.tensor([1.0, 2.0, 3.0], dtype=torch.float32),
             "bf16": torch.tensor([0.5, -1.25], dtype=torch.bfloat16),
+            "scale": torch.tensor(0.02, dtype=torch.float32),
         }
         self.sync.init_base_checkpoint("v0", self.base)
 
