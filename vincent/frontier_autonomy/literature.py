@@ -66,6 +66,9 @@ CURATED_LITERATURE: Dict[str, List[Dict[str, str]]] = {
     "scientific_discovery": [
         {"id": "2212.01251", "title": "Born-Again / Functional Logit Distillation", "principle": "distilling answer-token logit distributions transfers dark knowledge without donor inference cost"},
     ],
+    "cpu_inference": [
+        {"id": "1802.04799", "title": "TVM: An Automated End-to-End Optimizing Compiler for Deep Learning", "principle": "compiler-level graph and operator transformations, scheduling, and code generation can reduce inference cost while preserving the represented computation"},
+    ],
 }
 
 ARXIV_QUERIES: Dict[str, str] = {

@@ -142,7 +142,7 @@ def _make_hyp(
 
 
 def seed_frontier_hypotheses() -> List[Dict[str, Any]]:
-    """Initial frontier research agenda covering all 14 tracks (priority-ordered)."""
+    """Initial frontier research agenda covering all 15 tracks (priority-ordered)."""
     return [
         _make_hyp(
             "H-001-NULL-BYPASS-SPARSE",
@@ -329,6 +329,20 @@ def seed_frontier_hypotheses() -> List[Dict[str, Any]]:
             expected_gain_pp=2.0,
             steps=160,
         ),
+        _make_hyp(
+            "H-016-CPU-INFERENCE-FPOC",
+            track="cpu_inference",
+            mechanism="cpu_inference_exact_bridge_cse",
+            tier="tier4_cpu_inference",
+            statement="Exact FP32 bridge reassociation with cross-bank common-subexpression reuse preserves synthetic logits and greedy tokens while improving CPU inference throughput at a bounded compile break-even.",
+            params={"sequence_length": 24, "repeats": 3, "speedup_target": 1.25, "break_even_tokens": 256},
+            optimizer="none",
+            seeds=[160024],
+            steps=1,
+            priority=0.69,
+            weakness_id="W4-CPU-TRAINING-THROUGHPUT-RAM",
+            expected_gain_pp=0.0,
+        ),
     ]
 
 
@@ -363,6 +377,9 @@ def generate_followups(
     status = result.get("status")
     hid = hyp["id"]
     base_params = dict(hyp.get("params") or {})
+
+    if hyp.get("tier") in ("tier4_617m_cpu", "tier4_cpu_inference"):
+        return added
 
     if status == "ACCEPTED":
         if hyp.get("kind") != "novel":
@@ -479,6 +496,8 @@ def replenish_frontier_queue(memory: Dict[str, Any], registry: Dict[str, Any]) -
     cycle_n = int(memory.get("cycles_completed", 0))
     # Rotate across unexplored tracks & harder tiers with fresh seeds & optimizer/param variations.
     options: List[Tuple[str, str, str, str, Dict[str, Any]]] = [
+        ("cpu_inference", "cpu_inference_exact_bridge_cse", "tier4_cpu_inference", "none",
+         {"sequence_length": 24, "repeats": 3, "speedup_target": 1.25, "break_even_tokens": 256}),
         ("adaptive_fusion", "null_bypass_sparse_top1_routing", "tier2_multistep_ood", "adamw", {"tau": 0.35, "base_prior": 0.15, "lr": 0.006, "params_budget": 216}),
         ("novel_arch_learning", "muon_newton_schulz_lowrank_update", "tier2_multistep_ood", "muon_lite", {"rank": 6, "lr": 0.02, "ns_steps": 4, "params_budget": 528}),
         ("meta_self_supervised", "algebraic_symmetry_ssl_consistency", "tier2_multistep_ood", "adamw", {"sym_weight": 1.0, "lr": 0.006, "params_budget": 528}),
