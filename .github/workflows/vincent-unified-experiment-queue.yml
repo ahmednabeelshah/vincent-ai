@@ -15,6 +15,9 @@ on:
       - 'tests/test_frontier_autonomy.py'
       - 'tests/test_external_coding_engine.py'
       - 'tests/test_external_coding_workflow.py'
+      - 'scripts/vincent_native_v9b.py'
+      - '.github/workflows/vincent-native-v9b-cpu.yml'
+      - 'tests/test_vincent_native_v9b_h003_budget.py'
       - 'vincent/external_coding/**'
       - 'docs/research_intelligence/DATABRICKS_EXTERNAL_CODING_ENGINE_20261224.md'
       - 'docs/research_intelligence/DATABRICKS_EXTERNAL_CODING_ACTIVATION_20261224.md'
@@ -66,6 +69,7 @@ jobs:
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_engine.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_workflow.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_continuation.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_h003_budget.py' -v
   external-coding-claim:
     # Owner consent and unverified-pricing acceptance are task-scoped in the state queue
     # and revalidated by worker.claim (exact task ID, cost_risk_accepted, one live cycle).
