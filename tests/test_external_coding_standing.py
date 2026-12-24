@@ -179,6 +179,28 @@ class StandingTests(unittest.TestCase):
         # Multiple request rows for one task are not independent evidence.
         failed[1]["task_id"] = failed[0]["task_id"]
         self.assertIsNone(standing.evidence_coding_route({"tasks": failed}))
+        failed[1]["task_id"] = "auto-research-two"
+        # This third historical receipt has a reasoning model plus a distinct
+        # generation model; stage-level request counts identify the latter.
+        failed.append({
+            "task_id": "auto-research-qwen-single",
+            "last_error_code": "PATCH_EMPTY",
+            "last_failure_diagnostics": {
+                "validation_rule": "PATCH_EMPTY",
+                "model_usage": {"by_model": {
+                    "system.ai.gpt-oss-120b": {"requests": 1, "input_tokens": 1, "output_tokens": 1},
+                    MODEL_REGISTRY["coding"]: {"requests": 3, "input_tokens": 3, "output_tokens": 3},
+                }, "by_stage": {
+                    "analysis": {"requests": 1, "input_tokens": 1, "output_tokens": 1},
+                    "generation": {"requests": 1, "input_tokens": 1, "output_tokens": 1},
+                    "correction": {"requests": 2, "input_tokens": 2, "output_tokens": 2},
+                }},
+            },
+        })
+        self.assertEqual(
+            standing.evidence_coding_route({"tasks": failed}),
+            MODEL_REGISTRY["debugging"],
+        )
 
         # If the debugging route itself later has two independent no-op
         # failures, select the remaining approved coding model, not the old one.
