@@ -73,6 +73,26 @@ def _active_lease(state_dir: Path) -> dict:
     active = journal.get("active")
     return active if isinstance(active, dict) else {}
 
+def _load_repair_feedback(state_dir: Path, task: dict) -> tuple[str, str]:
+    """Return prior patch/feedback only for a genuine CPU-test repair."""
+    status = task.get("status", "QUEUED")
+    if status == "QUEUED":
+        # An initial proposal retry must not inherit stale or partial repair state.
+        return "", ""
+    if status != "REPAIR_PENDING":
+        raise CodingEngineError("Task status is not eligible for proposal feedback")
+    task_id = _validate_task_id(task.get("task_id"))
+    feedback_path = state_dir / "pending" / f"{task_id}.json"
+    patch_path = state_dir / "pending" / f"{task_id}.patch"
+    if not feedback_path.is_file() or not patch_path.is_file():
+        raise CodingEngineError("Repair task requires durable CPU-test feedback JSON and patch")
+    prior = _read_json(feedback_path)
+    feedback = prior.get("test_feedback")
+    patch = patch_path.read_text(encoding="utf-8")
+    if not isinstance(feedback, str) or not feedback.strip() or not patch.strip():
+        raise CodingEngineError("Repair task requires non-empty CPU-test feedback and patch")
+    return patch, feedback
+
 def command_inspect(args) -> int:
     state = Path(args.state_dir)
     active = _active_lease(state)
@@ -203,12 +223,7 @@ def command_propose(args) -> int:
     duplicate = journal.get("entries", {}).get(fingerprint, {})
     if duplicate.get("status") in ("AWAITING_HUMAN_REVIEW", "TESTED_CANDIDATE_PUSHED", "COMPLETED", "ACCEPTED", "REJECTED"):
         raise CodingEngineError("Task fingerprint already has a terminal candidate/review receipt; duplicate execution refused")
-    prior = _read_json(state / "pending" / f"{task['task_id']}.json", {})
-    prior_patch_file = state / "pending" / f"{task['task_id']}.patch"
-    prior_patch = prior_patch_file.read_text(encoding="utf-8") if prior_patch_file.is_file() else ""
-    feedback = str(prior.get("test_feedback", ""))
-    if task.get("status") == "REPAIR_PENDING" and not feedback:
-        raise CodingEngineError("Repair task is missing durable test feedback")
+    prior_patch, feedback = _load_repair_feedback(state, task)
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     with DatabricksClient() as client:
