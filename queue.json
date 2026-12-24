@@ -2086,6 +2086,62 @@
       ],
       "test_ram_mb": 4096,
       "test_timeout_seconds": 600
+    },
+    {
+      "context_paths": [
+        "tests/test_native_expansion_and_sync.py",
+        "vincent/checkpoint_sync.py"
+      ],
+      "editable_paths": [
+        "vincent/checkpoint_sync.py"
+      ],
+      "experiment_spec": {
+        "experiment": "regression_or_efficiency",
+        "files": {
+          "vincent/checkpoint_sync.py": "8b9d5ee3366f5047c75f16877ef563fcfee0fee87f6127f7ab2f08b834b6e9c1"
+        },
+        "scopes": [
+          {
+            "branches": 34,
+            "kind": "class",
+            "loops": 4,
+            "name": "IncrementalCheckpointSync",
+            "nodes": 2353,
+            "path": "vincent/checkpoint_sync.py"
+          }
+        ],
+        "test": "tests/test_native_expansion_and_sync.py",
+        "test_sha256": "a2b0e8c14e56548ce26f42b267d93b72b46d799043de435fa16b7d67ecb5df48"
+      },
+      "logical_base_sha": "3f31d52157875646356753d3149883fead21f1a1",
+      "opportunity_evidence": "f90a02448bb6b4a638b6291ca31aee739de411e253a64676d7791df69a6e1f46",
+      "opportunity_id": "f90a02448bb6b4a638b6291ca31aee739de411e253a64676d7791df69a6e1f46",
+      "owner_authorization": {
+        "allow_cpu_self_correction": true,
+        "authorized_task_id": "auto-research-f90a02448bb6b4a638b6291ca31aee73",
+        "billing_status": "UNVERIFIED",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "owner_authorized": true,
+        "source": "Durable owner authorization after verified genuine live validation",
+        "standing_policy_id": "vincent-external-research-20261224-v1",
+        "standing_policy_sha256": "ef8c7e525d2c26371c5716f473b32dfccf64e8bf32f84d558f6c66726d903e6f"
+      },
+      "owner_authorized_live_cycle_started_at": 1798122704,
+      "owner_authorized_live_cycles_started": 1,
+      "status": "QUEUED",
+      "target_branch": "main",
+      "task": "Independently inspect this evidence-selected research scope: vincent/checkpoint_sync.py:IncrementalCheckpointSync. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
+      "task_id": "auto-research-f90a02448bb6b4a638b6291ca31aee73",
+      "test_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_native_expansion_and_sync.py"
+      ],
+      "test_ram_mb": 4096,
+      "test_timeout_seconds": 600
     }
   ]
 }
