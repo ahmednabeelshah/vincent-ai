@@ -2,7 +2,15 @@
 import itertools
 import tracemalloc
 import unittest
-from vincent.benchmarks.metrics import _lcs, rouge_l_tokens
+# Load the pure metric module without triggering optional adapter dependencies.
+import importlib.util
+from pathlib import Path
+spec = importlib.util.spec_from_file_location(
+    "vincent_candidate_metrics", Path(__file__).resolve().parents[2] / "vincent/benchmarks/metrics.py")
+metrics = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(metrics)
+_lcs = metrics._lcs
+rouge_l_tokens = metrics.rouge_l_tokens
 
 
 class LCSMemory(unittest.TestCase):

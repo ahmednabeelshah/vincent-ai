@@ -1,7 +1,15 @@
 """Independent stability contract for very small nonzero pass probabilities."""
 import math
 import unittest
-from vincent.benchmarks.metrics import pass_at_k, mean_pass_at_k
+# Load the pure metric module without triggering optional adapter dependencies.
+import importlib.util
+from pathlib import Path
+spec = importlib.util.spec_from_file_location(
+    "vincent_candidate_metrics", Path(__file__).resolve().parents[2] / "vincent/benchmarks/metrics.py")
+metrics = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(metrics)
+pass_at_k = metrics.pass_at_k
+mean_pass_at_k = metrics.mean_pass_at_k
 
 
 class PassAtKPrecision(unittest.TestCase):
