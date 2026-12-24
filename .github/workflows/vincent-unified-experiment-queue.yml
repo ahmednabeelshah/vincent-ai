@@ -82,7 +82,7 @@ jobs:
           DATABRICKS_CHECKPOINT_CLIENT_ID: ${{ vars.DATABRICKS_CHECKPOINT_CLIENT_ID }}
           DATABRICKS_CHECKPOINT_CLIENT_SECRET: ${{ secrets.DATABRICKS_CHECKPOINT_CLIENT_SECRET }}
           DATABRICKS_CHECKPOINT_VOLUME: ${{ vars.DATABRICKS_CHECKPOINT_VOLUME }}
-        run: /tmp/vincent-public/bin/python scripts/verify_delta_checkpoint_live.py
+        run: PYTHONPATH=. /tmp/vincent-public/bin/python scripts/verify_delta_checkpoint_live.py
   external-coding-offline-output:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
