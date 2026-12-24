@@ -234,6 +234,30 @@ def evidence_coding_route(queue: dict) -> str | None:
     return alternate if failures.get(primary, 0) > failures.get(alternate, 0) else None
 
 
+def coding_route_exhausted(queue: dict) -> bool:
+    """Stop admission when every approved coding route has repeated no-op failures."""
+    from .client import MODEL_REGISTRY
+    failures = {}
+    for task in queue.get("tasks", []):
+        details = task.get("last_failure_diagnostics") or {}
+        rule = details.get("validation_rule") or task.get("last_error_code") or ""
+        if rule != "PATCH_EMPTY":
+            continue
+        by_model = (details.get("model_usage") or {}).get("by_model", {})
+        requests = details.get("requests") or []
+        models = {
+            str(item.get("model")) for item in requests
+            if item.get("stage") in ("generation", "correction")
+            and isinstance(item.get("model"), str)
+        }
+        if not models and len(by_model) == 1:
+            models = {next(iter(by_model))}
+        for model in models:
+            failures.setdefault(model, set()).add(task.get("task_id"))
+    routes = {MODEL_REGISTRY[role] for role in ("debugging", "coding", "reasoning")}
+    return all(len(failures.get(model, set())) >= 2 for model in routes)
+
+
 def refresh_guard(state: Path, expected: dict, task_id: str, run_id: str) -> None:
     """Refresh public state before each actual HTTP POST; fail closed on unavailable/revoked policy."""
     try:
