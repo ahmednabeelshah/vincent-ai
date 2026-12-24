@@ -1,0 +1,527 @@
+"""CLI for the isolated Databricks coding proposal, CPU test, and receipt stages."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+from .client import (
+    CodingEngineError, ConfigurationError, DatabricksClient, ProviderError,
+    QuotaExceededError, AuthenticationError, assert_public_text,
+)
+from .pipeline import (
+    ExternalCodingPipeline, make_fingerprint, safe_path, validate_context_paths, split_source_file, pack_context,
+)
+from .sandbox import run_isolated_tests, _validate_test_command
+
+def _read_json(path: Path, default: dict | None = None) -> dict:
+    if not path.is_file():
+        return {} if default is None else default
+    value = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(value, dict):
+        raise CodingEngineError(f"Expected JSON object: {path}")
+    return value
+
+def _write_json(path: Path, value: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    os.replace(temporary, path)
+
+def _emit_output(**values) -> None:
+    output = os.environ.get("GITHUB_OUTPUT")
+    if not output:
+        return
+    with open(output, "a", encoding="utf-8") as handle:
+        for key, value in values.items():
+            handle.write(f"{key}={str(value).lower() if isinstance(value, bool) else value}\n")
+
+def _validate_task_id(value: object) -> str:
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", value):
+        raise CodingEngineError("task_id must be 1-64 safe ASCII letters, digits, dot, underscore or hyphen")
+    return value
+
+def _validate_target_branch(value: object) -> str:
+    # Explicitly admit main and the owner-designated CPU inference FPOC branch.
+    allowed = {"main", "research/cpu-inference-fpoc-20261224"}
+    if not isinstance(value, str) or value not in allowed:
+        raise CodingEngineError("target_branch is not in the owner-approved branch allowlist")
+    return value
+
+def _find_task(state_dir: Path, task_id: str | None = None) -> dict | None:
+    if task_id is not None:
+        task_id = _validate_task_id(task_id)
+    queue = _read_json(state_dir / "queue.json", {"schema_version": 1, "tasks": []})
+    tasks = queue.get("tasks")
+    if not isinstance(tasks, list):
+        raise CodingEngineError("Queue schema invalid")
+    for task in tasks:
+        if isinstance(task, dict) and (task_id is None or task.get("task_id") == task_id):
+            return task
+    return None
+
+def _active_lease(state_dir: Path) -> dict:
+    journal = _read_json(state_dir / "journal.json", {"schema_version": 1, "entries": {}, "active": None})
+    active = journal.get("active")
+    return active if isinstance(active, dict) else {}
+
+def command_inspect(args) -> int:
+    state = Path(args.state_dir)
+    active = _active_lease(state)
+    task = _find_task(state, active.get("task_id") if active else None)
+    if task is None:
+        task = next((x for x in _read_json(state / "queue.json", {"tasks": []}).get("tasks", [])
+                     if isinstance(x, dict) and x.get("status", "QUEUED") in ("QUEUED", "REPAIR_PENDING")), None)
+    ready = bool(task and task.get("status", "QUEUED") in ("QUEUED", "REPAIR_PENDING"))
+    if active and active.get("expires_at", 0) > time.time() and active.get("run_id") != os.environ.get("GITHUB_RUN_ID"):
+        ready = False
+    print(json.dumps({"ready": ready, "task_id": task.get("task_id") if ready else None,
+                      "status": task.get("status", "QUEUED") if ready else "IDLE"}, sort_keys=True))
+    _emit_output(ready=ready, task_id=task.get("task_id", "") if ready else "")
+    return 0
+
+def command_claim(args) -> int:
+    state = Path(args.state_dir)
+    journal_path = state / "journal.json"
+    journal = _read_json(journal_path, {"schema_version": 1, "entries": {}, "active": None})
+    now = time.time()
+    current = journal.get("active")
+    if isinstance(current, dict) and current.get("expires_at", 0) > now:
+        if current.get("run_id") != args.run_id:
+            raise CodingEngineError("Another external coding cycle holds the state lease")
+        _validate_task_id(current.get("task_id"))
+        task = _find_task(state, current.get("task_id"))
+        if task is None:
+            raise CodingEngineError("Active lease has no queue task")
+        target_branch = _validate_target_branch(task.get("target_branch", "main"))
+        print(json.dumps({"claimed": True, "task_id": current.get("task_id"),
+                          "target_branch": target_branch, "reused": True}))
+        _emit_output(claimed=True, task_id=current.get("task_id", ""), target_branch=target_branch)
+        return 0
+    queue = _read_json(state / "queue.json", {"schema_version": 1, "tasks": []})
+    task = next((x for x in queue.get("tasks", []) if isinstance(x, dict)
+                 and x.get("status", "QUEUED") in ("QUEUED", "REPAIR_PENDING")), None)
+    if task is not None:
+        _validate_task_id(task.get("task_id"))
+    if task is None:
+        journal["active"] = None
+        _write_json(journal_path, journal)
+        print(json.dumps({"claimed": False, "reason": "QUEUE_EMPTY"}))
+        _emit_output(claimed=False, task_id="", target_branch="")
+        return 0
+    target_branch = _validate_target_branch(task.get("target_branch", "main"))
+    journal["active"] = {
+        "task_id": str(task.get("task_id", "")),
+        "run_id": str(args.run_id),
+        "claimed_at": now,
+        "expires_at": now + max(60, int(args.lease_seconds)),
+    }
+    _write_json(journal_path, journal)
+    print(json.dumps({"claimed": True, "task_id": task.get("task_id"),
+                      "target_branch": target_branch, "reused": False}))
+    _emit_output(claimed=True, task_id=task.get("task_id", ""), target_branch=target_branch)
+    return 0
+
+def _git(root: Path, *args: str):
+    result = subprocess.run(["git", *args], cwd=root, text=True, capture_output=True, check=False)
+    if result.returncode:
+        raise CodingEngineError((result.stderr or result.stdout)[-2000:])
+    return result.stdout.strip()
+
+def _load_task_context(repo: Path, task: dict, max_batch_tokens: int = 48000):
+    paths = task.get("context_paths", [])
+    if not isinstance(paths, list) or not paths:
+        raise CodingEngineError("Task must specify public context_paths")
+    paths = validate_context_paths(paths)
+    chunks = []
+    hashes = {}
+    for rel in paths:
+        rel = safe_path(rel)
+        if rel.startswith(("data/", "datasets/", "frontier_state/", "checkpoints/", "weights/")):
+            raise CodingEngineError(f"Private/protected context path refused: {rel}")
+        source = repo / rel
+        cursor = repo
+        for part in Path(rel).parts:
+            cursor = cursor / part
+            if cursor.is_symlink():
+                raise CodingEngineError(f"Context path contains a symlink: {rel}")
+        if not source.is_file() or not source.resolve().is_relative_to(repo.resolve()):
+            raise CodingEngineError(f"Context file missing or unsafe: {rel}")
+        raw = source.read_text(encoding="utf-8")
+        assert_public_text(raw, field=f"repository context {rel}")
+        digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+        hashes[rel] = digest
+        chunks.extend(split_source_file(rel, raw, max_tokens=max_batch_tokens))
+    batches = pack_context(chunks, max_tokens=max_batch_tokens)
+    return batches, hashes
+
+def command_propose(args) -> int:
+    repo = Path(args.repo).resolve()
+    state = Path(args.state_dir)
+    task = _find_task(state, args.task_id)
+    if not task:
+        raise CodingEngineError("Claimed task is not present in queue")
+    if task.get("status", "QUEUED") not in ("QUEUED", "REPAIR_PENDING"):
+        raise CodingEngineError("Task status is not eligible")
+    active = _active_lease(state)
+    if active.get("task_id") != task.get("task_id") or active.get("run_id") != os.environ.get("GITHUB_RUN_ID"):
+        raise CodingEngineError("This workflow does not own the task lease")
+    target_branch = _validate_target_branch(task.get("target_branch", "main"))
+    if _git(repo, "branch", "--show-current") != target_branch:
+        raise CodingEngineError("Source checkout does not match the task target_branch")
+    base_sha = _git(repo, "rev-parse", "HEAD")
+    if _git(repo, "status", "--porcelain"):
+        raise CodingEngineError("Source checkout must be clean")
+    test_command = task.get("test_command")
+    if not isinstance(test_command, list) or not test_command:
+        raise CodingEngineError("Task must supply an explicit Python test command")
+    if not isinstance(task.get("task"), str) or not task.get("task").strip():
+        raise CodingEngineError("Task objective must be a non-empty string")
+    _validate_task_id(task.get("task_id"))
+    editable = task.get("editable_paths")
+    if not isinstance(editable, list):
+        raise CodingEngineError("editable_paths must be a non-empty list")
+    _validate_test_command(test_command, repo)
+    benchmark_command = task.get("benchmark_command")
+    if benchmark_command is not None:
+        if not isinstance(benchmark_command, list) or not benchmark_command:
+            raise CodingEngineError("benchmark_command must be a non-empty Python command list")
+        _validate_test_command(benchmark_command, repo)
+    cycle_started = time.monotonic()
+    cycle_deadline = cycle_started + max(60, int(args.cycle_seconds))
+    batches, context_hashes = _load_task_context(repo, task)
+    fingerprint = make_fingerprint(str(task["task"]), base_sha, editable, context_hashes, test_command)
+    journal = _read_json(state / "journal.json", {"entries": {}})
+    duplicate = journal.get("entries", {}).get(fingerprint, {})
+    if duplicate.get("status") in ("AWAITING_HUMAN_REVIEW", "TESTED_CANDIDATE_PUSHED", "COMPLETED", "ACCEPTED", "REJECTED"):
+        raise CodingEngineError("Task fingerprint already has a terminal candidate/review receipt; duplicate execution refused")
+    prior = _read_json(state / "pending" / f"{task['task_id']}.json", {})
+    prior_patch_file = state / "pending" / f"{task['task_id']}.patch"
+    prior_patch = prior_patch_file.read_text(encoding="utf-8") if prior_patch_file.is_file() else ""
+    feedback = str(prior.get("test_feedback", ""))
+    if task.get("status") == "REPAIR_PENDING" and not feedback:
+        raise CodingEngineError("Repair task is missing durable test feedback")
+    output_dir = Path(args.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    with DatabricksClient() as client:
+        pipeline = ExternalCodingPipeline(client)
+        # Large context is split at line boundaries, summarized per batch, and reassembled.
+        if len(batches) == 1:
+            context = batches[0]
+        else:
+            summaries = []
+            deadline = cycle_deadline
+            for index, batch in enumerate(batches, 1):
+                summary = client.complete_role("reasoning", [
+                    {"role": "system", "content": "Extract precise repository interfaces, symbols, invariants, dependencies and relevant code facts. Preserve paths and line numbers. Do not invent facts or reveal hidden reasoning."},
+                    {"role": "user", "content": f"Task:\n{task['task']}\nContext batch {index}/{len(batches)}:\n{batch}"},
+                ], deadline=deadline)
+                summaries.append(summary.text)
+            context = "\n\n".join(f"Context synopsis {i+1}:\n{s}" for i, s in enumerate(summaries))
+        candidate = pipeline.propose(
+            task_id=str(task["task_id"]), task=str(task["task"]), context=context,
+            base_sha=base_sha, editable_paths=editable, fingerprint=fingerprint,
+            prior_patch=prior_patch, test_feedback=feedback,
+            cycle_seconds=max(30.0, cycle_deadline-time.monotonic()),
+        )
+    previous_sha = str(task.get("last_patch_sha256", ""))
+    if previous_sha and previous_sha == candidate.patch_sha256:
+        raise CodingEngineError("Identical patch to the last failed attempt; duplicate retry held")
+    (output_dir / "candidate.patch").write_text(candidate.patch, encoding="utf-8")
+    metadata = candidate.metadata()
+    metadata.update({
+        "editable_paths": editable,
+        "target_branch": target_branch,
+        "test_command": test_command,
+        "benchmark_command": task.get("benchmark_command"),
+        "context_hashes": context_hashes,
+        "context_batches": len(batches),
+        "test_timeout_seconds": min(600, max(60, int(task.get("test_timeout_seconds", 360)))),
+        "test_ram_mb": min(8192, max(512, int(task.get("test_ram_mb", 4096)))),
+    })
+    _write_json(output_dir / "candidate.json", metadata)
+    _emit_output(candidate_ready=True, base_sha=base_sha, task_id=task["task_id"])
+    print(json.dumps({"status": candidate.status, "task_id": task["task_id"],
+                      "patch_sha256": candidate.patch_sha256, "changed_paths": candidate.changed_paths,
+                      "models": candidate.models, "usage": candidate.usage}, sort_keys=True))
+    return 0
+
+def command_test(args) -> int:
+    repo = Path(args.repo).resolve()
+    candidate_dir = Path(args.candidate_dir)
+    candidate = _read_json(candidate_dir / "candidate.json")
+    patch = (candidate_dir / "candidate.patch").read_text(encoding="utf-8")
+    if hashlib.sha256(patch.encode("utf-8")).hexdigest() != candidate.get("patch_sha256"):
+        raise CodingEngineError("Candidate patch checksum mismatch")
+    state_task = _find_task(Path(args.state_dir), candidate.get("task_id"))
+    if not state_task:
+        raise CodingEngineError("Candidate task no longer exists in queue")
+    try:
+        expected_target_branch = _validate_target_branch(state_task.get("target_branch", "main"))
+        if candidate.get("target_branch", "main") != expected_target_branch:
+            raise CodingEngineError("Candidate target branch differs from the queued task")
+        if candidate.get("test_command") != state_task.get("test_command"):
+            raise CodingEngineError("Task test command changed after proposal")
+        if candidate.get("benchmark_command") != state_task.get("benchmark_command"):
+            raise CodingEngineError("Task benchmark command changed after proposal")
+        if candidate.get("editable_paths") != state_task.get("editable_paths"):
+            raise CodingEngineError("Task editable-path allowlist changed after proposal")
+        _, current_context_hashes = _load_task_context(repo, state_task)
+        if current_context_hashes != candidate.get("context_hashes"):
+            raise CodingEngineError("Repository context changed after proposal")
+        expected_fingerprint = make_fingerprint(
+            str(state_task["task"]), candidate["base_sha"], candidate["editable_paths"],
+            current_context_hashes, state_task["test_command"],
+        )
+        if expected_fingerprint != candidate.get("fingerprint"):
+            raise CodingEngineError("Task fingerprint no longer matches the candidate")
+        result = run_isolated_tests(
+            repo, patch,
+            editable_paths=candidate["editable_paths"],
+            base_sha=candidate["base_sha"],
+            test_command=state_task["test_command"],
+            benchmark_command=state_task.get("benchmark_command"),
+            timeout_seconds=min(600, max(60, int(candidate.get("test_timeout_seconds", 360)))),
+            max_ram_mb=min(8192, max(512, int(candidate.get("test_ram_mb", 4096)))),
+        )
+        if sorted(result.get("changed_paths", [])) != sorted(candidate.get("changed_paths", [])):
+            raise CodingEngineError("Test runner changed-path receipt differs from proposal")
+    except Exception as exc:
+        result = {
+            "passed": False,
+            "test": {"returncode": -1, "timed_out": False, "stdout_tail": "",
+                     "stderr_tail": type(exc).__name__,
+                     "failure_code": getattr(exc, "code", "VALIDATION_ERROR")},
+            "benchmark": None,
+            "base_sha": candidate.get("base_sha"),
+            "changed_paths": candidate.get("changed_paths", []),
+        }
+    result.update({
+        "task_id": candidate["task_id"],
+        "target_branch": candidate.get("target_branch", "main"),
+        "fingerprint": candidate["fingerprint"],
+        "patch_sha256": candidate["patch_sha256"],
+    })
+    output_dir = Path(args.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    _write_json(output_dir / "test-result.json", result)
+    _emit_output(test_passed=bool(result["passed"]))
+    print(json.dumps(result, sort_keys=True))
+    return 0
+
+def command_commit(args) -> int:
+    repo = Path(args.repo).resolve()
+    candidate_dir = Path(args.candidate_dir)
+    candidate = _read_json(candidate_dir / "candidate.json")
+    result = _read_json(Path(args.test_result))
+    patch = (candidate_dir / "candidate.patch").read_text(encoding="utf-8")
+    if (not result.get("passed")
+            or result.get("target_branch", "main") != candidate.get("target_branch", "main")
+            or result.get("patch_sha256") != candidate.get("patch_sha256")
+            or result.get("task_id") != candidate.get("task_id")
+            or result.get("fingerprint") != candidate.get("fingerprint")
+            or result.get("base_sha") != candidate.get("base_sha")
+            or sorted(result.get("changed_paths", [])) != sorted(candidate.get("changed_paths", []))):
+        raise CodingEngineError("Only the independently tested exact candidate/base/task may be published")
+    if hashlib.sha256(patch.encode("utf-8")).hexdigest() != candidate.get("patch_sha256"):
+        raise CodingEngineError("Candidate patch checksum mismatch")
+    if _git(repo, "rev-parse", "HEAD") != candidate["base_sha"]:
+        raise CodingEngineError("Publish checkout does not match the tested base SHA")
+    if _git(repo, "status", "--porcelain"):
+        raise CodingEngineError("Publish checkout must start clean")
+    branch_slug = re.sub(r"[^a-z0-9]+", "-", candidate["task_id"].lower()).strip("-")[:32] or "task"
+    branch = f"research/databricks-candidate-{branch_slug}-{candidate['fingerprint'][:10]}"
+    remote = subprocess.run(["git", "ls-remote", "--heads", "origin", branch],
+                            cwd=repo, text=True, capture_output=True, check=False)
+    if remote.returncode:
+        raise CodingEngineError("Cannot verify candidate branch uniqueness")
+    if remote.stdout.strip():
+        raise CodingEngineError("Candidate branch already exists; refusing duplicate publish")
+    _git(repo, "switch", "-c", branch)
+    from .pipeline import validate_patch
+    validated_paths = validate_patch(patch, candidate["editable_paths"])
+    if sorted(validated_paths) != sorted(candidate["changed_paths"]):
+        raise CodingEngineError("Writer-side patch path set differs from tested candidate")
+    preflight = subprocess.run(["git", "apply", "--check", "-"], cwd=repo, input=patch, text=True, capture_output=True)
+    if preflight.returncode:
+        raise CodingEngineError("Candidate patch failed writer-side apply check")
+    apply = subprocess.run(["git", "apply", "-"], cwd=repo, input=patch, text=True, capture_output=True)
+    if apply.returncode:
+        raise CodingEngineError("Candidate patch failed writer-side apply")
+    _git(repo, "diff", "--check")
+    expected = set(candidate["changed_paths"])
+    tracked = set(_git(repo, "diff", "--name-only").splitlines())
+    untracked = set(_git(repo, "ls-files", "--others", "--exclude-standard").splitlines())
+    unexpected_tracked = tracked - expected
+    changed = sorted(tracked | (untracked & expected))
+    if unexpected_tracked or set(changed) != expected:
+        raise CodingEngineError("Writer-side changed path set differs from tested patch")
+    _git(repo, "add", "--", *changed)
+    staged = set(_git(repo, "diff", "--cached", "--name-only").splitlines())
+    if staged != expected:
+        raise CodingEngineError("Writer-side staging included missing or unexpected files")
+    _git(repo, "-c", "user.name=Vincent External Coding Engine",
+         "-c", "user.email=vincent-ai@users.noreply.github.com",
+         "commit", "-m", f"Research candidate: {branch_slug}")
+    commit_sha = _git(repo, "rev-parse", "HEAD")
+    _git(repo, "push", "-u", "origin", branch)
+    published = {"branch": branch, "commit_sha": commit_sha, "base_sha": candidate["base_sha"],
+                 "task_id": candidate["task_id"], "fingerprint": candidate["fingerprint"],
+                 "patch_sha256": candidate["patch_sha256"], "status": "TESTED_CANDIDATE_PUSHED"}
+    out = Path(args.output)
+    _write_json(out, published)
+    _emit_output(candidate_branch=branch, candidate_commit=commit_sha)
+    print(json.dumps(published, sort_keys=True))
+    return 0
+
+def command_record(args) -> int:
+    state = Path(args.state_dir)
+    queue_path = state / "queue.json"
+    journal_path = state / "journal.json"
+    queue = _read_json(queue_path, {"schema_version": 1, "tasks": []})
+    journal = _read_json(journal_path, {"schema_version": 1, "entries": {}, "active": None})
+    entries = journal.setdefault("entries", {})
+    lease = journal.get("active") or {}
+    if lease.get("run_id") != args.run_id or lease.get("task_id") != args.task_id:
+        raise CodingEngineError("Receipt writer does not own the active task lease")
+    task_id = _validate_task_id(args.task_id)
+    task = next((x for x in queue.get("tasks", []) if x.get("task_id") == task_id), None)
+    if not task:
+        journal["active"] = None
+        _write_json(journal_path, journal)
+        return 0
+    candidate = _read_json(Path(args.candidate_dir) / "candidate.json", {}) if args.candidate_dir else {}
+    test_result = _read_json(Path(args.test_result), {}) if args.test_result else {}
+    published = _read_json(Path(args.published), {}) if args.published else {}
+    failure = _read_json(Path(args.failure), {}) if args.failure else {}
+    now = int(time.time())
+    fingerprint = candidate.get("fingerprint") or task.get("last_fingerprint") or ""
+    if (candidate and test_result.get("passed")
+            and test_result.get("patch_sha256") == candidate.get("patch_sha256")
+            and published.get("status") == "TESTED_CANDIDATE_PUSHED"
+            and published.get("patch_sha256") == candidate.get("patch_sha256")
+            and published.get("base_sha") == candidate.get("base_sha")
+            and published.get("task_id") == candidate.get("task_id")
+            and published.get("fingerprint") == candidate.get("fingerprint")
+            and published.get("commit_sha")):
+        task["status"] = "AWAITING_HUMAN_REVIEW"
+        entries[fingerprint] = {
+            "status": "AWAITING_HUMAN_REVIEW", "task_id": task_id,
+            "patch_sha256": candidate.get("patch_sha256"),
+            "candidate_branch": published.get("branch"), "candidate_commit": published.get("commit_sha"),
+            "base_sha": candidate.get("base_sha"), "published_at": now,
+            "models": candidate.get("models", {}), "usage": candidate.get("usage", {}),
+            "test_metrics": {
+                "wall_seconds": test_result.get("test", {}).get("wall_seconds"),
+                "cpu_seconds": test_result.get("test", {}).get("cpu_seconds"),
+                "peak_child_rss_bytes": test_result.get("test", {}).get("peak_child_rss_bytes"),
+                "benchmark_baseline_throughput_per_second": (((test_result.get("benchmark") or {}).get("baseline") or {}).get("measurement") or {}).get("throughput_per_second"),
+                "benchmark_candidate_throughput_per_second": (((test_result.get("benchmark") or {}).get("candidate") or {}).get("measurement") or {}).get("throughput_per_second"),
+                "benchmark_throughput_change_percent": ((test_result.get("benchmark") or {}).get("comparison") or {}).get("throughput_change_percent"),
+            },
+        }
+        pending = state / "pending" / f"{task_id}.json"
+        pending.unlink(missing_ok=True)
+        (state / "pending" / f"{task_id}.patch").unlink(missing_ok=True)
+    elif candidate and test_result and not test_result.get("passed"):
+        task["status"] = "REPAIR_PENDING"
+        task["last_patch_sha256"] = candidate.get("patch_sha256")
+        task["last_fingerprint"] = fingerprint
+        task["failure_feedback"] = (
+            "Test runner result:\n" + str(test_result.get("test", {})) +
+            "\nBenchmark result:\n" + str(test_result.get("benchmark", {}))
+        )[:12000]
+        pending_dir = state / "pending"
+        pending_dir.mkdir(parents=True, exist_ok=True)
+        patch = (Path(args.candidate_dir) / "candidate.patch").read_text(encoding="utf-8")
+        (pending_dir / f"{task_id}.patch").write_text(patch, encoding="utf-8")
+        _write_json(pending_dir / f"{task_id}.json", {
+            "test_feedback": task["failure_feedback"], "last_patch_sha256": candidate.get("patch_sha256"),
+            "updated_at": now,
+        })
+        entries[fingerprint] = {"status": "REPAIR_PENDING", "task_id": task_id,
+                                "patch_sha256": candidate.get("patch_sha256"), "updated_at": now}
+    elif failure:
+        code = str(failure.get("code", "ENGINE_FAILURE"))
+        task["status"] = "PROVIDER_HOLD" if code in (
+            "QUOTA_OR_RATE_LIMIT", "AUTH_OR_PERMISSION", "MODEL_NOT_FOUND", "TRANSPORT_ERROR"
+        ) else "REVIEW_HOLD"
+        task["last_error_code"] = code
+        entries[fingerprint or task_id] = {"status": task["status"], "task_id": task_id,
+                                           "error_code": code, "updated_at": now}
+    else:
+        task["status"] = "HOLD_INCOMPLETE_RECEIPT"
+        entries[fingerprint or task_id] = {"status": task["status"], "task_id": task_id, "updated_at": now}
+    journal["active"] = None
+    _write_json(queue_path, queue)
+    _write_json(journal_path, journal)
+    receipt_dir = state / "receipts"
+    receipt_dir.mkdir(parents=True, exist_ok=True)
+    _write_json(receipt_dir / f"{args.run_id}.json", {
+        "run_id": args.run_id, "task_id": task_id, "status": task.get("status"),
+        "fingerprint": fingerprint, "patch_sha256": candidate.get("patch_sha256"),
+        "models": candidate.get("models", {}), "usage": candidate.get("usage", {}),
+        "test_passed": test_result.get("passed"), "candidate_branch": published.get("branch"),
+        "test_metrics": {
+            "wall_seconds": (test_result.get("test") or {}).get("wall_seconds"),
+            "cpu_seconds": (test_result.get("test") or {}).get("cpu_seconds"),
+            "peak_child_rss_bytes": (test_result.get("test") or {}).get("peak_child_rss_bytes"),
+            "benchmark_baseline_throughput_per_second": (((test_result.get("benchmark") or {}).get("baseline") or {}).get("measurement") or {}).get("throughput_per_second"),
+                "benchmark_candidate_throughput_per_second": (((test_result.get("benchmark") or {}).get("candidate") or {}).get("measurement") or {}).get("throughput_per_second"),
+                "benchmark_throughput_change_percent": ((test_result.get("benchmark") or {}).get("comparison") or {}).get("throughput_change_percent"),
+        },
+        "updated_at": now,
+    })
+    print(json.dumps({"task_id": task_id, "status": task.get("status"), "state_written": True}))
+    return 0
+
+def command_failure(args) -> int:
+    out=Path(args.output); out.parent.mkdir(parents=True,exist_ok=True)
+    message=str(args.message or "external coding proposal failed")
+    code=str(args.code or "ENGINE_FAILURE")
+    # Do not preserve exception traces, request bodies or provider response bodies.
+    _write_json(out,{"status":"FAILED","code":code,"message":message[:500]})
+    _emit_output(candidate_ready=False)
+    print(json.dumps({"status":"FAILED","code":code}))
+    return 0
+
+def main(argv=None) -> int:
+    parser=argparse.ArgumentParser(description="Vincent Databricks external coding lane")
+    sub=parser.add_subparsers(dest="command",required=True)
+    p=sub.add_parser("inspect"); p.add_argument("--state-dir",required=True); p.set_defaults(func=command_inspect)
+    p=sub.add_parser("claim"); p.add_argument("--state-dir",required=True); p.add_argument("--run-id",required=True)
+    p.add_argument("--lease-seconds",type=int,default=900); p.set_defaults(func=command_claim)
+    p=sub.add_parser("propose"); p.add_argument("--repo",default="."); p.add_argument("--state-dir",required=True)
+    p.add_argument("--task-id",required=True); p.add_argument("--output-dir",required=True); p.add_argument("--failure-output")
+    p.add_argument("--cycle-seconds",type=int,default=510); p.set_defaults(func=command_propose)
+    p=sub.add_parser("test"); p.add_argument("--repo",default="."); p.add_argument("--state-dir",required=True)
+    p.add_argument("--candidate-dir",required=True); p.add_argument("--output-dir",required=True); p.set_defaults(func=command_test)
+    p=sub.add_parser("commit"); p.add_argument("--repo",default="."); p.add_argument("--candidate-dir",required=True)
+    p.add_argument("--test-result",required=True); p.add_argument("--output",required=True); p.set_defaults(func=command_commit)
+    p=sub.add_parser("record"); p.add_argument("--state-dir",required=True); p.add_argument("--task-id",required=True)
+    p.add_argument("--run-id",required=True); p.add_argument("--candidate-dir"); p.add_argument("--test-result")
+    p.add_argument("--published"); p.add_argument("--failure"); p.set_defaults(func=command_record)
+    p=sub.add_parser("failure"); p.add_argument("--output",required=True); p.add_argument("--code",default="ENGINE_FAILURE")
+    p.add_argument("--message",default=""); p.set_defaults(func=command_failure)
+    args=parser.parse_args(argv)
+    try:
+        return args.func(args)
+    except Exception as exc:
+        safe_code=getattr(exc,"code","ENGINE_FAILURE")
+        failure_output=getattr(args,"failure_output",None)
+        if failure_output:
+            _write_json(Path(failure_output),{"status":"FAILED","code":safe_code,"error_type":type(exc).__name__})
+        # Never print an exception message that may contain request content or credentials.
+        _emit_output(candidate_ready=False)
+        print(json.dumps({"status":"FAILED","code":safe_code,"error_type":type(exc).__name__}))
+        return 1
+
+if __name__=="__main__":
+    raise SystemExit(main())
