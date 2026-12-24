@@ -43,7 +43,7 @@ def instruction(scopes):
             "or module source, followed by the separate literal line " + BLOCK_END +
             ". End the entire response with the separate literal line " + END +
             ". Preserve public signatures, do not omit lines, and never change independent tests. "
-            "Approved headers:\\n" + "\\n".join(rows))
+            "Approved headers:\\n" + "\n".join(rows))
 
 
 def _named(tree, scope):
@@ -69,16 +69,16 @@ def _named(tree, scope):
 def _parse_method(source):
     import textwrap
 
-    normalized = textwrap.dedent(source).strip("\\n")
+    normalized = textwrap.dedent(source).strip("\n")
     if not normalized:
         raise _error("PATCH_STRUCTURED_FORMAT_INVALID", "Empty method replacement")
-    wrapped = "class _VincentMethodScope:\\n" + textwrap.indent(normalized, "    ") + "\\n"
+    wrapped = "class _VincentMethodScope:\\n" + textwrap.indent(normalized, "    ") + "\n"
     tree = _parse(wrapped)
     if (len(tree.body) != 1 or not isinstance(tree.body[0], ast.ClassDef)
             or len(tree.body[0].body) != 1
             or not isinstance(tree.body[0].body[0], (ast.FunctionDef, ast.AsyncFunctionDef))):
         raise _error("PATCH_STRUCTURED_DECLARATION_INVALID", "Replacement must contain exactly one complete method")
-    return tree.body[0].body[0], normalized + "\\n"
+    return tree.body[0].body[0], normalized + "\n"
 
 
 def _signature(node):
@@ -201,8 +201,8 @@ def construct(text, sources, scopes, finish_reason="stop"):
                 expected_end = len(replacement_source.splitlines()) + 1
                 import textwrap
                 replacement_source = textwrap.indent(
-                    replacement_source.rstrip("\\n"), " " * old.col_offset
-                ) + "\\n"
+                    replacement_source.rstrip("\n"), " " * old.col_offset
+                ) + "\n"
             else:
                 nt = _parse(source)
                 new = _named(nt, scope)
