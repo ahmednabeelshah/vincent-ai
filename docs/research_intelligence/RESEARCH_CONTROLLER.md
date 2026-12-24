@@ -32,7 +32,8 @@ repeat until the action is wait, cooldown, halt, needs_research or needs_reasoni
 - `submit`: `vincent_general_review_file(commit, path, [])`; `vincent_general_cpu_prepare(commit, path, ci_run, digest)`. Any `HOLD`
   or `DENIED` here means stop and change nothing (`HOLD_HISTORY`: that source already ran, so reconcile). On READY: `reserve <batch>
   <commit>` and push `SUBMISSIONS.json`; `vincent_general_execute_job("research-cpu-v1", timeout_seconds 0, request_id = first 32 hex
-  of digest, {action: submit, commit, path, ci_run, digest})`; `submitted <run_id>` and push. If the submit answers `HOLD_READINESS`,
+  of digest, {action: submit, commit, path, ci_run, digest})`; `submitted <run_id> --job-id <job_id>` (both from the
+  submit answer) and push; the completion watcher binds the batch from this entry. If the submit answers `HOLD_READINESS`,
   `HOLD_LEASE`, `HOLD_ACTIVE_RUN` or `HOLD_RESERVATION` with no run id, another workload has the slot: `release` and push. Any other
   answer may have created a run: keep the reservation and let `reconcile` settle it.
 - `reconcile`: compare `vincent_general_registered_runs` with `SUBMISSIONS.json`; record the run id or `settle failed`.

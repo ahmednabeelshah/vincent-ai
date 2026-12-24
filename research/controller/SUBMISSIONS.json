@@ -1,4 +1,19 @@
 [
- {"batch": 1, "commit": "8c28288c764f7e7876bd663c1b03bebe057f3e01", "outcome": "collected", "reserved_at": 1798030980, "run_id": 715219516282053, "settled_at": 1798060959},
- {"batch": 2, "commit": "05cbfd577de40e71091f135a6d874e49fbfd95e6", "outcome": null, "reserved_at": 1798111131, "run_id": 422269984476165}
+ {
+  "batch": 1,
+  "commit": "8c28288c764f7e7876bd663c1b03bebe057f3e01",
+  "job_id": 791539388474967,
+  "outcome": "collected",
+  "reserved_at": 1798030980,
+  "run_id": 715219516282053,
+  "settled_at": 1798060959
+ },
+ {
+  "batch": 2,
+  "commit": "05cbfd577de40e71091f135a6d874e49fbfd95e6",
+  "job_id": 802778021441688,
+  "outcome": null,
+  "reserved_at": 1798111131,
+  "run_id": 422269984476165
+ }
 ]

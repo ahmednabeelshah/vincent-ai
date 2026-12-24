@@ -59,7 +59,7 @@ def test_quota_cooldown_bounded_retries_and_blockers():
 def test_resumes_from_files_after_an_outage(tmp_path):
     (tmp_path / "STATE.json").write_text('{"latest": "1_7", "attention": 0, "work_remaining": 1}')
     N.main([str(tmp_path), "reserve", "2", "b"], now=0)
-    N.main([str(tmp_path), "submitted", "9"], now=1)
+    N.main([str(tmp_path), "submitted", "9", "--job-id", "3"], now=1)
     assert N.main([str(tmp_path), "next"], now=10**6)["action"] == "check_run"    # days later, a fresh process
     N.main([str(tmp_path), "settle", "failed"], now=10**6)
     assert N.main([str(tmp_path), "next"], now=10**6 + 1)["batch"] == 3
@@ -79,6 +79,13 @@ def test_releasing_a_refused_slot_is_not_a_failure(tmp_path):
         N.main([str(tmp_path), "release"], now=1)
     assert N.main([str(tmp_path), "next"], now=2)["action"] == "generate"
     N.main([str(tmp_path), "reserve", "2", "b"], now=3)
-    N.main([str(tmp_path), "submitted", "9"], now=4)
+    N.main([str(tmp_path), "submitted", "9", "--job-id", "3"], now=4)
     with pytest.raises(SystemExit):
         N.main([str(tmp_path), "release"], now=5)                           # a submitted run is never dropped
+
+
+def test_a_submission_without_its_job_id_is_not_recorded(tmp_path):
+    N.main([str(tmp_path), "reserve", "4", "a" * 40], now=1)
+    with pytest.raises(SystemExit):
+        N.main([str(tmp_path), "submitted", "9"], now=2)
+    assert json.loads((tmp_path / "SUBMISSIONS.json").read_text())[-1]["run_id"] is None

@@ -2,7 +2,7 @@
 
 SUBMISSIONS.json is the lease and history: a batch is reserved before submit, then holds its run id, then an outcome.
   python3 -m scripts.controller_next DIR next [--life L --result R --status NOTEBOOK_STATUS --quota]
-  python3 -m scripts.controller_next DIR reserve BATCH COMMIT | release | submitted RUN_ID | settle collected|failed|quota"""
+  python3 -m scripts.controller_next DIR reserve BATCH COMMIT | release | submitted RUN_ID --job-id JOB_ID | settle collected|failed|quota"""
 import argparse, json, time
 from pathlib import Path
 
@@ -50,7 +50,7 @@ def decide(state, receipt, subs, now, life=None, result=None, quota=False, statu
 def main(argv=None, now=None):
     p = argparse.ArgumentParser()
     p.add_argument("root"), p.add_argument("command", choices=("next", "reserve", "release", "submitted", "settle")), p.add_argument("args", nargs="*")
-    p.add_argument("--life"), p.add_argument("--result"), p.add_argument("--status"), p.add_argument("--quota", action="store_true")
+    p.add_argument("--life"), p.add_argument("--job-id", type=int), p.add_argument("--result"), p.add_argument("--status"), p.add_argument("--quota", action="store_true")
     a = p.parse_args(argv)
     root, now = Path(a.root), time.time() if now is None else now
     path = root / "SUBMISSIONS.json"
@@ -72,7 +72,9 @@ def main(argv=None, now=None):
             raise SystemExit("only an unsubmitted reservation can be released")
         subs.pop()
     elif a.command == "submitted":
-        subs[-1]["run_id"] = int(a.args[0])
+        if not a.job_id:   # the watcher binds a batch by job ID, run ID and commit
+            raise SystemExit("submitted needs --job-id")
+        subs[-1].update(run_id=int(a.args[0]), job_id=a.job_id)
     else:
         if a.args[0] not in ("collected", "failed", "quota"):
             raise SystemExit("unknown outcome")
