@@ -75,6 +75,14 @@ jobs:
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_h003_budget.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_checkpoint_sync_v2.py' -v
           /tmp/vincent-public/bin/python -m pytest -q tests/test_native_expansion_and_sync.py
+      - name: Live Delta checkpoint probe (isolated owner branch only)
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/checkpoint-delta-pointer-m2m-20261224' }}
+        env:
+          DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+          DATABRICKS_CHECKPOINT_CLIENT_ID: ${{ vars.DATABRICKS_CHECKPOINT_CLIENT_ID }}
+          DATABRICKS_CHECKPOINT_CLIENT_SECRET: ${{ secrets.DATABRICKS_CHECKPOINT_CLIENT_SECRET }}
+          DATABRICKS_CHECKPOINT_VOLUME: ${{ vars.DATABRICKS_CHECKPOINT_VOLUME }}
+        run: /tmp/vincent-public/bin/python scripts/verify_delta_checkpoint_live.py
   external-coding-offline-output:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
