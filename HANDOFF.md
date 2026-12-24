@@ -354,3 +354,14 @@ against the unmodified dense step. Not a native model result.
 - Offline external-coding contracts passed (25 tests, 0.342 s). Downstream claim/cycle/proposal/test/publish jobs stayed skipped; no task was claimed and no candidate generated.
 - Zero-total-cost entitlement remains unverified. Public Databricks pricing shows nonzero pay-per-token rates for multiple discovered models; account credits/contract offsets and billable Gateway feature configuration are unknown. Keep `VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED=false`, live inference disabled, and queue task `fpoc-persist-compiled-artifacts-001` at `PROVIDER_HOLD`. No test prompt or inference is permitted under the ₹0 constraint.
 - Detailed receipt: `docs/research_intelligence/DATABRICKS_EXTERNAL_CODING_ACTIVATION_20261224.md`. Do not start the external coding cycle until exact workspace permissions and account-level ₹0 billing treatment are evidenced. No main, Claude watcher, checkpoint, or deployment changes.
+
+
+## Databricks Free Edition inference billing gate (2026-12-24 IST)
+
+- Official Free Edition limitations document describes a no-cost workspace with fair-use quotas and endpoint/compute limits; it does not state that Foundation Model API token inference is included free. Foundation Model APIs explicitly provide pay-per-token and provisioned-throughput modes.
+- Official Databricks Foundation Model Serving rates list Qwen 3.5 122B at 3.143 DBU per 1M input tokens and 31.429 DBU per 1M output tokens; most model usage is billed under Serverless Real-time Inference. Sources: https://docs.databricks.com/aws/en/getting-started/free-edition-limitations ; https://docs.databricks.com/aws/en/machine-learning/foundation-model-apis/ ; https://www.databricks.com/product/pricing/foundation-model-serving
+- Thus Free Edition quotas do not establish free token inference. The selected Qwen route is published as positive-rate pay-per-token usage. Account-specific credits/contracts could offset it, but no owner-visible billing evidence has proven complete ₹0 coverage.
+- Keep `VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED=false`; no live inference, test prompt, external model generation, review/correction, or recurring execution.
+- Queue item `fpoc-persist-compiled-artifacts-001` remains `PROVIDER_HOLD`, with hold reason `ZERO_COST_NOT_VERIFIED`. Queue state branch updated accordingly.
+- No complete autonomous coding experiment was run. No main, Claude controller, checkpoint, or deployment changes. Read-only auth/model discovery and free GitHub CPU contracts only.
+- Detailed receipt: `docs/research_intelligence/DATABRICKS_EXTERNAL_CODING_ACTIVATION_20261224.md`. To reconsider, require billing records showing all Qwen3.5 input/output and Gateway feature costs for the planned experiment are fully offset to ₹0.
