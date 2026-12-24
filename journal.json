@@ -1,5 +1,10 @@
 {
-  "active": null,
+  "active": {
+    "claimed_at": 1798080052.2580354,
+    "expires_at": 1798080952.2580354,
+    "run_id": "51493577944",
+    "task_id": "fpoc-persist-compiled-artifacts-001"
+  },
   "entries": {
     "fpoc-persist-compiled-artifacts-001": {
       "error_code": "ENGINE_FAILURE",
