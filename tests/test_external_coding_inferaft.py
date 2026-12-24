@@ -1,0 +1,606 @@
+"""Comprehensive offline tests for Inferaft integration, quota ledger, and fallback routing."""
+from __future__ import annotations
+
+import concurrent.futures
+import io
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+import urllib.error
+from datetime import datetime, timezone
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+
+from vincent.external_coding import (
+    AuthenticationError,
+    CodingEngineError,
+    ConfigurationError,
+    ContextWindowError,
+    DailyTokenLedger,
+    FallbackCodingClient,
+    FreeOpenAICompatClient,
+    INFERAFT_BASE_URL,
+    INFERAFT_CONTEXT_WINDOW,
+    INFERAFT_DAILY_FREE_ALLOWANCE,
+    INFERAFT_DEFAULT_VINCENT_CAP,
+    INFERAFT_MAX_OUTPUT_TOKENS,
+    INFERAFT_MODEL,
+    INFERAFT_PERSONAL_RESERVE,
+    InferaftClient,
+    ProviderError,
+    QuotaExceededError,
+    REASONING_PROFILES,
+    SAFE_READONLY_TOOLS,
+    SafeToolExecutor,
+    build_default_coding_client,
+    optimize_context_messages,
+    parse_quota_headers,
+    parse_sse_stream,
+    standing,
+)
+from vincent.external_coding.client import ModelResponse
+from vincent.external_coding.worker import (
+    command_claim,
+    command_quota_status,
+    command_record,
+)
+
+
+def _fake_http_response(body: dict | list, *, status: int = 200, headers: dict | None = None):
+    raw = json.dumps(body).encode("utf-8")
+    resp = MagicMock()
+    resp.status = status
+    resp.headers = headers or {"Content-Type": "application/json"}
+    resp.read.return_value = raw
+    resp.__enter__.return_value = resp
+    resp.__exit__.return_value = False
+    return resp
+
+
+def _fake_sse_response(chunks: list[str], *, status: int = 200, headers: dict | None = None):
+    data = [c.encode("utf-8") for c in chunks]
+    resp = MagicMock()
+    resp.status = status
+    resp.headers = headers or {"Content-Type": "text/event-stream"}
+    resp.__iter__.return_value = iter(data)
+    resp.__enter__.return_value = resp
+    resp.__exit__.return_value = False
+    return resp
+
+
+def _fake_http_error(code: int, body: dict | str, headers: dict | None = None):
+    raw = body if isinstance(body, str) else json.dumps(body)
+    return urllib.error.HTTPError(
+        url=INFERAFT_BASE_URL + "/chat/completions",
+        code=code,
+        msg="err",
+        hdrs=headers or {},
+        fp=io.BytesIO(raw.encode("utf-8")),
+    )
+
+
+class DailyTokenLedgerTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.state = Path(self.tmp.name)
+        self.now = datetime(2026, 12, 24, 12, 0, 0, tzinfo=timezone.utc).timestamp()
+
+    def _ledger(self, **kwargs):
+        return DailyTokenLedger(self.state, clock=lambda: self.now, **kwargs)
+
+    def test_defaults_enforce_3m_vincent_cap_and_2m_personal_reserve(self):
+        led = self._ledger()
+        snap = led.snapshot()
+        self.assertEqual(snap["daily_allowance"], 5_000_000)
+        self.assertEqual(snap["vincent_cap"], 3_000_000)
+        self.assertEqual(snap["personal_reserve"], 2_000_000)
+        self.assertEqual(snap["safe_remaining_tokens"], 3_000_000)
+
+    def test_rejects_cap_plus_reserve_exceeding_allowance(self):
+        with self.assertRaises(ValueError):
+            DailyTokenLedger(self.state, daily_allowance=5_000_000, vincent_cap=3_500_000, personal_reserve=2_000_000)
+
+    def test_quota_exhaustion_blocks_further_reservations(self):
+        led = self._ledger(daily_allowance=500, vincent_cap=300, personal_reserve=200)
+        r1 = led.reserve(250, run_id="r1", task_id="t1")
+        led.reconcile(r1, prompt_tokens=150, completion_tokens=100)
+        self.assertEqual(led.snapshot()["safe_remaining_tokens"], 50)
+        with self.assertRaises(QuotaExceededError) as ctx:
+            led.reserve(100, run_id="r2", task_id="t2")
+        self.assertEqual(ctx.exception.code, "QUOTA_OR_RATE_LIMIT")
+        self.assertTrue(ctx.exception.retry_eligible)
+
+    def test_automatic_utc_midnight_reset(self):
+        led = self._ledger(daily_allowance=500, vincent_cap=300, personal_reserve=200)
+        r1 = led.reserve(300, run_id="r1", task_id="t1")
+        led.reconcile(r1, prompt_tokens=200, completion_tokens=100)
+        self.assertEqual(led.snapshot()["safe_remaining_tokens"], 0)
+        # Advance across 00:00 UTC
+        self.now = datetime(2026, 12, 25, 0, 0, 1, tzinfo=timezone.utc).timestamp()
+        snap = led.snapshot()
+        self.assertEqual(snap["date_utc"], "2026-12-25")
+        self.assertEqual(snap["vincent_used_tokens"], 0)
+        self.assertEqual(snap["safe_remaining_tokens"], 300)
+        # Fresh reservation works after reset
+        r2 = led.reserve(200, run_id="r2", task_id="t2")
+        self.assertEqual(r2.date_utc, "2026-12-25")
+
+    def test_shared_external_usage_telemetry_protects_personal_reserve(self):
+        led = self._ledger(daily_allowance=5_000_000, vincent_cap=3_000_000, personal_reserve=2_000_000)
+        r1 = led.reserve(10_000, run_id="r1", task_id="t1")
+        # Suppose external personal usage already consumed 2.5M tokens -> remaining 2.5M
+        telemetry = parse_quota_headers(
+            {"X-RateLimit-Limit-Tokens": "5000000", "X-RateLimit-Remaining-Tokens": "2500000"},
+            now=self.now,
+        )
+        res = led.reconcile(r1, prompt_tokens=5_000, completion_tokens=5_000, telemetry=telemetry)
+        self.assertEqual(res["external_used_tokens"], 2_490_000)
+        # Safe remaining = 2.5M - 2M personal reserve = 500k
+        self.assertEqual(res["safe_remaining_tokens"], 500_000)
+        with self.assertRaises(QuotaExceededError):
+            led.reserve(600_000, run_id="r2", task_id="t2")
+
+    def test_malformed_telemetry_and_corrupt_ledger_fail_closed(self):
+        led = self._ledger()
+        r1 = led.reserve(100)
+        bad_tel = parse_quota_headers({"X-RateLimit-Remaining-Tokens": "not-a-number"}, now=self.now)
+        self.assertTrue(bad_tel.header_malformed)
+        led.reconcile(r1, prompt_tokens=50, completion_tokens=50, telemetry=bad_tel)
+        with self.assertRaises(QuotaExceededError) as ctx:
+            led.reserve(10)
+        self.assertEqual(ctx.exception.code, "QUOTA_UNKNOWN_FAIL_CLOSED")
+
+        # Corrupt ledger file directly
+        led.path.write_text("{corrupt json", encoding="utf-8")
+        with self.assertRaises(QuotaExceededError) as ctx2:
+            led.reserve(10)
+        self.assertEqual(ctx2.exception.code, "QUOTA_STATE_UNAVAILABLE")
+
+    def test_expired_reservation_charged_conservatively(self):
+        led = self._ledger(daily_allowance=500, vincent_cap=300, personal_reserve=200, reservation_ttl_seconds=60)
+        led.reserve(120, run_id="crash", task_id="t1")
+        self.now += 120
+        snap = led.snapshot()
+        self.assertEqual(snap["expired_uncertain_tokens"], 120)
+        self.assertEqual(snap["vincent_used_tokens"], 120)
+        self.assertEqual(snap["active_reserved_tokens"], 0)
+        self.assertEqual(snap["safe_remaining_tokens"], 180)
+
+    def test_concurrent_reservations_never_overcommit(self):
+        led = self._ledger(daily_allowance=500, vincent_cap=300, personal_reserve=200)
+
+        def attempt(i: int) -> bool:
+            try:
+                led.reserve(100, run_id=f"c{i}", task_id="t")
+                return True
+            except QuotaExceededError:
+                return False
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
+            outcomes = list(pool.map(attempt, range(10)))
+        self.assertEqual(sum(outcomes), 3)
+        self.assertEqual(led.snapshot()["active_reserved_tokens"], 300)
+        self.assertEqual(led.snapshot()["safe_remaining_tokens"], 0)
+
+    def test_billing_block_persists_across_midnight_reset(self):
+        led = self._ledger()
+        led.record_billing_block()
+        with self.assertRaises(QuotaExceededError) as ctx:
+            led.reserve(10)
+        self.assertEqual(ctx.exception.code, "BILLING_REQUIRED")
+        self.now = datetime(2026, 12, 25, 1, 0, 0, tzinfo=timezone.utc).timestamp()
+        self.assertTrue(led.snapshot()["billing_blocked"])
+        self.assertEqual(led.snapshot()["safe_remaining_tokens"], 0)
+
+    def test_merge_snapshot_never_reduces_usage(self):
+        led = self._ledger()
+        r1 = led.reserve(1000)
+        led.reconcile(r1, prompt_tokens=600, completion_tokens=400)
+        state_copy = json.loads(led.path.read_text(encoding="utf-8"))
+        # Simulate another worker reporting higher usage
+        state_copy["vincent_used_tokens"] = 5000
+        state_copy["request_count"] = 3
+        merged = led.merge_snapshot(state_copy)
+        self.assertEqual(merged["vincent_used_tokens"], 5000)
+        self.assertEqual(merged["request_count"], 3)
+        # Smaller snapshot must not roll back usage
+        state_copy["vincent_used_tokens"] = 100
+        merged2 = led.merge_snapshot(state_copy)
+        self.assertEqual(merged2["vincent_used_tokens"], 5000)
+
+
+class InferaftClientTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.state = Path(self.tmp.name)
+
+    def test_constants_match_verified_provider_spec(self):
+        self.assertEqual(INFERAFT_BASE_URL, "https://inferaft.com/v1")
+        self.assertEqual(INFERAFT_MODEL, "deepseek-v4.1-flash")
+        self.assertEqual(INFERAFT_CONTEXT_WINDOW, 1_048_560)
+        self.assertEqual(INFERAFT_MAX_OUTPUT_TOKENS, 393_216)
+        self.assertEqual(INFERAFT_DAILY_FREE_ALLOWANCE, 5_000_000)
+        self.assertEqual(INFERAFT_DEFAULT_VINCENT_CAP, 3_000_000)
+        self.assertEqual(INFERAFT_PERSONAL_RESERVE, 2_000_000)
+
+    def test_streaming_sse_strips_hidden_reasoning_and_tracks_usage(self):
+        chunks = [
+            'data: {"model":"deepseek-v4.1-flash","choices":[{"delta":{"reasoning_content":"secret thoughts"}}]}\n\n',
+            'data: {"model":"deepseek-v4.1-flash","choices":[{"delta":{"content":"HELLO "}}]}\n\n',
+            'data: {"model":"deepseek-v4.1-flash","choices":[{"delta":{"content":"WORLD"},"finish_reason":"stop"}]}\n\n',
+            'data: {"model":"deepseek-v4.1-flash","choices":[],"usage":{"prompt_tokens":12,"completion_tokens":4}}\n\n',
+            'data: [DONE]\n\n',
+        ]
+        parsed = parse_sse_stream(chunks)
+        self.assertEqual(parsed["choices"][0]["message"]["content"], "HELLO WORLD")
+        self.assertEqual(parsed["choices"][0]["message"]["reasoning_content"], "[REDACTED]")
+        self.assertEqual(parsed["usage"]["completion_tokens"], 4)
+
+        ledger = DailyTokenLedger(self.state)
+        client = InferaftClient(api_key="test-key", ledger=ledger)
+        with patch("urllib.request.urlopen", return_value=_fake_sse_response(chunks)):
+            resp = client.complete(
+                INFERAFT_MODEL,
+                [{"role": "system", "content": "sys"}, {"role": "user", "content": "hi"}],
+                stream=True,
+            )
+        self.assertEqual(resp.text, "HELLO WORLD")
+        self.assertTrue(resp.reasoning_present)
+        self.assertNotIn("secret thoughts", resp.text)
+        self.assertEqual(ledger.snapshot()["vincent_used_tokens"], 16)
+
+    def test_structured_output_and_reasoning_profile_applied(self):
+        ledger = DailyTokenLedger(self.state)
+        client = InferaftClient(api_key="test-key", ledger=ledger)
+        captured = {}
+
+        def fake_open(req, timeout=None):
+            captured["body"] = json.loads(req.data.decode("utf-8"))
+            return _fake_http_response(
+                {
+                    "model": INFERAFT_MODEL,
+                    "choices": [{"message": {"content": '{"verdict":"PASS","findings":[]}'}, "finish_reason": "stop"}],
+                    "usage": {"prompt_tokens": 20, "completion_tokens": 10},
+                }
+            )
+
+        with patch("urllib.request.urlopen", side_effect=fake_open):
+            resp = client.complete_role(
+                "verification",
+                [{"role": "system", "content": "sys"}, {"role": "user", "content": "review"}],
+                response_format={"type": "json_object"},
+            )
+        self.assertTrue(resp.structured_valid)
+        self.assertEqual(captured["body"]["reasoning_effort"], REASONING_PROFILES["verification"]["reasoning_effort"])
+        self.assertEqual(captured["body"]["response_format"], {"type": "json_object"})
+
+    def test_auth_failure_raises_without_charging_tokens(self):
+        ledger = DailyTokenLedger(self.state)
+        client = InferaftClient(api_key="bad-key", ledger=ledger)
+        with patch("urllib.request.urlopen", side_effect=_fake_http_error(401, {"error": {"message": "invalid key"}})):
+            with self.assertRaises(AuthenticationError) as ctx:
+                client.complete_role("coding", [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}])
+        self.assertEqual(ctx.exception.code, "AUTH_OR_PERMISSION")
+        self.assertEqual(ledger.snapshot()["vincent_used_tokens"], 0)
+        self.assertEqual(ledger.snapshot()["active_reserved_tokens"], 0)
+
+    def test_http_429_retries_bounded_then_succeeds(self):
+        sleeps = []
+        ledger = DailyTokenLedger(self.state)
+        client = InferaftClient(api_key="k", ledger=ledger, sleep_fn=sleeps.append, max_rate_limit_retries=2)
+        side_effects = [
+            _fake_http_error(429, {"error": {"message": "rate limit exceeded"}}, headers={"Retry-After": "1"}),
+            _fake_http_response(
+                {
+                    "model": INFERAFT_MODEL,
+                    "choices": [{"message": {"content": "OK"}, "finish_reason": "stop"}],
+                    "usage": {"prompt_tokens": 5, "completion_tokens": 2},
+                }
+            ),
+        ]
+        with patch("urllib.request.urlopen", side_effect=side_effects):
+            resp = client.complete_role("coding", [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}])
+        self.assertEqual(resp.text, "OK")
+        self.assertEqual(sleeps, [1.0])
+        self.assertEqual(ledger.snapshot()["vincent_used_tokens"], 7)
+
+    def test_timeout_records_uncertain_consumption_and_fails_closed(self):
+        ledger = DailyTokenLedger(self.state)
+        client = InferaftClient(api_key="k", ledger=ledger)
+        with patch("urllib.request.urlopen", side_effect=TimeoutError("timed out")):
+            with self.assertRaises(ProviderError) as ctx:
+                client.complete_role("coding", [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}])
+        self.assertEqual(ctx.exception.code, "TIMEOUT")
+        self.assertGreater(ledger.snapshot()["expired_uncertain_tokens"], 0)
+
+    def test_http_402_billing_error_blocks_ledger(self):
+        ledger = DailyTokenLedger(self.state)
+        client = InferaftClient(api_key="k", ledger=ledger)
+        with patch("urllib.request.urlopen", side_effect=_fake_http_error(402, {"error": {"message": "Payment required"}})):
+            with self.assertRaises(ProviderError) as ctx:
+                client.complete_role("coding", [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}])
+        self.assertEqual(ctx.exception.code, "BILLING_REQUIRED")
+        self.assertTrue(ledger.snapshot()["billing_blocked"])
+
+    def test_tool_calling_round_trip_and_protected_path_rejection(self):
+        repo = self.state / "repo"
+        repo.mkdir()
+        subprocess.check_call(["git", "init", "-q"], cwd=repo)
+        (repo / "vincent").mkdir()
+        (repo / "vincent" / "sample.py").write_text("def hello():\n    return 1\n", encoding="utf-8")
+        (repo / "AGENTS.md").write_text("secret rules", encoding="utf-8")
+        subprocess.check_call(["git", "add", "."], cwd=repo)
+
+        executor = SafeToolExecutor(repo, max_calls=4)
+        # Protected path denied
+        denied = json.loads(executor.execute("read_public_file", {"path": "AGENTS.md"}))
+        self.assertEqual(denied["error"], "ACCESS_DENIED")
+
+        # Round-trip tool call through InferaftClient
+        responses = [
+            _fake_http_response(
+                {
+                    "model": INFERAFT_MODEL,
+                    "choices": [
+                        {
+                            "message": {
+                                "role": "assistant",
+                                "content": "",
+                                "tool_calls": [
+                                    {
+                                        "id": "call_1",
+                                        "type": "function",
+                                        "function": {"name": "inspect_ast_symbols", "arguments": '{"path":"vincent/sample.py"}'},
+                                    }
+                                ],
+                            },
+                            "finish_reason": "tool_calls",
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 8},
+                }
+            ),
+            _fake_http_response(
+                {
+                    "model": INFERAFT_MODEL,
+                    "choices": [{"message": {"content": "Found hello"}, "finish_reason": "stop"}],
+                    "usage": {"prompt_tokens": 25, "completion_tokens": 5},
+                }
+            ),
+        ]
+        client = InferaftClient(api_key="k")
+        with patch("urllib.request.urlopen", side_effect=responses):
+            resp = client.complete(
+                INFERAFT_MODEL,
+                [{"role": "system", "content": "sys"}, {"role": "user", "content": "inspect"}],
+                tools=SAFE_READONLY_TOOLS,
+                tool_executor=executor,
+            )
+        self.assertEqual(resp.text, "Found hello")
+        self.assertEqual(resp.requests, 2)
+        self.assertEqual(resp.tool_calls[0]["name"], "inspect_ast_symbols")
+
+    def test_context_optimization_dedups_and_enforces_window(self):
+        big = "paragraph text\n\n\n\n" * 60
+        msgs = [
+            {"role": "system", "content": "system rule"},
+            {"role": "user", "content": big},
+            {"role": "user", "content": big},
+            {"role": "user", "content": "final instruction"},
+        ]
+        opt = optimize_context_messages(msgs, max_context_tokens=5000, reserve_output_tokens=1000)
+        self.assertEqual(len(opt), 3)
+        self.assertEqual(opt[-1]["content"], "final instruction")
+        with self.assertRaises(ContextWindowError):
+            optimize_context_messages(
+                [{"role": "system", "content": "x" * 1000}, {"role": "user", "content": "y" * 1000}],
+                max_context_tokens=200,
+                reserve_output_tokens=100,
+            )
+
+
+class FallbackRouterAndStandingTests(unittest.TestCase):
+    def test_fallback_switches_from_inferaft_to_authorized_fallback_on_quota(self):
+        class Exhausted:
+            provider_name = "inferaft"
+            verified_free = True
+            supports_extended_options = True
+            request_diagnostics = []
+            current_stage = "init"
+            last_http_status = 429
+            request_guard = None
+
+            def __enter__(self): return self
+            def __exit__(self, *_): pass
+            def close(self): pass
+            def complete_role(self, *_a, **_kw):
+                raise QuotaExceededError("exhausted", 429, "QUOTA_OR_RATE_LIMIT")
+
+        class Backup:
+            provider_name = "databricks"
+            verified_free = False
+            request_diagnostics = [{"stage": "generation", "model": "system.ai.qwen35-122b-a10b", "http_status": 200, "input_tokens": 1, "output_tokens": 1, "completion_status": "COMPLETED", "error_category": None}]
+            current_stage = "init"
+            last_http_status = 200
+            request_guard = None
+            research_coding_model = None
+
+            def __enter__(self): return self
+            def __exit__(self, *_): pass
+            def close(self): pass
+            def complete_role(self, *_a, **_kw):
+                return ModelResponse("system.ai.qwen35-122b-a10b", "BACKUP_OK", 1, 1, 1)
+
+        with FallbackCodingClient([Exhausted(), Backup()]) as router:
+            router.current_stage = "generation"
+            resp = router.complete_role("coding", [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}])
+        self.assertEqual(resp.text, "BACKUP_OK")
+        self.assertEqual(router.active_provider, "databricks")
+        self.assertEqual(len(router.fallback_events), 1)
+        self.assertEqual(router.fallback_events[0]["from_provider"], "inferaft")
+        self.assertEqual(router.fallback_events[0]["to_provider"], "databricks")
+
+    def test_request_guard_failure_never_falls_back(self):
+        called = []
+
+        class First:
+            provider_name = "inferaft"
+            request_diagnostics = []
+            current_stage = "init"
+            last_http_status = None
+            request_guard = None
+
+            def __enter__(self): return self
+            def __exit__(self, *_): pass
+            def close(self): pass
+            def complete_role(self, *_a, **_kw):
+                called.append("first")
+                self.request_guard()
+
+        class Second:
+            provider_name = "databricks"
+            request_diagnostics = []
+            current_stage = "init"
+            last_http_status = None
+            request_guard = None
+            research_coding_model = None
+
+            def __enter__(self): return self
+            def __exit__(self, *_): pass
+            def close(self): pass
+            def complete_role(self, *_a, **_kw):
+                called.append("second")
+                return ModelResponse("m", "no", 1, 1, 1)
+
+        with FallbackCodingClient([First(), Second()]) as router:
+            router.request_guard = lambda: (_ for _ in ()).throw(CodingEngineError("revoked"))
+            with self.assertRaises(CodingEngineError):
+                router.complete_role("coding", [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}])
+        self.assertEqual(called, ["first"])
+
+    def test_openrouter_rejects_paid_models(self):
+        with self.assertRaises(ConfigurationError):
+            FreeOpenAICompatClient(
+                "openrouter",
+                api_key="k",
+                base_url="https://openrouter.ai/api/v1",
+                model="openai/gpt-4o",
+                context_window=128000,
+                max_output_tokens=4096,
+                verified_free=True,
+            )
+
+    def test_build_default_coding_client_prefers_inferaft_first(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            router = build_default_coding_client(
+                state_dir=tmp,
+                environ={"INFERAFT_API_KEY": "ik", "DATABRICKS_TOKEN": "dk", "OPENROUTER_API_KEY": "ok"},
+            )
+            names = [getattr(p, "provider_name", "databricks") for p in router.providers]
+            self.assertEqual(names, ["inferaft", "databricks", "openrouter"])
+
+    def test_standing_live_verified_accepts_inferaft_model(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            fp, digest, base = "a" * 64, "b" * 64, "c" * 40
+            branch = "research/databricks-candidate-validation-aaaaaaaaaa"
+            policy = {
+                "schema_version": 2,
+                "policy_id": standing.POLICY_ID,
+                "enabled": True,
+                "owner_authorized": True,
+                "billing_status": "VERIFIED_FREE",
+                "cost_risk_accepted": True,
+                "validation_task_id": standing.VALIDATION_TASK,
+                "discovery_scope": "public-research-python",
+            }
+            queue = {
+                "schema_version": 1,
+                "tasks": [
+                    {
+                        "task_id": standing.VALIDATION_TASK,
+                        "status": "AWAITING_HUMAN_REVIEW",
+                        "logical_base_sha": base,
+                        "owner_authorized_live_cycles_started": 1,
+                        "owner_authorization": {"allow_cpu_self_correction": True},
+                    }
+                ],
+            }
+            journal = {
+                "schema_version": 1,
+                "active": None,
+                "entries": {
+                    fp: {
+                        "status": "AWAITING_HUMAN_REVIEW",
+                        "task_id": standing.VALIDATION_TASK,
+                        "patch_sha256": digest,
+                        "candidate_branch": branch,
+                        "base_sha": base,
+                        "candidate_commit": "d" * 40,
+                    }
+                },
+            }
+            (state / "receipts").mkdir()
+            (state / "receipts" / "r1.json").write_text(
+                json.dumps(
+                    {
+                        "task_id": standing.VALIDATION_TASK,
+                        "status": "AWAITING_HUMAN_REVIEW",
+                        "fingerprint": fp,
+                        "patch_sha256": digest,
+                        "test_passed": True,
+                        "candidate_branch": branch,
+                        "test_metrics": {"wall_seconds": 0.4, "os_isolation": "docker-network-none-read-only"},
+                        "execution_diagnostics": {
+                            "generation_completed": True,
+                            "review_completed": True,
+                            "requests": [
+                                {"stage": s, "model": INFERAFT_MODEL, "http_status": 200, "completion_status": "COMPLETED"}
+                                for s in ("analysis", "generation", "review")
+                            ],
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            self.assertEqual(standing.standing_status(state, queue, journal, standing.validate_policy(policy)), "ACTIVE")
+
+    def test_worker_quota_status_and_record_merge(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            command_quota_status(SimpleNamespace(state_dir=str(state)))
+            cand_dir = state / "cand"
+            cand_dir.mkdir()
+            exp_led = DailyTokenLedger(cand_dir)
+            r = exp_led.reserve(2500)
+            exp_led.reconcile(r, prompt_tokens=1500, completion_tokens=1000)
+            (state / "queue.json").write_text(
+                json.dumps({"schema_version": 1, "tasks": [{"task_id": "t1", "status": "QUEUED"}]}),
+                encoding="utf-8",
+            )
+            (state / "journal.json").write_text(
+                json.dumps({"schema_version": 1, "entries": {}, "active": {"task_id": "t1", "run_id": "run1"}}),
+                encoding="utf-8",
+            )
+            command_record(
+                SimpleNamespace(
+                    state_dir=str(state),
+                    task_id="t1",
+                    run_id="run1",
+                    candidate_dir=str(cand_dir),
+                    test_result=None,
+                    published=None,
+                    failure=None,
+                )
+            )
+            merged = DailyTokenLedger(state).snapshot()
+            self.assertEqual(merged["vincent_used_tokens"], 2500)
+
+
+if __name__ == "__main__":
+    unittest.main()

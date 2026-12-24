@@ -59,6 +59,7 @@ jobs:
           python3 -m unittest discover -s tests -p test_external_coding_standing.py -v
           python3 -m unittest discover -s tests -p test_external_coding_function_protocol.py -v
           python3 -m unittest discover -s tests -p test_external_coding_dynamic.py -v
+          python3 -m unittest discover -s tests -p test_external_coding_inferaft.py -v
           python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
       - name: Read-only live evidence preview
         env:
@@ -107,7 +108,7 @@ jobs:
     # Reuse this existing five-minute controller cadence.
     concurrency:
       group: vincent-external-coding-admission-${{ github.repository }}-${{ github.ref }}
-      cancel-in-progress: false The reusable workflow
+      cancel-in-progress: false # The reusable workflow
     # has its own owner/task authorization and provider quota/lease gates.
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'))
     uses: ./.github/workflows/vincent-unified-experiment-queue.yml

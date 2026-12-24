@@ -1,3 +1,13 @@
+## Inferaft Primary External Coding Integration, 2026-12-24 IST
+
+- PR [#102](https://github.com/ahmednabeelshah/vincent-ai/pull/102) on `research/inferaft-integration-20261224` integrates Inferaft (`https://inferaft.com/v1`, `deepseek-v4.1-flash`, 1,048,560 ctx, 393,216 max output, 5M/day free allowance, 3M Vincent cap, 2M personal reserve, UTC `00:00` reset) as primary external coding, reasoning, debugging, verification, and research provider.
+- New modules: `vincent/external_coding/quota.py`, `vincent/external_coding/inferaft.py`, `vincent/external_coding/providers.py`, `scripts/verify_inferaft_integration.py`, `tests/test_external_coding_inferaft.py`, doc `docs/research_intelligence/INFERAFT_INTEGRATION_20261224.md`.
+- Fixed YAML syntax bug in `.github/workflows/vincent-autonomous-controller.yml` line 110 (`cancel-in-progress: false # The reusable workflow`) and wired `INFERAFT_API_KEY` + authorized free fallbacks (`databricks`, `openrouter` `:free` only, `gemini`, `groq`) into `external-coding-propose` only (`external-coding-test` stays credential-free). No new scheduler created.
+- Local tests: 132/132 external coding tests passed (2 skipped Docker-only).
+- Live GitHub Actions run [51624230298](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51624230298) (`90ea4d2`): all 7 jobs SUCCESS including `inferaft-live-verification` (auth/eligibility HTTP 200, streaming, structured JSON, reasoning, read-only tool calling, and isolated E2E task `inferaft-live-clamp-001` baseline FAIL rc=1 -> candidate PASS rc=0 in `docker-network-none-read-only`, `main_unchanged: true`, 7,717 total tokens, `receipt_status: AWAITING_HUMAN_REVIEW`).
+- Telemetry limitation: Inferaft responses omit numeric quota headers (`telemetry_present: false`, `quota_basis: LOCAL_ACCOUNTING`); external personal usage is not exposed by provider headers. Durable local ledger enforces 3M cap with fail-closed locking and HTTP 429/402 guards.
+- Native 617.43M architecture, original checkpoints, Claude Databricks research, and `vercel.json` (`git.deploymentEnabled: false`) remain untouched. Do not auto-merge; awaiting review.
+
 ## Autonomous Native Expansion and Shared Checkpoint Integration, 2026-12-24 IST
 
 Implemented the GitHub-side autonomous native expansion, progressive unfreezing, incremental checkpoint synchronization protocol, and frontier coordinator:
