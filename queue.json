@@ -12,11 +12,6 @@
         "vincent/neural_fusion/compiled_artifact_store.py"
       ],
       "last_error_code": "ENGINE_FAILURE",
-      "repair_history": [
-        {"run_id":"51489479617","outcome":"REVIEW_HOLD","receipt_preserved":true},
-        {"run_id":"51489727468","outcome":"QUEUE_EMPTY","receipt_preserved":true}
-      ],
-      "repair_diagnostics_version": 1,
       "owner_authorization": {
         "billing_claim": "This authorization is not evidence that Foundation Model API inference is free or included in Free Edition fair-use quotas.",
         "billing_status": "UNVERIFIED",
@@ -27,7 +22,7 @@
           "Preserve provider-native output limits and continuation; do not add artificial token caps",
           "No quota bypass"
         ],
-        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's ₹0 expenditure constraint.",
+        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's \u20b90 expenditure constraint.",
         "source": "Explicit owner authorization in ChatGPT conversation",
         "stop_conditions": [
           "Any provider billing/charge indication",
@@ -36,7 +31,20 @@
           "Any paid fallback, upgrade, or non-zero expenditure requirement"
         ]
       },
-      "status": "REPAIR_PENDING",
+      "repair_diagnostics_version": 1,
+      "repair_history": [
+        {
+          "outcome": "REVIEW_HOLD",
+          "receipt_preserved": true,
+          "run_id": "51489479617"
+        },
+        {
+          "outcome": "QUEUE_EMPTY",
+          "receipt_preserved": true,
+          "run_id": "51489727468"
+        }
+      ],
+      "status": "REVIEW_HOLD",
       "target_branch": "research/cpu-inference-fpoc-20261224",
       "task": "Implement an opt-in, versioned persistent compiled-operator artifact cache for the existing non-mutating BridgeFolder inference compiler. Keep persistence disabled by default and require an explicit cache directory and explicit opt-in. Key artifacts by complete source weight/bridge digests, branch topology, dtype, shape, compiler format/version and relevant execution metadata. Use a non-pickle tensor format, atomic writes, integrity verification, safe path handling, and fail-closed cache invalidation. Do not write into the repository, checkpoint directories, state_dict, neural banks or optimizer state. Use synthetic random V9B-shaped fixtures only for tests and benchmarks. Never persist or transmit actual checkpoint-derived tensors without separate owner authorization. Preserve the unfolded reference path and current default decoder behavior. Candidate acceptance additionally requires the target branch's independent CPU FPOC benchmark receipt and human review.",
       "task_id": "fpoc-persist-compiled-artifacts-001",

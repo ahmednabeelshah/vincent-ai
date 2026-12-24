@@ -1,21 +1,11 @@
 {
-  "active": {
-    "claimed_at": 1798079659.5701835,
-    "expires_at": 1798080559.5701835,
-    "run_id": "51492606887",
-    "task_id": "fpoc-persist-compiled-artifacts-001"
-  },
+  "active": null,
   "entries": {
     "fpoc-persist-compiled-artifacts-001": {
       "error_code": "ENGINE_FAILURE",
-      "previous_failure_runs": [
-        "51489479617",
-        "51489727468"
-      ],
-      "repair_diagnostics_version": 1,
-      "status": "REPAIR_PENDING",
+      "status": "REVIEW_HOLD",
       "task_id": "fpoc-persist-compiled-artifacts-001",
-      "updated_at": 1798079400
+      "updated_at": 1798079684
     }
   },
   "schema_version": 1
