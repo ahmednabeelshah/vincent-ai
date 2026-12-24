@@ -670,3 +670,13 @@ This live integration test validates the provider adapter and a simple baseline/
 
 
 Inferaft receipt interpretation: the live task reports `deepseek-v4.1-flash` for all three reasoning, coding and verification roles. This proves role-call compatibility, not independent-model verification. Do not count it as the separate verifier required by #91's acceptance contract.
+
+
+## 2026-12-24 execution continuation
+- Merged PR #98 (0e63ca63c66cef7bc0edfe807cf5d028a3210216) and PR #100 (98dfc371b1868a9aa2332c7cebaedb9616bf15e6). Both had passing recorded checks before merge. #100 remains an opt-in cache; no actual-model speedup is claimed.
+- PR #94 is 30 commits ahead / 29 behind current main and overlaps AntiGravity's provider/controller work in pipeline.py, standing.py and worker.py. Do not merge or rebase by overwriting AntiGravity changes. Wait for #102's provider interface to settle, then reconcile shared files and rerun current-main CI.
+- PR #97 is 6 commits ahead / 14 behind current main. Its scalar/AVX2 kernel CI passed on its old head; that is not fresh current-main validation. Reconcile into a current-main branch and rerun its CPU workflow before merge.
+- PR #101 correctly targets research/actual-50prompt-cpu-benchmark-20261224 and is 7 commits ahead with no base-side divergence. Its runtime contract CI passed, but no actual 50-prompt checkpoint benchmark was submitted. Preserve the benchmark branch and do not merge it into main.
+- PR #99 uses Files API 2.0; the new native coordinator path is fail-closed on missing active base, verifies reconstructed active hash/root immutable base manifest, and acquires a fenced writer lease before candidate writes. Commit 06461dc5138f9c08178340a36162df35d61e3c21 currently has no reported CI receipt. No native sync/promotion was performed; synthetic receipts do not prove native base custody.
+- PR #91 remains draft and incomplete. Authenticated run/artifact receipts exist as validators, but production author -> independent verifier -> distinct baseline/mutation jobs -> frozen test -> admission dispatch remains unwired. Coordinate through AntiGravity's shared provider abstraction; do not create a competing provider or autonomous self-modification path.
+- Claude's active Databricks research was not accessed or interrupted. No Databricks job, GPU, paid inference, deployment or promotion was initiated.
