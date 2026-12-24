@@ -266,7 +266,7 @@ class DynamicResearchTests(unittest.TestCase):
                 if role == "reasoning":
                     return ModelResponse("mock-reasoner", "Preserve the signature.", 1, 4, 1)
                 if role == "verification":
-                    return ModelResponse("mock-verifier", '{"verdict":"PASS"}', 1, 2, 1)
+                    return ModelResponse("mock-verifier", '{"verdict":"PASS","issues":[]}', 1, 2, 1)
                 return next(self.coding)
 
         pipeline = ExternalCodingPipeline(Client())
