@@ -1,0 +1,49 @@
+name: Vincent compiled artifact cache CPU contracts
+on:
+  push:
+    branches: [research/compiled-artifact-cache-mainline-20261224]
+    paths:
+      - 'vincent/neural_fusion/**'
+      - 'tests/test_compiled_artifact_store.py'
+      - 'tests/test_bridge_fold.py'
+      - 'requirements.txt'
+      - '.github/workflows/vincent-compiled-artifact-cache.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'vincent/neural_fusion/**'
+      - 'tests/test_compiled_artifact_store.py'
+      - 'tests/test_bridge_fold.py'
+      - 'requirements.txt'
+      - '.github/workflows/vincent-compiled-artifact-cache.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-compiled-artifact-cache-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  CUDA_VISIBLE_DEVICES: ''
+  PYTHONPATH: .
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+jobs:
+  synthetic-cache-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned CPU-only test dependencies
+        run: |
+          python -m pip install --no-deps --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.11.0+cpu'
+          python -m pip install --only-binary=:all: 'safetensors==0.7.0' 'pytest==8.4.2'
+      - name: Test cache integrity, atomic publication, and BridgeFolder parity
+        run: |
+          python -m pytest tests/test_compiled_artifact_store.py -q
+          python -m pytest tests/test_bridge_fold.py -q

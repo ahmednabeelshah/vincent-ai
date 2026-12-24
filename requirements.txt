@@ -1,1 +1,2 @@
 fastapi>=0.110
+safetensors==0.7.0
