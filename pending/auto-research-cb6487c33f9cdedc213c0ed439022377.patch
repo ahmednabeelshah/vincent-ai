@@ -1,0 +1,43 @@
+diff --git a/vincent/research/autoarch/pareto.py b/vincent/research/autoarch/pareto.py
+--- a/vincent/research/autoarch/pareto.py
++++ b/vincent/research/autoarch/pareto.py
+@@ -39,7 +39,38 @@
+     """Volume dominated by P and bounded by ref (points not strictly better than ref in every coordinate are dropped)."""
+     ref = np.asarray(ref, float)
+     pts = np.asarray([p for p in np.asarray(P, float) if np.all(p < ref)])
+-    return float(_hv(pts, ref)) if len(pts) else 0.0
++    if len(pts) == 0:
++        return 0.0
++
++    def _hv(pts: np.ndarray, ref: np.ndarray) -> float:
++        if len(pts) == 0:
++            return 0.0
++        if pts.shape[1] == 1:
++            return float(ref[0] - pts[:, 0].min())
++
++        pts = pts[np.argsort(pts[:, -1], kind="stable")]
++        vol = 0.0
++        sky = None
++        n = len(pts)
++
++        for i in range(n):
++            q = pts[i, :-1]
++            if sky is None:
++                sky = q[None, :]
++            else:
++                if not np.any(np.all(sky <= q, axis=1)):
++                    keep = ~np.all(q <= sky, axis=1)
++                    sky = np.vstack((sky[keep], q))
++
++            top = pts[i + 1, -1] if i + 1 < n else ref[-1]
++            if top <= pts[i, -1]:
++                continue
++
++            vol += _hv(sky, ref[:-1]) * (top - pts[i, -1])
++
++        return vol
++
++    return float(_hv(pts, ref))
+ 
+ 
+ def _hv(pts: np.ndarray, ref: np.ndarray) -> float:

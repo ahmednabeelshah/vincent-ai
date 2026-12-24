@@ -1,10 +1,5 @@
 {
-  "active": {
-    "claimed_at": 1798137148.9818451,
-    "expires_at": 1798140748.9818451,
-    "run_id": "51644425165",
-    "task_id": "auto-research-cb6487c33f9cdedc213c0ed439022377"
-  },
+  "active": null,
   "entries": {
     "0b7c95bf4d91552b124341eecb3bcb85b496273d9647ffde12469f10ecafde44": {
       "error_code": "PATCH_VALIDATION",
@@ -45,6 +40,12 @@
       "task_id": "bridge-fold-signature-memoization-002",
       "updated_at": 1798095967,
       "validation_rule": "GITHUB_OUTPUT_NEWLINE_ESCAPING"
+    },
+    "41f0e3320e5ca4b21b3c14e39382dfa57990674bc8c47c4fe73df9b3890071ff": {
+      "patch_sha256": "2c6494b41c6ad7ab4246a20a0794121a5a78b5b383914ede0022825ac4df59fd",
+      "status": "REVIEW_HOLD",
+      "task_id": "auto-research-cb6487c33f9cdedc213c0ed439022377",
+      "updated_at": 1798137450
     },
     "9a665b39be0de498c3b02680741e0af87175515061429c2498a66986b2766fdb": {
       "base_sha": "a476029a5c2b13245939e92c7fe9e0d8f99bdf71",

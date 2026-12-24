@@ -2726,8 +2726,20 @@
         "test": "tests/test_ws_autoarch.py",
         "test_sha256": "13cec323dd1cbeaacb08a2eb2ecd9de7d7c4f17476190ce7fb98f69e7ef7693e"
       },
+      "failed_patch_sha256s": [
+        "2c6494b41c6ad7ab4246a20a0794121a5a78b5b383914ede0022825ac4df59fd"
+      ],
+      "failure_feedback": "Test runner result:\n{'cpu_seconds': None, 'os_isolation': 'docker-network-none-read-only', 'passed': True, 'peak_child_rss_bytes': None, 'returncode': 0, 'stderr_tail': '', 'stdout_tail': '.......                                                                  [100%]\\n7 passed in 2.71s\\n', 'timed_out': False, 'wall_seconds': 3.807}\nBenchmark result:\nNone\nResearch experiment:\n{'baseline_counts': [{'error': 0, 'failed': 0, 'passed': 7, 'skipped': 0, 'xfailed': 0, 'xpassed': 0}, {'error': 0, 'failed': 0, 'passed': 7, 'skipped': 0, 'xfailed': 0, 'xpassed': 0}], 'baseline_wall_seconds': [4.839, 4.224], 'candidate_counts': [{'error': 0, 'failed': 0, 'passed': 7, 'skipped': 0, 'xfailed': 0, 'xpassed': 0}, {'error': 0, 'failed': 0, 'passed': 7, 'skipped': 0, 'xfailed': 0, 'xpassed': 0}], 'candidate_wall_seconds': [3.807, 3.898], 'passed': False, 'verdict': 'NO_VERIFIED_IMPROVEMENT'}",
       "generate_independent_acceptance_test": true,
+      "last_error_code": "OWNER_LIVE_CYCLE_COMPLETED",
+      "last_fingerprint": "41f0e3320e5ca4b21b3c14e39382dfa57990674bc8c47c4fe73df9b3890071ff",
+      "last_patch_sha256": "2c6494b41c6ad7ab4246a20a0794121a5a78b5b383914ede0022825ac4df59fd",
       "logical_base_sha": "8258eb29e4843874614b866ba38e663fd44e4f8c",
+      "logical_cycle_usage": {
+        "input_tokens": 14689,
+        "output_tokens": 45770,
+        "request_count": 6
+      },
       "opportunity_evidence": "cb6487c33f9cdedc213c0ed4390223772e15ff23ca481f8867c8f667a4e8fa68",
       "opportunity_id": "cb6487c33f9cdedc213c0ed4390223772e15ff23ca481f8867c8f667a4e8fa68",
       "owner_authorization": {
@@ -2739,9 +2751,58 @@
         "owner_authorized": true,
         "source": "Explicit owner authorization 2026-12-24 for live DeepSeek V4.1 Flash validation"
       },
+      "owner_authorized_live_cycle_completed_at": 1798137450,
       "owner_authorized_live_cycle_started_at": 1798137148,
       "owner_authorized_live_cycles_started": 1,
-      "status": "QUEUED",
+      "research_outcome": {
+        "baseline_counts": [
+          {
+            "error": 0,
+            "failed": 0,
+            "passed": 7,
+            "skipped": 0,
+            "xfailed": 0,
+            "xpassed": 0
+          },
+          {
+            "error": 0,
+            "failed": 0,
+            "passed": 7,
+            "skipped": 0,
+            "xfailed": 0,
+            "xpassed": 0
+          }
+        ],
+        "baseline_wall_seconds": [
+          4.839,
+          4.224
+        ],
+        "candidate_counts": [
+          {
+            "error": 0,
+            "failed": 0,
+            "passed": 7,
+            "skipped": 0,
+            "xfailed": 0,
+            "xpassed": 0
+          },
+          {
+            "error": 0,
+            "failed": 0,
+            "passed": 7,
+            "skipped": 0,
+            "xfailed": 0,
+            "xpassed": 0
+          }
+        ],
+        "candidate_wall_seconds": [
+          3.807,
+          3.898
+        ],
+        "passed": false,
+        "verdict": "NO_VERIFIED_IMPROVEMENT"
+      },
+      "status": "REVIEW_HOLD",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/research/autoarch/pareto.py:hypervolume. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-cb6487c33f9cdedc213c0ed439022377",
