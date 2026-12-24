@@ -1,24 +1,44 @@
 from pathlib import Path
 import unittest
 
-WORKFLOW = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "vincent-unified-experiment-queue.yml"
+WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
+WORKFLOW = WORKFLOWS / "vincent-unified-experiment-queue.yml"
+CONTROLLER = WORKFLOWS / "vincent-autonomous-controller.yml"
 
 class ExternalCodingWorkflowGateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.source = WORKFLOW.read_text(encoding="utf-8")
+        cls.controller = CONTROLLER.read_text(encoding="utf-8")
 
     def test_owner_authorization_and_zero_cost_attestation_are_both_required(self):
         self.assertIn("vars.VINCENT_DATABRICKS_OWNER_AUTHORIZED == 'true'", self.source)
         self.assertIn("vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'true'", self.source)
         self.assertNotIn("vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'false'", self.source)
 
-    def test_live_claim_is_manual_main_only_and_fails_closed(self):
+    def test_live_claim_is_main_only_owner_authorized_and_task_cost_scoped(self):
         claim = self.source.split("  external-coding-claim:", 1)[1].split("\n  external-coding-propose:", 1)[0]
         self.assertIn("github.ref == 'refs/heads/main'", claim)
-        self.assertIn("github.event_name == 'workflow_dispatch'", claim)
+        self.assertIn("github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call'", claim)
+        self.assertIn("vars.VINCENT_DATABRICKS_OWNER_AUTHORIZED == 'true'", claim)
+        self.assertIn("vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'false'", claim)
         self.assertIn("needs.contracts.result == 'skipped'", claim)
         self.assertIn("contents: write", claim)
+
+    def test_reuses_existing_five_minute_autonomous_controller_without_new_schedule(self):
+        self.assertIn("cron: '2-59/5 * * * *'", self.controller)
+        external = self.controller.split("\\n  external-coding:", 1)[1]
+        self.assertIn("uses: ./.github/workflows/vincent-unified-experiment-queue.yml", external)
+        self.assertIn("secrets: inherit", external)
+        self.assertIn("github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'", external)
+        self.assertIn("workflow_call:", self.source)
+        self.assertNotIn("\\n  schedule:", self.source)
+        self.assertNotIn("vincent-databricks-completion-watcher.yml", self.controller)
+
+    def test_reusable_coding_call_does_not_start_native_research_cycle(self):
+        cycle = self.source.split("\\n  cycle:", 1)[1]
+        self.assertIn("needs.contracts.result == 'success'", cycle)
+        self.assertNotIn("github.event_name == 'workflow_call'", cycle)
 
     def test_proposal_runs_after_dispatch_with_skipped_contracts(self):
         proposal = self.source.split("  external-coding-propose:", 1)[1].split("\n  external-coding-test:", 1)[0]
