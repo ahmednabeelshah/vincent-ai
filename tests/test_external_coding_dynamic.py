@@ -111,6 +111,22 @@ class DynamicResearchTests(unittest.TestCase):
                 "request_count": 4,
                 "output_tokens": 7581,
                 "retry_eligible": False,
+                "response_diagnostics": [{
+                    "stage": "generation",
+                    "model": "mock-coder",
+                    "finish_reason": "length",
+                    "response_sha256": "c" * 64,
+                    "response_chars": 12000,
+                    "response_lines": 200,
+                    "is_empty": False,
+                    "has_code_fence": True,
+                    "has_unified_diff_header": False,
+                    "has_structured_header": False,
+                    "has_structured_end": False,
+                    "has_function_end": False,
+                    "has_python_declaration": True,
+                    "validation_rule": "PATCH_TRUNCATED_RESPONSE",
+                }],
             },
             "experiment_spec": {"scopes": [{
                 "path": "vincent/engine.py", "kind": "class", "name": "Counter",
@@ -127,6 +143,10 @@ class DynamicResearchTests(unittest.TestCase):
         ])
         self.assertEqual(context[0]["request_count"], 4)
         self.assertFalse(context[0]["retry_eligible"])
+        self.assertEqual(
+            context[0]["response_diagnostics"][0]["validation_rule"],
+            "PATCH_TRUNCATED_RESPONSE",
+        )
         base = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
         evidence = discovery.digest(method_specs[0])
         revised = standing.task_template(method_specs[0], base, evidence, {}, context)
