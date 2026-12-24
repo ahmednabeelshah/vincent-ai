@@ -431,3 +431,14 @@ CI evidence:
 The actual live request has not yet run; main-only schedule gating prevents inference from this feature branch. Previous read-only Unity Gateway discovery returned HTTP 401, so the first live proposal may terminate in AUTH_OR_PERMISSION. The token value was not accessed or logged. The next existing five-minute controller run after PR merge is the first authorized live attempt; actual request and token usage must be read from its sanitized receipt. If the owner authorization variable is not true or the billing mode variable is unset, the claim will be skipped without inference.
 
 No Databricks inference has been sent in this activation attempt yet. No native checkpoint/neural bank, native research cycle, Claude controller/watcher, production deployment, account configuration, provider routing, paid fallback or quota-bypass setting was changed.
+
+
+### Final pre-merge validation update
+
+Latest tested code head: `6d93de11364565c2359589a88128245e94c18175`.
+
+- Controller run [51520790778](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51520790778) passed 109 tests (15 + 13 + 14 + 6 + 54 + 7).
+- Unified runs [51520790549](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51520790549) and [51520799106](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51520799106) passed 92 tests each (9 + 1 + 13 + 8 + 54 + 7).
+- Reusable workflow wiring run [51520357160](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51520357160) successfully invoked the unified workflow from the existing controller. Caller contracts and reusable contracts passed; claim/propose/test/publish and native cycle were skipped on the feature branch by their main-only guards.
+- Added explicit generic HTTP 429 handling for "Too Many Requests", rejection of non-finite retry metadata, and fail-closed handling of malformed cooldown deadlines. RESOURCE_EXHAUSTED without a provider reset remains PROVIDER_HOLD.
+- No feature-branch CI run sent a Databricks request. The one-shot live task remains queued pending PR merge and the next existing main-branch controller schedule.
