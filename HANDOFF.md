@@ -555,3 +555,7 @@ PR #84 merged as `0ef8c2de`; CI `51551994709` all six offline jobs passed. Genui
 - The queue and journal were enriched with exact run IDs, regeneration rules, retry eligibility and token/request counts from the immutable artifacts. Original receipt files and task statuses were not altered.
 - PR #91 now persists these fields and carries them into future task-revision prompts. Its method-level scope support gives class-level opportunities a smaller replacement unit; it does not yet decompose arbitrary large top-level functions or implement the separate test-authoring model stage.
 - The most recent scheduled controller run observed was `51547921894` at 08:41 UTC, before standing activation. No scheduled run has been observed after task-004 validation; subsequent runs `51575236162`, `51575756791`, and `51578137994` were `workflow_dispatch`. PR #90's event continuation is ready for owner merge; it is not active yet.
+
+
+### Shared checkpoint isolation boundary, 2026-12-24
+Claude's controller owner confirmed that its candidate Volume contains the `controller_v1` ledger, `inflight.json`, and cumulative chain states. Vincent shared synchronization must use a separate dedicated Unity Catalog Volume; do not share an active pointer, mount the Claude candidate Volume, or write those paths. The exact new Volume and service principal remain unconfirmed by AntiGravity.
