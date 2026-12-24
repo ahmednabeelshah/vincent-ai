@@ -112,10 +112,12 @@ def _test_concurrent_writers(run_namespace: str):
         "generation": 0,
         "previous_version": None,
     }
-    adapter.compare_and_swap_bytes(
+    initial_etag = adapter.compare_and_swap_bytes(
         "active_pointer.json", None, json.dumps(initial, sort_keys=True).encode("utf-8")
     )
     _, etag = adapter.read_with_etag("active_pointer.json")
+    if not etag or etag != initial_etag:
+        raise AssertionError("Delta pointer read-back hash differs from the committed initial version")
     barrier = threading.Barrier(2)
     results = []
     lock = threading.Lock()
@@ -134,8 +136,8 @@ def _test_concurrent_writers(run_namespace: str):
                 "active_pointer.json", etag, json.dumps(pointer, sort_keys=True).encode("utf-8")
             )
             verdict = "committed"
-        except CASConflictError:
-            verdict = "conflict"
+        except CASConflictError as exc:
+            verdict = "conflict:" + str(exc)
         with lock:
             results.append(verdict)
 
@@ -149,13 +151,20 @@ def _test_concurrent_writers(run_namespace: str):
         worker.join(timeout=30)
     if any(worker.is_alive() for worker in workers):
         raise AssertionError("concurrent writer probe timed out")
-    if sorted(results) != ["committed", "conflict"]:
+    categories = sorted(result.split(":", 1)[0] for result in results)
+    if categories != ["committed", "conflict"]:
         raise AssertionError("Delta log did not serialize competing writers: " + repr(results))
     pointer, etag_after = adapter.read_with_etag("active_pointer.json")
     state = json.loads(pointer.decode("utf-8"))
     if not etag_after or state.get("generation") != 1:
         raise AssertionError("concurrent writer result is not a single generation")
-    return {"writers": 2, "commits": 1, "conflicts": 1, "generation": 1}
+    return {
+        "writers": 2,
+        "commits": 1,
+        "conflicts": 1,
+        "generation": 1,
+        "conflict_reason": next((r.split(":", 1)[1] for r in results if r.startswith("conflict:")), ""),
+    }
 
 
 def main():
