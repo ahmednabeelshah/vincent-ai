@@ -15,7 +15,7 @@ No GPU, paid fallback, additional scheduler, checkpoint changes, or automatic ca
 | benchmark-logsumexp-positive-infinity-002 | REVIEW_HOLD | 1 |
 | benchmark-logsumexp-positive-infinity-003 | REVIEW_HOLD | 1 |
 | benchmark-logsumexp-positive-infinity-004 | AWAITING_HUMAN_REVIEW | 1 |
-| auto-research-473ba8a2418e32705e11ae1ab3175e1d | QUEUED | 0 |
+| auto-research-473ba8a2418e32705e11ae1ab3175e1d | REVIEW_HOLD | 1 |
 
 Discovery inventory: {"modules_with_linked_tests": 56, "novel_experiments": 349, "public_modules_inspected": 100, "test_files_inspected": 51}
 
