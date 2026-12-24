@@ -820,6 +820,7 @@ def command_record(args) -> int:
     if isinstance(correction_count, bool) or not isinstance(correction_count, int) or correction_count < 0:
         correction_count = 0
     failure_diagnostics = {
+        "run_id": args.run_id,
         "stage": failure.get("stage"),
         "error_category": failure.get("error_category"),
         "validation_rule": failure.get("validation_rule"),
