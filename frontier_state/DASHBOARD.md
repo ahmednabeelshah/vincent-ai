@@ -77,3 +77,12 @@
 - Private 617M Databricks execution remains strictly separated on Claude's controller (zero Databricks usage here).
 - 543.84M persistent coefficients are frozen INT8 buffers; reversible trainable conversion requires separate reviewed experiment.
 - Public GitHub Actions runs synthetic/random-weight fixtures only (no private weights/data allowed in public CI).
+
+## Native V9B validation (temporary authorization)
+
+- Latest stage: H-003 / BASELINE_DRIFT
+- Actual native weights loaded and evaluated: true
+- Immutable V9B release 484448688; six assets SHA-256 verified; 617,426,443 coefficients; 27 banks / 56 blocks.
+- CPU seconds: 4028.7393; peak RSS bytes: 2524954624
+- Checkpoint writes: 0; published model/corpus/validation content: none.
+- Access expiry: 2027-01-01 00:00 IST.
