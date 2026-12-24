@@ -779,6 +779,7 @@ def run_h007(
         candidates.sort(key=lambda item: item[1], reverse=True)
         selected_candidate = candidates[0][0] if candidates else None
         selected_metrics = lvpa_result if selected_candidate == "bridge_fold_fp32_lvpa" else folded
+        selected_result = lvpa_result if selected_candidate == "bridge_fold_fp32_lvpa" else folded
         model_after = _state_digest(model)
         model_unchanged = model_after == state_before
         if not model_unchanged:
@@ -817,10 +818,24 @@ def run_h007(
             "compile_seconds": compile_total,
             "compile_break_even_prompts": (
                 compile_total / max(
+                    (unfolded["effective_runtime_seconds"] - selected_result["effective_runtime_seconds"]) / PROMPT_COUNT,
+                    1e-9,
+                )
+                if unfolded["effective_runtime_seconds"] > selected_result["effective_runtime_seconds"] else None
+            ),
+            "compile_break_even_prompts_folded": (
+                compile_total / max(
                     (unfolded["effective_runtime_seconds"] - folded["effective_runtime_seconds"]) / PROMPT_COUNT,
                     1e-9,
                 )
                 if unfolded["effective_runtime_seconds"] > folded["effective_runtime_seconds"] else None
+            ),
+            "compile_break_even_prompts_lvpa": (
+                compile_total / max(
+                    (unfolded["effective_runtime_seconds"] - lvpa_result["effective_runtime_seconds"]) / PROMPT_COUNT,
+                    1e-9,
+                )
+                if unfolded["effective_runtime_seconds"] > lvpa_result["effective_runtime_seconds"] else None
             ),
             "speedup_vs_unfolded_fp32": round(candidates[0][1] if candidates else folded_speedup, 6),
             "speedup_vs_existing_engine": round(
