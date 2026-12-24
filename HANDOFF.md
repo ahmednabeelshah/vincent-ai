@@ -559,3 +559,8 @@ PR #84 merged as `0ef8c2de`; CI `51551994709` all six offline jobs passed. Genui
 
 ### Shared checkpoint isolation boundary, 2026-12-24
 Claude's controller owner confirmed that its candidate Volume contains the `controller_v1` ledger, `inflight.json`, and cumulative chain states. Vincent shared synchronization must use a separate dedicated Unity Catalog Volume; do not share an active pointer, mount the Claude candidate Volume, or write those paths. The exact new Volume and service principal remain unconfirmed by AntiGravity.
+
+### Latest failure and response-shape diagnostic update, 2026-12-24 12:04 UTC
+- A fourth owner-dispatched task, `auto-research-613a2ac080df51deec56af9e6618905c`, failed with `PATCH_EMPTY` in run `51580513617` on scope `dpll` (603 AST nodes). It used GPT-OSS 120B for both reasoning and coding, made 3 completed requests, and produced 5,555 output tokens. Its one regeneration attempt was `PATCH_EMPTY`; retry eligibility is false. The queue and journal were enriched from the immutable artifact.
+- PR #91 now records privacy-safe response-shape diagnostics for future attempts: model, finish reason, response hash/length, code-fence/diff/structured-marker/Python-declaration flags, and parser rule. It never stores raw model text. The regression test proves an empty structured replacement is identified, corrected once, and logged without raw output.
+- Latest PR #91 workflow run `51580715142` passed, including 9 dynamic tests, actual sandbox boundary/correction tests, offline admission, isolation, publication and receipt gates. The source-only contract-authoring model stage remains a separate unfinished gate.
