@@ -407,3 +407,51 @@ class StageDiagnosticContracts(unittest.TestCase):
                                      "completion_status","error_category"})
         self.assertNotIn("prompt",json.dumps(value).lower())
         self.assertNotIn("reasoning",json.dumps(value).lower())
+
+class ProviderFailureReceiptContracts(unittest.TestCase):
+    def test_malformed_json_response_records_model_and_http_status(self):
+        class RawResponse(FakeResponse):
+            def __init__(self): self.value=b"{"
+        with patch("urllib.request.urlopen",return_value=RawResponse()):
+            with DatabricksClient(token="unit-test-token") as client:
+                with self.assertRaises(ValueError):
+                    client.complete("system.ai.gpt-oss-120b",[
+                        {"role":"system","content":"s"},{"role":"user","content":"u"}])
+        self.assertEqual(client.request_diagnostics[0]["model"],"system.ai.gpt-oss-120b")
+        self.assertEqual(client.request_diagnostics[0]["http_status"],200)
+        self.assertEqual(client.request_diagnostics[0]["error_category"],"MODEL_RESPONSE")
+
+    def test_empty_provider_output_records_failed_completion(self):
+        response={"choices":[{"message":{"content":""},"finish_reason":"stop"}],
+                  "usage":{"prompt_tokens":4,"completion_tokens":0}}
+        with patch("urllib.request.urlopen",return_value=FakeResponse(response)):
+            with DatabricksClient(token="unit-test-token") as client:
+                with self.assertRaises(EmptyModelResponse):
+                    client.complete("system.ai.gpt-oss-120b",[
+                        {"role":"system","content":"s"},{"role":"user","content":"u"}])
+        self.assertEqual(client.request_diagnostics[0]["completion_status"],"FAILED")
+        self.assertEqual(client.request_diagnostics[0]["error_category"],"MODEL_RESPONSE")
+
+    def test_timeout_records_transport_without_model_fallback(self):
+        with patch("urllib.request.urlopen",side_effect=TimeoutError("network timeout")):
+            with DatabricksClient(token="unit-test-token") as client:
+                with self.assertRaises(ProviderError):
+                    client.complete_role("reasoning",[
+                        {"role":"system","content":"s"},{"role":"user","content":"u"}])
+        self.assertEqual(len(client.request_diagnostics),1)
+        self.assertEqual(client.request_diagnostics[0]["completion_status"],"FAILED")
+        self.assertEqual(client.request_diagnostics[0]["error_category"],"TRANSPORT")
+
+    def test_http_429_records_quota_and_does_not_fallback(self):
+        import io, urllib.error
+        error=urllib.error.HTTPError("https://unit.invalid",429,"rate limited",{},
+                                     io.BytesIO(b'{"error":{"code":"QUOTA_EXCEEDED","message":"quota"}}'))
+        with patch("urllib.request.urlopen",side_effect=error):
+            with DatabricksClient(token="unit-test-token") as client:
+                with self.assertRaises(QuotaExceededError):
+                    client.complete_role("reasoning",[
+                        {"role":"system","content":"s"},{"role":"user","content":"u"}])
+        self.assertEqual(len(client.request_diagnostics),1)
+        self.assertEqual(client.request_diagnostics[0]["http_status"],429)
+        self.assertEqual(client.request_diagnostics[0]["error_category"],"QUOTA")
+
