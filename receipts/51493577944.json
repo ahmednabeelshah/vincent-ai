@@ -8,7 +8,7 @@
   },
   "patch_sha256": "4b9dc0d1d9683dac4c79d83ab170113c1635a0131aa6e35a28e99d4ab80d6573",
   "run_id": "51493577944",
-  "status": "HOLD_INCOMPLETE_RECEIPT",
+  "status": "REVIEW_HOLD",
   "task_id": "fpoc-persist-compiled-artifacts-001",
   "test_metrics": {
     "benchmark_baseline_throughput_per_second": null,
@@ -18,8 +18,8 @@
     "peak_child_rss_bytes": null,
     "wall_seconds": null
   },
-  "test_passed": null,
-  "updated_at": 1798080133,
+  "test_passed": false,
+  "updated_at": 1798086600,
   "usage": {
     "coding": {
       "completion_tokens": 5119,
@@ -36,5 +36,22 @@
       "prompt_tokens": 4582,
       "requests": 1
     }
+  },
+  "validation": {
+    "method": "independent CPU audit of recovered artifact",
+    "artifact_id": 17729953366,
+    "artifact_sha256": "49803aa8f84d988fb2371414f26a8245697c27fb39e557962e9fee8a51222a8d",
+    "patch_hunk_declared_additions": 387,
+    "patch_hunk_actual_additions": 484,
+    "checks_passed": 2,
+    "checks_total": 5,
+    "findings": [
+      "Unified diff hunk count truncates the applied file",
+      "generate_key returns the same key for matrices with different tensor contents",
+      "put_artifact is truncated after the disabled-cache branch and persists no manifest",
+      "No BridgeFolder integration is included in changed paths"
+    ],
+    "published": false,
+    "databricks_inference_repeated": false
   }
 }
