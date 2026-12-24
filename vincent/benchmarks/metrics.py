@@ -198,10 +198,25 @@ def logsumexp(xs: Iterable[float]) -> float:
     xs = list(xs)
     if not xs:
         return -math.inf
+
+    # NaN propagation: if any NaN present, result is NaN regardless of order.
+    for v in xs:
+        if math.isnan(v):
+            return math.nan
+
+    # Positive infinity dominates all finite values.
+    if any(v == math.inf for v in xs):
+        return math.inf
+
+    # All remaining values are finite or -inf.
     m = max(xs)
+    # If the maximum is -inf, then every element is -inf.
     if m == -math.inf:
-        return m
-    return m + math.log(sum(math.exp(x - m) for x in xs))
+        return -math.inf
+
+    # Stable computation for finite values (ignoring -inf which contributes 0).
+    total = sum(math.exp(v - m) for v in xs)
+    return m + math.log(total)
 
 
 def mc_acc(lls: Sequence[float], gold: int) -> float:
