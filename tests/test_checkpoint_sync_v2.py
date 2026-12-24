@@ -29,8 +29,10 @@ from vincent.checkpoint_sync import (
 
 class FilesApiV3Handler(BaseHTTPRequestHandler):
     files: dict[str, bytes] = {}
+    directories: set[str] = set()
     seen: list[dict[str, str | None]] = []
     expected_token = "scoped-checkpoint-token"
+    lock = threading.Lock()
 
     def log_message(self, *_args):
         return
@@ -84,20 +86,26 @@ class FilesApiV3Handler(BaseHTTPRequestHandler):
     def do_PUT(self):
         if not self._authorized():
             return self._respond(403)
+        if self.path.startswith("/api/3.0/fs/directories"):
+            directory = self.path[len("/api/3.0/fs/directories"):].rstrip("/")
+            type(self).directories.add(directory)
+            return self._respond(200)
         key = self._key()
         data = self.rfile.read(int(self.headers.get("Content-Length", "0")))
-        current = type(self).files.get(key)
-        if self.headers.get("If-None-Match") == "*" and current is not None:
-            return self._respond(412)
-        if self.headers.get("If-Match") is not None:
-            if current is None:
-                return self._respond(404)
-            if self.headers.get("If-Match") != self._etag(current):
+        with type(self).lock:
+            current = type(self).files.get(key)
+            if self.headers.get("If-None-Match") == "*" and current is not None:
                 return self._respond(412)
-        elif self.headers.get("If-None-Match") != "*":
-            return self._respond(428)
-        type(self).files[key] = data
-        self._respond(200, etag=self._etag(data))
+            if self.headers.get("If-Match") is not None:
+                if current is None:
+                    return self._respond(404)
+                if self.headers.get("If-Match") != self._etag(current):
+                    return self._respond(412)
+            elif self.headers.get("If-None-Match") != "*":
+                return self._respond(428)
+            type(self).files[key] = data
+            etag = self._etag(data)
+        self._respond(200, etag=etag)
 
 
 class RetryOnceAdapter(LocalFixtureStorageAdapter):
@@ -360,7 +368,9 @@ class DatabricksFilesApiV3Tests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         FilesApiV3Handler.files = {}
+        FilesApiV3Handler.directories = set()
         FilesApiV3Handler.seen = []
+        FilesApiV3Handler.lock = threading.Lock()
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), FilesApiV3Handler)
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
@@ -374,10 +384,12 @@ class DatabricksFilesApiV3Tests(unittest.TestCase):
 
     def setUp(self):
         FilesApiV3Handler.files = {}
+        FilesApiV3Handler.directories = set()
         FilesApiV3Handler.seen = []
+        FilesApiV3Handler.lock = threading.Lock()
         self.adapter = DatabricksVolumeStorageAdapter(
             "/Volumes/main/default/vincent-checkpoints",
-            host=self.host,
+            regional_host=self.host,
             token=FilesApiV3Handler.expected_token,
             allow_insecure_localhost=True,
         )
@@ -401,41 +413,99 @@ class DatabricksFilesApiV3Tests(unittest.TestCase):
         ))
         self.assertTrue(all(
             row["path"].startswith("/api/3.0/fs/files/Volumes/main/default/vincent-checkpoints/")
+            or row["path"].startswith("/api/3.0/fs/directories/Volumes/main/default/vincent-checkpoints/")
             for row in FilesApiV3Handler.seen
         ))
+        self.assertIn(
+            "/Volumes/main/default/vincent-checkpoints/versions/v0",
+            FilesApiV3Handler.directories,
+        )
         self.assertTrue(any(row["if_none_match"] == "*" for row in FilesApiV3Handler.seen))
         self.assertTrue(any(row["if_match"] == etag for row in FilesApiV3Handler.seen))
         with self.assertRaises(CASConflictError):
             self.adapter.compare_and_swap_bytes("versions/missing/active.json", etag, b"lost")
         self.assertTrue(all(
             row["content_length"] is not None
-            for row in FilesApiV3Handler.seen if row["method"] == "PUT"
+            for row in FilesApiV3Handler.seen
+            if row["method"] == "PUT" and "/fs/files/" in row["path"]
         ))
 
     def test_adapter_never_falls_back_to_inference_token(self):
         with patch.dict(os.environ, {"DATABRICKS_TOKEN": "inference-only"}, clear=True):
             adapter = DatabricksVolumeStorageAdapter(
                 "/Volumes/main/default/vincent-checkpoints",
-                host=self.host,
+                regional_host=self.host,
                 allow_insecure_localhost=True,
             )
             with self.assertRaisesRegex(RuntimeError, "DATABRICKS_CHECKPOINT_TOKEN"):
                 adapter.exists("active_pointer.json")
 
-    def test_production_host_requires_https_and_volume_scope_is_fixed(self):
+    def test_production_host_requires_regional_https_and_volume_scope_is_fixed(self):
         with self.assertRaises(ValueError):
             DatabricksVolumeStorageAdapter(
                 "/Volumes/main/default/vincent-checkpoints",
-                host=self.host,
+                regional_host=self.host,
                 token="scoped",
             )
         with self.assertRaises(ValueError):
             DatabricksVolumeStorageAdapter(
-                "/Volumes/main/default/other-volume",
-                host="https://example.databricks.com",
+                "/Volumes/main/default/vincent-checkpoints",
+                regional_host="https://example.databricks.com",
                 token="scoped",
-            )._url("../other-volume/secret")
+            )
+        regional = DatabricksVolumeStorageAdapter(
+            "/Volumes/main/default/vincent-checkpoints",
+            regional_host="https://1234567890123456.storage.us-west-2.cloud.databricks.com",
+            token="scoped",
+        )
+        self.assertIn(
+            "1234567890123456.storage.us-west-2.cloud.databricks.com/api/3.0/fs/files",
+            regional._url("versions/v0/manifest.json"),
+        )
+        with self.assertRaises(ValueError):
+            regional._url("../other-volume/secret")
         self.assertEqual(FilesApiV3Handler.files, {})
+
+    def test_http_etag_cas_allows_only_one_concurrent_writer(self):
+        self.adapter.write_immutable_bytes("active_pointer.json", b"generation-0")
+        _, etag = self.adapter.read_with_etag("active_pointer.json")
+        barrier = threading.Barrier(2)
+        results = []
+        results_lock = threading.Lock()
+
+        def write(payload):
+            barrier.wait(timeout=5)
+            try:
+                self.adapter.compare_and_swap_bytes("active_pointer.json", etag, payload)
+                result = "success"
+            except CASConflictError:
+                result = "412-conflict"
+            with results_lock:
+                results.append((payload, result))
+
+        threads = [
+            threading.Thread(target=write, args=(payload,))
+            for payload in (b"writer-a", b"writer-b")
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=10)
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(sorted(result for _, result in results), ["412-conflict", "success"])
+        winner = next(payload for payload, result in results if result == "success")
+        self.assertEqual(
+            FilesApiV3Handler.files[
+                "/Volumes/main/default/vincent-checkpoints/active_pointer.json"
+            ],
+            winner,
+        )
+        self.assertEqual(
+            sum(1 for row in FilesApiV3Handler.seen
+                if row["path"].endswith("/active_pointer.json")
+                and row["method"] == "PUT" and row["if_match"] == etag),
+            2,
+        )
 
 
 if __name__ == "__main__":
