@@ -76,6 +76,48 @@ def _rss():
     return int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024)
 
 
+def _memory_diagnostics():
+    fields = {}
+    try:
+        with open("/proc/self/status", encoding="ascii") as stream:
+            for line in stream:
+                key, sep, value = line.partition(":")
+                if sep and key in ("VmRSS", "VmSize", "VmHWM"):
+                    fields[key] = int(value.strip().split()[0]) * 1024
+    except (OSError, ValueError, IndexError):
+        pass
+    limit, _ = resource.getrlimit(resource.RLIMIT_AS)
+    return {
+        "rss_bytes": fields.get("VmRSS"),
+        "virtual_bytes": fields.get("VmSize"),
+        "peak_rss_bytes": max(fields.get("VmHWM", 0), _rss()),
+        "address_limit_bytes": None if limit == resource.RLIM_INFINITY else int(limit),
+    }
+
+
+def _safe_error_code(exc):
+    message = str(exc).lower()
+    if isinstance(exc, MemoryError) or any(x in message for x in (
+        "out of memory", "cannot allocate memory", "can't allocate memory",
+        "defaultcpuallocator", "bad_alloc"
+    )):
+        return "MEMORY_ALLOCATION"
+    if any(x in message for x in ("mmap", "cannot map", "address space")):
+        return "ADDRESS_SPACE_OR_MAPPING"
+    if any(x in message for x in ("size mismatch", "shape mismatch", "tensor shape")):
+        return "TENSOR_SHAPE_MISMATCH"
+    if "dtype" in message or "scalar type" in message:
+        return "TENSOR_DTYPE_MISMATCH"
+    if "safetensors" in message:
+        return "SAFETENSORS_READ"
+    return "UNCLASSIFIED"
+
+
+def _restore_phase(name):
+    global _CURRENT_PHASE
+    _CURRENT_PHASE = "native_restore:" + name
+
+
 def _request(session, method, url, **kwargs):
     response = session.request(method, url, timeout=(15, 90), **kwargs)
     response.raise_for_status()
@@ -187,7 +229,7 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
     from native_recovery import restore_streamed
     restore_started = time.perf_counter()
     _CURRENT_PHASE = "native_restore"
-    model, tokenizer, manifest = restore_streamed(checkpoint)
+    model, tokenizer, manifest = restore_streamed(checkpoint, phase_hook=_restore_phase)
     restore_seconds = time.perf_counter() - restore_started
     from vincent.neural_fusion.expanded_fusion import PeerBlockBank
     banks = [module for _, module in model.iter_peers()]
@@ -939,9 +981,19 @@ def _entrypoint():
     try:
         return main()
     except Exception as exc:
-        # Publish only a fixed phase token and exception class, never exception text.
-        print(json.dumps({"status": "FAILED", "phase": _CURRENT_PHASE,
-                          "error_type": type(exc).__name__, "actual_model": False}), flush=True)
+        # Keep checkpoint paths, tensor names, payloads and exception text out of logs.
+        diagnostic_id = hashlib.sha256(
+            (type(exc).__name__ + "\\0" + str(exc)).encode("utf-8", "replace")
+        ).hexdigest()[:16]
+        print(json.dumps({
+            "status": "FAILED",
+            "phase": _CURRENT_PHASE,
+            "error_type": type(exc).__name__,
+            "error_code": _safe_error_code(exc),
+            "diagnostic_id": diagnostic_id,
+            "memory": _memory_diagnostics(),
+            "actual_model": False,
+        }, sort_keys=True), flush=True)
         return 2
     finally:
         private_root = os.environ.get("VINCENT_PRIVATE_WORK_ROOT")
