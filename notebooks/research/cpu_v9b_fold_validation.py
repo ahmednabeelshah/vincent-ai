@@ -214,3 +214,5 @@ dbutils.notebook.exit(json.dumps(metrics, sort_keys=True, allow_nan=False))
 # Review contract: fixed source pins and zero-write execution remain mandatory.
 
 # Portable GEMM is optional and remains behind full-logit audit and exact-token checks.
+
+# Runtime integration gate: the C kernel is exercised only by the folded FP32 slice compiler.
