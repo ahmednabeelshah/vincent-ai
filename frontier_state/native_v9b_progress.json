@@ -1,7 +1,7 @@
 {
   "checkpoint_writes": 0,
-  "completed_count": 1,
-  "last_parent_run_id": "51590197376",
+  "completed_count": 2,
+  "last_parent_run_id": "51610091270",
   "model_or_data_published": false,
   "release_id": 484448688,
   "results": [
@@ -33,6 +33,35 @@
       "exact_delta_pp": 0.0,
       "retention_ce_delta": 0.190469,
       "seed": 261213
+    },
+    {
+      "baseline": {
+        "exact_correct": 0,
+        "exact_tested": 12,
+        "finite": true,
+        "heldout_ce": 1.6003699396306819,
+        "optimizer_state_bytes": 588688472,
+        "optimizer_state_capacity_bytes": 588688472,
+        "optimizer_state_ratio_vs_fp32_adam": 1.0,
+        "process_peak_rss_bytes": 2663100416,
+        "training_seconds": 59.1426,
+        "updates": 6
+      },
+      "candidate": {
+        "exact_correct": 0,
+        "exact_tested": 12,
+        "finite": true,
+        "heldout_ce": 1.792634521484375,
+        "optimizer_state_bytes": 294344236,
+        "optimizer_state_capacity_bytes": 294344236,
+        "optimizer_state_ratio_vs_fp32_adam": 1.0,
+        "process_peak_rss_bytes": 2663100416,
+        "training_seconds": 66.1579,
+        "updates": 6
+      },
+      "exact_delta_pp": 0.0,
+      "retention_ce_delta": 0.192265,
+      "seed": 261214
     }
   ],
   "resume_attempts": 1,
