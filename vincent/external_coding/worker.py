@@ -16,6 +16,7 @@ from .client import (
     CodingEngineError, ConfigurationError, DatabricksClient, ProviderError,
     QuotaExceededError, AuthenticationError, assert_public_text,
 )
+from .groq_client import GroqClient
 from .pipeline import (
     ExternalCodingPipeline, make_fingerprint, safe_path, validate_context_paths, split_source_file, pack_context,
 )
@@ -210,7 +211,14 @@ def command_propose(args) -> int:
         raise CodingEngineError("Repair task is missing durable test feedback")
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    with DatabricksClient() as client:
+    provider = os.environ.get("VINCENT_EXTERNAL_CODING_PROVIDER", "databricks").lower()
+    if provider == "groq":
+        client_context = GroqClient()
+    elif provider == "databricks":
+        client_context = DatabricksClient()
+    else:
+        raise ConfigurationError("Unsupported external coding provider")
+    with client_context as client:
         pipeline = ExternalCodingPipeline(client)
         # Large context is split at line boundaries, summarized per batch, and reassembled.
         if len(batches) == 1:
