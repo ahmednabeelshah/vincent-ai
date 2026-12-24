@@ -446,17 +446,21 @@ class IncrementalCheckpointSync:
         self.live_promotion_enabled = live_promotion_enabled
 
     def acquire_writer_lease(self, owner_id: str, ttl_sec: float = 900.0) -> Dict[str, Any]:
-        """Acquire sole-writer durable lease via transactional CAS."""
+        """Acquire sole-writer durable lease with unique token and monotonic fencing generation."""
         now = time.time()
         raw, etag = self.adapter.read_with_etag(self.WRITER_LEASE_POINTER)
+        prev_gen = 0
         if raw is not None:
             cur = json.loads(raw.decode("utf-8"))
-            if cur.get("owner_id") != owner_id and float(cur.get("expires_at_utc", 0.0)) > now:
+            prev_gen = int(cur.get("fencing_generation", 0))
+            if cur.get("owner_id") and cur.get("owner_id") != owner_id and float(cur.get("expires_at_utc", 0.0)) > now:
                 raise CASConflictError(
                     f"Sole-writer lease held by {cur.get('owner_id')} until {cur.get('expires_at_utc')}"
                 )
         lease = {
             "owner_id": owner_id,
+            "lease_token": uuid.uuid4().hex,
+            "fencing_generation": prev_gen + 1,
             "acquired_at_utc": now,
             "expires_at_utc": now + ttl_sec,
         }
@@ -465,8 +469,25 @@ class IncrementalCheckpointSync:
         )
         return lease
 
-    def release_writer_lease(self, owner_id: str) -> None:
-        """Release sole-writer lease if held by owner_id."""
+    def validate_writer_lease(
+        self, owner_id: str, lease_token: str, fencing_generation: int
+    ) -> None:
+        """Reject stale, expired, or mismatched writers at checkpoint commit time."""
+        raw, _ = self.adapter.read_with_etag(self.WRITER_LEASE_POINTER)
+        if raw is None:
+            raise UnauthorizedPromotionError("No active writer lease")
+        cur = json.loads(raw.decode("utf-8"))
+        if cur.get("owner_id") != owner_id or cur.get("lease_token") != lease_token:
+            raise UnauthorizedPromotionError("Stale or mismatched writer lease token")
+        if int(cur.get("fencing_generation", 0)) != int(fencing_generation):
+            raise CASConflictError(
+                f"Stale fencing generation {fencing_generation} != {cur.get('fencing_generation')}"
+            )
+        if time.time() > float(cur.get("expires_at_utc", 0.0)):
+            raise UnauthorizedPromotionError("Writer lease expired")
+
+    def release_writer_lease(self, owner_id: str, lease_token: Optional[str] = None) -> None:
+        """Release sole-writer lease if held by owner_id (and matching token if provided)."""
         raw, etag = self.adapter.read_with_etag(self.WRITER_LEASE_POINTER)
         if raw is None:
             return
@@ -475,7 +496,15 @@ class IncrementalCheckpointSync:
             raise UnauthorizedPromotionError(
                 f"Cannot release lease owned by {cur.get('owner_id')}"
             )
-        cleared = {"owner_id": None, "acquired_at_utc": 0.0, "expires_at_utc": 0.0}
+        if lease_token is not None and cur.get("lease_token") != lease_token:
+            raise UnauthorizedPromotionError("Cannot release lease with mismatched token")
+        cleared = {
+            "owner_id": None,
+            "lease_token": None,
+            "fencing_generation": int(cur.get("fencing_generation", 0)),
+            "acquired_at_utc": 0.0,
+            "expires_at_utc": 0.0,
+        }
         self.adapter.compare_and_swap_bytes(
             self.WRITER_LEASE_POINTER, etag, json.dumps(cleared, indent=2).encode("utf-8")
         )
@@ -542,9 +571,15 @@ class IncrementalCheckpointSync:
         acceptance_receipt_id: str = "",
         author_agent: str = "frontier-coordinator",
         metrics: Optional[Dict[str, Any]] = None,
+        lease_token: Optional[str] = None,
+        fencing_generation: Optional[int] = None,
     ) -> DeltaCheckpointManifest:
         _validate_version(version)
         _validate_version(parent_version)
+        if lease_token is not None or fencing_generation is not None:
+            if lease_token is None or fencing_generation is None:
+                raise UnauthorizedPromotionError("Both lease_token and fencing_generation are required")
+            self.validate_writer_lease(author_agent, lease_token, fencing_generation)
         if self.adapter.exists(f"versions/{version}/manifest.json"):
             raise ImmutableVersionError(f"Version {version} already exists")
 

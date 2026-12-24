@@ -166,3 +166,55 @@ def test_sole_writer_lease_isolation_and_release(tmp_path):
     sync.release_writer_lease("frontier-coordinator")
     lease2 = sync.acquire_writer_lease("competing-writer", ttl_sec=60.0)
     assert lease2["owner_id"] == "competing-writer"
+
+
+def test_fencing_generation_expiry_and_stale_writer_rejection(tmp_path):
+    adapter = LocalFixtureStorageAdapter(tmp_path / "fencing")
+    sync = IncrementalCheckpointSync(adapter)
+    sync.init_base_checkpoint("v0.0.0", {"w": torch.tensor([1.0])}, author_agent="frontier-coordinator")
+
+    # Writer 1 acquires generation 1 with short TTL
+    l1 = sync.acquire_writer_lease("frontier-coordinator", ttl_sec=0.01)
+    assert l1["fencing_generation"] == 1
+    assert len(l1["lease_token"]) == 32
+
+    import time as _time
+    _time.sleep(0.05)
+
+    # Expired writer 1 rejected at checkpoint commit time
+    with pytest.raises(UnauthorizedPromotionError, match="expired"):
+        sync.save_delta_checkpoint(
+            version="v0.0.1",
+            parent_version="v0.0.0",
+            modified_tensors={"w": torch.tensor([2.0])},
+            author_agent="frontier-coordinator",
+            lease_token=l1["lease_token"],
+            fencing_generation=l1["fencing_generation"],
+        )
+
+    # Safe recovery: Writer 2 acquires generation 2 after expiry
+    l2 = sync.acquire_writer_lease("chatgpt-coordinator", ttl_sec=60.0)
+    assert l2["fencing_generation"] == 2
+    assert l2["lease_token"] != l1["lease_token"]
+
+    # Stale writer 1 rejected at commit time
+    with pytest.raises(UnauthorizedPromotionError, match="Stale or mismatched"):
+        sync.save_delta_checkpoint(
+            version="v0.0.1",
+            parent_version="v0.0.0",
+            modified_tensors={"w": torch.tensor([2.0])},
+            author_agent="frontier-coordinator",
+            lease_token=l1["lease_token"],
+            fencing_generation=l1["fencing_generation"],
+        )
+
+    # Writer 2 succeeds with generation 2
+    m = sync.save_delta_checkpoint(
+        version="v0.0.1",
+        parent_version="v0.0.0",
+        modified_tensors={"w": torch.tensor([2.0])},
+        author_agent="chatgpt-coordinator",
+        lease_token=l2["lease_token"],
+        fencing_generation=l2["fencing_generation"],
+    )
+    assert m.version == "v0.0.1"

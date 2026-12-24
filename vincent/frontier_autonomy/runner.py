@@ -86,12 +86,24 @@ def run_cycle(
 
     # 3. Never permanently stall: replenish queue if drained.
     replenished = H.replenish_frontier_queue(memory, registry)
-    memory["native_coordination"] = {
-        "protocol_version": "1.1.0",
-        "discovered_hypotheses": NC.discover_native_hypotheses(
-            int(memory.get("cycles_completed", 0))
-        ),
-    }
+    from vincent.checkpoint_sync import IncrementalCheckpointSync, LocalFixtureStorageAdapter
+
+    _sync = IncrementalCheckpointSync(
+        LocalFixtureStorageAdapter(ckpt_dir / "checkpoint_sync_store"),
+        live_promotion_enabled=False,
+    )
+    _lease = _sync.acquire_writer_lease(f"frontier-runner-{run_id}", ttl_sec=max(300.0, float(budget_seconds)))
+    try:
+        memory["native_coordination"] = {
+            "protocol_version": "1.1.0",
+            "fencing_generation": _lease["fencing_generation"],
+            "active_checkpoint_version": _sync.get_active_version().get("active_version"),
+            "discovered_hypotheses": NC.discover_native_hypotheses(
+                int(memory.get("cycles_completed", 0))
+            ),
+        }
+    finally:
+        _sync.release_writer_lease(f"frontier-runner-{run_id}", lease_token=_lease["lease_token"])
 
     executed: List[Dict[str, Any]] = []
     followups_added: List[str] = []
