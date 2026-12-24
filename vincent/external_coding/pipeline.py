@@ -295,6 +295,8 @@ class ExternalCodingPipeline:
         self.validation_rule=None
         self.patch_sha256=None
         self.patch_format_corrections=0
+        self.patch_regeneration_attempts=0
+        self.patch_regeneration_rules=[]
         self.models={}
         self.usage={}
     def _call(self, stage, role, messages, *, deadline):
@@ -325,7 +327,7 @@ class ExternalCodingPipeline:
         verdict=str(value.get("verdict","")).upper() if isinstance(value,Mapping) else ""
         return verdict if verdict in ("PASS","FAIL") else "INCONCLUSIVE"
     def propose(self, *, task_id,task,context,base_sha,editable_paths,fingerprint,
-                prior_patch="",test_feedback="",cycle_seconds=540.0, static_validate=None):
+                prior_patch="",test_feedback="",cycle_seconds=540.0, static_validate=None, regenerate_malformed=False):
         if not task.strip(): raise ValueError("Task cannot be empty")
         assert_public_text(task,"task"); assert_public_text(context,"repository context")
         if test_feedback: assert_public_text(test_feedback,"test feedback")
@@ -357,18 +359,58 @@ class ExternalCodingPipeline:
         coded=self._call("generation","coding",[{"role":"system","content":system},{"role":"user","content":prompt}],deadline=deadline)
         models["coding"]=coded.model; usage["coding"]=_usage(coded)
         self.models=dict(models); self.usage=dict(usage)
-        self.patch_sha256=hashlib.sha256(coded.text.encode("utf-8")).hexdigest()
-        try:
-            patch=extract_unified_diff(coded.text)
-            patch, corrections=normalize_unified_diff_hunks(patch)
-            self.patch_format_corrections += corrections
-            self.patch_sha256=hashlib.sha256(patch.encode("utf-8")).hexdigest()
-            changed=validate_patch(patch,allowed)
-        except Exception as exc:
-            self.failure_stage="patch_validation"
-            self.failure_category=classify_error(exc,"patch_validation")
-            self.validation_rule=getattr(exc,"rule_id",None)
-            raise
+        # Structural failures are not reviewer decisions. Only an explicitly
+        # authorized, fresh full regeneration may repair malformed model output.
+        # Never reconstruct missing hunk lines or feed malformed/raw output back.
+        regenerable = frozenset({
+            "PATCH_TRUNCATED_RESPONSE", "PATCH_EMPTY", "PATCH_DIFF_MISSING",
+            "PATCH_DIFF_HEADER_MISSING", "PATCH_DIFF_HEADER_INVALID",
+            "PATCH_HUNK_BODY_INVALID", "PATCH_HUNK_HEADER_INVALID", "PATCH_HUNK_MISSING",
+        })
+        failed_raw_digests = set()
+        def parse_response(response, stage):
+            while True:
+                raw_hash = hashlib.sha256(response.text.encode("utf-8")).hexdigest()
+                self.patch_sha256 = raw_hash
+                try:
+                    patch_text = extract_unified_diff(response.text)
+                    patch_text, corrections = normalize_unified_diff_hunks(patch_text)
+                    self.patch_format_corrections += corrections
+                    self.patch_sha256 = hashlib.sha256(patch_text.encode("utf-8")).hexdigest()
+                    paths = validate_patch(patch_text, allowed)
+                except Exception as exc:
+                    self.failure_stage = stage
+                    self.failure_category = classify_error(exc, stage)
+                    self.validation_rule = getattr(exc, "rule_id", None)
+                    if (not regenerate_malformed or self.validation_rule not in regenerable
+                            or raw_hash in failed_raw_digests
+                            or self.patch_regeneration_attempts >= 2
+                            or time.monotonic() >= deadline):
+                        raise
+                    failed_raw_digests.add(raw_hash)
+                    self.patch_regeneration_attempts += 1
+                    self.patch_regeneration_rules.append(self.validation_rule)
+                    # This is the SAME logical cycle, same authorized context.
+                    # Send stable rule only; never send the invalid response.
+                    response = self._call("correction", "coding", [
+                        {"role":"system", "content":system},
+                        {"role":"user", "content":prompt +
+                         "\nThe previous response failed deterministic format validation: " +
+                         self.validation_rule +
+                         ". Generate an entirely new, minimal COMPLETE unified Git diff from the supplied exact source. "
+                         "Use no Markdown fences, no commentary, exact hunk counts, and no omitted lines. "
+                         "Do not invent missing context, modify tests or protected paths."},
+                    ], deadline=deadline)
+                    old = usage["coding"]; new = _usage(response)
+                    usage["coding"] = {key:old[key]+new[key] for key in old}
+                    self.models = dict(models); self.usage = dict(usage)
+                    stage = "correction_validation"
+                    continue
+                self.failure_stage = None
+                self.failure_category = None
+                self.validation_rule = None
+                return patch_text, paths
+        patch, changed = parse_response(coded, "patch_validation")
         patch_sha=hashlib.sha256(patch.encode()).hexdigest()
         seen = {patch_sha}
         if prior_patch:
@@ -411,19 +453,8 @@ class ExternalCodingPipeline:
             old=usage["coding"]; new=_usage(corrected)
             usage["coding"]={key:old[key]+new[key] for key in old}
             self.models=dict(models); self.usage=dict(usage)
-            self.patch_sha256=hashlib.sha256(corrected.text.encode("utf-8")).hexdigest()
-            try:
-                candidate=extract_unified_diff(corrected.text)
-                candidate,corrections=normalize_unified_diff_hunks(candidate)
-                self.patch_format_corrections += corrections
-                new_sha=hashlib.sha256(candidate.encode("utf-8")).hexdigest()
-                self.patch_sha256=new_sha
-                changed=validate_patch(candidate,allowed)
-            except Exception as exc:
-                self.failure_stage="correction_validation"
-                self.failure_category=classify_error(exc,"correction_validation")
-                self.validation_rule=getattr(exc,"rule_id",None)
-                raise
+            candidate, changed = parse_response(corrected, "correction_validation")
+            new_sha = hashlib.sha256(candidate.encode("utf-8")).hexdigest()
             if new_sha in seen: raise CodingEngineError("Self-correction made no progress; duplicate patch held")
             seen.add(new_sha)
             patch,patch_sha=candidate,new_sha
