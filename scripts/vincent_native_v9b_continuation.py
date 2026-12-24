@@ -52,6 +52,51 @@ def read_state(token: str):
     return json.loads(base64.b64decode(entry["content"]).decode("utf-8"))
 
 
+def _receipt_integrity_ok(receipt: dict) -> bool:
+    return all((
+        receipt.get("actual_model") is True,
+        receipt.get("asset_sha256_verified") is True,
+        receipt.get("checkpoint_inventory_verified") is True,
+        receipt.get("checkpoint_writes") == 0,
+        receipt.get("model_or_data_published") is False,
+        receipt.get("release_id") == RELEASE_ID,
+        receipt.get("asset_count") == ASSET_COUNT,
+        receipt.get("semantic_coefficients") == SEMANTIC_COEFFICIENTS,
+        receipt.get("neural_banks") == NEURAL_BANKS,
+        receipt.get("expansion_blocks") == EXPANSION_BLOCKS,
+    ))
+
+
+def _receipt_accepted(receipt: dict, expected_stage: str) -> bool:
+    if receipt.get("stage") != expected_stage or not _receipt_integrity_ok(receipt):
+        return False
+    if expected_stage == "H-003":
+        return (
+            receipt.get("status") == "BASELINE_MATCH"
+            and receipt.get("tested") == 176
+            and receipt.get("exact_correct") == 12
+            and receipt.get("historical_reference_exact") == 12
+        )
+    return (
+        receipt.get("status") == "ACCEPTED"
+        and receipt.get("finite") is True
+        and receipt.get("seed_count") == 3
+    )
+
+
+def stage_chain_accepted(state: dict, completed_count: int | None = None) -> bool:
+    if not isinstance(state, dict):
+        return False
+    index = state.get("stage_index") if completed_count is None else completed_count
+    receipts = state.get("receipts")
+    if type(index) is not int or index < 1 or index > len(STAGES):
+        return False
+    if not isinstance(receipts, list) or len(receipts) < index:
+        return False
+    chain = receipts[-index:]
+    return all(_receipt_accepted(item, STAGES[i]) for i, item in enumerate(chain))
+
+
 def next_stage(state: dict | None, parent_run_id: str, *, now: datetime | None = None):
     now = now or datetime.now(timezone.utc)
     if now.tzinfo is None:
@@ -65,25 +110,12 @@ def next_stage(state: dict | None, parent_run_id: str, *, now: datetime | None =
         return None
     if str(state.get("last_parent_run_id", "")) != parent_run_id:
         return None
-    receipts = state.get("receipts")
-    if not isinstance(receipts, list) or len(receipts) < index:
+    if not stage_chain_accepted(state, index):
         return None
-    receipt = receipts[-1]
-    required = (
-        receipt.get("stage") == STAGES[index - 1],
-        str(receipt.get("parent_run_id", "")) == parent_run_id,
-        receipt.get("actual_model") is True,
-        receipt.get("asset_sha256_verified") is True,
-        receipt.get("checkpoint_inventory_verified") is True,
-        receipt.get("checkpoint_writes") == 0,
-        receipt.get("model_or_data_published") is False,
-        receipt.get("release_id") == RELEASE_ID,
-        receipt.get("asset_count") == ASSET_COUNT,
-        receipt.get("semantic_coefficients") == SEMANTIC_COEFFICIENTS,
-        receipt.get("neural_banks") == NEURAL_BANKS,
-        receipt.get("expansion_blocks") == EXPANSION_BLOCKS,
-    )
-    return STAGES[index] if all(required) else None
+    latest = state["receipts"][-1]
+    if str(latest.get("parent_run_id", "")) != parent_run_id:
+        return None
+    return STAGES[index]
 
 
 def admit(token: str, parent_run_id: str) -> bool:
