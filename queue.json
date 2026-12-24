@@ -1,4 +1,31 @@
 {
   "schema_version": 1,
-  "tasks": []
+  "tasks": [
+    {
+      "task_id": "fpoc-persist-compiled-artifacts-001",
+      "target_branch": "research/cpu-inference-fpoc-20261224",
+      "task": "Implement an opt-in, versioned persistent compiled-operator artifact cache for the existing non-mutating BridgeFolder inference compiler. Keep persistence disabled by default and require an explicit cache directory and explicit opt-in. Key artifacts by complete source weight/bridge digests, branch topology, dtype, shape, compiler format/version and relevant execution metadata. Use a non-pickle tensor format, atomic writes, integrity verification, safe path handling, and fail-closed cache invalidation. Do not write into the repository, checkpoint directories, state_dict, neural banks or optimizer state. Use synthetic random V9B-shaped fixtures only for tests and benchmarks. Never persist or transmit actual checkpoint-derived tensors without separate owner authorization. Preserve the unfolded reference path and current default decoder behavior. Candidate acceptance additionally requires the target branch's independent CPU FPOC benchmark receipt and human review.",
+      "status": "PROVIDER_HOLD",
+      "editable_paths": [
+        "vincent/neural_fusion/bridge_fold.py",
+        "vincent/neural_fusion/compiled_artifact_store.py"
+      ],
+      "context_paths": [
+        "docs/research_intelligence/CPU_INFERENCE_PROGRAMME_20261224.md",
+        "vincent/neural_fusion/bridge_fold.py",
+        "tests/test_bridge_fold.py"
+      ],
+      "test_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_bridge_fold.py",
+        "-q"
+      ],
+      "test_timeout_seconds": 360,
+      "test_ram_mb": 4096,
+      "last_error_code": "AUTH_OR_PERMISSION",
+      "hold_reason": "DATABRICKS_TOKEN secret is present but Unity Gateway GET returned HTTP 401; zero-cost inference entitlement is unverified. Keep the task non-claimable until authentication is repaired and zero total cost is confirmed."
+    }
+  ]
 }
