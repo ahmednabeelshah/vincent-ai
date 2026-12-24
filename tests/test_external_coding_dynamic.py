@@ -1,4 +1,5 @@
 """Dynamic inventory, independent experimental gate and multi-file structured edit tests."""
+import hashlib
 import importlib.util
 import os
 from pathlib import Path
@@ -42,6 +43,81 @@ class DynamicResearchTests(unittest.TestCase):
         # New evidence creates opportunities automatically without catalog edits.
         (root/"vincent/alpha.py").write_text((root/"vincent/alpha.py").read_text()+"\n# new evidence\n")
         self.assertTrue(discovery.opportunities(root,attempted)[0])
+
+    def test_source_only_hypotheses_wait_for_independent_acceptance_contracts(self):
+        root = self.fixture()
+        gamma = root / "vincent/gamma.py"
+        gamma.write_text(
+            "def sum_values(values):\\n"
+            "    total = 0\\n"
+            "    for value in values:\\n"
+            "        total += value\\n"
+            "    return total\\n"
+        )
+        subprocess.run(["git", "add", "vincent/gamma.py"], cwd=root, check=True)
+        subprocess.run(["git", "-c", "user.name=CI", "-c", "user.email=ci@example.invalid",
+                        "commit", "-qm", "add uncovered source"], cwd=root, check=True)
+
+        proposals = discovery.original_hypotheses(root, {"tasks": []})
+        proposal = next(p for p in proposals if p["target_path"] == "vincent/gamma.py")
+        self.assertEqual(proposal["status"], "REQUIRES_INDEPENDENT_ACCEPTANCE_CONTRACT")
+        self.assertEqual(proposal["contract_requirements"]["test_reviewer_role"], "verification")
+        self.assertTrue(proposal["contract_requirements"]["mutation_suite_must_fail"])
+
+        # Source-only proposals are persisted for contract authoring, never queued as runnable work.
+        rows, _ = discovery.opportunities(root, {"tasks": []})
+        queue = {"tasks": [{"opportunity_evidence": row[1]} for row in rows]}
+        before = len(queue["tasks"])
+        self.assertEqual(standing.discover(root, queue, {}), [])
+        self.assertEqual(len(queue["tasks"]), before)
+        self.assertTrue(any(p["hypothesis_id"] == proposal["hypothesis_id"]
+                            for p in queue["original_hypothesis_proposals"]))
+        self.assertEqual(queue["acceptance_contract_requests"][0]["status"],
+                         "AWAITING_INDEPENDENT_TEST_AUTHORING")
+
+        test_source = (
+            "from vincent.gamma import sum_values\\n"
+            "def test_sum_values():\\n"
+            "    assert sum_values([1, 2, 3]) == 6\\n"
+        )
+        test_sha = hashlib.sha256(test_source.encode("utf-8")).hexdigest()
+        review = {"model": "system.ai.llama-4-maverick", "verdict": "PASS",
+                  "hypothesis_id": proposal["hypothesis_id"], "test_sha256": test_sha}
+        baseline = {"status": "PASS", "run_id": "baseline-001", "test_sha256": test_sha,
+                    "hypothesis_id": proposal["hypothesis_id"],
+                    "os_isolation": "docker-network-none-read-only"}
+        mutation = {"status": "FAIL", "run_id": "mutation-001", "mutation_id": "return-zero",
+                    "test_sha256": test_sha, "hypothesis_id": proposal["hypothesis_id"],
+                    "os_isolation": "docker-network-none-read-only"}
+        contract = {
+            "hypothesis_id": proposal["hypothesis_id"],
+            "test_path": "tests/generated_contracts/test_gamma_sum_values.py",
+            "test_source": test_source,
+            "test_sha256": test_sha,
+            "author_model": "system.ai.gpt-oss-120b",
+            "review_receipt": review,
+            "review_receipt_sha256": discovery.digest(review),
+            "baseline_expected": "PASS",
+            "baseline_receipt": baseline,
+            "baseline_receipt_sha256": discovery.digest(baseline),
+            "mutation_receipt": mutation,
+            "mutation_receipt_sha256": discovery.digest(mutation),
+            "immutable_before_candidate_generation": True,
+        }
+        admitted = discovery.validate_generated_contract(
+            proposal, contract, candidate_model="system.ai.gpt-oss-120b"
+        )
+        self.assertEqual(admitted["status"], "VALIDATED")
+        bad = dict(contract)
+        bad["review_receipt"] = dict(review, model="system.ai.gpt-oss-120b")
+        bad["review_receipt_sha256"] = discovery.digest(bad["review_receipt"])
+        with self.assertRaises(CodingEngineError):
+            discovery.validate_generated_contract(proposal, bad, "system.ai.gpt-oss-120b")
+        bad = dict(contract)
+        bad["mutation_receipt"] = dict(mutation, status="PASS")
+        bad["mutation_receipt_sha256"] = discovery.digest(bad["mutation_receipt"])
+        with self.assertRaises(CodingEngineError):
+            discovery.validate_generated_contract(proposal, bad, "system.ai.gpt-oss-120b")
 
     def test_multi_file_class_function_module_and_independent_cpu_gate(self):
         root = self.fixture()
