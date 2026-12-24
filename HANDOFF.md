@@ -408,3 +408,26 @@ Implementation branch: research/quota-aware-external-coding-20261224, based on 9
 Status: GitHub Actions contracts CI succeeded on 2026-12-24 in run 51517728476 for tested code head f08988ae1910a27cc01eea2976303555e609507e. The external-coding engine suite passed 47/47, workflow-gate suite 5/5, and the four native research contract suites passed 31/31 (9 + 1 + 13 + 8); the full contracts job passed. The mocked quota recovery test resumed REPAIR_PENDING after the simulated reset, preserved prior patch/feedback, passed credential-free isolated CPU tests, and published only to a temporary local bare remote. This is not live model inference. On this research-branch push, cycle and all Databricks jobs were skipped by main/manual-dispatch guards. Do not report live activation. Recurring external coding requires verified account-level ₹0 coverage for all model/Gateway charges, a successful first live model-backed CPU-validated cycle, and a distinct non-Claude 15-minute dispatcher. No additional expenditure or live inference occurred.
 Important pre-merge safety note: main remains unchanged and its existing manual external-coding claim predicate still checks VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'false'. The fail-closed true-only predicate exists only on this unmerged draft PR. Do not manually dispatch Vincent Unified continuous research from main while billing coverage is unverified; review and merge the guard correction before any future activation.
 
+
+
+## Databricks external coding — one-shot live activation and controller integration, 2026-12-24
+
+PR #69: https://github.com/ahmednabeelshah/vincent-ai/pull/69  
+Branch: research/quota-aware-external-coding-20261224
+
+The optional Databricks coding lane is now wired as a reusable workflow called by the existing five-minute `.github/workflows/vincent-autonomous-controller.yml` schedule. No new scheduler or cron was created. The reusable workflow's `workflow_call` path runs the external claim/propose/CPU-test/publish stages but skips the unified workflow's native `cycle` job. The controller's existing scan runs independently. The separate 15-minute Claude completion watcher/controller is unchanged.
+
+Quota recovery remains provider-directed: retry-eligible 429 request-rate limits and temporary 503 outages persist PROVIDER_COOLDOWN; RESOURCE_EXHAUSTED without a provider reset remains PROVIDER_HOLD. Cooldown retains the same task and resumes only after the deadline. The worker's read-only inspect command now exposes sanitized pending cooldown task ID, next-attempt epoch, retry count and error code without claiming or changing a lease.
+
+The worker now requires task-scoped owner authorization. For UNVERIFIED billing, a claim requires owner_authorized=true, exact authorized_task_id, cost_risk_accepted=true and maximum_live_cycles=1. A provider cooldown may resume the same logical cycle; a CPU-test failure or terminal provider error is held for human review rather than starting another live cycle. The repository billing variable VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED remains false; this is not a zero-cost attestation.
+
+The owner explicitly authorized one live test despite unverified primary Databricks inference pricing. No Databricks account upgrade or external paid fallback provider is authorized. Persistent state branch research/vincent-external-coding-state now contains one queued task, external-coding-cooldown-inspection-001, targeting main and limited to one logical live cycle. The prior compiled-artifact task remains REVIEW_HOLD; it was not requeued because PR #68 already contains that implementation and another generation would duplicate work.
+
+CI evidence:
+- Run 51520142430 on controller integration commit fe373e6a058bd7c6d4acc0bbfd9b61530a3c7276 passed the controller contracts job: 15 + 13 + 14 + 6 + 51 + 7 = 106 tests. The reusable external-coding job was correctly skipped on the feature-branch push.
+- Run 51520050187 on commit 2d96a4ac0c32134cf75642ca6c00bfcdb74f2677 passed the unified contracts job: 9 + 1 + 13 + 8 + 51 + 7 = 89 tests. Native cycle and live external-coding jobs were skipped on the feature branch.
+- Earlier branch run 51519566067 passed the 51-test engine and 7-test workflow gate suites.
+
+The actual live request has not yet run; main-only schedule gating prevents inference from this feature branch. Previous read-only Unity Gateway discovery returned HTTP 401, so the first live proposal may terminate in AUTH_OR_PERMISSION. The token value was not accessed or logged. The next existing five-minute controller run after PR merge is the first authorized live attempt; actual request and token usage must be read from its sanitized receipt. If the owner authorization variable is not true or the billing mode variable is unset, the claim will be skipped without inference.
+
+No Databricks inference has been sent in this activation attempt yet. No native checkpoint/neural bank, native research cycle, Claude controller/watcher, production deployment, account configuration, provider routing, paid fallback or quota-bypass setting was changed.
