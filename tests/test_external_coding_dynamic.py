@@ -49,20 +49,20 @@ class DynamicResearchTests(unittest.TestCase):
         source_path = root / "vincent/engine.py"
         test_path = root / "tests/test_engine.py"
         source = (
-            "class Counter:\\n"
-            "    def __init__(self):\\n"
-            "        self.value = 0\\n"
-            "    def add(self, value):\\n"
-            "        self.value += value\\n"
-            "    def total(self):\\n"
-            "        return self.value\\n"
+            "class Counter:\n"
+            "    def __init__(self):\n"
+            "        self.value = 0\n"
+            "    def add(self, value):\n"
+            "        self.value += value\n"
+            "    def total(self):\n"
+            "        return self.value\n"
         )
         test_source = (
-            "from vincent.engine import Counter\\n"
-            "def test_counter_methods():\\n"
-            "    counter = Counter()\\n"
-            "    counter.add(2)\\n"
-            "    assert counter.total() == 2\\n"
+            "from vincent.engine import Counter\n"
+            "def test_counter_methods():\n"
+            "    counter = Counter()\n"
+            "    counter.add(2)\n"
+            "    assert counter.total() == 2\n"
         )
         source_path.write_text(source)
         test_path.write_text(test_source)
@@ -83,7 +83,7 @@ class DynamicResearchTests(unittest.TestCase):
         self.assertIn("class_name", scope)
         self.assertEqual(discovery.validate_spec(method_specs[0]), ["vincent/engine.py"])
 
-        replacement = "def add(self, value):\\n    self.value += int(value)\\n"
+        replacement = "def add(self, value):\n    self.value += int(value)\n"
         patch = structured.construct(
             replacement, {"vincent/engine.py": source}, [scope], finish_reason="stop"
         )
