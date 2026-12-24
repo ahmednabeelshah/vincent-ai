@@ -11,6 +11,8 @@ from .client import (
 def classify_error(exc: BaseException, stage: str) -> str:
     """Return a bounded category only; never serialize exception text."""
     code = str(getattr(exc, "code", "") or "").upper()
+    if code.startswith("PATCH_"):
+        return "PATCH_VALIDATION"
     if isinstance(exc, QuotaExceededError) or code in {"QUOTA_OR_RATE_LIMIT", "QUOTA_EXCEEDED"}:
         return "QUOTA"
     if code == "TEMPORARY_UNAVAILABLE":
@@ -48,3 +50,31 @@ def safe_request_record(*, stage: str, model: str, http_status=None,
         "completion_status": str(completion_status)[:32],
         "error_category": str(error_category)[:40] if error_category else None,
     }
+
+def summarize_model_usage(requests) -> dict:
+    """Aggregate only allowlisted request metadata; never persist prompts or responses."""
+    by_model = {}
+    by_stage = {}
+    total = {"request_count": 0, "input_tokens": 0, "output_tokens": 0}
+    for item in requests if isinstance(requests, (list, tuple)) else ():
+        if not isinstance(item, dict):
+            continue
+        model = str(item.get("model", "unknown"))
+        model = model if len(model) <= 100 and all(c.isalnum() or c in "._-" for c in model) else "unknown"
+        stage = str(item.get("stage", "unknown"))
+        stage = stage if len(stage) <= 40 and stage.replace("_", "").isalnum() else "unknown"
+        try:
+            input_tokens = max(0, int(item.get("input_tokens", 0) or 0))
+            output_tokens = max(0, int(item.get("output_tokens", 0) or 0))
+        except (TypeError, ValueError, OverflowError):
+            input_tokens = output_tokens = 0
+        for bucket, key in ((by_model, model), (by_stage, stage)):
+            entry = bucket.setdefault(key, {"requests": 0, "input_tokens": 0, "output_tokens": 0})
+            entry["requests"] += 1
+            entry["input_tokens"] += input_tokens
+            entry["output_tokens"] += output_tokens
+        total["request_count"] += 1
+        total["input_tokens"] += input_tokens
+        total["output_tokens"] += output_tokens
+    return {**total, "by_model": by_model, "by_stage": by_stage}
+
