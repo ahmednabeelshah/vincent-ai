@@ -71,6 +71,10 @@ class ModelResponse:
         return self.prompt_tokens + self.completion_tokens
 
 class DatabricksClient:
+    model_registry = MODEL_REGISTRY
+    role_fallbacks = FALLBACKS
+    extra_models = ()
+    context_windows = CONTEXT_WINDOWS
     def __init__(self, token=None, *, base_url=UNITY_GATEWAY_BASE_URL, timeout=120):
         self._token = token if token is not None else os.environ.get("DATABRICKS_TOKEN", "")
         self.base_url = base_url.rstrip("/")
@@ -110,7 +114,7 @@ class DatabricksClient:
         if not isinstance(data,Mapping): raise ProviderError("Malformed JSON response",code="MALFORMED_RESPONSE")
         return data
     def complete(self, model, messages, *, deadline=None):
-        valid=set(MODEL_REGISTRY.values()) | set(SUPPLEMENTARY_MODELS)
+        valid=set(self.model_registry.values()) | set(SUPPLEMENTARY_MODELS) | set(self.extra_models)
         if model not in valid: raise ConfigurationError("Model not in verified catalog registry")
         conversation=[{"role":str(m["role"]),"content":str(m.get("content",""))} for m in messages]
         if not conversation or conversation[0]["role"]!="system": raise ValueError("System message must be first")
@@ -118,7 +122,7 @@ class DatabricksClient:
         while True:
             if deadline is not None and time.monotonic()>=deadline:
                 raise ProviderError("Cycle continuation deadline reached",code="CYCLE_DEADLINE")
-            window=CONTEXT_WINDOWS.get(model)
+            window=self.context_windows.get(model, CONTEXT_WINDOWS.get(model))
             if window and estimate_tokens("\n".join(m["content"] for m in conversation)) > window:
                 raise ContextWindowError("Prompt context exceeds reserved model window")
             timeout=self.timeout if deadline is None else min(self.timeout,max(1.0,deadline-time.monotonic()))
@@ -150,8 +154,8 @@ class DatabricksClient:
                 continue
             raise EmptyModelResponse("Provider returned no final text")
     def complete_role(self, role, messages, *, deadline=None):
-        if role not in MODEL_REGISTRY: raise ConfigurationError("Unknown model role")
-        for index, model in enumerate((MODEL_REGISTRY[role],)+FALLBACKS[role]):
+        if role not in self.model_registry: raise ConfigurationError("Unknown model role")
+        for index, model in enumerate((self.model_registry[role],)+self.role_fallbacks.get(role, ())) :
             try: return self.complete(model,messages,deadline=deadline)
             except ModelUnavailableError:
                 if index==len(FALLBACKS[role]): raise
