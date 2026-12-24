@@ -11,17 +11,20 @@ class ExternalCodingWorkflowGateTests(unittest.TestCase):
         cls.source = WORKFLOW.read_text(encoding="utf-8")
         cls.controller = CONTROLLER.read_text(encoding="utf-8")
 
-    def test_owner_authorization_and_explicit_billing_mode_gate_are_required(self):
-        self.assertIn("vars.VINCENT_DATABRICKS_OWNER_AUTHORIZED == 'true'", self.source)
-        self.assertIn("vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'true' || vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'false'", self.source)
-        self.assertIn("cost_risk_accepted", Path(__file__).resolve().parents[1].joinpath("vincent/external_coding/worker.py").read_text(encoding="utf-8"))
+    def test_task_scoped_owner_authorization_and_unverified_cost_risk_acceptance_are_required(self):
+        worker = Path(__file__).resolve().parents[1].joinpath("vincent/external_coding/worker.py").read_text(encoding="utf-8")
+        self.assertNotIn("VINCENT_DATABRICKS_OWNER_AUTHORIZED", self.source)
+        self.assertNotIn("VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED", self.source)
+        self.assertIn('auth.get("authorized_task_id") != task.get("task_id")', worker)
+        self.assertIn('auth.get("owner_authorized") is not True', worker)
+        self.assertIn('auth.get("cost_risk_accepted") is not True or max_cycles != 1', worker)
 
-    def test_live_claim_is_main_only_owner_authorized_and_task_cost_scoped(self):
+    def test_live_claim_is_main_only_task_cost_scoped_and_supports_existing_push_activation(self):
         claim = self.source.split("  external-coding-claim:", 1)[1].split("\n  external-coding-propose:", 1)[0]
         self.assertIn("github.ref == 'refs/heads/main'", claim)
-        self.assertIn("github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'schedule'", claim)
-        self.assertIn("vars.VINCENT_DATABRICKS_OWNER_AUTHORIZED == 'true'", claim)
-        self.assertIn("vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'true' || vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'false'", claim)
+        self.assertIn("github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'schedule'", claim)
+        self.assertNotIn("VINCENT_DATABRICKS_OWNER_AUTHORIZED", claim)
+        self.assertNotIn("VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED", claim)
         self.assertIn("needs.contracts.result == 'skipped'", claim)
         self.assertIn("contents: write", claim)
 
@@ -30,7 +33,7 @@ class ExternalCodingWorkflowGateTests(unittest.TestCase):
         external = self.controller.split("\n  external-coding:", 1)[1]
         self.assertIn("uses: ./.github/workflows/vincent-unified-experiment-queue.yml", external)
         self.assertIn("secrets: inherit", external)
-        self.assertIn("github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'", external)
+        self.assertIn("github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'", external)
         self.assertIn("workflow_call:", self.source)
         self.assertNotIn("\n  schedule:", self.source)
         self.assertNotIn("vincent-databricks-completion-watcher.yml", self.controller)
