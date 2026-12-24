@@ -260,6 +260,14 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
     expansion_payload = sum(
         int(t.numel()) for name, t in state.items() if ".blocks." in name
     )
+    parameter_names = set(dict(model.named_parameters()))
+    buffer_elements_by_suffix = {}
+    buffer_tensors_by_suffix = {}
+    for name, tensor in state.items():
+        if name not in parameter_names:
+            suffix = name.rsplit(".", 1)[-1]
+            buffer_elements_by_suffix[suffix] = buffer_elements_by_suffix.get(suffix, 0) + int(tensor.numel())
+            buffer_tensors_by_suffix[suffix] = buffer_tensors_by_suffix.get(suffix, 0) + 1
     semantic_total = total_state - expansion_payload
     persistent = semantic_total - trainable
     blocks = sum(len(module.blocks) for module in bank_modules)
@@ -271,6 +279,8 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
         "trainable_coefficients": trainable,
         "persistent_coefficients": persistent,
         "expansion_buffer_elements": expansion_payload,
+        "buffer_elements_by_suffix": buffer_elements_by_suffix,
+        "buffer_tensors_by_suffix": buffer_tensors_by_suffix,
         "tensor_elements_in_checkpoint_state": total_state,
         "semantic_coefficients": semantic_total,
         "expected": {
