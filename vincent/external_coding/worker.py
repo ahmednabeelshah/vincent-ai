@@ -559,8 +559,8 @@ def command_record(args) -> int:
             }
         else:
             task["status"] = "PROVIDER_HOLD" if code in (
-                "AUTH_OR_PERMISSION", "MODEL_NOT_FOUND", "TRANSPORT_ERROR",
-                "HTTP_PROVIDER_ERROR"
+                "QUOTA_OR_RATE_LIMIT", "AUTH_OR_PERMISSION", "MODEL_NOT_FOUND",
+                "TRANSPORT_ERROR", "HTTP_PROVIDER_ERROR"
             ) else "REVIEW_HOLD"
             task["last_error_code"] = code
             entries[fingerprint or task_id] = {"status": task["status"], "task_id": task_id,
