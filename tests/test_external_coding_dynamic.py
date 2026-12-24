@@ -252,14 +252,14 @@ class DynamicResearchTests(unittest.TestCase):
 
     def test_pipeline_logs_structural_response_shape_without_raw_content(self):
         path = "vincent/alpha.py"
-        sources = {path: "def calc(x):\\n    return x\\n"}
+        sources = {path: "def calc(x):\n    return x\n"}
         scope = {"path": path, "kind": "function", "name": "calc"}
 
         class Client:
             def __init__(self):
                 self.coding = iter([
                     ModelResponse("mock-coder", "", 1, 0, 1),
-                    ModelResponse("mock-coder", "def calc(x):\\n    return x + 1\\n", 1, 6, 1),
+                    ModelResponse("mock-coder", "def calc(x):\n    return x + 1\n", 1, 6, 1),
                 ])
 
             def complete_role(self, role, messages, deadline=None):
