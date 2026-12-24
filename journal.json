@@ -1,10 +1,5 @@
 {
-  "active": {
-    "claimed_at": 1798119921.9532216,
-    "expires_at": 1798123521.9532216,
-    "run_id": "51597563322",
-    "task_id": "auto-research-ff31ec0135d8307bdb784455e002c6ae"
-  },
+  "active": null,
   "entries": {
     "0b7c95bf4d91552b124341eecb3bcb85b496273d9647ffde12469f10ecafde44": {
       "error_code": "PATCH_VALIDATION",
@@ -576,6 +571,48 @@
       "status": "REVIEW_HOLD",
       "task_id": "auto-research-fcaa332866703838f0b54b97d1c9760a",
       "updated_at": 1798114719
+    },
+    "auto-research-ff31ec0135d8307bdb784455e002c6ae": {
+      "error_code": "PATCH_EMPTY",
+      "failure_diagnostics": {
+        "error_category": "PATCH_VALIDATION",
+        "model_usage": {
+          "by_model": {
+            "system.ai.gpt-oss-120b": {
+              "input_tokens": 28392,
+              "output_tokens": 10757,
+              "requests": 3
+            }
+          },
+          "by_stage": {
+            "analysis": {
+              "input_tokens": 7592,
+              "output_tokens": 2785,
+              "requests": 1
+            },
+            "correction": {
+              "input_tokens": 10449,
+              "output_tokens": 2646,
+              "requests": 1
+            },
+            "generation": {
+              "input_tokens": 10351,
+              "output_tokens": 5326,
+              "requests": 1
+            }
+          },
+          "input_tokens": 28392,
+          "output_tokens": 10757,
+          "request_count": 3
+        },
+        "patch_format_corrections": 0,
+        "patch_sha256": "af359e46438e31c422876bff27592c8332f40a613f4dc582974c6ae43b565f82",
+        "stage": "correction_validation",
+        "validation_rule": "PATCH_EMPTY"
+      },
+      "status": "REVIEW_HOLD",
+      "task_id": "auto-research-ff31ec0135d8307bdb784455e002c6ae",
+      "updated_at": 1798119997
     },
     "benchmark-logsumexp-positive-infinity-001": {
       "error_code": "PATCH_TRUNCATED_RESPONSE",
