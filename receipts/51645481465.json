@@ -1,0 +1,307 @@
+{
+  "acceptance_test_receipt": null,
+  "auto_merge": {
+    "reasons": [
+      "CANDIDATE_NOT_PUBLISHED"
+    ],
+    "status": "NOT_ELIGIBLE"
+  },
+  "candidate_branch": null,
+  "error_category": "CONTEXT",
+  "execution_diagnostics": {
+    "correction_completed": true,
+    "fallback_events": [
+      {
+        "error_code": "TIMEOUT",
+        "from_provider": "inferaft",
+        "stage": "review",
+        "to_provider": "openrouter"
+      }
+    ],
+    "generation_completed": true,
+    "input_tokens": 51150,
+    "model_usage": {
+      "by_model": {
+        "deepseek-v4.1-flash": {
+          "input_tokens": 51150,
+          "output_tokens": 86248,
+          "requests": 10
+        }
+      },
+      "by_stage": {
+        "acceptance_test": {
+          "input_tokens": 8624,
+          "output_tokens": 25093,
+          "requests": 2
+        },
+        "analysis": {
+          "input_tokens": 4329,
+          "output_tokens": 5966,
+          "requests": 1
+        },
+        "correction": {
+          "input_tokens": 17500,
+          "output_tokens": 17532,
+          "requests": 3
+        },
+        "generation": {
+          "input_tokens": 5409,
+          "output_tokens": 16752,
+          "requests": 1
+        },
+        "review": {
+          "input_tokens": 15288,
+          "output_tokens": 20905,
+          "requests": 3
+        }
+      },
+      "input_tokens": 51150,
+      "output_tokens": 86248,
+      "request_count": 10
+    },
+    "output_tokens": 86248,
+    "patch_regeneration_attempts": 1,
+    "patch_regeneration_rules": [
+      "PATCH_EMPTY"
+    ],
+    "quota_snapshot": {
+      "active_reserved_tokens": 0,
+      "billing_blocked": false,
+      "daily_allowance": 5000000,
+      "date_utc": "2026-12-24",
+      "expired_uncertain_tokens": 122538,
+      "external_used_tokens": 0,
+      "personal_reserve": 2000000,
+      "provider": "inferaft",
+      "quota_basis": "LOCAL_ACCOUNTING",
+      "request_count": 37,
+      "reset_at_epoch": 1798156800,
+      "safe_remaining_tokens": 2500343,
+      "telemetry_present": false,
+      "vincent_cap": 3000000,
+      "vincent_completion_tokens": 224042,
+      "vincent_prompt_tokens": 153077,
+      "vincent_used_tokens": 499657
+    },
+    "request_count": 10,
+    "requests": [
+      {
+        "completion_status": "NO_FINAL_TEXT_CONTINUATION",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 4301,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 16384,
+        "provider": "inferaft",
+        "stage": "acceptance_test"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 4323,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 8709,
+        "provider": "inferaft",
+        "stage": "acceptance_test"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 4329,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 5966,
+        "provider": "inferaft",
+        "stage": "analysis"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 5409,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 16752,
+        "provider": "inferaft",
+        "stage": "generation"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 5022,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 12382,
+        "provider": "inferaft",
+        "stage": "review"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 5919,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 2580,
+        "provider": "inferaft",
+        "stage": "correction"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 5519,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 5864,
+        "provider": "inferaft",
+        "stage": "correction"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 5008,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 8523,
+        "provider": "inferaft",
+        "stage": "review"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 6062,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 9088,
+        "provider": "inferaft",
+        "stage": "correction"
+      },
+      {
+        "completion_status": "FAILED",
+        "error_category": "TRANSPORT",
+        "http_status": null,
+        "input_tokens": 5258,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 0,
+        "provider": "inferaft",
+        "stage": "review"
+      }
+    ],
+    "review_completed": true
+  },
+  "failure_code": "CYCLE_DEADLINE",
+  "failure_diagnostics": {
+    "error_category": "CONTEXT",
+    "model_usage": {
+      "by_model": {
+        "deepseek-v4.1-flash": {
+          "input_tokens": 51150,
+          "output_tokens": 86248,
+          "requests": 10
+        }
+      },
+      "by_stage": {
+        "acceptance_test": {
+          "input_tokens": 8624,
+          "output_tokens": 25093,
+          "requests": 2
+        },
+        "analysis": {
+          "input_tokens": 4329,
+          "output_tokens": 5966,
+          "requests": 1
+        },
+        "correction": {
+          "input_tokens": 17500,
+          "output_tokens": 17532,
+          "requests": 3
+        },
+        "generation": {
+          "input_tokens": 5409,
+          "output_tokens": 16752,
+          "requests": 1
+        },
+        "review": {
+          "input_tokens": 15288,
+          "output_tokens": 20905,
+          "requests": 3
+        }
+      },
+      "input_tokens": 51150,
+      "output_tokens": 86248,
+      "request_count": 10
+    },
+    "patch_format_corrections": 0,
+    "patch_sha256": "df96e8ab4cda323873e4880936e6ecd70c5cea7fa44739ae278eb840743a9f21",
+    "stage": "review"
+  },
+  "failure_stage": "review",
+  "fallback_events": [
+    {
+      "error_code": "TIMEOUT",
+      "from_provider": "inferaft",
+      "stage": "review",
+      "to_provider": "openrouter"
+    }
+  ],
+  "fingerprint": "",
+  "models": {
+    "coding": "deepseek-v4.1-flash",
+    "reasoning": "deepseek-v4.1-flash",
+    "verification": "deepseek-v4.1-flash"
+  },
+  "patch_sha256": "df96e8ab4cda323873e4880936e6ecd70c5cea7fa44739ae278eb840743a9f21",
+  "primary_provider": "inferaft",
+  "quota_merge_error": null,
+  "quota_snapshot": {
+    "active_reserved_tokens": 0,
+    "billing_blocked": false,
+    "daily_allowance": 5000000,
+    "date_utc": "2026-12-24",
+    "expired_uncertain_tokens": 122538,
+    "external_used_tokens": 0,
+    "personal_reserve": 2000000,
+    "provider": "inferaft",
+    "quota_basis": "LOCAL_ACCOUNTING",
+    "request_count": 37,
+    "reset_at_epoch": 1798156800,
+    "safe_remaining_tokens": 2500343,
+    "telemetry_present": false,
+    "vincent_cap": 3000000,
+    "vincent_completion_tokens": 224042,
+    "vincent_prompt_tokens": 153077,
+    "vincent_used_tokens": 499657
+  },
+  "research_experiment": null,
+  "run_id": "51645481465",
+  "status": "REVIEW_HOLD",
+  "task_id": "auto-research-9ff38595189af65bd17999acb1688ad9",
+  "test_metrics": {
+    "benchmark_baseline_throughput_per_second": null,
+    "benchmark_candidate_throughput_per_second": null,
+    "benchmark_throughput_change_percent": null,
+    "cpu_seconds": null,
+    "os_isolation": null,
+    "peak_child_rss_bytes": null,
+    "wall_seconds": null
+  },
+  "test_passed": null,
+  "updated_at": 1798138049,
+  "usage": {
+    "coding": {
+      "completion_tokens": 34284,
+      "prompt_tokens": 22909,
+      "requests": 4
+    },
+    "reasoning": {
+      "completion_tokens": 5966,
+      "prompt_tokens": 4329,
+      "requests": 1
+    },
+    "verification": {
+      "completion_tokens": 20905,
+      "prompt_tokens": 10030,
+      "requests": 2
+    }
+  },
+  "validation_rule": null
+}

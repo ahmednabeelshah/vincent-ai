@@ -2344,11 +2344,57 @@
         "test_sha256": "42e7efaf669d3cdcec670af0422f3db6fa6512a1c0401253ecd0fbac2e1d2490"
       },
       "generate_independent_acceptance_test": true,
+      "last_error_code": "CYCLE_DEADLINE",
+      "last_failure_diagnostics": {
+        "error_category": "CONTEXT",
+        "model_usage": {
+          "by_model": {
+            "deepseek-v4.1-flash": {
+              "input_tokens": 51150,
+              "output_tokens": 86248,
+              "requests": 10
+            }
+          },
+          "by_stage": {
+            "acceptance_test": {
+              "input_tokens": 8624,
+              "output_tokens": 25093,
+              "requests": 2
+            },
+            "analysis": {
+              "input_tokens": 4329,
+              "output_tokens": 5966,
+              "requests": 1
+            },
+            "correction": {
+              "input_tokens": 17500,
+              "output_tokens": 17532,
+              "requests": 3
+            },
+            "generation": {
+              "input_tokens": 5409,
+              "output_tokens": 16752,
+              "requests": 1
+            },
+            "review": {
+              "input_tokens": 15288,
+              "output_tokens": 20905,
+              "requests": 3
+            }
+          },
+          "input_tokens": 51150,
+          "output_tokens": 86248,
+          "request_count": 10
+        },
+        "patch_format_corrections": 0,
+        "patch_sha256": "df96e8ab4cda323873e4880936e6ecd70c5cea7fa44739ae278eb840743a9f21",
+        "stage": "review"
+      },
       "logical_base_sha": "c30c3e6c6f63c74fd1b16780ed3dd65ef6a27ffe",
       "logical_cycle_usage": {
-        "input_tokens": 0,
-        "output_tokens": 0,
-        "request_count": 0
+        "input_tokens": 51150,
+        "output_tokens": 86248,
+        "request_count": 10
       },
       "opportunity_evidence": "9ff38595189af65bd17999acb1688ad9dc844ef2428c73fb825d5ef4a3556990",
       "opportunity_id": "9ff38595189af65bd17999acb1688ad9dc844ef2428c73fb825d5ef4a3556990",
@@ -2361,9 +2407,10 @@
         "owner_authorized": true,
         "source": "Explicit owner authorization 2026-12-24 for live DeepSeek V4.1 Flash validation"
       },
+      "owner_authorized_live_cycle_completed_at": 1798138049,
       "owner_authorized_live_cycle_started_at": 1798137578,
       "owner_authorized_live_cycles_started": 1,
-      "status": "QUEUED",
+      "status": "REVIEW_HOLD",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/research/collab/correction.py:run_rounds. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-9ff38595189af65bd17999acb1688ad9",

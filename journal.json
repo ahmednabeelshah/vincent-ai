@@ -1,10 +1,5 @@
 {
-  "active": {
-    "claimed_at": 1798137578.2824655,
-    "expires_at": 1798141178.2824655,
-    "run_id": "51645481465",
-    "task_id": "auto-research-9ff38595189af65bd17999acb1688ad9"
-  },
+  "active": null,
   "entries": {
     "0b7c95bf4d91552b124341eecb3bcb85b496273d9647ffde12469f10ecafde44": {
       "error_code": "PATCH_VALIDATION",
@@ -578,9 +573,55 @@
       "updated_at": 1798117354
     },
     "auto-research-9ff38595189af65bd17999acb1688ad9": {
-      "status": "HOLD_INCOMPLETE_RECEIPT",
+      "error_code": "CYCLE_DEADLINE",
+      "failure_diagnostics": {
+        "error_category": "CONTEXT",
+        "model_usage": {
+          "by_model": {
+            "deepseek-v4.1-flash": {
+              "input_tokens": 51150,
+              "output_tokens": 86248,
+              "requests": 10
+            }
+          },
+          "by_stage": {
+            "acceptance_test": {
+              "input_tokens": 8624,
+              "output_tokens": 25093,
+              "requests": 2
+            },
+            "analysis": {
+              "input_tokens": 4329,
+              "output_tokens": 5966,
+              "requests": 1
+            },
+            "correction": {
+              "input_tokens": 17500,
+              "output_tokens": 17532,
+              "requests": 3
+            },
+            "generation": {
+              "input_tokens": 5409,
+              "output_tokens": 16752,
+              "requests": 1
+            },
+            "review": {
+              "input_tokens": 15288,
+              "output_tokens": 20905,
+              "requests": 3
+            }
+          },
+          "input_tokens": 51150,
+          "output_tokens": 86248,
+          "request_count": 10
+        },
+        "patch_format_corrections": 0,
+        "patch_sha256": "df96e8ab4cda323873e4880936e6ecd70c5cea7fa44739ae278eb840743a9f21",
+        "stage": "review"
+      },
+      "status": "REVIEW_HOLD",
       "task_id": "auto-research-9ff38595189af65bd17999acb1688ad9",
-      "updated_at": 1798135295
+      "updated_at": 1798138049
     },
     "auto-research-b00f0561e4a5e52b8bc2f2971faedf6d": {
       "error_code": "PATCH_EMPTY",
