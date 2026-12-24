@@ -187,3 +187,25 @@ The repair adds safe per-request records and exact stage tracking without loggin
 Task `fpoc-persist-compiled-artifacts-001` moved from `REVIEW_HOLD` to `REPAIR_PENDING` after CI passed and merge completed. Queue commit `4cd12a06dde673a3ec5427f08b258be0f87dab60`; journal commit `98deb20e2250c16341b63f114f231345597d59da`. Earlier receipts were preserved.
 
 The additional live test has not run. The GitHub connector available in this session cannot dispatch Actions workflows. Owner must manually dispatch `Vincent Unified continuous research` on main and share the run ID. Keep owner authorization true and billing verification false; billing remains UNVERIFIED. No recurring inference until the complete cycle passes. Claude's controller, native checkpoints and production deployment remain untouched.
+
+
+## 2026-12-24 quota-aware recovery and strict cost-gate update
+
+Implementation is staged on research/quota-aware-external-coding-20261224. The provider client now captures Retry-After/reset metadata for quota responses and structured retry delays for temporary HTTP 503 errors. Explicitly retryable 429 request-rate limits and HTTP 503 use persistent PROVIDER_COOLDOWN; RESOURCE_EXHAUSTED without a reset stays on PROVIDER_HOLD. Cooldown reclaims only after the provider reset or deterministic backoff for known short-term limits/503; pending repair patches/feedback are preserved. No retry loop, alternate-model quota fallback, or 504/ambiguous timeout retry is introduced.
+
+The external claim workflow's cost condition was corrected to require VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'true' together with the distinct owner authorization. The previous condition accepted the value 'false', which did not enforce the user's strict ₹0 requirement. The variable was not changed; the workflow now fails closed on false/unset.
+
+Free Edition coverage remains unverified. Official docs distinguish Free Edition fair-use quotas from pay-per-token Foundation Model APIs, and the configured models have positive published token rates. No evidence proves that the exact models and Gateway usage are fully offset to zero. No live request or controlled live inference attempt is permitted under the ₹0 constraint.
+
+A mocked lifecycle test covers quota hold, reset-gated resume of a REPAIR_PENDING task, preservation of pending repair artifacts, mocked code proposal, isolated CPU test and candidate publication. GitHub Actions run 51517728476 passed the full contracts job on tested code head f08988ae1910a27cc01eea2976303555e609507e: 47 external engine tests, 5 workflow-gate tests and 31 native research contract tests passed. This is a deterministic CPU-only software test, not a live Databricks end-to-end receipt. The 15-minute Claude completion watcher was not edited or invoked; no separate external coding schedule was added. Native research remains independent. Account-level ₹0 coverage and a separately reviewed non-Claude dispatcher are still prerequisites for recurring activation.
+
+
+## Owner authorization update and existing-controller integration, 2026-12-24
+
+The owner subsequently and explicitly authorized proceeding with one live Databricks external-coding cycle despite unverified inference pricing. This supersedes the earlier ₹0-only restriction for this single bounded test. It does not certify that inference is free: primary Foundation Model API calls may incur pay-per-token charges. The billing variable VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED remains false and was not changed.
+
+Authorization is task-scoped to `external-coding-cooldown-inspection-001`, with `cost_risk_accepted=true`, exact task ID binding and `maximum_live_cycles=1`. A provider-directed 429/503 cooldown may resume that same logical cycle after its deadline. A terminal quota/auth/permission failure or completed CPU-test attempt is held for human review; no second live coding cycle is authorized. No account upgrade, non-Databricks paid fallback provider or quota bypass is permitted.
+
+The Databricks lane is integrated as a reusable workflow called by the existing five-minute `vincent-autonomous-controller.yml` schedule. No new scheduler or cron is created. The reusable workflow's `workflow_call` path runs the optional coding jobs but skips its native `cycle` job; the controller's existing scan remains independent. The separate 15-minute Claude completion watcher/controller is untouched.
+
+Pre-live status: PR #69 is still under final CI validation; the state queue retains the prior compiled-artifact task on REVIEW_HOLD and has one exact task queued for the live coding test. No new Databricks inference request has yet been sent in this activation attempt. Actual token usage and execution outcome will be recorded only from the resulting sanitized workflow receipt.

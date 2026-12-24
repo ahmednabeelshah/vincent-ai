@@ -1,6 +1,8 @@
 """Minimal Unity Gateway client for Vincent external coding."""
 from __future__ import annotations
-import json, os, re, time, urllib.error, urllib.request
+import json, math, os, re, time, urllib.error, urllib.request
+from email.utils import parsedate_to_datetime
+from datetime import datetime, timezone
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
@@ -28,12 +30,108 @@ class ConfigurationError(CodingEngineError): pass
 class ContextWindowError(CodingEngineError): pass
 class EmptyModelResponse(CodingEngineError): pass
 class ProviderError(CodingEngineError):
-    def __init__(self, message, status_code=None, code="PROVIDER_ERROR"):
+    def __init__(self, message, status_code=None, code="PROVIDER_ERROR",
+                 retry_after_seconds=None, retry_at_epoch=None, retry_eligible=False):
         super().__init__(message)
         self.status_code, self.code = status_code, code
+        self.retry_after_seconds = retry_after_seconds
+        self.retry_at_epoch = retry_at_epoch
+        self.retry_eligible = bool(retry_eligible)
 class ModelUnavailableError(ProviderError): pass
 class QuotaExceededError(ProviderError): pass
+class TemporaryProviderUnavailableError(ProviderError): pass
 class AuthenticationError(ProviderError): pass
+
+
+def _retry_seconds(value, now=None):
+    """Parse delta-seconds or an HTTP-date without retaining raw headers."""
+    if value is None:
+        return None
+    now = time.time() if now is None else float(now)
+    try:
+        number = float(str(value).strip())
+        return max(0.0, number) if math.isfinite(number) and number >= 0 else None
+    except (TypeError, ValueError):
+        pass
+    try:
+        parsed = parsedate_to_datetime(str(value))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return max(0.0, parsed.timestamp() - now)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _retry_metadata(headers, error_payload):
+    """Extract numeric retry metadata from standard headers and RetryInfo bodies."""
+    now = time.time()
+    delay = None
+    reset_at = None
+    if headers is not None:
+        delay = _retry_seconds(headers.get("Retry-After"))
+        if delay is None:
+            millis = _retry_seconds(headers.get("Retry-After-Ms") or headers.get("retry-after-ms"))
+            if millis is not None:
+                delay = millis / 1000.0
+        for name in ("X-RateLimit-Reset", "X-Rate-Limit-Reset", "X-Quota-Reset", "RateLimit-Reset"):
+            raw = headers.get(name)
+            try:
+                value = float(str(raw).strip())
+                if math.isfinite(value) and value > 0:
+                    reset_at = value if value > 1000000000 else now + value
+                    break
+            except (TypeError, ValueError):
+                continue
+    payloads = [error_payload] if isinstance(error_payload, Mapping) else []
+    for payload in payloads:
+        details = payload.get("details")
+        if isinstance(details, list):
+            payloads.extend(item for item in details if isinstance(item, Mapping))
+    for payload in payloads:
+        if delay is None:
+            for key in ("retry_after_seconds", "retry_after", "retry_delay", "retryDelay"):
+                if key in payload:
+                    raw = payload.get(key)
+                    if isinstance(raw, Mapping):
+                        try:
+                            seconds = float(raw.get("seconds") or 0)
+                            nanos = float(raw.get("nanos") or 0)
+                            delay = max(0.0, seconds + nanos / 1000000000.0)
+                        except (TypeError, ValueError, OverflowError):
+                            delay = None
+                    else:
+                        if isinstance(raw, str) and raw.strip().lower().endswith("s"):
+                            raw = raw.strip()[:-1]
+                        delay = _retry_seconds(raw)
+                    if delay is not None:
+                        break
+        if reset_at is None:
+            for key in ("retry_at_epoch", "reset_at", "quota_reset_at", "reset_time"):
+                raw = payload.get(key)
+                if raw is None:
+                    continue
+                try:
+                    value = float(raw)
+                    if math.isfinite(value):
+                        reset_at = value if value > 1000000000 else now + max(0.0, value)
+                except (TypeError, ValueError):
+                    try:
+                        parsed = parsedate_to_datetime(str(raw))
+                    except (TypeError, ValueError, OverflowError):
+                        try:
+                            parsed = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+                        except (TypeError, ValueError, OverflowError):
+                            parsed = None
+                    if parsed is not None:
+                        if parsed.tzinfo is None:
+                            parsed = parsed.replace(tzinfo=timezone.utc)
+                        reset_at = parsed.timestamp()
+                if reset_at is not None:
+                    break
+    if delay is not None:
+        retry_after_at = now + delay
+        reset_at = max(reset_at, retry_after_at) if reset_at is not None else retry_after_at
+    return delay, reset_at
 
 def estimate_tokens(value: str) -> int:
     return max(1, (len(value.encode("utf-8")) + 2) // 3)
@@ -99,17 +197,35 @@ class DatabricksClient:
             self.last_http_status = exc.code
             raw = exc.read(4096).decode("utf-8", "replace")
             try:
-                body=json.loads(raw); err=body.get("error",body)
-                code=str(err.get("code") or err.get("type") or "") if isinstance(err,Mapping) else ""
-                message=_safe_error(err.get("message",code) if isinstance(err,Mapping) else err)
-            except (ValueError,TypeError): code,message="",_safe_error(raw)
-            low=(code+" "+message).lower()
-            if exc.code==429 or "quota" in low or "rate_limit" in low:
-                raise QuotaExceededError(message,exc.code,"QUOTA_OR_RATE_LIMIT") from None
-            if exc.code in (401,403):
-                raise AuthenticationError(message,exc.code,"AUTH_OR_PERMISSION") from None
-            if exc.code==404: raise ModelUnavailableError(message,exc.code,"MODEL_NOT_FOUND") from None
-            raise ProviderError(message,exc.code,"HTTP_PROVIDER_ERROR") from None
+                body = json.loads(raw)
+                err = body.get("error", body)
+                code = str(err.get("code") or err.get("type") or err.get("error_code") or body.get("error_code") or "") if isinstance(err, Mapping) else str(body.get("error_code") or "")
+                message = _safe_error(err.get("message", code) if isinstance(err, Mapping) else err)
+            except (ValueError, TypeError):
+                body, err, code, message = {}, {}, "", _safe_error(raw)
+            retry_after, retry_at = _retry_metadata(exc.headers, err)
+            low = (code + " " + message).lower()
+            if exc.code == 429 or "quota" in low or "rate_limit" in low or "resource_exhausted" in low:
+                # RESOURCE_EXHAUSTED without a reset is not blindly retried; Databricks
+                # warns that quota exhaustion may last hours. Known request-rate limits
+                # and provider-directed resets remain eligible for delayed recovery.
+                retry_eligible = (retry_after is not None or retry_at is not None
+                                  or "request_limit_exceeded" in low or "rate_limit" in low
+                                  or "rate limit" in low
+                                  or ("resource_exhausted" not in low and "too many requests" in low))
+                raise QuotaExceededError(message, exc.code, "QUOTA_OR_RATE_LIMIT",
+                                         retry_after, retry_at, retry_eligible) from None
+            if exc.code in (401, 403):
+                raise AuthenticationError(message, exc.code, "AUTH_OR_PERMISSION") from None
+            if exc.code == 404:
+                raise ModelUnavailableError(message, exc.code, "MODEL_NOT_FOUND") from None
+            # Only documented temporary-unavailable responses are automatically resumable.
+            # 504 and ambiguous transport failures are not retried automatically.
+            if exc.code == 503 or "temporarily_unavailable" in low:
+                raise TemporaryProviderUnavailableError(
+                    message, exc.code, "TEMPORARY_UNAVAILABLE", retry_after, retry_at, True
+                ) from None
+            raise ProviderError(message, exc.code, "HTTP_PROVIDER_ERROR") from None
         except (urllib.error.URLError,TimeoutError,OSError) as exc:
             self.last_http_status = None
             raise ProviderError(_safe_error(type(exc).__name__),code="TRANSPORT_ERROR") from None

@@ -40,7 +40,7 @@ The client does not send max_tokens or max_completion_tokens. It uses provider-n
 
 ## Cost and activation gate
 
-The repository variable VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED must equal true before the main-branch workflow can claim a task or attempt inference. It is an explicit owner attestation, not a Databricks billing API and not proof that a workspace has a free quota. It must remain unset/false until the owner independently confirms that the specific inference usage is covered with zero additional financial cost.
+The main-branch workflow requires VINCENT_DATABRICKS_OWNER_AUTHORIZED=true and an explicitly configured VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED value (true or false); an unset value blocks all claims. True represents an owner attestation of zero-cost coverage, not a Databricks billing API. False records that pricing remains unverified. In the unverified mode, the worker additionally requires task-scoped owner_authorization with owner_authorized=true, an exact authorized_task_id, cost_risk_accepted=true and maximum_live_cycles=1. This authorizes only that one logical task cycle, including provider-directed cooldown recovery; it is not a standing cost waiver. Tasks without matching authorization are held before inference. The variable remains false for the current one-shot test.
 
 The GitHub Actions secret DATABRICKS_TOKEN is a separate requirement. The workflow checks only whether it is present; it never prints or persists it. A missing secret is recorded as an authentication hold, not retried with another model or provider.
 
@@ -89,16 +89,16 @@ The writer verifies the tested patch checksum and base commit again, stages only
 - Credential-free CPU test and optional benchmark job.
 - Separate contents-write candidate-branch publisher and state-receipt writer.
 
-The existing frontier system's owner-managed 15-minute dispatcher invokes this same unified workflow through `workflow_dispatch`. The external coding claim is restricted to that main-branch `workflow_dispatch` event, so it rides the existing cadence without adding or changing a cron, scheduler, or controller. Feature-branch pushes run only the isolated offline contracts. The separate Databricks completion watcher and Claude controller are not an integration target. The engine package runs from the workflow-source checkout, while the target source repository, persistent state branch and candidate/test artifacts use separate paths so the target worktree remains clean during proposal, test and publication. Standard GitHub-hosted Ubuntu runners are used in this public repository; GitHub currently lists standard runners in public repositories as free. The external lane is disabled unless the owner activates the cost gate and provides the secret. Existing frontier cycle steps and checkpoint restore/save are not modified.
+The existing `.github/workflows/vincent-autonomous-controller.yml` five-minute schedule calls this workflow as a reusable workflow through `workflow_call`; no new scheduler or cron is added. The external claim is eligible only on the main branch when invoked from the existing controller schedule or manual dispatch, with owner authorization and an explicit billing mode. The reusable call skips the unified workflow's `cycle` job, so it does not start a second native research cycle. The controller's existing `scan` job remains independent. The separate 15-minute Databricks completion watcher and Claude controller are not modified or reused. Feature-branch pushes run isolated offline contracts only. The engine package, target source, state branch, and candidate/test artifacts remain in separate workspaces. The current unverified-cost authorization is restricted to one exact task and one logical live cycle; quota cooldown may resume that same cycle, but a CPU failure or terminal provider hold is not automatically retried. Existing native research and checkpoint restore/save steps are unchanged.
 
 ## Initial state and limitations
 
-- Persistent queue: empty. No autonomous task was submitted.
+- Persistent queue: the previous compiled-artifact task remains REVIEW_HOLD; one task-scoped cooldown-inspection coding test is QUEUED for main with explicit one-cycle cost-risk authorization.
 - Databricks token: unavailable to the implementation session; secret presence cannot be queried with the current GitHub connector.
-- Zero-cost entitlement: not independently verifiable from the repository or current connector access. Gate remains disabled by default.
+- Zero-cost entitlement: not independently verifiable. VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED remains false; the current one-task authorization explicitly accepts unverified primary Databricks inference pricing and does not assert zero cost.
 - Endpoint connectivity: not tested in this session. No model inference call was made.
 - Supplementary model workspace permissions: not verified.
-- No end-to-end coding cycle, candidate commit, or PR was produced.
+- No live end-to-end coding cycle, candidate commit, or PR has yet been produced in this activation attempt.
 
 
 ## Activation status, 2026-12-24

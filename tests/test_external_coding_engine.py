@@ -5,7 +5,8 @@ from pathlib import Path
 from unittest.mock import patch
 from vincent.external_coding.client import (
     UNITY_GATEWAY_BASE_URL, MODEL_REGISTRY, SUPPLEMENTARY_MODELS, DatabricksClient,
-    ModelResponse, ModelUnavailableError, QuotaExceededError, ContextWindowError, CodingEngineError, EmptyModelResponse, ProviderError,
+    ModelResponse, ModelUnavailableError, QuotaExceededError, TemporaryProviderUnavailableError,
+    ContextWindowError, CodingEngineError, EmptyModelResponse, ProviderError,
 )
 from vincent.external_coding.pipeline import (
     ExternalCodingPipeline, extract_unified_diff, make_fingerprint, pack_context,
@@ -13,7 +14,17 @@ from vincent.external_coding.pipeline import (
 )
 from vincent.external_coding.sandbox import run_isolated_tests, validate_python_source, _benchmark_measurement
 from vincent.external_coding.diagnostics import classify_error
-from vincent.external_coding.worker import _validate_task_id, _validate_target_branch, _load_repair_feedback, command_claim, command_commit, command_record
+from vincent.external_coding.worker import _validate_task_id, _validate_target_branch, _load_repair_feedback, command_claim, command_commit, command_record, command_propose, command_test, command_inspect
+
+def owner_authorization(task_id):
+    return {
+        "owner_authorized": True,
+        "authorized_task_id": task_id,
+        "billing_status": "UNVERIFIED",
+        "cost_risk_accepted": True,
+        "maximum_live_cycles": 1,
+    }
+
 
 def make_diff(old, new, path="src/sample.py"):
     return (f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n"
@@ -131,7 +142,7 @@ class PatchContextContracts(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             state=Path(tmp)
             (state/"queue.json").write_text(json.dumps({"schema_version":1,"tasks":[{
-                "task_id":"claim-001","task":"test","status":"QUEUED"}]}))
+                "task_id":"claim-001","task":"test","status":"QUEUED","owner_authorization":owner_authorization("claim-001")}]}))
             (state/"journal.json").write_text(json.dumps({"schema_version":1,"entries":{},"active":None}))
             args=type("Args",(),{"state_dir":str(state),"run_id":"run-one","lease_seconds":900})()
             command_claim(args)
@@ -492,10 +503,10 @@ class RetryFeedbackContracts(unittest.TestCase):
             (pending / "repair-001.json").write_text(json.dumps({"test_feedback": "CPU test failed"}))
             with self.assertRaisesRegex(CodingEngineError, "durable CPU-test feedback JSON and patch"):
                 _load_repair_feedback(state, {"task_id": "repair-001", "status": "REPAIR_PENDING"})
-            (pending / "repair-001.patch").write_text("diff --git a/x b/x\\n")
+            (pending / "repair-001.patch").write_text("diff --git a/x b/x\n")
             self.assertEqual(_load_repair_feedback(state, {
                 "task_id": "repair-001", "status": "REPAIR_PENDING"
-            }), ("diff --git a/x b/x\\n", "CPU test failed"))
+            }), ("diff --git a/x b/x\n", "CPU test failed"))
 
     def test_repair_pending_rejects_empty_or_malformed_feedback(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -506,3 +517,477 @@ class RetryFeedbackContracts(unittest.TestCase):
             (pending / "repair-002.patch").write_text("valid-looking patch")
             with self.assertRaisesRegex(CodingEngineError, "non-empty CPU-test feedback and patch"):
                 _load_repair_feedback(state, {"task_id": "repair-002", "status": "REPAIR_PENDING"})
+
+
+
+class QuotaAwareProviderContracts(unittest.TestCase):
+    def test_http_429_preserves_retry_after_without_model_fallback(self):
+        import io, urllib.error, time
+        retry_seconds = 7200
+        error = urllib.error.HTTPError(
+            "https://unit.invalid", 429, "quota", {"Retry-After": str(retry_seconds)},
+            io.BytesIO(b'{"error":{"code":"RESOURCE_EXHAUSTED","message":"quota"}}')
+        )
+        before = time.time()
+        with patch("urllib.request.urlopen", side_effect=error):
+            with DatabricksClient(token="unit-test-token") as client:
+                with self.assertRaises(QuotaExceededError) as caught:
+                    client.complete_role("reasoning", [
+                        {"role": "system", "content": "s"}, {"role": "user", "content": "u"}
+                    ])
+        self.assertEqual(caught.exception.retry_after_seconds, retry_seconds)
+        self.assertTrue(caught.exception.retry_eligible)
+        self.assertGreaterEqual(caught.exception.retry_at_epoch, before + retry_seconds - 2)
+        self.assertEqual(len(client.request_diagnostics), 1)
+        self.assertEqual(client.request_diagnostics[0]["http_status"], 429)
+
+    def test_http_503_preserves_retry_info_and_does_not_fallback(self):
+        import io, urllib.error
+        error = urllib.error.HTTPError(
+            "https://unit.invalid", 503, "temporarily unavailable", {"Retry-After": "75"},
+            io.BytesIO(b'{"error":{"code":"TEMPORARILY_UNAVAILABLE","message":"retry later"}}')
+        )
+        with patch("urllib.request.urlopen", side_effect=error):
+            with DatabricksClient(token="unit-test-token") as client:
+                with self.assertRaises(TemporaryProviderUnavailableError) as caught:
+                    client.complete_role("coding", [
+                        {"role": "system", "content": "s"}, {"role": "user", "content": "u"}
+                    ])
+        self.assertEqual(caught.exception.retry_after_seconds, 75)
+        self.assertEqual(client.request_diagnostics[0]["error_category"], "TEMPORARY_UNAVAILABLE")
+        self.assertEqual(len(client.request_diagnostics), 1)
+
+    def test_resource_exhausted_without_reset_is_not_automatically_retryable(self):
+        import io, urllib.error
+        error = urllib.error.HTTPError(
+            "https://unit.invalid", 429, "quota exhausted", {},
+            io.BytesIO(b'{"error_code":"RESOURCE_EXHAUSTED","message":"quota exhausted"}')
+        )
+        with patch("urllib.request.urlopen", side_effect=error):
+            with DatabricksClient(token="unit-test-token") as client:
+                with self.assertRaises(QuotaExceededError) as caught:
+                    client.complete_role("reasoning", [
+                        {"role": "system", "content": "s"}, {"role": "user", "content": "u"}
+                    ])
+        self.assertFalse(caught.exception.retry_eligible)
+        self.assertIsNone(caught.exception.retry_at_epoch)
+        self.assertEqual(len(client.request_diagnostics), 1)
+
+    def test_generic_http_429_too_many_requests_uses_bounded_backoff(self):
+        import io, urllib.error
+        error = urllib.error.HTTPError(
+            "https://unit.invalid", 429, "Too Many Requests", {},
+            io.BytesIO(b'{"error":{"code":"TOO_MANY_REQUESTS","message":"Too Many Requests"}}')
+        )
+        with patch("urllib.request.urlopen", side_effect=error):
+            with DatabricksClient(token="unit-test-token") as client:
+                with self.assertRaises(QuotaExceededError) as caught:
+                    client.complete_role("reasoning", [
+                        {"role": "system", "content": "s"}, {"role": "user", "content": "u"}
+                    ])
+        self.assertTrue(caught.exception.retry_eligible)
+        self.assertIsNone(caught.exception.retry_at_epoch)
+        self.assertEqual(caught.exception.code, "QUOTA_OR_RATE_LIMIT")
+
+    def test_non_finite_retry_after_is_ignored_for_resource_exhausted(self):
+        import io, urllib.error
+        error = urllib.error.HTTPError(
+            "https://unit.invalid", 429, "quota exhausted", {"Retry-After": "inf"},
+            io.BytesIO(b'{"error_code":"RESOURCE_EXHAUSTED","message":"quota exhausted"}')
+        )
+        with patch("urllib.request.urlopen", side_effect=error):
+            with DatabricksClient(token="unit-test-token") as client:
+                with self.assertRaises(QuotaExceededError) as caught:
+                    client.complete_role("reasoning", [
+                        {"role": "system", "content": "s"}, {"role": "user", "content": "u"}
+                    ])
+        self.assertFalse(caught.exception.retry_eligible)
+        self.assertIsNone(caught.exception.retry_after_seconds)
+        self.assertIsNone(caught.exception.retry_at_epoch)
+
+
+    def test_request_limit_exceeded_without_reset_uses_bounded_backoff(self):
+        import io, urllib.error, time
+        error = urllib.error.HTTPError(
+            "https://unit.invalid", 429, "rate limited", {},
+            io.BytesIO(b'{"error_code":"REQUEST_LIMIT_EXCEEDED","message":"request limit"}')
+        )
+        with patch("urllib.request.urlopen", side_effect=error):
+            with DatabricksClient(token="unit-test-token") as client:
+                with self.assertRaises(QuotaExceededError) as caught:
+                    client.complete_role("reasoning", [
+                        {"role": "system", "content": "s"}, {"role": "user", "content": "u"}
+                    ])
+        self.assertTrue(caught.exception.retry_eligible)
+        from vincent.external_coding.worker import _provider_retry_deadline
+        attempts, retry_at = _provider_retry_deadline({}, {
+            "retry_eligible": True
+        }, time.time())
+        self.assertEqual(attempts, 1)
+        self.assertGreaterEqual(retry_at, time.time() + 898)
+
+    def test_provider_reset_metadata_is_extracted_from_retry_info_detail(self):
+        from vincent.external_coding.client import _retry_metadata
+        delay, deadline = _retry_metadata({}, {
+            "details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": {"seconds": 90, "nanos": 0}}]
+        })
+        self.assertEqual(delay, 90)
+        self.assertIsNotNone(deadline)
+
+
+class ProviderCooldownInspectionContracts(unittest.TestCase):
+    def test_inspect_surfaces_future_cooldown_without_claiming_or_leaking_provider_text(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from types import SimpleNamespace
+        now = 1800000000
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            task = {
+                "task_id": "inspect-cooldown-001", "status": "PROVIDER_COOLDOWN",
+                "next_attempt_at": now + 600, "provider_retry_attempts": 2,
+                "last_error_code": "QUOTA_OR_RATE_LIMIT",
+                "last_error_message": "private provider response body must not be exposed",
+            }
+            (state / "queue.json").write_text(json.dumps({"schema_version": 1, "tasks": [task]}))
+            (state / "journal.json").write_text(json.dumps({"schema_version": 1, "entries": {}, "active": None}))
+            with patch("vincent.external_coding.worker.time.time", return_value=now):
+                with redirect_stdout(StringIO()) as output:
+                    command_inspect(SimpleNamespace(state_dir=str(state)))
+            result = json.loads(output.getvalue().splitlines()[-1])
+            self.assertFalse(result["ready"])
+            self.assertEqual(result["status"], "PROVIDER_COOLDOWN")
+            self.assertEqual(result["pending_task_id"], "inspect-cooldown-001")
+            self.assertEqual(result["next_attempt_at"], now + 600)
+            self.assertEqual(result["provider_retry_attempts"], 2)
+            self.assertEqual(result["last_error_code"], "QUOTA_OR_RATE_LIMIT")
+            self.assertNotIn("private provider response body", output.getvalue())
+            self.assertIsNone(json.loads((state / "journal.json").read_text())["active"])
+
+    def test_inspect_marks_due_cooldown_ready_without_claiming(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from types import SimpleNamespace
+        now = 1800000000
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            task = {
+                "task_id": "inspect-due-001", "status": "PROVIDER_COOLDOWN",
+                "next_attempt_at": now - 1, "provider_retry_attempts": 1,
+                "last_error_code": "TEMPORARY_UNAVAILABLE",
+            }
+            (state / "queue.json").write_text(json.dumps({"schema_version": 1, "tasks": [task]}))
+            (state / "journal.json").write_text(json.dumps({"schema_version": 1, "entries": {}, "active": None}))
+            with patch("vincent.external_coding.worker.time.time", return_value=now):
+                with redirect_stdout(StringIO()) as output:
+                    command_inspect(SimpleNamespace(state_dir=str(state)))
+            result = json.loads(output.getvalue().splitlines()[-1])
+            self.assertTrue(result["ready"])
+            self.assertEqual(result["task_id"], "inspect-due-001")
+            self.assertEqual(result["status"], "PROVIDER_COOLDOWN_READY")
+            self.assertIsNone(json.loads((state / "journal.json").read_text())["active"])
+
+
+class OwnerAuthorizationAndOneShotContracts(unittest.TestCase):
+    def test_unverified_billing_requires_exact_task_scoped_risk_acceptance(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            task = {"task_id": "unauthorized-001", "status": "QUEUED", "target_branch": "main",
+                    "owner_authorization": {"owner_authorized": True, "authorized_task_id": "unauthorized-001",
+                                            "billing_status": "UNVERIFIED", "cost_risk_accepted": False,
+                                            "maximum_live_cycles": 1}}
+            (state / "queue.json").write_text(json.dumps({"schema_version": 1, "tasks": [task]}))
+            (state / "journal.json").write_text(json.dumps({"schema_version": 1, "entries": {}, "active": None}))
+            with redirect_stdout(StringIO()) as output:
+                command_claim(SimpleNamespace(state_dir=str(state), run_id="unauthorized-run", lease_seconds=900))
+            self.assertIn("OWNER_AUTHORIZATION_REQUIRED", output.getvalue())
+            saved = json.loads((state / "queue.json").read_text())["tasks"][0]
+            self.assertEqual(saved["status"], "PROVIDER_HOLD")
+            self.assertIsNone(json.loads((state / "journal.json").read_text())["active"])
+
+    def test_non_finite_cooldown_deadline_fails_closed(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            task = {
+                "task_id": "invalid-cooldown-001", "status": "PROVIDER_COOLDOWN",
+                "next_attempt_at": "NaN", "provider_resume_status": "QUEUED",
+                "owner_authorization": owner_authorization("invalid-cooldown-001"),
+                "owner_authorized_live_cycles_started": 1,
+            }
+            (state / "queue.json").write_text(json.dumps({"schema_version": 1, "tasks": [task]}))
+            (state / "journal.json").write_text(json.dumps({"schema_version": 1, "entries": {}, "active": None}))
+            with redirect_stdout(StringIO()):
+                command_claim(SimpleNamespace(state_dir=str(state), run_id="invalid-run", lease_seconds=900))
+            saved = json.loads((state / "queue.json").read_text())["tasks"][0]
+            self.assertEqual(saved["status"], "PROVIDER_HOLD")
+            self.assertEqual(saved["last_error_code"], "INVALID_PROVIDER_RETRY_DEADLINE")
+            self.assertIsNone(json.loads((state / "journal.json").read_text())["active"])
+
+
+    def test_one_shot_cpu_failure_is_preserved_for_review_not_reclaimed(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            task = {"task_id": "one-shot-001", "status": "QUEUED", "target_branch": "main",
+                    "owner_authorization": owner_authorization("one-shot-001")}
+            (state / "queue.json").write_text(json.dumps({"schema_version": 1, "tasks": [task]}))
+            (state / "journal.json").write_text(json.dumps({"schema_version": 1, "entries": {}, "active": None}))
+            with redirect_stdout(StringIO()):
+                command_claim(SimpleNamespace(state_dir=str(state), run_id="one-shot-run", lease_seconds=900))
+            candidate_dir = state / "candidate"
+            candidate_dir.mkdir()
+            (candidate_dir / "candidate.json").write_text(json.dumps({
+                "task_id": "one-shot-001", "fingerprint": "f" * 64, "patch_sha256": "a" * 64
+            }))
+            (candidate_dir / "candidate.patch").write_text("reviewable patch")
+            test_result = state / "test-result.json"
+            test_result.write_text(json.dumps({"passed": False, "test": {"returncode": 1}}))
+            record = SimpleNamespace(
+                state_dir=str(state), task_id="one-shot-001", run_id="one-shot-run",
+                candidate_dir=str(candidate_dir), test_result=str(test_result), published=None, failure=None,
+            )
+            with redirect_stdout(StringIO()):
+                command_record(record)
+            saved = json.loads((state / "queue.json").read_text())["tasks"][0]
+            self.assertEqual(saved["status"], "REVIEW_HOLD")
+            self.assertEqual(saved["last_error_code"], "OWNER_LIVE_CYCLE_COMPLETED")
+            self.assertTrue((state / "pending" / "one-shot-001.patch").is_file())
+            with redirect_stdout(StringIO()) as output:
+                command_claim(SimpleNamespace(state_dir=str(state), run_id="second-run", lease_seconds=900))
+            self.assertIn('"claimed": false', output.getvalue().lower())
+
+
+class UnretryableQuotaHoldContracts(unittest.TestCase):
+    def test_resource_exhausted_without_reset_stays_on_provider_hold(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            task = {"task_id": "quota-hold-001", "status": "QUEUED", "target_branch": "main", "owner_authorization": owner_authorization("quota-hold-001")}
+            (state / "queue.json").write_text(json.dumps({"schema_version": 1, "tasks": [task]}))
+            (state / "journal.json").write_text(json.dumps({"schema_version": 1, "entries": {}, "active": None}))
+            with redirect_stdout(StringIO()):
+                command_claim(SimpleNamespace(state_dir=str(state), run_id="run-hold", lease_seconds=900))
+            failure = state / "failure.json"
+            failure.write_text(json.dumps({
+                "code": "QUOTA_OR_RATE_LIMIT", "retry_eligible": False, "error_category": "QUOTA"
+            }))
+            record = SimpleNamespace(
+                state_dir=str(state), task_id="quota-hold-001", run_id="run-hold",
+                candidate_dir=None, test_result=None, published=None, failure=str(failure),
+            )
+            with redirect_stdout(StringIO()):
+                command_record(record)
+            saved = json.loads((state / "queue.json").read_text())["tasks"][0]
+            self.assertEqual(saved["status"], "PROVIDER_HOLD")
+            self.assertEqual(saved["last_error_code"], "QUOTA_OR_RATE_LIMIT")
+            attempt = SimpleNamespace(state_dir=str(state), run_id="next-run", lease_seconds=900)
+            with redirect_stdout(StringIO()) as output:
+                command_claim(attempt)
+            self.assertIn('"claimed": false', output.getvalue().lower())
+
+
+class QuotaRecoveryLifecycleContracts(unittest.TestCase):
+    def _make_public_repo(self, root):
+        repo = root / "repo"
+        repo.mkdir()
+        subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+        subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=repo, check=True)
+        subprocess.run(["git", "config", "user.name", "Test"], cwd=repo, check=True)
+        (repo / "src").mkdir()
+        (repo / "tests").mkdir()
+        (repo / "src" / "__init__.py").write_text("", encoding="utf-8")
+        (repo / "src" / "calc.py").write_text("def add(a, b):\n    return a - b\n", encoding="utf-8")
+        (repo / "tests" / "test_calc.py").write_text(
+            "import unittest\nfrom src.calc import add\n"
+            "class T(unittest.TestCase):\n"
+            "    def test_add(self): self.assertEqual(add(2, 3), 5)\n",
+            encoding="utf-8"
+        )
+        subprocess.run(["git", "add", "."], cwd=repo, check=True)
+        subprocess.run(["git", "commit", "-qm", "base"], cwd=repo, check=True)
+        subprocess.run(["git", "branch", "-M", "main"], cwd=repo, check=True)
+        base = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+        remote = root / "remote.git"
+        subprocess.run(["git", "init", "--bare", "-q", str(remote)], check=True)
+        subprocess.run(["git", "remote", "add", "origin", str(remote)], cwd=repo, check=True)
+        subprocess.run(["git", "push", "-q", "-u", "origin", "main"], cwd=repo, check=True)
+        subprocess.run(["git", "--git-dir", str(remote), "symbolic-ref", "HEAD", "refs/heads/main"], check=True)
+        return repo, remote, base
+
+    def test_429_cooldown_resumes_one_pending_task_through_cpu_test_and_candidate_push(self):
+        import time
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from types import SimpleNamespace
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo, remote, base = self._make_public_repo(root)
+            proposal_repo = root / "proposal_repo"
+            test_repo = root / "test_repo"
+            publish_repo = root / "publish_repo"
+            subprocess.run(["git", "clone", str(repo), str(proposal_repo)], check=True, capture_output=True)
+            subprocess.run(["git", "clone", str(remote), str(test_repo)], check=True, capture_output=True)
+            subprocess.run(["git", "clone", str(remote), str(publish_repo)], check=True, capture_output=True)
+            state = root / "state"
+            state.mkdir()
+            task = {
+                "task_id": "quota-recovery-001",
+                "task": "Correct src.calc.add to perform addition.",
+                "owner_authorization": owner_authorization("quota-recovery-001"),
+                "status": "REPAIR_PENDING",
+                "target_branch": "main",
+                "editable_paths": ["src/calc.py"],
+                "context_paths": ["src/calc.py"],
+                "test_command": [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_calc.py"],
+                "test_timeout_seconds": 90,
+                "test_ram_mb": 2048,
+            }
+            (state / "queue.json").write_text(json.dumps({"schema_version": 1, "tasks": [task]}))
+            pending = state / "pending"
+            pending.mkdir()
+            (pending / "quota-recovery-001.json").write_text(json.dumps({"test_feedback": "Earlier CPU test failed before provider quota hold."}))
+            (pending / "quota-recovery-001.patch").write_text("previous validated patch feedback")
+            (state / "journal.json").write_text(json.dumps({"schema_version": 1, "entries": {}, "active": None}))
+
+            # First attempt claims once and records a simulated provider 429 plus reset.
+            claim = SimpleNamespace(state_dir=str(state), run_id="run-429", lease_seconds=900)
+            with redirect_stdout(StringIO()):
+                command_claim(claim)
+            retry_at = int(time.time()) + 3600
+            failure_path = root / "failure.json"
+            failure_path.write_text(json.dumps({
+                "status": "FAILED", "code": "QUOTA_OR_RATE_LIMIT", "error_category": "QUOTA",
+                "retry_after_seconds": 3600, "retry_at_epoch": retry_at, "retry_eligible": True,
+            }))
+            record = SimpleNamespace(
+                state_dir=str(state), task_id=task["task_id"], run_id="run-429",
+                candidate_dir=None, test_result=None, published=None, failure=str(failure_path),
+            )
+            with redirect_stdout(StringIO()):
+                command_record(record)
+            held = json.loads((state / "queue.json").read_text())["tasks"][0]
+            self.assertEqual(held["status"], "PROVIDER_COOLDOWN")
+            self.assertEqual(held["provider_resume_status"], "REPAIR_PENDING")
+            self.assertEqual(held["next_attempt_at"], retry_at)
+            self.assertTrue((state / "journal.json").read_text().find('"active": null') >= 0)
+
+            # Before the provider reset, the queue is retained and no request can be claimed.
+            early = SimpleNamespace(state_dir=str(state), run_id="early", lease_seconds=900)
+            with redirect_stdout(StringIO()) as output:
+                command_claim(early)
+            self.assertIn('"claimed": false', output.getvalue().lower())
+            self.assertEqual(json.loads((state / "queue.json").read_text())["tasks"][0]["status"], "PROVIDER_COOLDOWN")
+
+            # At the provider reset, exactly one worker resumes the original task.
+            due = SimpleNamespace(state_dir=str(state), run_id="run-recovered", lease_seconds=900)
+            with patch("vincent.external_coding.worker.time.time", return_value=retry_at + 1):
+                with redirect_stdout(StringIO()) as output:
+                    command_claim(due)
+            self.assertIn('"claimed": true', output.getvalue().lower())
+            self.assertEqual(json.loads((state / "queue.json").read_text())["tasks"][0]["status"], "REPAIR_PENDING")
+            self.assertEqual(json.loads((state / "journal.json").read_text())["active"]["run_id"], "run-recovered")
+            self.assertTrue((pending / "quota-recovery-001.json").is_file())
+            self.assertTrue((pending / "quota-recovery-001.patch").is_file())
+
+            patch_text = (
+                "diff --git a/src/calc.py b/src/calc.py\n"
+                "--- a/src/calc.py\n+++ b/src/calc.py\n"
+                "@@ -1,2 +1,2 @@\n def add(a, b):\n"
+                "-    return a - b\n+    return a + b\n"
+            )
+
+            class Candidate:
+                def __init__(self, **kwargs):
+                    self.patch = patch_text
+                    self.patch_sha256 = __import__("hashlib").sha256(patch_text.encode()).hexdigest()
+                    self.changed_paths = ["src/calc.py"]
+                    self.status = "AWAITING_ISOLATED_TEST"
+                    self.models = {"reasoning": "mock-reasoning", "coding": "mock-coding", "verification": "mock-review"}
+                    self.usage = {"requests": 3, "input_tokens": 10, "output_tokens": 20}
+                    self.kwargs = kwargs
+                def metadata(self):
+                    return {
+                        "status": self.status, "review_verdict": "PASS",
+                        "task_id": self.kwargs["task_id"], "fingerprint": self.kwargs["fingerprint"],
+                        "base_sha": self.kwargs["base_sha"], "patch_sha256": self.patch_sha256,
+                        "changed_paths": self.changed_paths, "models": self.models, "usage": self.usage,
+                    }
+
+            class FakeClient:
+                request_diagnostics = []
+                current_stage = "test"
+                def __enter__(self): return self
+                def __exit__(self, *_): return None
+
+            received_proposal = {}
+
+            class FakePipeline:
+                def __init__(self, client):
+                    self.stage_status = {"generation": True, "review": True, "correction": False}
+                    self.failure_stage = None
+                    self.failure_category = None
+                def propose(self, **kwargs):
+                    received_proposal.update(kwargs)
+                    return Candidate(**kwargs)
+
+            candidate_dir = root / "candidate"
+            args = SimpleNamespace(
+                repo=str(proposal_repo), state_dir=str(state), task_id=task["task_id"],
+                output_dir=str(candidate_dir), cycle_seconds=120, failure_output=str(root / "failure-live.json"),
+            )
+            with patch_env({"GITHUB_RUN_ID": "run-recovered"}), \
+                 patch("vincent.external_coding.worker.DatabricksClient", return_value=FakeClient()), \
+                 patch("vincent.external_coding.worker.ExternalCodingPipeline", FakePipeline), \
+                 redirect_stdout(StringIO()):
+                command_propose(args)
+            self.assertEqual(received_proposal["prior_patch"], "previous validated patch feedback")
+            self.assertEqual(received_proposal["test_feedback"], "Earlier CPU test failed before provider quota hold.")
+
+            test_args = SimpleNamespace(
+                repo=str(test_repo), state_dir=str(state), candidate_dir=str(candidate_dir),
+                output_dir=str(root / "test-results"),
+            )
+            with redirect_stdout(StringIO()):
+                command_test(test_args)
+            test_result = json.loads((root / "test-results" / "test-result.json").read_text())
+            self.assertTrue(test_result["passed"], test_result)
+
+            publish_path = root / "published.json"
+            commit_args = SimpleNamespace(
+                repo=str(publish_repo), candidate_dir=str(candidate_dir),
+                test_result=str(root / "test-results" / "test-result.json"), output=str(publish_path),
+            )
+            with redirect_stdout(StringIO()):
+                command_commit(commit_args)
+            published = json.loads(publish_path.read_text())
+            self.assertEqual(published["status"], "TESTED_CANDIDATE_PUSHED")
+            self.assertEqual(published["base_sha"], base)
+
+            final_record = SimpleNamespace(
+                state_dir=str(state), task_id=task["task_id"], run_id="run-recovered",
+                candidate_dir=str(candidate_dir), test_result=str(root / "test-results" / "test-result.json"),
+                published=str(publish_path), failure=None,
+            )
+            with redirect_stdout(StringIO()):
+                command_record(final_record)
+            final_task = json.loads((state / "queue.json").read_text())["tasks"][0]
+            self.assertEqual(final_task["status"], "AWAITING_HUMAN_REVIEW")
+            self.assertEqual(final_task["provider_retry_attempts"], 0)
+            self.assertIsNone(json.loads((state / "journal.json").read_text())["active"])
+            self.assertTrue(published["branch"].startswith("research/databricks-candidate-quota-recovery-001-"))
+            remote_files = subprocess.check_output(
+                ["git", "--git-dir", str(remote), "ls-tree", "-r", "--name-only", published["branch"]],
+                text=True,
+            ).splitlines()
+            self.assertIn("src/calc.py", remote_files)

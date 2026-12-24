@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
@@ -73,6 +74,39 @@ def _active_lease(state_dir: Path) -> dict:
     active = journal.get("active")
     return active if isinstance(active, dict) else {}
 
+
+PROVIDER_RETRY_MIN_SECONDS = 900
+PROVIDER_RETRY_MAX_SECONDS = 86400
+
+
+def _provider_retry_deadline(task: dict, failure: dict, now: float) -> tuple[int, int]:
+    """Honor provider reset instructions; otherwise use capped, cadence-aligned backoff."""
+    attempts = int(task.get("provider_retry_attempts", 0)) + 1
+    task["provider_retry_attempts"] = attempts
+    provider_at = failure.get("retry_at_epoch")
+    delay = failure.get("retry_after_seconds")
+    try:
+        deadline = float(provider_at) if provider_at is not None else None
+        if deadline is not None and not math.isfinite(deadline):
+            deadline = None
+    except (TypeError, ValueError, OverflowError):
+        deadline = None
+    if deadline is None:
+        try:
+            seconds = float(delay) if delay is not None else None
+            if seconds is not None and not math.isfinite(seconds):
+                seconds = None
+        except (TypeError, ValueError, OverflowError):
+            seconds = None
+        if seconds is not None and seconds >= 0:
+            deadline = now + seconds
+    if deadline is None:
+        seconds = min(PROVIDER_RETRY_MIN_SECONDS * (2 ** min(attempts - 1, 10)),
+                      PROVIDER_RETRY_MAX_SECONDS)
+        deadline = now + seconds
+    deadline = max(deadline, now + PROVIDER_RETRY_MIN_SECONDS)
+    return attempts, int(deadline)
+
 def _load_repair_feedback(state_dir: Path, task: dict) -> tuple[str, str]:
     """Return prior patch/feedback only for a genuine CPU-test repair."""
     status = task.get("status", "QUEUED")
@@ -96,21 +130,100 @@ def _load_repair_feedback(state_dir: Path, task: dict) -> tuple[str, str]:
 def command_inspect(args) -> int:
     state = Path(args.state_dir)
     active = _active_lease(state)
-    task = _find_task(state, active.get("task_id") if active else None)
-    if task is None:
-        task = next((x for x in _read_json(state / "queue.json", {"tasks": []}).get("tasks", [])
-                     if isinstance(x, dict) and x.get("status", "QUEUED") in ("QUEUED", "REPAIR_PENDING")), None)
-    ready = bool(task and task.get("status", "QUEUED") in ("QUEUED", "REPAIR_PENDING"))
-    if active and active.get("expires_at", 0) > time.time() and active.get("run_id") != os.environ.get("GITHUB_RUN_ID"):
+    queue = _read_json(state / "queue.json", {"schema_version": 1, "tasks": []})
+    now = time.time()
+    task = None
+    waiting_cooldown = None
+    waiting_deadline = None
+    for item in queue.get("tasks", []):
+        if not isinstance(item, dict):
+            continue
+        status = item.get("status", "QUEUED")
+        if status in ("QUEUED", "REPAIR_PENDING"):
+            task = item
+            break
+        if status == "PROVIDER_COOLDOWN":
+            try:
+                deadline = float(item.get("next_attempt_at", 0) or 0)
+            except (TypeError, ValueError, OverflowError):
+                deadline = float("inf")
+            if deadline <= now:
+                task = item
+                waiting_deadline = deadline
+                break
+            if waiting_cooldown is None or deadline < waiting_deadline:
+                waiting_cooldown = item
+                waiting_deadline = deadline
+    if task is None and waiting_cooldown is not None:
+        task = waiting_cooldown
+    ready = bool(task and (
+        task.get("status", "QUEUED") in ("QUEUED", "REPAIR_PENDING")
+        or (task.get("status") == "PROVIDER_COOLDOWN" and waiting_deadline is not None and waiting_deadline <= now)
+    ))
+    if active and active.get("expires_at", 0) > now and active.get("run_id") != os.environ.get("GITHUB_RUN_ID"):
         ready = False
-    print(json.dumps({"ready": ready, "task_id": task.get("task_id") if ready else None,
-                      "status": task.get("status", "QUEUED") if ready else "IDLE"}, sort_keys=True))
-    _emit_output(ready=ready, task_id=task.get("task_id", "") if ready else "")
+    if task and task.get("status") == "PROVIDER_COOLDOWN":
+        status = "PROVIDER_COOLDOWN_READY" if ready else "PROVIDER_COOLDOWN"
+    else:
+        status = task.get("status", "QUEUED") if task and ready else "IDLE"
+    task_id = _validate_task_id(task.get("task_id")) if task else None
+    try:
+        retry_attempts = max(0, int(task.get("provider_retry_attempts", 0) or 0)) if task else 0
+    except (TypeError, ValueError, OverflowError):
+        retry_attempts = 0
+    last_error = str(task.get("last_error_code", "")) if task else ""
+    if not re.fullmatch(r"[A-Z0-9_]{1,64}", last_error):
+        last_error = "OTHER" if last_error else None
+    next_attempt_at = int(waiting_deadline) if (
+        task and task.get("status") == "PROVIDER_COOLDOWN" and waiting_deadline is not None
+        and waiting_deadline != float("inf")
+    ) else None
+    result = {
+        "ready": ready,
+        "task_id": task_id if ready else None,
+        "status": status,
+        "pending_task_id": task_id if task and not ready else None,
+        "next_attempt_at": next_attempt_at,
+        "provider_retry_attempts": retry_attempts,
+        "last_error_code": last_error,
+    }
+    print(json.dumps(result, sort_keys=True))
+    _emit_output(
+        ready=ready, task_id=task_id if ready else "",
+        pending_task_id=task_id if task and not ready else "",
+        next_attempt_at=next_attempt_at or "",
+        provider_retry_attempts=retry_attempts,
+        last_error_code=last_error or "",
+    )
     return 0
+
+
+def _validate_task_authorization(task: dict) -> int:
+    """Require explicit task-scoped owner consent; unverified pricing is one-cycle only."""
+    auth = task.get("owner_authorization")
+    if not isinstance(auth, dict) or auth.get("owner_authorized") is not True:
+        raise CodingEngineError("Task lacks explicit owner authorization")
+    if auth.get("authorized_task_id") != task.get("task_id"):
+        raise CodingEngineError("Owner authorization does not match this task")
+    billing = auth.get("billing_status")
+    try:
+        max_cycles = int(auth.get("maximum_live_cycles", 1))
+    except (TypeError, ValueError):
+        raise CodingEngineError("Invalid owner-authorized live-cycle limit") from None
+    if not 1 <= max_cycles <= 3:
+        raise CodingEngineError("Owner-authorized live-cycle limit is outside policy")
+    if billing == "UNVERIFIED":
+        if auth.get("cost_risk_accepted") is not True or max_cycles != 1:
+            raise CodingEngineError("Unverified inference pricing requires explicit one-cycle cost-risk acceptance")
+    elif billing != "VERIFIED_FREE":
+        raise CodingEngineError("Inference billing status is not admitted")
+    return max_cycles
+
 
 def command_claim(args) -> int:
     state = Path(args.state_dir)
     journal_path = state / "journal.json"
+    queue_path = state / "queue.json"
     journal = _read_json(journal_path, {"schema_version": 1, "entries": {}, "active": None})
     now = time.time()
     current = journal.get("active")
@@ -121,22 +234,94 @@ def command_claim(args) -> int:
         task = _find_task(state, current.get("task_id"))
         if task is None:
             raise CodingEngineError("Active lease has no queue task")
+        _validate_task_authorization(task)
         target_branch = _validate_target_branch(task.get("target_branch", "main"))
         print(json.dumps({"claimed": True, "task_id": current.get("task_id"),
                           "target_branch": target_branch, "reused": True}))
         _emit_output(claimed=True, task_id=current.get("task_id", ""), target_branch=target_branch)
         return 0
-    queue = _read_json(state / "queue.json", {"schema_version": 1, "tasks": []})
-    task = next((x for x in queue.get("tasks", []) if isinstance(x, dict)
-                 and x.get("status", "QUEUED") in ("QUEUED", "REPAIR_PENDING")), None)
+    queue = _read_json(queue_path, {"schema_version": 1, "tasks": []})
+    task = None
+    resume_from_cooldown = False
+    queue_changed = False
+    for item in queue.get("tasks", []):
+        if not isinstance(item, dict):
+            continue
+        status = item.get("status", "QUEUED")
+        if status in ("QUEUED", "REPAIR_PENDING"):
+            task = item
+            break
+        if status == "PROVIDER_COOLDOWN":
+            try:
+                deadline = float(item.get("next_attempt_at", 0) or 0)
+            except (TypeError, ValueError, OverflowError):
+                deadline = float("inf")
+            if not math.isfinite(deadline):
+                item["status"] = "PROVIDER_HOLD"
+                item["last_error_code"] = "INVALID_PROVIDER_RETRY_DEADLINE"
+                queue_changed = True
+                continue
+            if deadline > now:
+                continue
+            resume = item.get("provider_resume_status", "QUEUED")
+            if resume not in ("QUEUED", "REPAIR_PENDING"):
+                raise CodingEngineError("Provider cooldown has an invalid resume status")
+            item["status"] = resume
+            item.pop("next_attempt_at", None)
+            item.pop("provider_resume_status", None)
+            item.pop("provider_retry_after_seconds", None)
+            task = item
+            resume_from_cooldown = True
+            queue_changed = True
+            break
     if task is not None:
         _validate_task_id(task.get("task_id"))
+        try:
+            max_cycles = _validate_task_authorization(task)
+        except CodingEngineError:
+            task["status"] = "PROVIDER_HOLD"
+            task["last_error_code"] = "OWNER_AUTHORIZATION_REQUIRED"
+            _write_json(queue_path, queue)
+            journal["active"] = None
+            _write_json(journal_path, journal)
+            print(json.dumps({"claimed": False, "reason": "OWNER_AUTHORIZATION_REQUIRED"}))
+            _emit_output(claimed=False, task_id="", target_branch="")
+            return 0
+        started = int(task.get("owner_authorized_live_cycles_started", 0) or 0)
+        if resume_from_cooldown:
+            if started != 1 or max_cycles != 1:
+                task["status"] = "PROVIDER_HOLD"
+                task["last_error_code"] = "INVALID_COOLDOWN_RESUME"
+                _write_json(queue_path, queue)
+                journal["active"] = None
+                _write_json(journal_path, journal)
+                print(json.dumps({"claimed": False, "reason": "INVALID_COOLDOWN_RESUME"}))
+                _emit_output(claimed=False, task_id="", target_branch="")
+                return 0
+            task["provider_resume_count"] = int(task.get("provider_resume_count", 0) or 0) + 1
+        else:
+            if started >= max_cycles:
+                task["status"] = "REVIEW_HOLD"
+                task["last_error_code"] = "OWNER_LIVE_CYCLE_LIMIT"
+                _write_json(queue_path, queue)
+                journal["active"] = None
+                _write_json(journal_path, journal)
+                print(json.dumps({"claimed": False, "reason": "OWNER_LIVE_CYCLE_LIMIT"}))
+                _emit_output(claimed=False, task_id="", target_branch="")
+                return 0
+            task["owner_authorized_live_cycles_started"] = started + 1
+            task["owner_authorized_live_cycle_started_at"] = int(now)
+            queue_changed = True
     if task is None:
         journal["active"] = None
+        if queue_changed:
+            _write_json(queue_path, queue)
         _write_json(journal_path, journal)
-        print(json.dumps({"claimed": False, "reason": "QUEUE_EMPTY"}))
+        print(json.dumps({"claimed": False, "reason": "QUEUE_EMPTY_OR_COOLDOWN"}))
         _emit_output(claimed=False, task_id="", target_branch="")
         return 0
+    if queue_changed or resume_from_cooldown:
+        _write_json(queue_path, queue)
     target_branch = _validate_target_branch(task.get("target_branch", "main"))
     journal["active"] = {
         "task_id": str(task.get("task_id", "")),
@@ -144,6 +329,7 @@ def command_claim(args) -> int:
         "claimed_at": now,
         "expires_at": now + max(60, int(args.lease_seconds)),
     }
+    _write_json(queue_path, queue)
     _write_json(journal_path, journal)
     print(json.dumps({"claimed": True, "task_id": task.get("task_id"),
                       "target_branch": target_branch, "reused": False}))
@@ -440,6 +626,11 @@ def command_record(args) -> int:
             and published.get("fingerprint") == candidate.get("fingerprint")
             and published.get("commit_sha")):
         task["status"] = "AWAITING_HUMAN_REVIEW"
+        task["owner_authorized_live_cycle_completed_at"] = now
+        task["provider_retry_attempts"] = 0
+        task.pop("next_attempt_at", None)
+        task.pop("provider_resume_status", None)
+        task.pop("provider_retry_after_seconds", None)
         entries[fingerprint] = {
             "status": "AWAITING_HUMAN_REVIEW", "task_id": task_id,
             "patch_sha256": candidate.get("patch_sha256"),
@@ -459,7 +650,14 @@ def command_record(args) -> int:
         pending.unlink(missing_ok=True)
         (state / "pending" / f"{task_id}.patch").unlink(missing_ok=True)
     elif candidate and test_result and not test_result.get("passed"):
-        task["status"] = "REPAIR_PENDING"
+        auth = task.get("owner_authorization", {})
+        max_cycles = int(auth.get("maximum_live_cycles", 0) or 0) if isinstance(auth, dict) else 0
+        live_cycles = int(task.get("owner_authorized_live_cycles_started", 0) or 0)
+        one_shot_complete = max_cycles == 1 and live_cycles >= 1
+        task["status"] = "REVIEW_HOLD" if one_shot_complete else "REPAIR_PENDING"
+        if one_shot_complete:
+            task["last_error_code"] = "OWNER_LIVE_CYCLE_COMPLETED"
+            task["owner_authorized_live_cycle_completed_at"] = now
         task["last_patch_sha256"] = candidate.get("patch_sha256")
         task["last_fingerprint"] = fingerprint
         task["failure_feedback"] = (
@@ -474,16 +672,35 @@ def command_record(args) -> int:
             "test_feedback": task["failure_feedback"], "last_patch_sha256": candidate.get("patch_sha256"),
             "updated_at": now,
         })
-        entries[fingerprint] = {"status": "REPAIR_PENDING", "task_id": task_id,
+        entries[fingerprint] = {"status": task["status"], "task_id": task_id,
                                 "patch_sha256": candidate.get("patch_sha256"), "updated_at": now}
     elif failure:
         code = str(failure.get("code", "ENGINE_FAILURE"))
-        task["status"] = "PROVIDER_HOLD" if code in (
-            "QUOTA_OR_RATE_LIMIT", "AUTH_OR_PERMISSION", "MODEL_NOT_FOUND", "TRANSPORT_ERROR"
-        ) else "REVIEW_HOLD"
-        task["last_error_code"] = code
-        entries[fingerprint or task_id] = {"status": task["status"], "task_id": task_id,
-                                           "error_code": code, "updated_at": now}
+        retry_eligible = (code == "TEMPORARY_UNAVAILABLE" or
+                          (code == "QUOTA_OR_RATE_LIMIT" and failure.get("retry_eligible") is True))
+        if retry_eligible:
+            resume = task.get("provider_resume_status", task.get("status", "QUEUED"))
+            if resume not in ("QUEUED", "REPAIR_PENDING"):
+                resume = "QUEUED"
+            attempts, retry_at = _provider_retry_deadline(task, failure, now)
+            task["status"] = "PROVIDER_COOLDOWN"
+            task["provider_resume_status"] = resume
+            task["next_attempt_at"] = retry_at
+            task["provider_retry_after_seconds"] = failure.get("retry_after_seconds")
+            task["last_error_code"] = code
+            entries[fingerprint or task_id] = {
+                "status": "PROVIDER_COOLDOWN", "task_id": task_id,
+                "error_code": code, "retry_at_epoch": retry_at,
+                "retry_attempt": attempts, "updated_at": now,
+            }
+        else:
+            task["status"] = "PROVIDER_HOLD" if code in (
+                "QUOTA_OR_RATE_LIMIT", "AUTH_OR_PERMISSION", "MODEL_NOT_FOUND",
+                "TRANSPORT_ERROR", "HTTP_PROVIDER_ERROR"
+            ) else "REVIEW_HOLD"
+            task["last_error_code"] = code
+            entries[fingerprint or task_id] = {"status": task["status"], "task_id": task_id,
+                                               "error_code": code, "updated_at": now}
     else:
         task["status"] = "HOLD_INCOMPLETE_RECEIPT"
         entries[fingerprint or task_id] = {"status": task["status"], "task_id": task_id, "updated_at": now}
@@ -496,6 +713,16 @@ def command_record(args) -> int:
         "run_id": args.run_id, "task_id": task_id, "status": task.get("status"),
         "fingerprint": fingerprint, "patch_sha256": candidate.get("patch_sha256"),
         "models": candidate.get("models", {}), "usage": candidate.get("usage", {}),
+        "execution_diagnostics": candidate.get("execution_diagnostics") or {
+            "requests": failure.get("requests", []),
+            "request_count": failure.get("request_count", 0),
+            "input_tokens": failure.get("input_tokens", 0),
+            "output_tokens": failure.get("output_tokens", 0),
+            "generation_completed": failure.get("generation_completed", False),
+            "review_completed": failure.get("review_completed", False),
+            "correction_completed": failure.get("correction_completed", False),
+        },
+        "failure_code": failure.get("code"),
         "test_passed": test_result.get("passed"), "candidate_branch": published.get("branch"),
         "test_metrics": {
             "wall_seconds": (test_result.get("test") or {}).get("wall_seconds"),
@@ -558,6 +785,9 @@ def main(argv=None) -> int:
                 "request_count":len(requests),
                 "input_tokens":sum(x["input_tokens"] for x in requests),
                 "output_tokens":sum(x["output_tokens"] for x in requests),
+                "retry_after_seconds":getattr(exc, "retry_after_seconds", None),
+                "retry_at_epoch":getattr(exc, "retry_at_epoch", None),
+                "retry_eligible":bool(getattr(exc, "retry_eligible", False)),
                 "generation_completed":bool(pipeline and pipeline.stage_status["generation"]),
                 "review_completed":bool(pipeline and pipeline.stage_status["review"]),
                 "correction_completed":bool(pipeline and pipeline.stage_status["correction"]),

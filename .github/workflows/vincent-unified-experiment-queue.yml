@@ -1,7 +1,7 @@
 name: Vincent Unified continuous research
 on:
   push:
-    branches: [research/continuous-evolution-20261219, main]
+    branches: [research/continuous-evolution-20261219, research/quota-aware-external-coding-20261224, main]
     paths:
       - 'scripts/vincent_evolution.py'
       - 'scripts/vincent_evolution_runner.py'
@@ -22,6 +22,7 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 concurrency:
@@ -58,7 +59,7 @@ jobs:
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_engine.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_workflow.py' -v
   external-coding-claim:
-    if: always() && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && vars.VINCENT_DATABRICKS_OWNER_AUTHORIZED == 'true' && vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'false' && needs.contracts.result == 'skipped'
+    if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'schedule') && vars.VINCENT_DATABRICKS_OWNER_AUTHORIZED == 'true' && (vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'true' || vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'false') && needs.contracts.result == 'skipped'
     needs: [contracts]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
