@@ -297,8 +297,9 @@ def _run_isolated_e2e_task(work_dir: Path) -> dict:
                 "candidate_passed": test_res.get("passed"),
                 "os_isolation": test_res.get("test", {}).get("os_isolation"),
             }
+        _git(work_dir, "--git-dir", str(remote), "symbolic-ref", "HEAD", "refs/heads/main")
         publish_repo = work_dir / "publish-repo"
-        _git(work_dir, "clone", "-q", str(remote), str(publish_repo))
+        _git(work_dir, "clone", "-q", "-b", "main", str(remote), str(publish_repo))
         command_commit(
             SimpleNamespace(
                 repo=str(publish_repo),
