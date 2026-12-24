@@ -78,6 +78,8 @@ jobs:
           PY
           cc -O3 -march=native -fopenmp -shared -fPIC "$PROTO_WORK/vfold.c" -o "$PROTO_WORK/libvfold.so" -lm
           sha256sum "$PROTO_WORK/vfold.c" "$PROTO_WORK/libvfold.so"
+          cc -O3 -march=native -fopenmp -pthread -shared -fPIC -I "$PROTO_WORK" experiments/v9b_r3/prototype/vfold_checked.c -o "$PROTO_WORK/libvfold_checked.so" -lm
+          sha256sum experiments/v9b_r3/prototype/vfold_checked.c "$PROTO_WORK/libvfold_checked.so"
       - name: Reproduce E1 with random V9B-shaped weights
         if: steps.isa.outputs.supported == 'true'
         run: |
@@ -93,6 +95,7 @@ jobs:
           print("E1_SYNTHETIC_PARITY_PASS")
           print(json.dumps(d, sort_keys=True))
           PY
+          PYTHONPATH="$GITHUB_WORKSPACE" /tmp/vincpu/bin/python experiments/v9b_r3/prototype/vfold_checked_smoke.py "$PROTO_WORK"
       - name: Measure dequantized unfolded FP32 baseline against folded incremental path
         run: PYTHONPATH="$GITHUB_WORKSPACE" /tmp/vincpu/bin/python experiments/v9b_r3/cpu_inference_unfolded_baseline.py
       - name: Measure LVPA latent-value cache break-even across context lengths
