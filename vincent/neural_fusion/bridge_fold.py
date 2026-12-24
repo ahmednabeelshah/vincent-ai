@@ -63,6 +63,7 @@ class BridgeFolder:
         compute_dtype: Optional[torch.dtype] = None,
         activation_checkpoint: bool = False,
         install: bool = True,
+        gemm_backend: Optional[object] = None,
     ):
         """Compile exact bridge products.
 
@@ -72,6 +73,11 @@ class BridgeFolder:
         """
         self.compute_dtype, self.activation_checkpoint = compute_dtype, activation_checkpoint
         self._install_forward = bool(install)
+        if gemm_backend is not None and not callable(gemm_backend):
+            raise TypeError("gemm_backend must be callable or None")
+        self.gemm_backend = gemm_backend
+        self.portable_gemm_calls = 0
+        self.portable_gemm_failures = 0
         self.entries: List[_Entry] = []
         self._by_id = {}
         self._buf: Optional[torch.Tensor] = None
@@ -155,6 +161,9 @@ class BridgeFolder:
             "duplicate_branch_groups": len(self._duplicate_signatures),
             "duplicate_branch_candidates": self.duplicate_branch_candidates,
             "fold_compile_seconds": time.perf_counter() - started,
+            "portable_gemm_calls": self.portable_gemm_calls,
+            "portable_gemm_failures": self.portable_gemm_failures,
+            "portable_gemm_backend": getattr(self.gemm_backend, "backend", None),
         }
 
     def close(self) -> None:
@@ -258,7 +267,24 @@ class BridgeFolder:
         elif e.kind == "matrix_proj":
             mats = {"g": (self._w_x(b, "weight", wi), gin)}
         else:
-            mats = {"m": (self._x_w(wo, b, "weight") @ wi, gin or gout)}
+            left = self._x_w(wo, b, "weight")
+            folded = None
+            if (e.kind == "slice" and self.gemm_backend is not None
+                    and left.device.type == "cpu" and wi.device.type == "cpu"
+                    and left.dtype == torch.float32 and wi.dtype == torch.float32):
+                try:
+                    folded = self.gemm_backend(left.contiguous(), wi.contiguous())
+                    if (not isinstance(folded, torch.Tensor) or folded.device.type != "cpu"
+                            or folded.dtype != torch.float32
+                            or tuple(folded.shape) != (left.shape[0], wi.shape[1])):
+                        raise RuntimeError("portable GEMM returned an invalid output")
+                    self.portable_gemm_calls += 1
+                except Exception:
+                    self.portable_gemm_failures += 1
+                    folded = None
+            if folded is None:
+                folded = left @ wi
+            mats = {"m": (folded, gin or gout)}
         if self._install_forward:
             return {k: v.requires_grad_(need) for k, (v, need) in mats.items()}
         # Inference compilation is detached and remains safe inside inference_mode().

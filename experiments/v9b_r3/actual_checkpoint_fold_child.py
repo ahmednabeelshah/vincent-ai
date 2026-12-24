@@ -124,7 +124,7 @@ def token_agreement(reference, candidate):
     }
 
 
-def run_incremental(model, tokenizer, prompts, exact_batch_greedy, *, max_new_tokens, batch_size, fold, lvpa):
+def run_incremental(model, tokenizer, prompts, exact_batch_greedy, *, max_new_tokens, batch_size, fold, lvpa, portable_gemm=None):
     report = {}
     started = time.perf_counter()
     outputs = exact_batch_greedy(
@@ -137,6 +137,7 @@ def run_incremental(model, tokenizer, prompts, exact_batch_greedy, *, max_new_to
         report=report,
         fold_bridges=fold,
         lvpa=lvpa,
+        portable_gemm=portable_gemm,
     )
     return outputs, report, time.perf_counter() - started
 
@@ -264,6 +265,12 @@ def child(root: Path, binding: str, deadline: float) -> None:
         from vincent.neural_fusion.vincent_native.pilot_acceptance import numeric_answer
         from experiments.v9b_r3.cpu_inference_acceleration import exact_batch_greedy
 
+        from experiments.v9b_r3.cpu_inference_acceleration import load_portable_gemm
+        portable_gemm = None
+        portable_gemm_path = os.environ.get("VINCENT_VFOLD_GEMM_LIBRARY", "").strip()
+        if portable_gemm_path:
+            portable_gemm = load_portable_gemm(portable_gemm_path)
+
         def guard(required_ram=GIB):
             require(time.monotonic() < deadline, "experiment deadline")
             require(available_memory() >= required_ram, "CPU memory envelope")
@@ -385,6 +392,7 @@ def child(root: Path, binding: str, deadline: float) -> None:
         folded, folded_report, folded_wall = run_incremental(
             model, tokenizer, prompts, exact_batch_greedy,
             max_new_tokens=max_new_tokens, batch_size=batch_size, fold=True, lvpa=False,
+            portable_gemm=portable_gemm,
         )
         result["folded_fp32"] = {
             "wall_seconds_including_audit": folded_wall,
@@ -405,6 +413,9 @@ def child(root: Path, binding: str, deadline: float) -> None:
                 "total_variation_max": folded_report.get("distribution_tv_max"),
             },
             "folded_branches": folded_report.get("folded_branches"),
+            "portable_gemm_backend": folded_report.get("portable_gemm_backend"),
+            "portable_gemm_calls": folded_report.get("portable_gemm_calls", 0),
+            "portable_gemm_failures": folded_report.get("portable_gemm_failures", 0),
             "folded_operator_bytes": folded_report.get("folded_bytes"),
             "unique_folded_bytes": folded_report.get("unique_folded_bytes"),
             "branch_cse_hits": folded_report.get("branch_cse_hits"),
