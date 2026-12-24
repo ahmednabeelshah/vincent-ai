@@ -1,5 +1,7 @@
 name: Vincent Unified continuous research
 on:
+  schedule:
+    - cron: '*/15 * * * *'
   push:
     branches: [research/continuous-evolution-20261219, main]
     paths:
@@ -58,7 +60,7 @@ jobs:
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_engine.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_workflow.py' -v
   external-coding-claim:
-    if: always() && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && vars.VINCENT_DATABRICKS_OWNER_AUTHORIZED == 'true' && vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'false' && needs.contracts.result == 'skipped'
+    if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && vars.VINCENT_DATABRICKS_OWNER_AUTHORIZED == 'true' && vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'false' && vars.VINCENT_GROQ_FREE_TIER_CONFIRMED == 'true' && needs.contracts.result == 'skipped'
     needs: [contracts]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
@@ -129,26 +131,28 @@ jobs:
           persist-credentials: false
           lfs: false
           submodules: false
-      - name: Check Databricks secret presence without revealing it
-        id: databricks-auth
+      - name: Check Groq API key presence without revealing it
+        id: groq-auth
         env:
-          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: |
           mkdir -p candidate
-          if [ -n "$DATABRICKS_TOKEN" ]; then
+          if [ -n "$GROQ_API_KEY" ]; then
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: Record missing credential as a hold
-        if: steps.databricks-auth.outputs.available != 'true'
+      - name: Record missing Groq credential as a hold
+        if: steps.groq-auth.outputs.available != 'true'
         run: python3 -m vincent.external_coding.worker failure --output candidate/failure.json --code AUTH_OR_PERMISSION --message "DATABRICKS_TOKEN GitHub secret is not configured"
-      - name: Run Databricks-hosted reasoning, coding and independent review
+      - name: Run Groq Free-tier reasoning, coding and independent review
         id: propose
-        if: steps.databricks-auth.outputs.available == 'true'
+        if: steps.groq-auth.outputs.available == 'true'
         env:
           TASK_ID: ${{ needs.external-coding-claim.outputs.task_id }}
-          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          VINCENT_EXTERNAL_CODING_PROVIDER: groq
+          VINCENT_GROQ_FREE_TIER_CONFIRMED: ${{ vars.VINCENT_GROQ_FREE_TIER_CONFIRMED }}
           GITHUB_RUN_ID: ${{ github.run_id }}
         run: |
           python3 -m vincent.external_coding.worker propose \
