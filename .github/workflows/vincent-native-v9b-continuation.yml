@@ -1,0 +1,25 @@
+name: Vincent native V9B bounded continuation
+on:
+  workflow_run:
+    workflows: ["Vincent native V9B CPU validation"]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  continue:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Dispatch the next existing unified cycle only after a verified native receipt
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/vincent_native_v9b_continuation.py dispatch

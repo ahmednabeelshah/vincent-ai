@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Bounded, receipt-gated continuation for the existing native V9B research cycle."""
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import os
+import urllib.error
+import urllib.request
+
+REPOSITORY = "ahmednabeelshah/vincent-ai"
+STATE_BRANCH = "research/vincent-frontier-autonomy-state"
+STATE_PATH = "frontier_state/native_v9b_activation.json"
+STAGES = ("H-003", "H-004", "H-006")
+API = "https://api.github.com"
+
+
+def request(method: str, url: str, token: str, payload: dict | None = None):
+    body = None if payload is None else json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=body,
+        method=method,
+        headers={
+            "Authorization": "Bearer " + token,
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "Content-Type": "application/json",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=30) as response:
+        raw = response.read()
+        return response.status, json.loads(raw) if raw else None
+
+
+def read_state(token: str):
+    url = f"{API}/repos/{REPOSITORY}/contents/{STATE_PATH}?ref={STATE_BRANCH}"
+    try:
+        _, entry = request("GET", url, token)
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return None
+        raise
+    return json.loads(base64.b64decode(entry["content"]).decode("utf-8"))
+
+
+def next_stage(state: dict | None, parent_run_id: str):
+    if not isinstance(state, dict) or not parent_run_id.isdigit():
+        return None
+    index = state.get("stage_index")
+    if type(index) is not int or index not in (1, 2):
+        return None
+    if str(state.get("last_parent_run_id", "")) != parent_run_id:
+        return None
+    receipts = state.get("receipts")
+    if not isinstance(receipts, list) or len(receipts) < index:
+        return None
+    receipt = receipts[-1]
+    required = (
+        receipt.get("stage") == STAGES[index - 1],
+        str(receipt.get("parent_run_id", "")) == parent_run_id,
+        receipt.get("actual_model") is True,
+        receipt.get("asset_sha256_verified") is True,
+        receipt.get("checkpoint_inventory_verified") is True,
+        receipt.get("checkpoint_writes") == 0,
+        receipt.get("model_or_data_published") is False,
+    )
+    return STAGES[index] if all(required) else None
+
+
+def admit(token: str, parent_run_id: str) -> bool:
+    return next_stage(read_state(token), parent_run_id) is not None
+
+
+def dispatch(token: str):
+    state = read_state(token)
+    if not isinstance(state, dict):
+        print("NATIVE_SEQUENCE_NOT_READY")
+        return False
+    parent_run_id = str(state.get("last_parent_run_id", ""))
+    stage = next_stage(state, parent_run_id)
+    if stage is None:
+        print("NATIVE_SEQUENCE_COMPLETE_OR_NOT_VERIFIED")
+        return False
+    url = f"{API}/repos/{REPOSITORY}/dispatches"
+    status, _ = request(
+        "POST", url, token,
+        {
+            "event_type": "native_v9b_continue",
+            "client_payload": {"parent_run_id": parent_run_id},
+        },
+    )
+    if status != 204:
+        raise RuntimeError("native_continuation_dispatch_failed")
+    print(f"NATIVE_CONTINUATION_DISPATCHED next_stage={stage}")
+    return True
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=("admit", "dispatch"))
+    parser.add_argument("--parent-run-id", default="")
+    args = parser.parse_args()
+    token = os.environ.get("GITHUB_TOKEN", "")
+    if not token:
+        raise SystemExit("GITHUB_TOKEN required")
+    if args.mode == "admit":
+        allowed = admit(token, args.parent_run_id)
+        output = os.environ.get("GITHUB_OUTPUT")
+        if output:
+            with open(output, "a", encoding="utf-8") as stream:
+                stream.write("continue=" + ("true" if allowed else "false") + "\n")
+        print("NATIVE_CONTINUATION_ADMITTED" if allowed else "NATIVE_CONTINUATION_REJECTED")
+    else:
+        dispatch(token)
+
+
+if __name__ == "__main__":
+    main()

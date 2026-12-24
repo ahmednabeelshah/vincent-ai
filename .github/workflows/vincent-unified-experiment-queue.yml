@@ -18,10 +18,11 @@ on:
       - 'vincent/external_coding/**'
       - 'docs/research_intelligence/DATABRICKS_EXTERNAL_CODING_ENGINE_20261224.md'
       - 'docs/research_intelligence/DATABRICKS_EXTERNAL_CODING_ACTIVATION_20261224.md'
-      - '.github/workflows/vincent-unified-experiment-queue.yml'
   pull_request:
     branches: [main]
   workflow_dispatch:
+  repository_dispatch:
+    types: [native_v9b_continue]
   workflow_call:
     inputs:
       external_coding_only:
@@ -64,11 +65,12 @@ jobs:
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_frontier_autonomy.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_engine.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_workflow.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_continuation.py' -v
   external-coding-claim:
     # Owner consent and unverified-pricing acceptance are task-scoped in the state queue
     # and revalidated by worker.claim (exact task ID, cost_risk_accepted, one live cycle).
     # This permits the existing controller push to start the explicitly authorized one-shot task.
-    if: always() && github.ref == 'refs/heads/main' && (inputs.external_coding_only == true || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
+    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'repository_dispatch' && (inputs.external_coding_only == true || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
     needs: [contracts]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
@@ -337,9 +339,31 @@ jobs:
             git -C external-state push origin HEAD:research/vincent-external-coding-state
           fi
 
+  native-continuation-admission:
+    if: github.event_name == 'repository_dispatch' && github.event.action == 'native_v9b_continue'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    outputs:
+      continue: ${{ steps.gate.outputs.continue }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Validate the preceding native stage receipt
+        id: gate
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PARENT_RUN_ID: ${{ github.event.client_payload.parent_run_id }}
+        run: python3 scripts/vincent_native_v9b_continuation.py admit --parent-run-id "$PARENT_RUN_ID"
+
   cycle:
-    if: always() && github.ref == 'refs/heads/main' && inputs.external_coding_only != true && (github.event_name == 'workflow_dispatch' || needs.contracts.result == 'success')
-    needs: contracts
+    if: always() && github.ref == 'refs/heads/main' && inputs.external_coding_only != true && (github.event_name == 'workflow_dispatch' || needs.contracts.result == 'success' || (github.event_name == 'repository_dispatch' && github.event.action == 'native_v9b_continue' && needs.native-continuation-admission.outputs.continue == 'true'))
+    needs: [contracts, native-continuation-admission]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
