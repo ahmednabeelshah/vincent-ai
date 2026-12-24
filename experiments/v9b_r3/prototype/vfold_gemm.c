@@ -26,7 +26,14 @@ static int vf_validate(const float *a, const float *b, float *c,
     if (m * k > SIZE_MAX / sizeof(float) ||
         k * n > SIZE_MAX / sizeof(float) ||
         m * n > SIZE_MAX / sizeof(float)) return -1;
-    if (c == a || c == b) return -3;
+    const size_t a_bytes = m * k * sizeof(float);
+    const size_t b_bytes = k * n * sizeof(float);
+    const size_t c_bytes = m * n * sizeof(float);
+    const uintptr_t a0 = (uintptr_t)a, b0 = (uintptr_t)b, c0 = (uintptr_t)c;
+    if (a0 > UINTPTR_MAX - a_bytes || b0 > UINTPTR_MAX - b_bytes ||
+        c0 > UINTPTR_MAX - c_bytes) return -1;
+    const uintptr_t a1 = a0 + a_bytes, b1 = b0 + b_bytes, c1 = c0 + c_bytes;
+    if ((c0 < a1 && a0 < c1) || (c0 < b1 && b0 < c1)) return -3;
     return 0;
 }
 
