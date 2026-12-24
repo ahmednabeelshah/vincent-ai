@@ -1,9 +1,9 @@
 {
   "discovery_inventory": {
-    "public_modules_inspected": 109,
-    "test_files_inspected": 56,
     "modules_with_linked_tests": 61,
     "novel_experiments": 427,
+    "public_modules_inspected": 109,
+    "test_files_inspected": 56,
     "weaknesses_detected": 97
   },
   "schema_version": 1,
@@ -2186,31 +2186,6 @@
       "test_timeout_seconds": 600
     },
     {
-      "task_id": "auto-research-89185d26b90c5c7822fe466877959bbb",
-      "opportunity_id": "89185d26b90c5c7822fe466877959bbbf664981005226afe25399f1d100109e1",
-      "opportunity_evidence": "89185d26b90c5c7822fe466877959bbbf664981005226afe25399f1d100109e1",
-      "experiment_spec": {
-        "scopes": [
-          {
-            "path": "vincent/reasoning/reward.py",
-            "kind": "class",
-            "name": "RewardModel",
-            "nodes": 459,
-            "loops": 9,
-            "branches": 3
-          }
-        ],
-        "files": {
-          "vincent/reasoning/reward.py": "fa21dc598a8671ee17bbde795edbbf000c18cf686ed01d7b31e0c55d9d27ff6c"
-        },
-        "test": "tests/test_ws_reasoning.py",
-        "test_sha256": "3f5f4ea368c47b7c77ee0fa9862201de7d5ea5975851e63f896fbba5be1b2965",
-        "experiment": "regression_or_efficiency"
-      },
-      "status": "QUEUED",
-      "target_branch": "main",
-      "logical_base_sha": "18679d44f348e23bbb14d3b0e7ad6934f6bb4bfd",
-      "task": "Independently inspect this evidence-selected research scope: vincent/reasoning/reward.py:RewardModel. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "context_paths": [
         "tests/test_ws_reasoning.py",
         "vincent/reasoning/reward.py"
@@ -2218,6 +2193,45 @@
       "editable_paths": [
         "vincent/reasoning/reward.py"
       ],
+      "experiment_spec": {
+        "experiment": "regression_or_efficiency",
+        "files": {
+          "vincent/reasoning/reward.py": "fa21dc598a8671ee17bbde795edbbf000c18cf686ed01d7b31e0c55d9d27ff6c"
+        },
+        "scopes": [
+          {
+            "branches": 3,
+            "kind": "class",
+            "loops": 9,
+            "name": "RewardModel",
+            "nodes": 459,
+            "path": "vincent/reasoning/reward.py"
+          }
+        ],
+        "test": "tests/test_ws_reasoning.py",
+        "test_sha256": "3f5f4ea368c47b7c77ee0fa9862201de7d5ea5975851e63f896fbba5be1b2965"
+      },
+      "generate_independent_acceptance_test": true,
+      "last_error_code": "OWNER_AUTHORIZATION_REQUIRED",
+      "logical_base_sha": "18679d44f348e23bbb14d3b0e7ad6934f6bb4bfd",
+      "opportunity_evidence": "89185d26b90c5c7822fe466877959bbbf664981005226afe25399f1d100109e1",
+      "opportunity_id": "89185d26b90c5c7822fe466877959bbbf664981005226afe25399f1d100109e1",
+      "owner_authorization": {
+        "allow_cpu_self_correction": true,
+        "authorized_task_id": "auto-research-89185d26b90c5c7822fe466877959bbb",
+        "billing_status": "VERIFIED_FREE",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "owner_authorized": true,
+        "source": "Durable owner authorization after verified genuine live validation",
+        "standing_policy_id": "vincent-external-research-20261224-v2-deepseek",
+        "standing_policy_sha256": "44cf45397c47bb92c5195c800f6f702bbf218af28944e00b1ad9c4fb0608aeea"
+      },
+      "owner_authorized_live_cycles_started": 0,
+      "status": "PROVIDER_HOLD",
+      "target_branch": "main",
+      "task": "Independently inspect this evidence-selected research scope: vincent/reasoning/reward.py:RewardModel. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
+      "task_id": "auto-research-89185d26b90c5c7822fe466877959bbb",
       "test_command": [
         "python3",
         "-m",
@@ -2225,42 +2239,29 @@
         "-q",
         "tests/test_ws_reasoning.py"
       ],
-      "test_timeout_seconds": 600,
       "test_ram_mb": 4096,
-      "owner_authorized_live_cycles_started": 0,
-      "owner_authorization": {
-        "owner_authorized": true,
-        "authorized_task_id": "auto-research-89185d26b90c5c7822fe466877959bbb",
-        "billing_status": "VERIFIED_FREE",
-        "cost_risk_accepted": true,
-        "maximum_live_cycles": 1,
-        "allow_cpu_self_correction": true,
-        "standing_policy_id": "vincent-external-research-20261224-v2-deepseek",
-        "standing_policy_sha256": "44cf45397c47bb92c5195c800f6f702bbf218af28944e00b1ad9c4fb0608aeea",
-        "source": "Durable owner authorization after verified genuine live validation"
-      },
-      "generate_independent_acceptance_test": true,
+      "test_timeout_seconds": 600,
       "weakness_findings": [
         {
+          "detail": "math_shepherd_examples contains nested loop depth 3",
           "kind": "nested_loop",
-          "path": "vincent/reasoning/reward.py",
           "line": 151,
-          "severity": 6,
-          "detail": "math_shepherd_examples contains nested loop depth 3"
+          "path": "vincent/reasoning/reward.py",
+          "severity": 6
         },
         {
+          "detail": "fit contains nested loop depth 2",
           "kind": "nested_loop",
-          "path": "vincent/reasoning/reward.py",
           "line": 69,
-          "severity": 5,
-          "detail": "fit contains nested loop depth 2"
+          "path": "vincent/reasoning/reward.py",
+          "severity": 5
         },
         {
+          "detail": "outcome_examples contains nested loop depth 2",
           "kind": "nested_loop",
-          "path": "vincent/reasoning/reward.py",
           "line": 140,
-          "severity": 5,
-          "detail": "outcome_examples contains nested loop depth 2"
+          "path": "vincent/reasoning/reward.py",
+          "severity": 5
         }
       ]
     }
