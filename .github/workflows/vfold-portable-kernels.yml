@@ -1,7 +1,13 @@
 name: Vincent portable scalar and AVX2 GEMM
 on:
   push:
-    branches: [research/cpu-inference-fpoc-20261224]
+    branches: [research/vfold-portable-kernels-20261224]
+    paths:
+      - 'experiments/v9b_r3/prototype/vfold_gemm.*'
+      - 'experiments/v9b_r3/prototype/test_vfold_gemm.py'
+      - '.github/workflows/vfold-portable-kernels.yml'
+  pull_request:
+    branches: [main]
     paths:
       - 'experiments/v9b_r3/prototype/vfold_gemm.*'
       - 'experiments/v9b_r3/prototype/test_vfold_gemm.py'
