@@ -1,7 +1,7 @@
 {
   "discovery_inventory": {
     "modules_with_linked_tests": 56,
-    "novel_experiments": 338,
+    "novel_experiments": 337,
     "public_modules_inspected": 100,
     "test_files_inspected": 51
   },
@@ -1984,6 +1984,62 @@
         "pytest",
         "-q",
         "tests/test_ws_routing.py"
+      ],
+      "test_ram_mb": 4096,
+      "test_timeout_seconds": 600
+    },
+    {
+      "context_paths": [
+        "tests/stress/test_stress.py",
+        "vincent/engine/router.py"
+      ],
+      "editable_paths": [
+        "vincent/engine/router.py"
+      ],
+      "experiment_spec": {
+        "experiment": "regression_or_efficiency",
+        "files": {
+          "vincent/engine/router.py": "1aab743cfb3968713bd33e11d30815c8342ab706b3accb79e8ae5ed15668a07b"
+        },
+        "scopes": [
+          {
+            "branches": 8,
+            "kind": "class",
+            "loops": 10,
+            "name": "NeuralRouter",
+            "nodes": 1598,
+            "path": "vincent/engine/router.py"
+          }
+        ],
+        "test": "tests/stress/test_stress.py",
+        "test_sha256": "6b5db3c29c88465c6aa2b03cb30a91074fad97fed0a20f9b0e35f9cccbcb1817"
+      },
+      "logical_base_sha": "9fe74f5c3e5b8613b62b11b5e5c10fcc6d9bdd4b",
+      "opportunity_evidence": "ea4e5ed128475b93dc1fe6c3b4e50554561005b732de74fad3917439d931f399",
+      "opportunity_id": "ea4e5ed128475b93dc1fe6c3b4e50554561005b732de74fad3917439d931f399",
+      "owner_authorization": {
+        "allow_cpu_self_correction": true,
+        "authorized_task_id": "auto-research-ea4e5ed128475b93dc1fe6c3b4e50554",
+        "billing_status": "UNVERIFIED",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "owner_authorized": true,
+        "source": "Durable owner authorization after verified genuine live validation",
+        "standing_policy_id": "vincent-external-research-20261224-v1",
+        "standing_policy_sha256": "ef8c7e525d2c26371c5716f473b32dfccf64e8bf32f84d558f6c66726d903e6f"
+      },
+      "owner_authorized_live_cycle_started_at": 1798121727,
+      "owner_authorized_live_cycles_started": 1,
+      "status": "QUEUED",
+      "target_branch": "main",
+      "task": "Independently inspect this evidence-selected research scope: vincent/engine/router.py:NeuralRouter. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
+      "task_id": "auto-research-ea4e5ed128475b93dc1fe6c3b4e50554",
+      "test_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/stress/test_stress.py"
       ],
       "test_ram_mb": 4096,
       "test_timeout_seconds": 600
