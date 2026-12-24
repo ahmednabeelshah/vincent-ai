@@ -47,7 +47,7 @@ Offline test coverage added for:
 - Resuming the same REPAIR_PENDING item only after its recorded reset while retaining patch and feedback.
 - A mocked model-backed proposal followed by the existing credential-free isolated CPU test, isolated candidate push, and human-review receipt.
 
-The end-to-end test uses synthetic fixtures and a mocked model pipeline. It consumes no Databricks inference tokens and is not evidence of live model permission, inference coverage or a live provider recovery. GitHub Actions CI is the authoritative execution environment for this suite; its run and exact tested SHA will be recorded in the PR and handoff after completion.
+The end-to-end test uses synthetic fixtures and a mocked model pipeline. It consumes no Databricks inference tokens and is not evidence of live model permission, inference coverage or a live provider recovery. GitHub Actions run 51517728476 completed successfully on tested code head f08988ae1910a27cc01eea2976303555e609507e (workflow run 615, contracts job). The external-coding engine suite passed 47/47, workflow gate suite 5/5, and native research contract suites passed 31/31 (9 + 1 + 13 + 8), for 83 passing tests total. The full contracts job conclusion was success. On the research-branch push, the native research cycle and all external-coding jobs were skipped by their main/manual-dispatch guards. The test run did not invoke Databricks inference.
 
 ## Boundaries and activation decision
 
