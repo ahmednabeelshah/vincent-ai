@@ -17,6 +17,19 @@ ChatGPT is the coordinator and will independently verify results. The owner does
 Writing: never use an em dash.
 
 
+## Temporary owner-authorized V9B native CPU checkpoint-read exception (2026-12-24 IST)
+
+The owner explicitly authorizes the exact immutable V9B checkpoint release in `ahmednabeelshah/vincent-checkpoints` to be read by the existing Vincent native workflow on standard GitHub-hosted `ubuntu-24.04` CPU runners only. This exception expires at **2027-01-01 00:00 IST** and applies to no other checkpoint, repository, data source or workflow.
+
+- Zero-cost public CPU only. No GPU, paid compute, Databricks execution, paid inference, new scheduler or external fallback.
+- Read-only checkpoint access. Preserve all original checkpoint assets and manifests; checkpoint writes remain zero.
+- Checkpoint and validation data stay in a dedicated ephemeral runner-temp directory with restrictive permissions and are deleted on success or failure. Never place checkpoint contents, tensor names, corpus/validation records or raw prompts/outputs in logs, caches, artifacts, commits, public state or dashboards.
+- The native workflow publishes only sanitized aggregate verification and experiment metrics. No cache or artifact upload is permitted for this workflow.
+- Keep the checkpoint repository visibility unchanged. Do not alter Claude's controller, Databricks workflows, credentials, or existing checkpoint security gates.
+- At expiry, fail closed and keep native activation disabled until the owner grants a new explicit authorization.
+
+This is a narrow time-limited exception to the default rule below, not a general authorization to run private weights or data on public runners.
+
 ## Native 617M Activation Blocker and Legacy Nextgen Retirement, 2026-12-23 UTC
 
 Verified post-fix frontier autonomy runs on `main`: `51336913543` (`08c939f`, `93.66s`, `H-007`/`H-008` REJECTED, `H-009` INCONCLUSIVE, [comment 7993359898](https://github.com/ahmednabeelshah/vincent-ai/issues/19#issuecomment-7993359898)), `51336986542` (`8fe4a15`, `123.70s`, non-recursion test passed, `H-005-CONF`/`H-009-CONF` REJECTED, `H-010` INCONCLUSIVE, [comment 7993461082](https://github.com/ahmednabeelshah/vincent-ai/issues/19#issuecomment-7993461082)), and external 15-min Cycle 7 `51338376641` (`f8d956d`, `100.23s`, `H-010-CONF`/`H-011-CONF` REJECTED, `H-011` INCONCLUSIVE, [comment 7993576987](https://github.com/ahmednabeelshah/vincent-ai/issues/19#issuecomment-7993576987)). End of Cycle 7 (`76c08986`): 29 generated, 21 completed (6 accepted, 7 inconclusive, 8 rejected), 4 queued (`H-012`..`H-015`), 7/7 consecutive meaningful cycles, 31 fingerprints (10 historical), 3 exact duplicates prevented, 0.144201 CPU-h, peak RSS 835.1 MiB. Redundant GitHub CPU workflow `Vincent next-generation research` (`464849328`, `.github/workflows/vincent-nextgen-research.yml`, run `51330144200`) paused via `disabled_manually`; zero run fired after Cycle 7 (last `51338073263` at `12:58:51Z`); source, `research/vincent-nextgen-state` (30 records), and history preserved. **Native 617M weights BLOCKED (`actual_model: false` retained):** `vincent-ai` is public (`AGENTS.md` line 130 forbids private weights/creds on public runners), `ahmednabeelshah/vincent-checkpoints` returns `HTTP 403` to this integration, and zero checkpoint/storage secrets exist on `vincent-ai`. Ready specs (`NAT-H004-MUON-ORTHO`, `NAT-H006-INT8-ADAMW`, `NAT-H003-MMAP-OPT`) and owner options (private runner/repo, Databricks CPU lane, or local exception) documented in [NATIVE_ACTIVATION_BLOCKER_20261223.md](https://github.com/ahmednabeelshah/vincent-ai/blob/main/docs/research_intelligence/NATIVE_ACTIVATION_BLOCKER_20261223.md). Claude Databricks controller untouched.
