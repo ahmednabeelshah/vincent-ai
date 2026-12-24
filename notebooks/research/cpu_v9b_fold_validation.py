@@ -194,3 +194,5 @@ dbutils.notebook.exit(json.dumps(metrics, sort_keys=True, allow_nan=False))
 # Reviewed entrypoint: actual-checkpoint 50-prompt CPU-only comparison; immutable PINS above.
 
 # Admission invariant: the reviewed digest binds the complete 50-prompt notebook source.
+
+# Review contract: fixed source pins and zero-write execution remain mandatory.
