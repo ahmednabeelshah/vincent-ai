@@ -655,7 +655,6 @@ class QuotaRecoveryLifecycleContracts(unittest.TestCase):
         from contextlib import redirect_stdout
         from io import StringIO
         from types import SimpleNamespace
-        from vincent.external_coding import worker as worker_module
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -750,12 +749,15 @@ class QuotaRecoveryLifecycleContracts(unittest.TestCase):
                 def __enter__(self): return self
                 def __exit__(self, *_): return None
 
+            received_proposal = {}
+
             class FakePipeline:
                 def __init__(self, client):
                     self.stage_status = {"generation": True, "review": True, "correction": False}
                     self.failure_stage = None
                     self.failure_category = None
                 def propose(self, **kwargs):
+                    received_proposal.update(kwargs)
                     return Candidate(**kwargs)
 
             candidate_dir = root / "candidate"
@@ -768,6 +770,8 @@ class QuotaRecoveryLifecycleContracts(unittest.TestCase):
                  patch("vincent.external_coding.worker.ExternalCodingPipeline", FakePipeline), \
                  redirect_stdout(StringIO()):
                 command_propose(args)
+            self.assertEqual(received_proposal["prior_patch"], "previous validated patch feedback")
+            self.assertEqual(received_proposal["test_feedback"], "Earlier CPU test failed before provider quota hold.")
 
             test_args = SimpleNamespace(
                 repo=str(repo), state_dir=str(state), candidate_dir=str(candidate_dir),
