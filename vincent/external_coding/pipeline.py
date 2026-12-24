@@ -186,6 +186,12 @@ def validate_patch(patch: str, editable_paths: Sequence[str]) -> list[str]:
         raise PatchValidationError("PATCH_SYMLINK_UNSUPPORTED", "Symlink changes are not accepted")
     if not any(line.startswith("diff --git ") for line in patch.splitlines()):
         raise PatchValidationError("PATCH_DIFF_HEADER_MISSING", "A canonical git diff header is required")
+    _, hunk_corrections = normalize_unified_diff_hunks(patch)
+    if hunk_corrections:
+        raise PatchValidationError(
+            "PATCH_HUNK_COUNTS_UNNORMALIZED",
+            "Patch hunk counts must be canonicalized before validation",
+        )
 
     allowed = set(validate_editable_paths(editable_paths))
     changed = set()
