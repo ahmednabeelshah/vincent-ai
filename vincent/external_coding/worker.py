@@ -518,6 +518,9 @@ def command_propose(args) -> int:
     editable = task.get("editable_paths")
     if not isinstance(editable, list):
         raise CodingEngineError("editable_paths must be a non-empty list")
+    restricted = standing.restricted_function(task)
+    if restricted and editable != ["vincent/benchmarks/metrics.py"]:
+        raise CodingEngineError("Scoped task must retain the approved pure metric file")
     _validate_test_command(test_command, repo)
     benchmark_command = task.get("benchmark_command")
     if benchmark_command is not None:
@@ -552,8 +555,11 @@ def command_propose(args) -> int:
             prior_patch=prior_patch, test_feedback=feedback,
             cycle_seconds=max(30.0, cycle_deadline-time.monotonic()),
             static_validate=lambda patch, allowed: _static_candidate(
-                repo, patch, allowed, standing.restricted_function(task)),
+                repo, patch, allowed, restricted),
             regenerate_malformed=task.get("owner_authorization", {}).get("allow_cpu_self_correction") is True,
+            function_replacement=({"path": editable[0], "function": restricted,
+                                   "source": (repo / editable[0]).read_text(encoding="utf-8")}
+                                  if restricted else None),
         )
     previous_sha = str(task.get("last_patch_sha256", ""))
     prior_failures = set(task.get("failed_patch_sha256s", []))

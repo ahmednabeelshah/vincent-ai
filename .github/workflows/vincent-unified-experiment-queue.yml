@@ -69,6 +69,7 @@ jobs:
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_engine.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_workflow.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_standing.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_function_protocol.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_continuation.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_h003_budget.py' -v
   external-coding-offline-output:
@@ -177,6 +178,7 @@ jobs:
           VINCENT_REQUIRE_OS_SANDBOX: "true"
         run: |
           python3 -m unittest discover -s tests -p test_external_coding_isolation.py -v
+          python3 -m unittest discover -s tests -p test_external_coding_function_protocol.py -v
           PYTHONPATH=tests:. python3 -m unittest test_external_coding_engine.ComprehensiveRepairRegression.test_cpu_failure_then_successful_correction_same_authorization -v
   external-coding-offline-receipt:
     if: always() && github.event_name == 'pull_request'
