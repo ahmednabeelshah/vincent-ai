@@ -24,6 +24,15 @@ class NativeH003BudgetContractTests(unittest.TestCase):
         self.assertNotIn('print(task["prompt"])', source)
         self.assertNotIn('print(output["generated_text"])', source)
 
+    def test_unaccepted_prior_stage_fails_closed_before_checkpoint_download(self):
+        source = (ROOT / "scripts" / "vincent_native_v9b.py").read_text()
+        self.assertIn("stage_chain_accepted(state, index)", source)
+        self.assertIn('"status": "PREVIOUS_NATIVE_STAGE_NOT_ACCEPTED"', source)
+        self.assertLess(
+            source.index("stage_chain_accepted(state, index)"),
+            source.index("provenance = download_release(bundle_dir)"),
+        )
+
     def test_cpu_execution_budget_is_extended_without_gpu_or_cache(self):
         workflow = (ROOT / ".github" / "workflows" / "vincent-native-v9b-cpu.yml").read_text()
         self.assertIn("runs-on: ubuntu-24.04", workflow)
