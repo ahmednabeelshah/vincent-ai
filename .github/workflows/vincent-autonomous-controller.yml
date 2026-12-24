@@ -1,4 +1,5 @@
 name: Vincent autonomous research controller
+# External coding one-shot trigger: bridge-fold-signature-memoization-002 (existing controller only; no native cycle)
 on:
   push:
     branches: [research/unified-controller-20261217, research/unified-autonomy-v2-20261222, research/autonomy-v3-campaigns-20261222, research/autonomy-v4-model-coding-20261222, research/autonomy-v4-immediate-publish-20261222, research/quota-aware-external-coding-20261224, fix/task-scoped-live-authorization-20261224, main]
