@@ -1,6 +1,6 @@
 """Minimal Unity Gateway client for Vincent external coding."""
 from __future__ import annotations
-import json, os, re, time, urllib.error, urllib.request
+import json, math, os, re, time, urllib.error, urllib.request
 from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone
 from dataclasses import dataclass
@@ -50,7 +50,7 @@ def _retry_seconds(value, now=None):
     now = time.time() if now is None else float(now)
     try:
         number = float(str(value).strip())
-        return max(0.0, number) if number >= 0 else None
+        return max(0.0, number) if math.isfinite(number) and number >= 0 else None
     except (TypeError, ValueError):
         pass
     try:
@@ -77,7 +77,7 @@ def _retry_metadata(headers, error_payload):
             raw = headers.get(name)
             try:
                 value = float(str(raw).strip())
-                if value > 0:
+                if math.isfinite(value) and value > 0:
                     reset_at = value if value > 1000000000 else now + value
                     break
             except (TypeError, ValueError):
@@ -112,7 +112,8 @@ def _retry_metadata(headers, error_payload):
                     continue
                 try:
                     value = float(raw)
-                    reset_at = value if value > 1000000000 else now + max(0.0, value)
+                    if math.isfinite(value):
+                        reset_at = value if value > 1000000000 else now + max(0.0, value)
                 except (TypeError, ValueError):
                     try:
                         parsed = parsedate_to_datetime(str(raw))
@@ -210,7 +211,8 @@ class DatabricksClient:
                 # and provider-directed resets remain eligible for delayed recovery.
                 retry_eligible = (retry_after is not None or retry_at is not None
                                   or "request_limit_exceeded" in low or "rate_limit" in low
-                                  or "rate limit" in low)
+                                  or "rate limit" in low
+                                  or ("resource_exhausted" not in low and "too many requests" in low))
                 raise QuotaExceededError(message, exc.code, "QUOTA_OR_RATE_LIMIT",
                                          retry_after, retry_at, retry_eligible) from None
             if exc.code in (401, 403):
