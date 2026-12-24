@@ -435,6 +435,7 @@ class IncrementalCheckpointSync:
     """Manages immutable delta checkpoints, reconstruction, CAS promotion, and rollback."""
 
     ACTIVE_POINTER = "active_pointer.json"
+    WRITER_LEASE_POINTER = "writer_lease.json"
 
     def __init__(
         self,
@@ -443,6 +444,41 @@ class IncrementalCheckpointSync:
     ) -> None:
         self.adapter = adapter
         self.live_promotion_enabled = live_promotion_enabled
+
+    def acquire_writer_lease(self, owner_id: str, ttl_sec: float = 900.0) -> Dict[str, Any]:
+        """Acquire sole-writer durable lease via transactional CAS."""
+        now = time.time()
+        raw, etag = self.adapter.read_with_etag(self.WRITER_LEASE_POINTER)
+        if raw is not None:
+            cur = json.loads(raw.decode("utf-8"))
+            if cur.get("owner_id") != owner_id and float(cur.get("expires_at_utc", 0.0)) > now:
+                raise CASConflictError(
+                    f"Sole-writer lease held by {cur.get('owner_id')} until {cur.get('expires_at_utc')}"
+                )
+        lease = {
+            "owner_id": owner_id,
+            "acquired_at_utc": now,
+            "expires_at_utc": now + ttl_sec,
+        }
+        self.adapter.compare_and_swap_bytes(
+            self.WRITER_LEASE_POINTER, etag, json.dumps(lease, indent=2).encode("utf-8")
+        )
+        return lease
+
+    def release_writer_lease(self, owner_id: str) -> None:
+        """Release sole-writer lease if held by owner_id."""
+        raw, etag = self.adapter.read_with_etag(self.WRITER_LEASE_POINTER)
+        if raw is None:
+            return
+        cur = json.loads(raw.decode("utf-8"))
+        if cur.get("owner_id") != owner_id:
+            raise UnauthorizedPromotionError(
+                f"Cannot release lease owned by {cur.get('owner_id')}"
+            )
+        cleared = {"owner_id": None, "acquired_at_utc": 0.0, "expires_at_utc": 0.0}
+        self.adapter.compare_and_swap_bytes(
+            self.WRITER_LEASE_POINTER, etag, json.dumps(cleared, indent=2).encode("utf-8")
+        )
 
     def init_base_checkpoint(
         self,

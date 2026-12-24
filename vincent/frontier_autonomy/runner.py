@@ -25,6 +25,7 @@ from . import hypotheses as H
 from . import literature
 from . import safety
 from . import self_repair as SR
+from . import native_coordinator as NC
 from .store import GitHubStateStore, LocalStateStore
 
 
@@ -85,6 +86,12 @@ def run_cycle(
 
     # 3. Never permanently stall: replenish queue if drained.
     replenished = H.replenish_frontier_queue(memory, registry)
+    memory["native_coordination"] = {
+        "protocol_version": "1.1.0",
+        "discovered_hypotheses": NC.discover_native_hypotheses(
+            int(memory.get("cycles_completed", 0))
+        ),
+    }
 
     executed: List[Dict[str, Any]] = []
     followups_added: List[str] = []

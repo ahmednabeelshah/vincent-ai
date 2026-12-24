@@ -148,3 +148,21 @@ def test_native_model_forward_backward_and_resume(tmp_path):
     # Evidence-driven discovery responds to retention regression
     hyps = discover_native_hypotheses(2, recent_metrics={"retention_ce_delta": 0.08, "grad_norm": 0.9})
     assert any(h["mechanism"] == "anchor_retention_regularization_sweep" for h in hyps)
+
+
+def test_sole_writer_lease_isolation_and_release(tmp_path):
+    adapter = LocalFixtureStorageAdapter(tmp_path / "lease")
+    sync = IncrementalCheckpointSync(adapter)
+
+    lease = sync.acquire_writer_lease("frontier-coordinator", ttl_sec=60.0)
+    assert lease["owner_id"] == "frontier-coordinator"
+
+    with pytest.raises(CASConflictError, match="Sole-writer lease"):
+        sync.acquire_writer_lease("competing-writer", ttl_sec=60.0)
+
+    with pytest.raises(UnauthorizedPromotionError, match="Cannot release lease"):
+        sync.release_writer_lease("competing-writer")
+
+    sync.release_writer_lease("frontier-coordinator")
+    lease2 = sync.acquire_writer_lease("competing-writer", ttl_sec=60.0)
+    assert lease2["owner_id"] == "competing-writer"
