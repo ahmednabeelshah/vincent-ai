@@ -75,6 +75,9 @@ class DatabricksClient:
         self._token = token if token is not None else os.environ.get("DATABRICKS_TOKEN", "")
         self.base_url = base_url.rstrip("/")
         self.timeout = max(1.0, float(timeout))
+        self.request_diagnostics = []
+        self.current_stage = "initialization"
+        self.last_http_status = None
     def __enter__(self):
         if not self._token: raise ConfigurationError("DATABRICKS_TOKEN is not configured")
         return self
@@ -90,8 +93,10 @@ class DatabricksClient:
             method="POST")
         try:
             with urllib.request.urlopen(request, timeout=max(1.0, timeout)) as response:
+                self.last_http_status = getattr(response, "status", 200)
                 data = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
+            self.last_http_status = exc.code
             raw = exc.read(4096).decode("utf-8", "replace")
             try:
                 body=json.loads(raw); err=body.get("error",body)
@@ -106,6 +111,7 @@ class DatabricksClient:
             if exc.code==404: raise ModelUnavailableError(message,exc.code,"MODEL_NOT_FOUND") from None
             raise ProviderError(message,exc.code,"HTTP_PROVIDER_ERROR") from None
         except (urllib.error.URLError,TimeoutError,OSError) as exc:
+            self.last_http_status = None
             raise ProviderError(_safe_error(type(exc).__name__),code="TRANSPORT_ERROR") from None
         if not isinstance(data,Mapping): raise ProviderError("Malformed JSON response",code="MALFORMED_RESPONSE")
         return data
@@ -123,7 +129,16 @@ class DatabricksClient:
                 raise ContextWindowError("Prompt context exceeds reserved model window")
             timeout=self.timeout if deadline is None else min(self.timeout,max(1.0,deadline-time.monotonic()))
             # Provider-native output limits apply. No max_tokens or max_completion_tokens is sent.
-            data=self._post({"model":model,"messages":conversation},timeout)
+            input_tokens = estimate_tokens("\n".join(m["content"] for m in conversation))
+            try:
+                data=self._post({"model":model,"messages":conversation},timeout)
+            except Exception as exc:
+                from .diagnostics import classify_error, safe_request_record
+                self.request_diagnostics.append(safe_request_record(
+                    stage=self.current_stage, model=model, http_status=self.last_http_status,
+                    input_tokens=input_tokens, completion_status="FAILED",
+                    error_category=classify_error(exc, self.current_stage)))
+                raise
             requests+=1
             choices=data.get("choices")
             if not isinstance(choices,list) or not choices or not isinstance(choices[0],Mapping):
@@ -138,6 +153,12 @@ class DatabricksClient:
             completion_tokens+=int(usage.get("completion_tokens") or 0)
             finish=str(choice.get("finish_reason") or "unknown")
             if text:
+                from .diagnostics import safe_request_record
+                self.request_diagnostics.append(safe_request_record(
+                    stage=self.current_stage, model=model, http_status=self.last_http_status,
+                    input_tokens=int(usage.get("prompt_tokens") or input_tokens),
+                    output_tokens=int(usage.get("completion_tokens") or 0),
+                    completion_status="CONTINUATION_REQUIRED" if finish in ("length","max_tokens") else "COMPLETED"))
                 output.append(text); conversation.append({"role":"assistant","content":text})
                 if finish not in ("length","max_tokens"):
                     return ModelResponse(model,"\n".join(output).strip(),prompt_tokens,completion_tokens,requests,finish)
@@ -148,6 +169,13 @@ class DatabricksClient:
                 conversation.extend([{"role":"assistant","content":""},
                     {"role":"user","content":"Return the final answer now. Do not provide hidden reasoning. Output only the requested artifact."}])
                 continue
+            from .diagnostics import classify_error, safe_request_record
+            empty_error = EmptyModelResponse("empty")
+            self.request_diagnostics.append(safe_request_record(
+                stage=self.current_stage, model=model, http_status=self.last_http_status,
+                input_tokens=int(usage.get("prompt_tokens") or input_tokens),
+                output_tokens=int(usage.get("completion_tokens") or 0),
+                completion_status="FAILED", error_category=classify_error(empty_error, self.current_stage)))
             raise EmptyModelResponse("Provider returned no final text")
     def complete_role(self, role, messages, *, deadline=None):
         if role not in MODEL_REGISTRY: raise ConfigurationError("Unknown model role")
