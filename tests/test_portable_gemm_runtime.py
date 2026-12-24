@@ -4,6 +4,7 @@ from pathlib import Path
 
 import torch
 from torch import nn
+import torch.nn.functional as F
 
 from experiments.v9b_r3.cpu_inference_acceleration import load_portable_gemm
 from vincent.neural_fusion.bridge_fold import BridgeFolder
@@ -11,7 +12,9 @@ from vincent.neural_fusion.vincent_native.architecture import HeterogeneousPeerB
 
 
 class LinearSliceBranch(HeterogeneousPeerBranch):
-    pass
+    def forward(self, x):
+        projected = self.out_bridge(F.linear(self.in_bridge(x), self._get_weight("weight", x.dtype)))
+        return self.branch_scale * self.branch_norm(projected)
 
 
 class TinyModel(nn.Module):
