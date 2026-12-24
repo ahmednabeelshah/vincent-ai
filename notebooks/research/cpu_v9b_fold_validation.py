@@ -192,3 +192,5 @@ metrics["parent_peak_rss_bytes"] = resource.getrusage(resource.RUSAGE_SELF).ru_m
 dbutils.notebook.exit(json.dumps(metrics, sort_keys=True, allow_nan=False))
 
 # Reviewed entrypoint: actual-checkpoint 50-prompt CPU-only comparison; immutable PINS above.
+
+# Admission invariant: the reviewed digest binds the complete 50-prompt notebook source.
