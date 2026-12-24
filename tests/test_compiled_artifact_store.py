@@ -64,3 +64,19 @@ def test_store_rejects_corrupt_header_and_does_not_treat_it_as_a_miss(tmp_path):
     path.write_bytes(b"not-a-cache")
     with pytest.raises(ArtifactIntegrityError):
         store.get(key)
+
+
+def test_cache_payload_is_integrity_checked_but_key_tracks_source_inputs(tmp_path):
+    store = CompiledArtifactStore(tmp_path / "cache")
+    source = {"bridge": torch.tensor([[2.0, 3.0]])}
+    compiled = {"folded": torch.tensor([[6.0, 9.0]])}
+    metadata = {"kind": "matrix_proj"}
+    key = generate_key(source, metadata)
+    store.put(key, compiled, metadata, key_tensors=source)
+    loaded = store.get(key, key_tensors=source, metadata=metadata)
+    assert torch.equal(loaded["folded"], compiled["folded"])
+    changed_source = {"bridge": torch.tensor([[2.0, 4.0]])}
+    with pytest.raises(ValueError, match="source tensor contents"):
+        store.get(key, key_tensors=changed_source, metadata=metadata)
+    with pytest.raises(ArtifactIntegrityError, match="build metadata"):
+        store.get(key, key_tensors=source, metadata={"kind": "swiglu"})
