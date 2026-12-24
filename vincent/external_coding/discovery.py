@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 import subprocess
 
-from .client import CodingEngineError, assert_public_text, estimate_tokens, CONTEXT_WINDOWS
+from .client import CodingEngineError, assert_public_text, estimate_tokens, CONTEXT_WINDOWS, MODEL_REGISTRY
 from .pipeline import validate_editable_paths, validate_context_paths
 
 
@@ -312,8 +312,18 @@ def validate_generated_contract(
 
     author = contract["author_model"]
     reviewer = review.get("model")
-    if not isinstance(author, str) or not isinstance(reviewer, str) or not reviewer or reviewer in (author, candidate_model):
-        raise CodingEngineError("Acceptance test reviewer must be independent of author and candidate coder")
+    if (not isinstance(author, str) or not isinstance(reviewer, str)
+            or reviewer != MODEL_REGISTRY["verification"]
+            or reviewer in (author, candidate_model)):
+        raise CodingEngineError("Acceptance test reviewer must use the independent verification model")
+    target_module = proposal["target_path"][:-3].replace("/", ".")
+    if target_module not in imports(tree):
+        raise CodingEngineError("Generated contract does not import its hypothesis target")
+    symbol = proposal.get("scope", {}).get("name")
+    used_symbols = ({node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+                    | {node.attr for node in ast.walk(tree) if isinstance(node, ast.Attribute)})
+    if not isinstance(symbol, str) or symbol not in used_symbols:
+        raise CodingEngineError("Generated contract does not exercise its hypothesis declaration")
     if (review.get("verdict") != "PASS"
             or review.get("hypothesis_id") != proposal.get("hypothesis_id")
             or review.get("test_sha256") != sha):
@@ -326,6 +336,8 @@ def validate_generated_contract(
             raise CodingEngineError("Acceptance CPU receipt is not bound to the frozen isolated test")
     if contract["baseline_expected"] not in ("PASS", "FAIL") or baseline.get("status") != contract["baseline_expected"]:
         raise CodingEngineError("Baseline result does not match the declared hypothesis expectation")
+    if baseline["run_id"] == mutation["run_id"]:
+        raise CodingEngineError("Baseline and mutation evidence must come from distinct isolated runs")
     if mutation.get("status") != "FAIL" or not mutation.get("mutation_id"):
         raise CodingEngineError("Acceptance contract did not reject its mutation challenge")
     if contract["immutable_before_candidate_generation"] is not True:
