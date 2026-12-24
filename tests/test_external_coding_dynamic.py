@@ -56,11 +56,20 @@ class DynamicResearchTests(unittest.TestCase):
             if any(scope["path"] == "vincent/alpha.py" and scope["kind"] == "function"
                    and scope["name"] == "calc" for scope in spec["scopes"])
         )
-        failed = {"tasks": [{
-            "task_id": "spent-noop-authorization",
-            "last_error_code": "PATCH_EMPTY",
-            "experiment_spec": target,
-        }]}
+        # Reproduce the live-queue duplicate pattern: two separately consumed
+        # task IDs point at the same declaration and identical source digest.
+        failed = {"tasks": [
+            {
+                "task_id": "spent-noop-authorization-a",
+                "last_error_code": "PATCH_EMPTY",
+                "experiment_spec": target,
+            },
+            {
+                "task_id": "spent-noop-authorization-b",
+                "last_error_code": "PATCH_EMPTY",
+                "experiment_spec": target,
+            },
+        ]}
         remaining, _ = discovery.opportunities(root, failed)
         self.assertFalse(any(
             any(scope["path"] == "vincent/alpha.py" and scope["kind"] == "function"
