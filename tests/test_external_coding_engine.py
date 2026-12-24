@@ -599,7 +599,6 @@ class UnretryableQuotaHoldContracts(unittest.TestCase):
         from types import SimpleNamespace
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp)
-            state.mkdir()
             task = {"task_id": "quota-hold-001", "status": "QUEUED", "target_branch": "main"}
             (state / "queue.json").write_text(json.dumps({"schema_version": 1, "tasks": [task]}))
             (state / "journal.json").write_text(json.dumps({"schema_version": 1, "entries": {}, "active": None}))
@@ -652,6 +651,7 @@ class QuotaRecoveryLifecycleContracts(unittest.TestCase):
         return repo, remote, base
 
     def test_429_cooldown_resumes_one_pending_task_through_cpu_test_and_candidate_push(self):
+        import time
         from contextlib import redirect_stdout
         from io import StringIO
         from types import SimpleNamespace
