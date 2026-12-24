@@ -22,7 +22,8 @@ Writing: never use an em dash.
 - Files API 3.0 uses `/api/3.0/fs` and the workspace regional storage hostname. Configure `DATABRICKS_FILES_API_HOST` (for example, `<workspace-id>.storage.<region>.<databricks-domain>`); do not reuse ordinary `DATABRICKS_HOST` for checkpoint API calls.
 - Keep the checkpoint credential separate as protected `DATABRICKS_CHECKPOINT_TOKEN`; never fall back to `DATABRICKS_TOKEN`. Databricks documents the regional endpoint as accepting the same user/service-principal OAuth access tokens as the workspace URL.
 - Before remote access, a workspace admin must enable **Files API V3 with Large File Upload Support** in workspace **Previews** if it is not already enabled. The service principal must have `USE_CATALOG` on the parent catalog, `USE_SCHEMA` on the parent schema, and `READ_VOLUME` plus `WRITE_VOLUME` on the exact dedicated Volume.
-- Confirm the exact Volume path and service-principal identity with the owner/AntiGravity. No live file read/write, cross-run restore, or checkpoint promotion is authorized until preview state, ACLs, endpoint and token are independently verified. Preserve Claude-owned paths and original checkpoints.
+- Use a **separate dedicated Volume for Vincent shared synchronization**, not the candidate Volume or any Claude-owned storage namespace. Explicitly exclude Claude's `controller_v1` ledger, `inflight.json`, and cumulative chain states. Never share an active pointer or write into those paths.
+- Confirm the exact new Volume path and service-principal identity with the owner/AntiGravity. No live file read/write, cross-run restore, or checkpoint promotion is authorized until preview state, ACLs, endpoint, token and storage isolation are independently verified. Preserve all original checkpoints.
 
 
 
