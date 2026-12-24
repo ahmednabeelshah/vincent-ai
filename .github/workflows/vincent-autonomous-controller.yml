@@ -104,7 +104,10 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 -m scripts.vincent_autonomy --publish
   external-coding:
-    # Reuse this existing five-minute controller cadence. The reusable workflow
+    # Reuse this existing five-minute controller cadence.
+    concurrency:
+      group: vincent-external-coding-admission-${{ github.repository }}-${{ github.ref }}
+      cancel-in-progress: false The reusable workflow
     # has its own owner/task authorization and provider quota/lease gates.
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'))
     uses: ./.github/workflows/vincent-unified-experiment-queue.yml
