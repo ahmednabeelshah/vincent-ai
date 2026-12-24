@@ -11,10 +11,10 @@ class ExternalCodingWorkflowGateTests(unittest.TestCase):
         cls.source = WORKFLOW.read_text(encoding="utf-8")
         cls.controller = CONTROLLER.read_text(encoding="utf-8")
 
-    def test_owner_authorization_and_zero_cost_attestation_are_both_required(self):
+    def test_owner_authorization_and_unverified_cost_risk_gate_are_required(self):
         self.assertIn("vars.VINCENT_DATABRICKS_OWNER_AUTHORIZED == 'true'", self.source)
-        self.assertIn("vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'true'", self.source)
-        self.assertNotIn("vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'false'", self.source)
+        self.assertIn("vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'false'", self.source)
+        self.assertNotIn("vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'true'", self.source)
 
     def test_live_claim_is_main_only_owner_authorized_and_task_cost_scoped(self):
         claim = self.source.split("  external-coding-claim:", 1)[1].split("\n  external-coding-propose:", 1)[0]
