@@ -38,6 +38,8 @@ The adapter uses Databricks Files API 3.0 at `/api/3.0/fs/files`:
 
 This is the documented conditional-write contract for Databricks Files API 3.0. The code's local HTTP server exercises the request contract, but it is not a substitute for a live Unity Catalog workspace test.
 
+Files API 3.0 is Beta as of 2026-12-24. A workspace admin must enable the **Files API V3 with Large File Upload Support** preview from the workspace **Previews** page if it is not already enabled.
+
 ## Credential boundary
 
 Production access requires a dedicated least-privilege `DATABRICKS_CHECKPOINT_TOKEN` with the required Volume read/write privileges. It is intentionally distinct from `DATABRICKS_TOKEN`, which may authorize inference. The checkpoint adapter fails closed if the dedicated token is missing; no fallback is allowed. Model-generated code never receives the credential. Files API 3.0 uses the regional host from `DATABRICKS_FILES_API_HOST`, validated as HTTPS with the `.storage.` hostname marker, and the Volume root is fixed at adapter construction.
