@@ -1,7 +1,7 @@
 {
   "discovery_inventory": {
     "modules_with_linked_tests": 56,
-    "novel_experiments": 347,
+    "novel_experiments": 346,
     "public_modules_inspected": 100,
     "test_files_inspected": 51
   },
@@ -31,7 +31,7 @@
           "Preserve provider-native output limits and continuation; do not add artificial token caps",
           "No quota bypass"
         ],
-        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's ₹0 expenditure constraint.",
+        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's \u20b90 expenditure constraint.",
         "source": "Explicit owner authorization in ChatGPT conversation",
         "stop_conditions": [
           "Any provider billing/charge indication",
@@ -753,6 +753,7 @@
       "last_error_code": "PATCH_EMPTY",
       "last_failure_diagnostics": {
         "error_category": "PATCH_VALIDATION",
+        "input_tokens": 28484,
         "model_usage": {
           "by_model": {
             "system.ai.gpt-oss-120b": {
@@ -782,19 +783,18 @@
           "output_tokens": 15258,
           "request_count": 3
         },
+        "output_tokens": 15258,
         "patch_format_corrections": 0,
-        "patch_sha256": "359fa889d0d39911bd0b8e748c2eb344d9faebe4abbf2009806114b4cbb31510",
-        "stage": "correction_validation",
-        "validation_rule": "PATCH_EMPTY",
-        "run_id": "51575236162",
         "patch_regeneration_attempts": 1,
         "patch_regeneration_rules": [
           "PATCH_EMPTY"
         ],
-        "retry_eligible": false,
+        "patch_sha256": "359fa889d0d39911bd0b8e748c2eb344d9faebe4abbf2009806114b4cbb31510",
         "request_count": 3,
-        "input_tokens": 28484,
-        "output_tokens": 15258
+        "retry_eligible": false,
+        "run_id": "51575236162",
+        "stage": "correction_validation",
+        "validation_rule": "PATCH_EMPTY"
       },
       "logical_base_sha": "3d09ec68b2df83fba3f484e17073991aafd467cb",
       "logical_cycle_usage": {
@@ -861,6 +861,7 @@
       "last_error_code": "PATCH_EMPTY",
       "last_failure_diagnostics": {
         "error_category": "PATCH_VALIDATION",
+        "input_tokens": 34123,
         "model_usage": {
           "by_model": {
             "system.ai.gpt-oss-120b": {
@@ -890,20 +891,19 @@
           "output_tokens": 7581,
           "request_count": 3
         },
+        "output_tokens": 7581,
         "patch_format_corrections": 0,
-        "patch_sha256": "8a944cb176f9ed520ff0e0eddfb2c65384583bd550880070bfa609e4e96bdb12",
-        "stage": "correction_validation",
-        "validation_rule": "PATCH_EMPTY",
-        "run_id": "51575756791",
         "patch_regeneration_attempts": 2,
         "patch_regeneration_rules": [
           "PATCH_TRUNCATED_RESPONSE",
           "PATCH_EMPTY"
         ],
-        "retry_eligible": false,
+        "patch_sha256": "8a944cb176f9ed520ff0e0eddfb2c65384583bd550880070bfa609e4e96bdb12",
         "request_count": 3,
-        "input_tokens": 34123,
-        "output_tokens": 7581
+        "retry_eligible": false,
+        "run_id": "51575756791",
+        "stage": "correction_validation",
+        "validation_rule": "PATCH_EMPTY"
       },
       "logical_base_sha": "3d09ec68b2df83fba3f484e17073991aafd467cb",
       "logical_cycle_usage": {
@@ -970,6 +970,7 @@
       "last_error_code": "PATCH_EMPTY",
       "last_failure_diagnostics": {
         "error_category": "PATCH_VALIDATION",
+        "input_tokens": 37115,
         "model_usage": {
           "by_model": {
             "system.ai.gpt-oss-120b": {
@@ -1004,20 +1005,19 @@
           "output_tokens": 12318,
           "request_count": 4
         },
+        "output_tokens": 12318,
         "patch_format_corrections": 0,
-        "patch_sha256": "dda7c2e611d8ac541f79918cca0a536b2d055de899ff245e73ba882074b29352",
-        "stage": "correction_validation",
-        "validation_rule": "PATCH_EMPTY",
-        "run_id": "51578137994",
         "patch_regeneration_attempts": 2,
         "patch_regeneration_rules": [
           "PATCH_TRUNCATED_RESPONSE",
           "PATCH_EMPTY"
         ],
-        "retry_eligible": false,
+        "patch_sha256": "dda7c2e611d8ac541f79918cca0a536b2d055de899ff245e73ba882074b29352",
         "request_count": 4,
-        "input_tokens": 37115,
-        "output_tokens": 12318
+        "retry_eligible": false,
+        "run_id": "51578137994",
+        "stage": "correction_validation",
+        "validation_rule": "PATCH_EMPTY"
       },
       "logical_base_sha": "e20c8c575381f78ebb18c0d2754f06e38c7dc782",
       "logical_cycle_usage": {
@@ -1045,6 +1045,62 @@
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/knowledge/consistency.py:check_consistency. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-0c02db6fcc5234de48fdce75c2a924b4",
+      "test_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_ws_knowledge.py"
+      ],
+      "test_ram_mb": 4096,
+      "test_timeout_seconds": 600
+    },
+    {
+      "context_paths": [
+        "tests/test_ws_knowledge.py",
+        "vincent/knowledge/logic.py"
+      ],
+      "editable_paths": [
+        "vincent/knowledge/logic.py"
+      ],
+      "experiment_spec": {
+        "experiment": "regression_or_efficiency",
+        "files": {
+          "vincent/knowledge/logic.py": "901e6214791d37eea39659821415d1105bd79974d49ae3eda72e17b226aa6e23"
+        },
+        "scopes": [
+          {
+            "branches": 9,
+            "kind": "function",
+            "loops": 15,
+            "name": "dpll",
+            "nodes": 603,
+            "path": "vincent/knowledge/logic.py"
+          }
+        ],
+        "test": "tests/test_ws_knowledge.py",
+        "test_sha256": "51a1962838b1323a4a0986c2924949addb30201fbb0c2cae6a9d4dfe968c5b85"
+      },
+      "logical_base_sha": "e20c8c575381f78ebb18c0d2754f06e38c7dc782",
+      "opportunity_evidence": "613a2ac080df51deec56af9e6618905c0179992168663ed85f358c5f9ce5b9a2",
+      "opportunity_id": "613a2ac080df51deec56af9e6618905c0179992168663ed85f358c5f9ce5b9a2",
+      "owner_authorization": {
+        "allow_cpu_self_correction": true,
+        "authorized_task_id": "auto-research-613a2ac080df51deec56af9e6618905c",
+        "billing_status": "UNVERIFIED",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "owner_authorized": true,
+        "source": "Durable owner authorization after verified genuine live validation",
+        "standing_policy_id": "vincent-external-research-20261224-v1",
+        "standing_policy_sha256": "ef8c7e525d2c26371c5716f473b32dfccf64e8bf32f84d558f6c66726d903e6f"
+      },
+      "owner_authorized_live_cycle_started_at": 1798113637,
+      "owner_authorized_live_cycles_started": 1,
+      "status": "QUEUED",
+      "target_branch": "main",
+      "task": "Independently inspect this evidence-selected research scope: vincent/knowledge/logic.py:dpll. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
+      "task_id": "auto-research-613a2ac080df51deec56af9e6618905c",
       "test_command": [
         "python3",
         "-m",
