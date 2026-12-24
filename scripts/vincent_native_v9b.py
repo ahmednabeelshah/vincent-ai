@@ -452,7 +452,7 @@ def run_h003(model, tokenizer, volume, provenance):
         raise RuntimeError("native_eval_panel")
     restore_started = time.perf_counter()
     outputs = batch_greedy(model, tokenizer, [row["prompt"] for row in tasks],
-                           batch_size=1, max_new_tokens=64)
+                           batch_size=4, max_new_tokens=64)
     exact = 0
     for panel in sorted({row["panel"] for row in tasks}):
         indexes = [i for i, row in enumerate(tasks) if row["panel"] == panel]
