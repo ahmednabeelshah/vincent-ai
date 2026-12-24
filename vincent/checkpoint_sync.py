@@ -202,6 +202,8 @@ class DeltaCheckpointManifest:
     expanded_keys: List[str]
     optimizer_keys: List[str]
     parent_generation: int = -1
+    base_blob_sha256: str = ""
+    delta_blob_sha256: str = ""
     optimizer_sha256: str = ""
     rng_state_sha256: str = ""
     training_step: int = 0
@@ -525,6 +527,7 @@ class IncrementalCheckpointSync:
             modified_keys=sorted(base_tensors.keys()),
             expanded_keys=[],
             optimizer_keys=[],
+            base_blob_sha256=_bytes_sha256(payload),
             architecture_metadata=architecture_metadata or {},
             scientific_acceptance=True,
             acceptance_receipt_id="base-immutable-init",
@@ -661,6 +664,7 @@ class IncrementalCheckpointSync:
             expanded_keys=sorted(expanded.keys()),
             optimizer_keys=opt_keys,
             parent_generation=parent_generation,
+            delta_blob_sha256=_bytes_sha256(delta_bytes),
             optimizer_sha256=opt_sha,
             rng_state_sha256=rng_sha,
             training_step=training_step,
@@ -700,9 +704,10 @@ class IncrementalCheckpointSync:
             if m.parent_version is None:
                 if index != 0:
                     raise CheckpointSyncError("Immutable base must be the first checkpoint in the chain")
-                state = _deserialize_obj(
-                    self.adapter.read_bytes(f"versions/{m.version}/weights.pt")
-                )
+                base_bytes = self.adapter.read_bytes(f"versions/{m.version}/weights.pt")
+                if m.base_blob_sha256 and _bytes_sha256(base_bytes) != m.base_blob_sha256:
+                    raise CheckpointSyncError(f"Immutable base artifact byte hash mismatch at {m.version}")
+                state = _deserialize_obj(base_bytes)
                 if not isinstance(state, dict) or any(
                     not isinstance(k, str) or not isinstance(v, torch.Tensor) for k, v in state.items()
                 ):
@@ -713,9 +718,10 @@ class IncrementalCheckpointSync:
                 parent_sha = _tensor_dict_sha256(state)
                 if parent_sha != m.parent_sha256:
                     raise CheckpointSyncError(f"Parent hash mismatch at {m.version}")
-                delta = _deserialize_obj(
-                    self.adapter.read_bytes(f"versions/{m.version}/delta.pt")
-                )
+                delta_bytes = self.adapter.read_bytes(f"versions/{m.version}/delta.pt")
+                if m.delta_blob_sha256 and _bytes_sha256(delta_bytes) != m.delta_blob_sha256:
+                    raise CheckpointSyncError(f"Delta artifact byte hash mismatch at {m.version}")
+                delta = _deserialize_obj(delta_bytes)
                 if not isinstance(delta, dict) or any(
                     not isinstance(k, str) or not isinstance(v, torch.Tensor) for k, v in delta.items()
                 ):
