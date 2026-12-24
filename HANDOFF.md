@@ -619,3 +619,8 @@ PR #84 merged as `0ef8c2de`; CI `51551994709` all six offline jobs passed. Genui
 - No Databricks CPU job, GPU, paid fallback, quota bypass, extra scheduler, main merge, deployment, checkpoint upload or checkpoint promotion was performed. Preserve the original 617.43M checkpoint, V9B temporary access, Claude-owned ledger and active native CPU work.
 
 
+
+
+### Claude-owned checkpoint isolation clarification, 2026-12-24
+- Claude's controller owner confirmed that its candidate Volume contains the `controller_v1` ledger, `inflight.json`, and cumulative chain states. These are excluded from Vincent synchronization.
+- Use a separate, dedicated Unity Catalog Volume for Vincent's shared sync protocol. Do not share the active pointer, mount the Claude candidate Volume, or write any Claude-owned paths. The exact new Volume path and service principal must be confirmed before any remote test.
