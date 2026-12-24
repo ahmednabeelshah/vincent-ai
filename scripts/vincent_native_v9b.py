@@ -636,10 +636,11 @@ class _Int8AdamW:
             changed.append(name)
         return changed
 
-def _restore_fast(checkpoint, engine_dir):
+def _restore_fast(checkpoint, engine_dir, bridge_dir):
     """Restore comparison models in place, without fast_restore's full state copy."""
     from pathlib import Path
     sys.path.insert(0, engine_dir)
+    sys.path.insert(0, bridge_dir)
     from experiments.v9b_engine.resources import ensure, require
     from experiments.v9b_engine.checkpoint import sha, regular
     from experiments.v9b_engine.train import graph
@@ -726,7 +727,7 @@ def run_hypothesis(kind, volume, bridge_dir, engine_dir, tokenizer, provenance):
         train_rows, _ = load_verified_trading_corpus(os.path.join(root, "corpus"))
         batches, heldout, prompts, truths = _encoded_batches(tokenizer, train_rows, val_rows, seed)
         del train_rows
-        model_ref, tok_ref, _, _ = _restore_fast(checkpoint, engine_dir)
+        model_ref, tok_ref, _, _ = _restore_fast(checkpoint, engine_dir, bridge_dir)
         graph(model_ref)
         baseline = _arm("adam", model_ref, tok_ref, batches, heldout, prompts, truths, engine_dir)
         del model_ref, tok_ref

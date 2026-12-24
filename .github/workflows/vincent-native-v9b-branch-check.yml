@@ -74,6 +74,18 @@ jobs:
                            for n in ast.walk(restore_fast) if isinstance(n, ast.Call)]
           assert "restore_streamed" in restore_calls
           assert "load_student" not in restore_calls and "fast_restore" not in restore_calls
+          restore_insert_paths = [n.args[1].id for n in ast.walk(restore_fast)
+                                  if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                                  and n.func.attr == "insert" and len(n.args) > 1
+                                  and isinstance(n.args[1], ast.Name)]
+          assert restore_insert_paths[:2] == ["engine_dir", "bridge_dir"]
+          restore_call_sites = [n for n in ast.walk(ast.parse(source))
+                                if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+                                and n.func.id == "_restore_fast"]
+          assert len(restore_call_sites) == 2
+          assert all(len(n.args) == 3 and isinstance(n.args[2], ast.Name)
+                     and n.args[2].id == "bridge_dir" for n in restore_call_sites)
+          assert "graph_diagnostics" in source
           workflow = Path(".github/workflows/vincent-native-v9b-cpu.yml").read_text()
           assert "ubuntu-24.04" in workflow
           assert "workflow_run:" in workflow
