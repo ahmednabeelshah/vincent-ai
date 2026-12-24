@@ -1,7 +1,7 @@
 {
   "discovery_inventory": {
     "modules_with_linked_tests": 56,
-    "novel_experiments": 341,
+    "novel_experiments": 340,
     "public_modules_inspected": 100,
     "test_files_inspected": 51
   },
@@ -1671,6 +1671,62 @@
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/engine/memory.py:HierarchicalMemory. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-638ac312d36892155c5bfec2ea74cde6",
+      "test_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_engine.py"
+      ],
+      "test_ram_mb": 4096,
+      "test_timeout_seconds": 600
+    },
+    {
+      "context_paths": [
+        "tests/test_engine.py",
+        "vincent/engine/router.py"
+      ],
+      "editable_paths": [
+        "vincent/engine/router.py"
+      ],
+      "experiment_spec": {
+        "experiment": "regression_or_efficiency",
+        "files": {
+          "vincent/engine/router.py": "1aab743cfb3968713bd33e11d30815c8342ab706b3accb79e8ae5ed15668a07b"
+        },
+        "scopes": [
+          {
+            "branches": 8,
+            "kind": "class",
+            "loops": 10,
+            "name": "NeuralRouter",
+            "nodes": 1598,
+            "path": "vincent/engine/router.py"
+          }
+        ],
+        "test": "tests/test_engine.py",
+        "test_sha256": "73ccc8ea3afb2990771ab34f25d228447a532142f66b9dc07c5fb0487a8ff8b6"
+      },
+      "logical_base_sha": "e20c8c575381f78ebb18c0d2754f06e38c7dc782",
+      "opportunity_evidence": "e10322477a7be3e9960233987aac8682e858c29058cd931e7f2992ba379e8e75",
+      "opportunity_id": "e10322477a7be3e9960233987aac8682e858c29058cd931e7f2992ba379e8e75",
+      "owner_authorization": {
+        "allow_cpu_self_correction": true,
+        "authorized_task_id": "auto-research-e10322477a7be3e9960233987aac8682",
+        "billing_status": "UNVERIFIED",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "owner_authorized": true,
+        "source": "Durable owner authorization after verified genuine live validation",
+        "standing_policy_id": "vincent-external-research-20261224-v1",
+        "standing_policy_sha256": "ef8c7e525d2c26371c5716f473b32dfccf64e8bf32f84d558f6c66726d903e6f"
+      },
+      "owner_authorized_live_cycle_started_at": 1798119028,
+      "owner_authorized_live_cycles_started": 1,
+      "status": "QUEUED",
+      "target_branch": "main",
+      "task": "Independently inspect this evidence-selected research scope: vincent/engine/router.py:NeuralRouter. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
+      "task_id": "auto-research-e10322477a7be3e9960233987aac8682",
       "test_command": [
         "python3",
         "-m",
