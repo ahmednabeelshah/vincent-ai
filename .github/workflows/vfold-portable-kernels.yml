@@ -1,0 +1,29 @@
+name: Vincent portable scalar and AVX2 GEMM
+on:
+  push:
+    branches: [research/cpu-inference-fpoc-20261224]
+    paths:
+      - 'experiments/v9b_r3/prototype/vfold_gemm.*'
+      - 'experiments/v9b_r3/prototype/test_vfold_gemm.py'
+      - '.github/workflows/vfold-portable-kernels.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-vfold-portable-kernels-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  cpu-native-kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Compile baseline-safe scalar and function-targeted AVX2 backends
+        run: |
+          cc --version
+          cc -O2 -std=c11 -Wall -Wextra -Werror -fno-fast-math -fno-strict-aliasing -fPIC -shared experiments/v9b_r3/prototype/vfold_gemm.c -o /tmp/libvfold_gemm.so
+      - name: Execute scalar, AVX2, dispatch, tail and invalid-input parity tests
+        run: python3 -m unittest experiments.v9b_r3.prototype.test_vfold_gemm -v
