@@ -23,6 +23,7 @@ from .pipeline import (
 )
 from .sandbox import run_isolated_tests, _validate_test_command, validate_python_source, validate_python_interfaces
 from .diagnostics import classify_error, summarize_model_usage
+from . import standing
 
 def _read_json(path: Path, default: dict | None = None) -> dict:
     if not path.is_file():
@@ -270,10 +271,25 @@ def command_claim(args) -> int:
             _write_json(queue_path, queue)
         journal["active"] = None
         _write_json(journal_path, journal)
+    policy = standing.read_policy(state)
+    if policy:
+        status = standing.standing_status(state, queue, journal, policy)
+        if status in ("OWNER_REVOKED", "PROVIDER_OR_SECURITY_HOLD"):
+            (state / "DASHBOARD.md").write_text(standing.dashboard(state, queue, journal, policy))
+            print(json.dumps({"claimed": False, "reason": status}))
+            _emit_output(claimed=False, task_id="", target_branch="")
+            return 0
+        eligible = {"QUEUED", "REPAIR_PENDING", "PROVIDER_COOLDOWN"}
+        if status == "ACTIVE" and not any(t.get("status") in eligible for t in queue["tasks"]):
+            standing.discover(Path(__file__).resolve().parents[2], queue, policy)
+            _write_json(queue_path, queue)
+        (state / "DASHBOARD.md").write_text(standing.dashboard(state, queue, journal, policy))
     task = None
     resume_from_cooldown = False
     queue_changed = False
     items = queue.get("tasks", [])
+    if policy and status == "PENDING_LIVE_VALIDATION":
+        items = [t for t in items if t.get("task_id") == policy["validation_task_id"]]
     cooldowns = [item for item in items if isinstance(item, dict) and item.get("status") == "PROVIDER_COOLDOWN"]
     unresolved_quota = any(isinstance(item, dict) and item.get("status") == "PROVIDER_HOLD"
                            and item.get("last_error_code") == "QUOTA_OR_RATE_LIMIT" for item in items)
@@ -311,6 +327,10 @@ def command_claim(args) -> int:
         _validate_task_id(task.get("task_id"))
         try:
             max_cycles = _validate_task_authorization(task)
+            if task.get("owner_authorization", {}).get("standing_policy_id"):
+                if not policy or standing.standing_status(state, queue, journal, policy) != "ACTIVE":
+                    raise CodingEngineError("Standing authorization unavailable")
+                standing.validate_standing_task(task, policy)
         except CodingEngineError:
             task["status"] = "PROVIDER_HOLD"
             task["last_error_code"] = "OWNER_AUTHORIZATION_REQUIRED"
@@ -414,7 +434,7 @@ def _load_task_context(repo: Path, task: dict, max_batch_tokens: int = 48000):
     batches = pack_context(chunks, max_tokens=max_batch_tokens)
     return batches, hashes
 
-def _static_candidate(repo: Path, patch: str, editable_paths: list[str]) -> None:
+def _static_candidate(repo: Path, patch: str, editable_paths: list[str], restricted_function=None) -> None:
     """Apply only in a disposable local clone and parse, never import/execute."""
     from .pipeline import validate_patch
     changed = validate_patch(patch, editable_paths)
@@ -447,6 +467,8 @@ def _static_candidate(repo: Path, patch: str, editable_paths: list[str]) -> None
                 source = path.read_text(encoding="utf-8")
                 validate_python_source(source, relative)
                 old = repo / relative
+                if restricted_function:
+                    standing.validate_function_scope(old.read_text(encoding="utf-8"), source, restricted_function)
                 validate_python_interfaces(source, old.read_text(encoding="utf-8") if old.is_file() else None,
                                            relative, clone)
 
@@ -464,6 +486,16 @@ def command_propose(args) -> int:
             or active.get("expires_at", 0) <= time.time()):
         raise CodingEngineError("This workflow does not own the task lease")
     _validate_task_authorization(task)
+    policy = standing.read_policy(state)
+    if task.get("owner_authorization", {}).get("standing_policy_id"):
+        if not policy or standing.standing_status(state, _read_json(state / "queue.json"),
+                                                  _read_json(state / "journal.json"), policy) != "ACTIVE":
+            raise CodingEngineError("Standing authorization unavailable")
+        standing.validate_standing_task(task, policy)
+    if policy and not policy["enabled"]:
+        error = CodingEngineError("Owner revoked external coding")
+        error.code = "OWNER_REVOKED"
+        raise error
     if int(task.get("owner_authorized_live_cycles_started", 0)) < 1:
         raise CodingEngineError("Claim did not persist authorization consumption")
     target_branch = _validate_target_branch(task.get("target_branch", "main"))
@@ -504,6 +536,9 @@ def command_propose(args) -> int:
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     with DatabricksClient() as client:
+        if policy:
+            client.request_guard = lambda: standing.refresh_guard(
+                state, policy, task["task_id"], os.environ["GITHUB_RUN_ID"])
         pipeline = ExternalCodingPipeline(client)
         args._diagnostic_client = client
         args._diagnostic_pipeline = pipeline
@@ -516,7 +551,8 @@ def command_propose(args) -> int:
             base_sha=base_sha, editable_paths=editable, fingerprint=fingerprint,
             prior_patch=prior_patch, test_feedback=feedback,
             cycle_seconds=max(30.0, cycle_deadline-time.monotonic()),
-            static_validate=lambda patch, allowed: _static_candidate(repo, patch, allowed),
+            static_validate=lambda patch, allowed: _static_candidate(
+                repo, patch, allowed, standing.restricted_function(task)),
             regenerate_malformed=task.get("owner_authorization", {}).get("allow_cpu_self_correction") is True,
         )
     previous_sha = str(task.get("last_patch_sha256", ""))
@@ -602,6 +638,8 @@ def command_test(args) -> int:
         )
         if expected_fingerprint != candidate.get("fingerprint"):
             raise CodingEngineError("Task fingerprint no longer matches the candidate")
+        if standing.restricted_function(state_task):
+            _static_candidate(repo, patch, candidate["editable_paths"], standing.restricted_function(state_task))
         result = run_isolated_tests(
             repo, patch,
             editable_paths=candidate["editable_paths"],
@@ -783,6 +821,7 @@ def command_record(args) -> int:
             "models": candidate.get("models", {}), "usage": candidate.get("usage", {}),
             "test_metrics": {
                 "wall_seconds": test_result.get("test", {}).get("wall_seconds"),
+                "os_isolation": test_result.get("test", {}).get("os_isolation"),
                 "cpu_seconds": test_result.get("test", {}).get("cpu_seconds"),
                 "peak_child_rss_bytes": test_result.get("test", {}).get("peak_child_rss_bytes"),
                 "benchmark_baseline_throughput_per_second": (((test_result.get("benchmark") or {}).get("baseline") or {}).get("measurement") or {}).get("throughput_per_second"),
@@ -814,7 +853,7 @@ def command_record(args) -> int:
             task["cpu_corrections"] = correction_count + 1
         task["status"] = "REPAIR_PENDING" if correction_allowed or not one_shot_complete else "REVIEW_HOLD"
         if one_shot_complete and not correction_allowed:
-            task["last_error_code"] = "OWNER_LIVE_CYCLE_COMPLETED"
+            task["last_error_code"] = test_result.get("test", {}).get("failure_code") or "OWNER_LIVE_CYCLE_COMPLETED"
             task["owner_authorized_live_cycle_completed_at"] = now
         task["last_patch_sha256"] = candidate.get("patch_sha256")
         failed_digests = task.setdefault("failed_patch_sha256s", [])
@@ -908,6 +947,7 @@ def command_record(args) -> int:
         "test_passed": test_result.get("passed"), "candidate_branch": published.get("branch"),
         "test_metrics": {
             "wall_seconds": (test_result.get("test") or {}).get("wall_seconds"),
+            "os_isolation": (test_result.get("test") or {}).get("os_isolation"),
             "cpu_seconds": (test_result.get("test") or {}).get("cpu_seconds"),
             "peak_child_rss_bytes": (test_result.get("test") or {}).get("peak_child_rss_bytes"),
             "benchmark_baseline_throughput_per_second": (((test_result.get("benchmark") or {}).get("baseline") or {}).get("measurement") or {}).get("throughput_per_second"),
@@ -916,6 +956,9 @@ def command_record(args) -> int:
         },
         "updated_at": now,
     })
+    policy = standing.read_policy(state)
+    if policy:
+        (state / "DASHBOARD.md").write_text(standing.dashboard(state, queue, journal, policy))
     print(json.dumps({"task_id": task_id, "status": task.get("status"), "state_written": True}))
     return 0
 

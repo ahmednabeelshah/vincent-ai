@@ -1,0 +1,169 @@
+"""Offline standing-owner activation, state restart, and fail-closed admission tests."""
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from vincent.external_coding import standing
+from vincent.external_coding.client import CodingEngineError, DatabricksClient
+from vincent.external_coding.worker import command_claim, _read_json, _write_json
+
+POLICY = {"schema_version": 1, "policy_id": standing.POLICY_ID, "enabled": True,
+          "owner_authorized": True, "billing_status": "UNVERIFIED", "cost_risk_accepted": True,
+          "validation_task_id": standing.VALIDATION_TASK,
+          "allowed_opportunities": sorted(standing.POLICY_KEYS)}
+FP = "a" * 64
+DIGEST = "b" * 64
+BASE = "c" * 40
+BRANCH = "research/databricks-candidate-validation-aaaaaaaaaa"
+
+
+class StandingTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.state = Path(self.tmp.name)
+        self.policy = dict(POLICY)
+        self.queue = {"schema_version": 1, "tasks": [{
+            "task_id": standing.VALIDATION_TASK, "status": "AWAITING_HUMAN_REVIEW",
+            "logical_base_sha": BASE, "owner_authorized_live_cycles_started": 1,
+            "owner_authorization": {"allow_cpu_self_correction": True}}]}
+        self.journal = {"schema_version": 1, "active": None, "entries": {FP: {
+            "status": "AWAITING_HUMAN_REVIEW", "task_id": standing.VALIDATION_TASK,
+            "patch_sha256": DIGEST, "candidate_branch": BRANCH, "base_sha": BASE,
+            "candidate_commit": "d" * 40}}}
+        self.receipt = {"task_id": standing.VALIDATION_TASK, "status": "AWAITING_HUMAN_REVIEW",
+                        "fingerprint": FP, "patch_sha256": DIGEST, "test_passed": True,
+                        "candidate_branch": BRANCH, "test_metrics": {"wall_seconds": 0.5, "os_isolation": "docker-network-none-read-only"},
+                        "execution_diagnostics": {"generation_completed": True, "review_completed": True,
+                            "requests": [{"stage": stage, "model": "system.ai.test", "http_status": 200,
+                                          "completion_status": "COMPLETED"}
+                                         for stage in ("analysis", "generation", "review")]}}
+        self.persist()
+
+    def persist(self):
+        _write_json(self.state / standing.POLICY_FILE, self.policy)
+        _write_json(self.state / "queue.json", self.queue)
+        _write_json(self.state / "journal.json", self.journal)
+        _write_json(self.state / "receipts/validation-run.json", self.receipt)
+
+    def claim(self, run):
+        command_claim(SimpleNamespace(state_dir=str(self.state), run_id=run, lease_seconds=900))
+        self.queue = _read_json(self.state / "queue.json")
+        self.journal = _read_json(self.state / "journal.json")
+
+    def test_real_baseline_discovery_then_restart_claim(self):
+        self.claim("one")
+        task = self.queue["tasks"][-1]
+        self.assertEqual(task["opportunity_id"], "metrics-lcs-memory-v1")
+        self.assertEqual(task["owner_authorized_live_cycles_started"], 1)
+        self.assertEqual(self.journal["active"]["task_id"], task["task_id"])
+        self.claim("one")
+        self.assertEqual(len(self.queue["tasks"]), 2)
+        self.assertEqual(self.queue["tasks"][-1]["owner_authorized_live_cycles_started"], 1)
+        with self.assertRaises(CodingEngineError):
+            self.claim("other")
+        # Restart after terminal result; a distinct unmet opportunity is selected.
+        self.queue["tasks"][-1]["status"] = "REVIEW_HOLD"
+        self.journal["active"] = None
+        self.persist()
+        self.claim("two")
+        self.assertEqual(self.queue["tasks"][-1]["opportunity_id"], "metrics-pass-at-k-precision-v1")
+        self.assertEqual(self.queue["tasks"][-2]["owner_authorized_live_cycles_started"], 1)
+        self.assertEqual(self.queue["tasks"][-1]["owner_authorized_live_cycles_started"], 1)
+
+    def test_no_activation_without_isolated_pass_and_exact_candidate(self):
+        for value in (False, None):
+            self.receipt["test_passed"] = value
+            self.persist()
+            self.claim("bad")
+            self.assertIsNone(self.journal["active"])
+            self.assertEqual(len(self.queue["tasks"]), 1)
+        self.receipt["test_passed"] = True
+        self.receipt["patch_sha256"] = "f" * 64
+        self.persist()
+        self.claim("mismatch")
+        self.assertIsNone(self.journal["active"])
+
+    def test_http_success_without_review_is_insufficient(self):
+        self.receipt["execution_diagnostics"]["review_completed"] = False
+        self.persist()
+        self.claim("no-review")
+        self.assertEqual(len(self.queue["tasks"]), 1)
+
+    def test_owner_revocation_blocks_discovery_and_claim(self):
+        self.policy["enabled"] = False
+        self.persist()
+        self.claim("revoked")
+        self.assertIsNone(self.journal["active"])
+        self.assertIn("OWNER_REVOKED", (self.state / "DASHBOARD.md").read_text())
+
+    def test_billing_and_auth_holds_block_all_new_tasks(self):
+        for code in ("BILLING_REQUIRED", "AUTH_OR_PERMISSION", "PATCH_PROTECTED_PATH_FORBIDDEN"):
+            self.queue["tasks"][0]["status"] = "REVIEW_HOLD"
+            self.queue["tasks"][0]["last_error_code"] = code
+            self.persist()
+            self.claim("hold-" + code)
+            self.assertEqual(len(self.queue["tasks"]), 1)
+            self.assertIn("PROVIDER_OR_SECURITY_HOLD", (self.state / "DASHBOARD.md").read_text())
+
+    def test_quota_wait_resume_same_logical_cycle(self):
+        self.claim("first")
+        task = self.queue["tasks"][-1]
+        task.update(status="PROVIDER_COOLDOWN", provider_resume_status="QUEUED",
+                    next_attempt_at=100, last_error_code="QUOTA_OR_RATE_LIMIT")
+        self.journal["active"] = None
+        self.persist()
+        with patch("vincent.external_coding.worker.time.time", return_value=50):
+            self.claim("early")
+        self.assertIsNone(self.journal["active"])
+        with patch("vincent.external_coding.worker.time.time", return_value=101):
+            self.claim("due")
+        self.assertEqual(self.journal["active"]["task_id"], task["task_id"])
+        self.assertEqual(self.queue["tasks"][-1]["owner_authorized_live_cycles_started"], 1)
+        self.assertEqual(self.queue["tasks"][-1]["provider_resume_count"], 1)
+
+    def test_interrupted_ambiguous_cycle_never_reused(self):
+        self.claim("first")
+        self.journal["active"]["expires_at"] = 1
+        self.persist()
+        self.claim("after-restart")
+        self.assertEqual(self.queue["tasks"][-2]["status"], "HOLD_INCOMPLETE_RECEIPT")
+        self.assertEqual(self.queue["tasks"][-2]["owner_authorized_live_cycles_started"], 1)
+        self.assertTrue((self.state / "receipts/first.json").is_file())
+        self.assertEqual(self.queue["tasks"][-1]["opportunity_id"], "metrics-pass-at-k-precision-v1")
+
+    def test_tampered_task_never_claimed(self):
+        self.claim("first")
+        self.journal["active"] = None
+        task = self.queue["tasks"][-1]
+        task.update(status="QUEUED", owner_authorized_live_cycles_started=0,
+                    editable_paths=["vincent/external_coding/worker.py"])
+        self.persist()
+        self.claim("tampered")
+        self.assertIsNone(self.journal["active"])
+        self.assertEqual(self.queue["tasks"][-1]["status"], "PROVIDER_HOLD")
+
+    def test_function_scope_and_no_test_tampering(self):
+        before = "def f(x): return x\ndef g(x): return x\n"
+        standing.validate_function_scope(before, "def f(x): return x + 1\ndef g(x): return x\n", "f")
+        for after in ("def f(x): return x + 1\ndef g(x): return 0\n",
+                      "def f(x): import unittest; return x\ndef g(x): return x\n",
+                      "def f(x): return globals()\ndef g(x): return x\n"):
+            with self.assertRaises(CodingEngineError):
+                standing.validate_function_scope(before, after, "f")
+
+    def test_request_guard_precedes_network(self):
+        client = DatabricksClient(token="test")
+        client.request_guard = lambda: (_ for _ in ()).throw(CodingEngineError("revoked"))
+        with patch("urllib.request.urlopen") as request:
+            with self.assertRaises(CodingEngineError):
+                client._post({}, 10)
+            request.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

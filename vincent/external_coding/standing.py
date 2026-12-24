@@ -1,0 +1,258 @@
+"""Owner-controlled admission and deterministic public research discovery.
+
+Only trusted, independently maintained contracts in this module admit standing
+tasks. Generated candidates cannot edit this module, contracts or policy.
+"""
+from __future__ import annotations
+
+import ast
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from .client import CodingEngineError
+
+POLICY_FILE = "owner-policy.json"
+POLICY_ID = "vincent-external-research-20261224-v1"
+VALIDATION_TASK = "benchmark-logsumexp-positive-infinity-002"
+CATALOG = (
+    ("metrics-lcs-memory-v1", 100, "metrics_lcs_memory.py",
+     "Research hypothesis: exact LCS can use auxiliary memory proportional to the shorter input. "
+     "Optimize only _lcs in vincent/benchmarks/metrics.py. Maintain symmetric exact LCS and all public interfaces. "
+     "The independent contract checks exhaustive small-input parity and a bounded peak allocation on asymmetric inputs. "
+     "Do not change metrics semantics, tests, infrastructure or other files."),
+    ("metrics-pass-at-k-precision-v1", 90, "metrics_pass_at_k_precision.py",
+     "Research hypothesis: pass_at_k can preserve very small nonzero probabilities without cancellation. "
+     "Fix only pass_at_k in vincent/benchmarks/metrics.py; retain edge cases, validation and finite accuracy. "
+     "The independent contract checks exact combinatorics and rare success probabilities. "
+     "Do not change other metrics, tests, infrastructure or files."),
+)
+POLICY_KEYS = {x[0] for x in CATALOG}
+HOLD_CODES = {
+    "BILLING_REQUIRED", "AUTH_OR_PERMISSION", "MODEL_NOT_FOUND",
+    "TRANSPORT_ERROR", "HTTP_PROVIDER_ERROR", "CORRUPTED_ARTIFACT",
+    "BASE_MISMATCH", "PATCH_PROTECTED_PATH_FORBIDDEN", "OWNER_REVOKED",
+    "OWNER_POLICY_INVALID", "OWNER_POLICY_UNAVAILABLE",
+    "INVALID_PROVIDER_RETRY_DEADLINE", "QUOTA_OR_RATE_LIMIT",
+}
+
+
+def read_policy(state: Path) -> dict | None:
+    path = state / POLICY_FILE
+    if not path.exists():
+        return None
+    return validate_policy(json.loads(path.read_text(encoding="utf-8")))
+
+
+def validate_policy(p: dict) -> dict:
+    if (not isinstance(p, dict) or p.get("schema_version") != 1
+            or p.get("policy_id") != POLICY_ID
+            or type(p.get("enabled")) is not bool
+            or p.get("owner_authorized") is not True
+            or p.get("billing_status") != "UNVERIFIED"
+            or p.get("cost_risk_accepted") is not True
+            or p.get("validation_task_id") != VALIDATION_TASK
+            or not isinstance(p.get("allowed_opportunities"), list)
+            or not all(isinstance(x, str) and x in POLICY_KEYS for x in p["allowed_opportunities"])):
+        raise CodingEngineError("Invalid standing owner policy; no standing inference allowed")
+    return p
+
+
+def _digest(x: bytes) -> str:
+    return hashlib.sha256(x).hexdigest()
+
+
+def policy_digest(p: dict) -> str:
+    return _digest(json.dumps(p, sort_keys=True, separators=(",", ":")).encode())
+
+
+def live_verified(state: Path, queue: dict, journal: dict, policy: dict) -> bool:
+    task = next((t for t in queue["tasks"] if t.get("task_id") == policy["validation_task_id"]), {})
+    if (task.get("status") != "AWAITING_HUMAN_REVIEW"
+            or task.get("owner_authorized_live_cycles_started") != 1
+            or task.get("owner_authorization", {}).get("allow_cpu_self_correction") is not True):
+        return False
+    for path in (state / "receipts").glob("*.json"):
+        receipt = json.loads(path.read_text(encoding="utf-8"))
+        if receipt.get("task_id") != task["task_id"]:
+            continue
+        fp = receipt.get("fingerprint")
+        entry = journal.get("entries", {}).get(fp, {})
+        diagnostics = receipt.get("execution_diagnostics") or {}
+        requests = diagnostics.get("requests") or []
+        successful = {r.get("stage") for r in requests
+                      if r.get("http_status") == 200 and r.get("completion_status") == "SUCCESS"
+                      and str(r.get("model", "")).startswith("system.ai.")}
+        # Older client labels complete responses as COMPLETED; require real HTTP,
+        # exact successful stages and stage completion flags, not token count alone.
+        successful |= {r.get("stage") for r in requests
+                       if r.get("http_status") == 200 and r.get("completion_status") == "COMPLETED"
+                       and str(r.get("model", "")).startswith("system.ai.")}
+        digest = receipt.get("patch_sha256") or ""
+        if (receipt.get("status") == "AWAITING_HUMAN_REVIEW" and receipt.get("test_passed") is True
+                and diagnostics.get("generation_completed") is True and diagnostics.get("review_completed") is True
+                and {"analysis", "generation", "review"}.issubset(successful)
+                and re.fullmatch(r"[a-f0-9]{64}", digest)
+                and re.fullmatch(r"[a-f0-9]{64}", fp or "")
+                and entry.get("status") == "AWAITING_HUMAN_REVIEW" and entry.get("task_id") == task["task_id"]
+                and entry.get("patch_sha256") == digest
+                and entry.get("base_sha") == task.get("logical_base_sha")
+                and re.fullmatch(r"[a-f0-9]{40}", entry.get("candidate_commit") or "")
+                and receipt.get("candidate_branch") == entry.get("candidate_branch")
+                and str(receipt.get("candidate_branch", "")).startswith("research/databricks-candidate-")
+                and (receipt.get("test_metrics") or {}).get("wall_seconds") is not None
+                and (receipt.get("test_metrics") or {}).get("os_isolation") == "docker-network-none-read-only"):
+            return True
+    return False
+
+
+def standing_status(state: Path, queue: dict, journal: dict, policy: dict) -> str:
+    if not policy["enabled"]:
+        return "OWNER_REVOKED"
+    for task in queue["tasks"]:
+        auth = task.get("owner_authorization", {})
+        if task.get("task_id") != policy["validation_task_id"] and auth.get("standing_policy_id") != POLICY_ID:
+            continue
+        if task.get("status") == "PROVIDER_COOLDOWN":
+            continue
+        if (task.get("status") == "PROVIDER_HOLD"
+                or (task.get("status") in ("REVIEW_HOLD", "HOLD_INCOMPLETE_RECEIPT")
+                    and task.get("last_error_code") in HOLD_CODES)):
+            return "PROVIDER_OR_SECURITY_HOLD"
+    return "ACTIVE" if live_verified(state, queue, journal, policy) else "PENDING_LIVE_VALIDATION"
+
+
+def validate_standing_task(task: dict, policy: dict) -> None:
+    auth = task.get("owner_authorization", {})
+    found = next((row for row in CATALOG if row[0] == task.get("opportunity_id")), None)
+    if found is None or found[0] not in policy["allowed_opportunities"]:
+        raise CodingEngineError("Standing task is not in the approved catalog")
+    expected = task_template(found, task["logical_base_sha"], task["opportunity_evidence"], policy)
+    # Mutable run state is not an authorization field.
+    for key, value in expected.items():
+        if key not in {"status", "owner_authorized_live_cycles_started"} and task.get(key) != value:
+            raise CodingEngineError("Standing task differs from its immutable approved template")
+    if auth.get("standing_policy_sha256") != policy_digest(policy):
+        raise CodingEngineError("Standing task authorization policy changed")
+
+
+def task_template(row, base: str, evidence: str, policy: dict) -> dict:
+    opportunity, priority, contract, hypothesis = row
+    if not re.fullmatch(r"[a-f0-9]{40}", base) or not re.fullmatch(r"[a-f0-9]{64}", evidence):
+        raise CodingEngineError("Invalid research evidence or source identity")
+    task_id = "auto-" + opportunity
+    target = "vincent/benchmarks/metrics.py"
+    return {
+        "task_id": task_id, "opportunity_id": opportunity, "opportunity_evidence": evidence,
+        "priority": priority, "status": "QUEUED", "target_branch": "main",
+        "logical_base_sha": base, "task": hypothesis + " Return a minimal complete unified diff.",
+        "context_paths": [target, "tests/candidate_contracts/" + contract],
+        "editable_paths": [target],
+        "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests/candidate_contracts",
+                         "-p", contract, "-v"],
+        "test_timeout_seconds": 120, "test_ram_mb": 4096,
+        "owner_authorized_live_cycles_started": 0,
+        "owner_authorization": {"owner_authorized": True, "authorized_task_id": task_id,
+            "billing_status": "UNVERIFIED", "cost_risk_accepted": True, "maximum_live_cycles": 1,
+            "allow_cpu_self_correction": True, "standing_policy_id": POLICY_ID,
+            "standing_policy_sha256": policy_digest(policy),
+            "source": "Durable owner authorization after verified genuine live validation"},
+    }
+
+
+def discover(repo: Path, queue: dict, policy: dict) -> list[dict]:
+    """Detect an unmet immutable CPU contract; never regenerate an attempted opportunity."""
+    existing = {t.get("task_id") for t in queue["tasks"]}
+    base = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+    observations = []
+    for row in sorted(CATALOG, key=lambda x: -x[1]):
+        opportunity, _, contract, _ = row
+        if opportunity not in policy["allowed_opportunities"] or "auto-" + opportunity in existing:
+            continue
+        test = repo / "tests/candidate_contracts" / contract
+        source = repo / "vincent/benchmarks/metrics.py"
+        evidence = _digest(source.read_bytes() + b"\0" + test.read_bytes())
+        # Only trusted main is probed here. No candidate code and no secret environment.
+        p = subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s",
+                            "tests/candidate_contracts", "-p", contract, "-v"],
+                           cwd=repo, env={"PATH": "/usr/bin:/bin", "PYTHONDONTWRITEBYTECODE": "1"},
+                           capture_output=True, text=True, timeout=30)
+        if p.returncode == 1 and re.search(r"FAILED \(failures=\d+\)", p.stderr):
+            task = task_template(row, base, evidence, policy)
+            queue["tasks"].append(task)
+            observations.append({"opportunity_id": opportunity, "evidence": evidence, "status": "QUEUED"})
+            break
+        if p.returncode != 0:
+            raise CodingEngineError("Trusted opportunity probe failed unexpectedly; no inference admitted")
+        observations.append({"opportunity_id": opportunity, "evidence": evidence, "status": "BASELINE_PASS"})
+    return observations
+
+
+def refresh_guard(state: Path, expected: dict, task_id: str, run_id: str) -> None:
+    """Refresh public state before each actual HTTP POST; fail closed on unavailable/revoked policy."""
+    try:
+        subprocess.run(["git", "fetch", "--no-tags", "origin",
+                        "refs/heads/research/vincent-external-coding-state"], cwd=state,
+                       check=True, capture_output=True, timeout=20)
+        def read(name):
+            raw = subprocess.check_output(["git", "show", "FETCH_HEAD:" + name],
+                                          cwd=state, stderr=subprocess.DEVNULL, timeout=10)
+            return json.loads(raw)
+        current = validate_policy(read(POLICY_FILE))
+        active = read("journal.json").get("active") or {}
+        if (not current["enabled"] or policy_digest(current) != policy_digest(expected)
+                or active.get("task_id") != task_id or active.get("run_id") != run_id
+                or active.get("expires_at", 0) <= time.time()):
+            raise ValueError("revoked")
+    except (OSError, ValueError, CodingEngineError, subprocess.SubprocessError):
+        error = CodingEngineError("Standing owner policy changed or unavailable; external inference held")
+        error.code = "OWNER_POLICY_UNAVAILABLE"
+        raise error from None
+
+
+def dashboard(state: Path, queue: dict, journal: dict, policy: dict) -> str:
+    lines = ["# Vincent external research dashboard", "",
+             "Standing mode: **" + standing_status(state, queue, journal, policy) + "**",
+             "", "Billing: UNVERIFIED (owner accepts existing inference pricing uncertainty).",
+             "No GPU, paid fallback, additional scheduler, checkpoint changes, or automatic candidate merges.",
+             "", "| Task | Status | Logical cycles |", "|---|---|---:|"]
+    for task in queue["tasks"]:
+        lines.append("| " + str(task.get("task_id")) + " | " + str(task.get("status"))
+                     + " | " + str(task.get("owner_authorized_live_cycles_started", 0)) + " |")
+    lines += ["", "Persistent queue, journal and per-run receipts are the authoritative research memory.",
+              "Unmet immutable contracts are prioritized; attempted opportunities are not automatically repeated.",
+              "Scaling and native intelligence targets remain research hypotheses, not verified capabilities.", ""]
+    return "\n".join(lines)
+
+
+def restricted_function(task: dict) -> str | None:
+    return {VALIDATION_TASK: "logsumexp", "auto-metrics-lcs-memory-v1": "_lcs",
+            "auto-metrics-pass-at-k-precision-v1": "pass_at_k"}.get(task.get("task_id"))
+
+
+def validate_function_scope(before: str, after: str, function: str) -> None:
+    """Prevent model-produced changes outside the approved pure function."""
+    def mask(source):
+        tree = ast.parse(source)
+        nodes = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == function]
+        if len(nodes) != 1:
+            raise CodingEngineError("Approved function missing or duplicated")
+        node = nodes[0]
+        banned = {"open", "exec", "eval", "compile", "globals", "locals", "vars",
+                  "getattr", "setattr", "delattr", "breakpoint", "input", "exit", "quit"}
+        for item in ast.walk(node):
+            if isinstance(item, (ast.Import, ast.ImportFrom, ast.Global, ast.Nonlocal)):
+                raise CodingEngineError("Security validation rejected nonlocal or import operation")
+            if isinstance(item, ast.Name) and (item.id in banned or item.id.startswith("__")):
+                raise CodingEngineError("Security validation rejected introspective operation")
+            if isinstance(item, ast.Attribute) and (item.attr.startswith("__") or
+                    isinstance(item.ctx, (ast.Store, ast.Del))):
+                raise CodingEngineError("Security validation rejected attribute mutation or introspection")
+        node.body = [ast.Pass()]
+        return ast.dump(tree, include_attributes=False)
+    if mask(before) != mask(after):
+        raise CodingEngineError("Patch changes declarations outside the approved function body")

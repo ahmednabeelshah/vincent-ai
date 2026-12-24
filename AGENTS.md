@@ -243,3 +243,7 @@ against the unmodified dense step. Not a native model result.
   pre-registered before any run.
 - Flat actual parent parity rerun submitted (run 986995079637521); its result could not be read because the Databricks connector sign-in
   expired. Folded native candidate (commit beadf0d9) and chain job 6 wait for the owner to sign in again.
+
+## Standing complementary external coding research (owner, 2026-12-24)
+
+Use the existing external-only lane of the autonomous controller, with durable owner policy on `research/vincent-external-coding-state/owner-policy.json`. Standing admission requires exact genuine isolated CPU-tested candidate publication evidence for the fresh validation task. UNVERIFIED billing is explicitly cost-risk-accepted, not verified free. Do not replay consumed cycles, weaken protected paths or accept generated authorization/test edits. The owner can revoke by setting enabled=false. All candidates remain isolated for human review. See `docs/research_intelligence/DATABRICKS_STANDING_RESEARCH_20261224.md`.

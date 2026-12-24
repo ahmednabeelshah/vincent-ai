@@ -68,6 +68,7 @@ jobs:
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_frontier_autonomy.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_engine.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_workflow.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_standing.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_continuation.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_h003_budget.py' -v
   external-coding-offline-output:
@@ -196,7 +197,7 @@ jobs:
     # Owner consent and unverified-pricing acceptance are task-scoped in the state queue
     # and revalidated by worker.claim (exact task ID, cost_risk_accepted, one live cycle).
     # This permits the existing controller push to start the explicitly authorized one-shot task.
-    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'repository_dispatch' && (inputs.external_coding_only == true || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
+    if: always() && (needs.contracts.result == 'success' || needs.contracts.result == 'skipped') && github.ref == 'refs/heads/main' && github.event_name != 'repository_dispatch' && (inputs.external_coding_only == true || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
     needs: [contracts]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
@@ -232,6 +233,7 @@ jobs:
           git -C external-state config user.name "Vincent External Coding Engine"
           git -C external-state config user.email "vincent-ai@users.noreply.github.com"
           git -C external-state add queue.json journal.json
+          if [ -f external-state/DASHBOARD.md ]; then git -C external-state add DASHBOARD.md; fi
           if [ -d external-state/receipts ]; then git -C external-state add receipts; fi
           if ! git -C external-state diff --cached --quiet; then
             git -C external-state commit -m "Claim external coding task"
@@ -480,6 +482,7 @@ jobs:
           git -C external-state config user.name "Vincent External Coding Engine"
           git -C external-state config user.email "vincent-ai@users.noreply.github.com"
           git -C external-state add queue.json journal.json receipts
+          if [ -f external-state/DASHBOARD.md ]; then git -C external-state add DASHBOARD.md; fi
           if [ -d external-state/pending ]; then git -C external-state add pending; fi
           if ! git -C external-state diff --cached --quiet; then
             git -C external-state commit -m "Record external coding cycle receipt"
