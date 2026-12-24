@@ -1,7 +1,7 @@
 {
   "discovery_inventory": {
     "modules_with_linked_tests": 56,
-    "novel_experiments": 345,
+    "novel_experiments": 344,
     "public_modules_inspected": 100,
     "test_files_inspected": 51
   },
@@ -1267,6 +1267,62 @@
         "pytest",
         "-q",
         "tests/test_ws_improve.py"
+      ],
+      "test_ram_mb": 4096,
+      "test_timeout_seconds": 600
+    },
+    {
+      "context_paths": [
+        "tests/test_ws_reasoning.py",
+        "vincent/reasoning/search.py"
+      ],
+      "editable_paths": [
+        "vincent/reasoning/search.py"
+      ],
+      "experiment_spec": {
+        "experiment": "regression_or_efficiency",
+        "files": {
+          "vincent/reasoning/search.py": "8e0abf8d1c26d1679c422027aeddd67a16a5073a043a39433c39d46a9015df21"
+        },
+        "scopes": [
+          {
+            "branches": 16,
+            "kind": "function",
+            "loops": 10,
+            "name": "mcts",
+            "nodes": 716,
+            "path": "vincent/reasoning/search.py"
+          }
+        ],
+        "test": "tests/test_ws_reasoning.py",
+        "test_sha256": "3f5f4ea368c47b7c77ee0fa9862201de7d5ea5975851e63f896fbba5be1b2965"
+      },
+      "logical_base_sha": "e20c8c575381f78ebb18c0d2754f06e38c7dc782",
+      "opportunity_evidence": "3f9b59e4dc22613f580f14e4e19a408ec7b17e2c0a8d8606ef1c393349a590b6",
+      "opportunity_id": "3f9b59e4dc22613f580f14e4e19a408ec7b17e2c0a8d8606ef1c393349a590b6",
+      "owner_authorization": {
+        "allow_cpu_self_correction": true,
+        "authorized_task_id": "auto-research-3f9b59e4dc22613f580f14e4e19a408e",
+        "billing_status": "UNVERIFIED",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "owner_authorized": true,
+        "source": "Durable owner authorization after verified genuine live validation",
+        "standing_policy_id": "vincent-external-research-20261224-v1",
+        "standing_policy_sha256": "ef8c7e525d2c26371c5716f473b32dfccf64e8bf32f84d558f6c66726d903e6f"
+      },
+      "owner_authorized_live_cycle_started_at": 1798115426,
+      "owner_authorized_live_cycles_started": 1,
+      "status": "QUEUED",
+      "target_branch": "main",
+      "task": "Independently inspect this evidence-selected research scope: vincent/reasoning/search.py:mcts. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
+      "task_id": "auto-research-3f9b59e4dc22613f580f14e4e19a408e",
+      "test_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_ws_reasoning.py"
       ],
       "test_ram_mb": 4096,
       "test_timeout_seconds": 600
