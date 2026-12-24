@@ -43,7 +43,11 @@ Offline test coverage added for:
 - Resuming the same REPAIR_PENDING item only after its recorded reset while retaining patch and feedback.
 - A mocked model-backed proposal followed by the existing credential-free isolated CPU test, isolated candidate push, and human-review receipt.
 
-The end-to-end test uses synthetic fixtures and a mocked model pipeline; it does not consume Databricks inference tokens. GitHub Actions run 51517728476 passed 83 tests on code head f08988ae1910a27cc01eea2976303555e609507e. The expanded one-shot authorization, cooldown inspection and existing-controller integration are undergoing fresh branch CI. The controller's push validation skips the external lane on feature branches; live claim remains main-only.
+The deterministic tests use synthetic fixtures and a mocked model pipeline; they do not consume Databricks inference tokens. Final branch CI on code head 6d93de11364565c2359589a88128245e94c18175 passed:
+- Controller run 51520790778: 109 tests (15 + 13 + 14 + 6 + 54 + 7).
+- Unified run 51520790549 and duplicate run 51520799106: 92 tests each (9 + 1 + 13 + 8 + 54 + 7).
+- Reusable-workflow wiring run 51520357160 successfully invoked the unified workflow from the existing controller; caller contracts passed 106 tests and reusable contracts passed 89 tests. The native cycle and external claim/propose/test/publish jobs were skipped by feature-branch/main-only guards.
+No Databricks inference was invoked by any feature-branch CI run. The live claim remains main-only and is scheduled by the existing five-minute controller after merge.
 
 ## Boundaries and activation decision
 
