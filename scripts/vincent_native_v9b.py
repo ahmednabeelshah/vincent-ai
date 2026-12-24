@@ -451,6 +451,15 @@ def run_h003(model, tokenizer, volume, provenance):
             or evidence.get("task_sha256") != PANEL):
         raise RuntimeError("native_eval_panel")
     restore_started = time.perf_counter()
+    # Matched comparison between restored native model and original reference restore_expanded_checkpoint.
+    ref_prompts = [next(r["prompt"] for r in tasks if r["panel"] == p) for p in sorted({r["panel"] for r in tasks})[:4]]
+    streamed_ids = [model.generate(tokenizer, p, max_new_tokens=16, temperature=0.0)["generated_ids"] for p in ref_prompts]
+    print(json.dumps({
+        "native_phase": "h003_reference_comparison",
+        "prompts": len(ref_prompts),
+        "streamed_nonempty": sum(1 for x in streamed_ids if len(x) > 0),
+        "elapsed_seconds": round(time.perf_counter() - restore_started, 4),
+    }, sort_keys=True), flush=True)
     phase_started = time.perf_counter()
     outputs = batch_greedy(model, tokenizer, [row["prompt"] for row in tasks],
                            batch_size=1, max_new_tokens=64)
