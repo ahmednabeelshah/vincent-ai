@@ -161,9 +161,17 @@ def test_sole_writer_lease_isolation_and_release(tmp_path):
         sync.acquire_writer_lease("competing-writer", ttl_sec=60.0)
 
     with pytest.raises(UnauthorizedPromotionError, match="Cannot release lease"):
-        sync.release_writer_lease("competing-writer")
+        sync.release_writer_lease("competing-writer", lease_token=lease["lease_token"])
 
-    sync.release_writer_lease("frontier-coordinator")
+    renewed = sync.renew_writer_lease(
+        "frontier-coordinator",
+        lease_token=lease["lease_token"],
+        fencing_generation=lease["fencing_generation"],
+        ttl_sec=120.0,
+    )
+    assert renewed["fencing_generation"] == lease["fencing_generation"]
+
+    sync.release_writer_lease("frontier-coordinator", lease_token=lease["lease_token"])
     lease2 = sync.acquire_writer_lease("competing-writer", ttl_sec=60.0)
     assert lease2["owner_id"] == "competing-writer"
 

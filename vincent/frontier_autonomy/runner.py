@@ -86,10 +86,10 @@ def run_cycle(
 
     # 3. Never permanently stall: replenish queue if drained.
     replenished = H.replenish_frontier_queue(memory, registry)
-    from vincent.checkpoint_sync import IncrementalCheckpointSync, LocalFixtureStorageAdapter
+    from vincent.checkpoint_sync import IncrementalCheckpointSync, create_configured_storage_adapter
 
     _sync = IncrementalCheckpointSync(
-        LocalFixtureStorageAdapter(ckpt_dir / "checkpoint_sync_store"),
+        create_configured_storage_adapter(ckpt_dir / "checkpoint_sync_store"),
         live_promotion_enabled=False,
     )
     _lease = _sync.acquire_writer_lease(f"frontier-runner-{run_id}", ttl_sec=max(300.0, float(budget_seconds)))

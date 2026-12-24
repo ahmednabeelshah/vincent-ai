@@ -486,8 +486,31 @@ class IncrementalCheckpointSync:
         if time.time() > float(cur.get("expires_at_utc", 0.0)):
             raise UnauthorizedPromotionError("Writer lease expired")
 
-    def release_writer_lease(self, owner_id: str, lease_token: Optional[str] = None) -> None:
-        """Release sole-writer lease if held by owner_id (and matching token if provided)."""
+    def renew_writer_lease(
+        self, owner_id: str, lease_token: str, fencing_generation: int, ttl_sec: float = 900.0
+    ) -> Dict[str, Any]:
+        """Atomically renew an active sole-writer lease via CAS."""
+        raw, etag = self.adapter.read_with_etag(self.WRITER_LEASE_POINTER)
+        if raw is None:
+            raise UnauthorizedPromotionError("No active writer lease to renew")
+        cur = json.loads(raw.decode("utf-8"))
+        if cur.get("owner_id") != owner_id or cur.get("lease_token") != lease_token:
+            raise UnauthorizedPromotionError("Cannot renew lease with mismatched owner or token")
+        if int(cur.get("fencing_generation", 0)) != int(fencing_generation):
+            raise CASConflictError("Cannot renew lease with stale fencing generation")
+        now = time.time()
+        if now > float(cur.get("expires_at_utc", 0.0)):
+            raise UnauthorizedPromotionError("Cannot renew expired writer lease")
+        cur["expires_at_utc"] = now + ttl_sec
+        self.adapter.compare_and_swap_bytes(
+            self.WRITER_LEASE_POINTER, etag, json.dumps(cur, indent=2).encode("utf-8")
+        )
+        return cur
+
+    def release_writer_lease(self, owner_id: str, lease_token: str) -> None:
+        """Release sole-writer lease only with matching owner_id and lease_token."""
+        if not lease_token:
+            raise UnauthorizedPromotionError("lease_token is required to release writer lease")
         raw, etag = self.adapter.read_with_etag(self.WRITER_LEASE_POINTER)
         if raw is None:
             return
@@ -496,7 +519,7 @@ class IncrementalCheckpointSync:
             raise UnauthorizedPromotionError(
                 f"Cannot release lease owned by {cur.get('owner_id')}"
             )
-        if lease_token is not None and cur.get("lease_token") != lease_token:
+        if cur.get("lease_token") != lease_token:
             raise UnauthorizedPromotionError("Cannot release lease with mismatched token")
         cleared = {
             "owner_id": None,
@@ -576,8 +599,9 @@ class IncrementalCheckpointSync:
     ) -> DeltaCheckpointManifest:
         _validate_version(version)
         _validate_version(parent_version)
-        if lease_token is not None or fencing_generation is not None:
-            if lease_token is None or fencing_generation is None:
+        is_remote = isinstance(self.adapter, DatabricksVolumeStorageAdapter)
+        if is_remote or lease_token is not None or fencing_generation is not None:
+            if not lease_token or fencing_generation is None:
                 raise UnauthorizedPromotionError("Both lease_token and fencing_generation are required")
             self.validate_writer_lease(author_agent, lease_token, fencing_generation)
         if self.adapter.exists(f"versions/{version}/manifest.json"):
@@ -794,3 +818,12 @@ class IncrementalCheckpointSync:
         ).encode("utf-8")
         self.adapter.compare_and_swap_bytes(self.ACTIVE_POINTER, active.get("etag"), pointer)
         return self.get_active_version()
+
+
+def create_configured_storage_adapter(fallback_dir: Path) -> CheckpointStorageAdapter:
+    """Select DatabricksVolumeStorageAdapter when remote config is present, else local."""
+    host = os.environ.get("DATABRICKS_HOST", "").strip()
+    volume_path = os.environ.get("VINCENT_CHECKPOINT_VOLUME_PATH", "").strip()
+    if host and volume_path:
+        return DatabricksVolumeStorageAdapter(volume_base_path=volume_path, host=host)
+    return LocalFixtureStorageAdapter(fallback_dir)
