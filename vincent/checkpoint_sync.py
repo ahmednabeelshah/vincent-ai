@@ -32,7 +32,7 @@ def _tensor_dict_sha256(tensors: Dict[str, torch.Tensor]) -> str:
         t = tensors[key].detach().cpu().contiguous()
         h.update(str(t.dtype).encode("utf-8"))
         h.update(str(tuple(t.shape)).encode("utf-8"))
-        h.update(t.view(torch.uint8).numpy().tobytes())
+        h.update(t.reshape(-1).view(torch.uint8).numpy().tobytes())
     return h.hexdigest()
 
 
@@ -388,9 +388,14 @@ class IncrementalCheckpointSync:
         parent_state = self.reconstruct_checkpoint(parent_version)
         parent_sha = _tensor_dict_sha256(parent_state)
 
+        overlap = set(modified_tensors) & set(expanded)
+        if overlap:
+            raise ValueError(f"Modified and expanded tensor keys overlap: {sorted(overlap)}")
         delta_bundle: Dict[str, torch.Tensor] = {}
         delta_bundle.update(modified_tensors)
         delta_bundle.update(expanded)
+        if not delta_bundle:
+            raise ValueError("An empty checkpoint delta cannot be saved")
         delta_sha = _tensor_dict_sha256(delta_bundle)
 
         reconstructed = dict(parent_state)
@@ -425,8 +430,12 @@ class IncrementalCheckpointSync:
         return manifest
 
     def load_manifest(self, version: str) -> DeltaCheckpointManifest:
+        self._validate_version(version)
         raw = self.adapter.read_bytes(f"versions/{version}/manifest.json").decode("utf-8")
-        return DeltaCheckpointManifest.from_json(raw)
+        manifest = DeltaCheckpointManifest.from_json(raw)
+        if manifest.version != version:
+            raise ValueError("Checkpoint manifest version does not match its storage path")
+        return manifest
 
     def reconstruct_checkpoint(self, version: str) -> Dict[str, torch.Tensor]:
         """Reconstruct and verify every immutable generation and parent link."""
@@ -449,6 +458,8 @@ class IncrementalCheckpointSync:
         state: Dict[str, torch.Tensor] = {}
         for manifest in chain:
             if manifest.parent_version is None:
+                if manifest.parent_sha256:
+                    raise ValueError(f"Base checkpoint has an unexpected parent digest at {manifest.version}")
                 state = _deserialize_tensors(
                     self.adapter.read_bytes(f"versions/{manifest.version}/weights.pt")
                 )
@@ -535,6 +546,8 @@ class IncrementalCheckpointSync:
         self._validate_version(target_version)
         active = self.get_active_version()
         manifest = self.load_manifest(target_version)
+        if manifest.status != "PROMOTED":
+            raise RuntimeError("Rollback target must be a previously promoted generation")
         self.reconstruct_checkpoint(target_version)
         self._write_active_pointer(
             target_version, manifest.reconstructed_sha256, expected_etag=active.get("_etag")
