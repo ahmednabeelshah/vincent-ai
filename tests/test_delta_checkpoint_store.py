@@ -153,6 +153,7 @@ class DeltaVolumeStorageAdapterTests(TestCase):
             host=self.host,
             client_id="checkpoint-client",
             client_secret="checkpoint-secret",
+            allow_insecure_localhost=True,
         )
 
     def new_adapter(self):
@@ -161,6 +162,7 @@ class DeltaVolumeStorageAdapterTests(TestCase):
             host=self.host,
             client_id="checkpoint-client",
             client_secret="checkpoint-secret",
+            allow_insecure_localhost=True,
         )
 
 

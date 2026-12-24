@@ -48,8 +48,8 @@ The existing \`run_native_coordination_step\` uses this factory when no adapter 
 ## Validation
 
 - Offline HTTP fixture tests cover M2M token exchange (scope \`files\`), immutable create-only writes, Delta-log concurrent writer fencing, incremental tensor reconstruction, optimizer state, RNG state, and a fresh adapter instance.
-- A narrowly branch-scoped GitHub Actions workflow runs the same contracts, then performs a small live synthetic checkpoint write/read against the dedicated Volume. It uses a unique \`verification/\` namespace and never touches the production pointer or original checkpoint.
-- The live workflow is intended to run twice: the first execution seeds a tiny synthetic base + delta; the next independent workflow execution restores it from the same Volume and verifies exact tensor/optimizer/RNG state. Each run also races two writers in its own unique namespace and expects one commit and one conflict.
+- The existing unified PR contracts job includes a guarded live probe step for this exact same-repository branch, after offline tests, and performs a small synthetic checkpoint write/read against the dedicated Volume. It uses a unique \`verification/\` namespace and never touches the production pointer or original checkpoint.
+- The live probe is intended to run twice in separate PR workflow runs: the first execution seeds a tiny synthetic base + delta; the next independent PR workflow run restores it from the same Volume and verifies exact tensor/optimizer/RNG state. Each run also races two writers in its own unique namespace and expects one commit and one conflict.
 - This is not a full 617.43M checkpoint restore. It is a storage-protocol proof using small synthetic tensors. No model training, Databricks compute, SQL warehouse, CPU research job, GPU, or inference call is part of the probe.
 - The workflow emits a redacted execution receipt only. No OAuth token, secret, authorization header, or model checkpoint bytes are printed.
 

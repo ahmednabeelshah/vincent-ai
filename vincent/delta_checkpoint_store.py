@@ -106,6 +106,8 @@ class DeltaVolumeStorageAdapter(CheckpointStorageAdapter):
         client_secret: Optional[str] = None,
         timeout_sec: int = 30,
         namespace: str = "",
+        *,
+        allow_insecure_localhost: bool = False,
     ):
         self.volume_base_path = (
             volume_base_path or os.environ.get("DATABRICKS_CHECKPOINT_VOLUME", "")
@@ -120,8 +122,9 @@ class DeltaVolumeStorageAdapter(CheckpointStorageAdapter):
         ):
             raise ValueError("Checkpoint Volume must be /Volumes/<catalog>/<schema>/<volume>")
         parsed = urllib.parse.urlsplit(self.host)
+        local_http = allow_insecure_localhost and parsed.hostname in ("localhost", "127.0.0.1", "::1")
         if (
-            parsed.scheme != "https" or not parsed.hostname or parsed.username
+            (parsed.scheme != "https" and not local_http) or not parsed.hostname or parsed.username
             or parsed.password or parsed.query or parsed.fragment or parsed.path not in ("", "/")
         ):
             raise ValueError("DATABRICKS_HOST must be an HTTPS workspace origin")
