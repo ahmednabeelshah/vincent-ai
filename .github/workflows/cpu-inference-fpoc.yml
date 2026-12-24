@@ -97,7 +97,7 @@ jobs:
           print(json.dumps(d, sort_keys=True))
           PY
           PYTHONPATH="$GITHUB_WORKSPACE" /tmp/vincpu/bin/python "$GITHUB_WORKSPACE/experiments/v9b_r3/prototype/vfold_checked_smoke.py" "$PROTO_WORK"
-          cc -O1 -g -march=native -fopenmp -pthread -fsanitize=address,undefined -fno-omit-frame-pointer -I "$PROTO_WORK" experiments/v9b_r3/prototype/vfold_checked.c experiments/v9b_r3/prototype/vfold_checked_harness.c -o "$PROTO_WORK/vfold_checked_asan" -lm -fsanitize=address,undefined
+          cc -O1 -g -march=native -fopenmp -pthread -fsanitize=address,undefined -fno-omit-frame-pointer -I "$PROTO_WORK" "$GITHUB_WORKSPACE/experiments/v9b_r3/prototype/vfold_checked.c" "$GITHUB_WORKSPACE/experiments/v9b_r3/prototype/vfold_checked_harness.c" -o "$PROTO_WORK/vfold_checked_asan" -lm -fsanitize=address,undefined
           ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 "$PROTO_WORK/vfold_checked_asan" "$PROTO_WORK/v_fp32.bin"
       - name: Measure dequantized unfolded FP32 baseline against folded incremental path
         run: PYTHONPATH="$GITHUB_WORKSPACE" /tmp/vincpu/bin/python experiments/v9b_r3/cpu_inference_unfolded_baseline.py
