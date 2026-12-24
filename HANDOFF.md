@@ -1,3 +1,9 @@
+## Databricks external coding comprehensive repair and live hold, 2026-12-24 IST
+
+- Merged infrastructure PR #80 at `265c00a39892bcc03b1581ba0c4531fac8b5ba3e` after all six offline GitHub CPU jobs passed in [51538953503](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51538953503). Exact mock terminal artifact 17749161429 verified; real output parsing, cross-job digests, Docker CPU isolation, correction and isolated publication verified without inference.
+- Existing autonomous controller [51539303484](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51539303484) consumed exactly one new authorized task `benchmark-logsumexp-positive-infinity-001`: two HTTP 200 model requests, 7,494 input and 2,795 output tokens. Proposal failed closed `PATCH_TRUNCATED_RESPONSE`; artifact 17748474925 verified. Persistent receipt records REVIEW_HOLD, consumed count 1, lease null, CPU test not run and no candidate. Do not reuse this authorization.
+- Follow-up structural-regeneration repair and regression tests preserve all prior state; do not start a second live logical cycle. Full live activation remains unverified. [Detailed evidence](docs/research_intelligence/DATABRICKS_EXTERNAL_ENGINE_REPAIR_20261224.md). No Claude, checkpoint, native recovery, scheduler, provider-upgrade or production changes.
+
 ## Native V9B receipt-gated H-003 → H-004 → H-006 continuation, 2026-12-24 IST
 
 - Integrated H-003 attempt [51525298870](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51525298870) exceeded its original 840-second command limit. It produced no stage receipt and did not advance activation state or dashboard.

@@ -93,3 +93,37 @@ bytes to independent upstream job output hashes, rejecting coordinated artifact
 corruption and forged PASS receipts. Local 84 tests: 83 pass, one Docker-only
 test deferred to GitHub. Repeated static correction and modified transfer digests
 are independently rejected. Final head needs its own GitHub verification.
+
+## Infrastructure merge and genuine live execution
+
+Final reviewed head 91540bcb4e1fe31bea12cfaf58618205e75845f5, PR #80, merged at
+265c00a39892bcc03b1581ba0c4531fac8b5ba3e. Final GitHub CPU CI 51538953503 passed all
+six relevant jobs, including actual multi-job artifact/digest checks, Docker
+isolation, CPU pass, local isolated Git publication and persisted receipt.
+Final artifact 17749161429 verified SHA-256
+93b0469449a88bc8e6b08648502763a54ccb17f834bad7b5ed01a3f5e27fc0b6.
+
+Owner-authorized queue commit 9c1f08eb2fd0c0e51375a25943ecf6a7807e4537 created only
+benchmark-logsumexp-positive-infinity-001, pinned to the infrastructure merge.
+Existing autonomous controller push run 51539303484 successfully claimed it
+(lease and one consumed authorization persisted atomically). Databricks returned
+HTTP 200 on reasoning and generation: 7,494 input + 2,795 output = 10,289 tokens.
+Generation failed deterministic validation with PATCH_TRUNCATED_RESPONSE despite
+provider completion status; output did not reach review or CPU. Artifact 17748474925
+verified ZIP SHA-256 ef2f17ce322743a149032563bbbf6c56cc6197a41b342481c73f8df317e7ee3a,
+response digest 9c5fa565e06de466cf52632bbe99d6ac0a960c1be1284ad1fefb69d21cb17e77.
+Exact raw response was intentionally not retained; cannot distinguish unclosed fence
+from incomplete hunk. Publish job correctly failed after recording terminal receipt.
+State queue REVIEW_HOLD, completed timestamp 1798098611, lease null, one consumed
+authorization and exact cumulative usage. No generated branch. No retry or second
+inference authorized. Activation completion criteria remain unmet.
+
+Follow-up permits whole-patch regeneration on deterministic structural errors only
+when the same task has explicit correction consent. The stable rule and exact
+original context are sent, not the invalid response. Two regeneration attempts
+maximum, repeated invalid response hash stops immediately. Protected and secret
+violations remain terminal. Every regenerated artifact must pass normal validation,
+static check, independent review, CPU validation and isolated publication.
+Two new offline regressions reproduce successful regeneration and safe repeated
+truncation termination; local 86 tests (85 passed, one Docker-only skipped).
+No new live task queued and no consumed authorization reused.

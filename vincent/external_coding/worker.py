@@ -517,6 +517,7 @@ def command_propose(args) -> int:
             prior_patch=prior_patch, test_feedback=feedback,
             cycle_seconds=max(30.0, cycle_deadline-time.monotonic()),
             static_validate=lambda patch, allowed: _static_candidate(repo, patch, allowed),
+            regenerate_malformed=task.get("owner_authorization", {}).get("allow_cpu_self_correction") is True,
         )
     previous_sha = str(task.get("last_patch_sha256", ""))
     prior_failures = set(task.get("failed_patch_sha256s", []))
@@ -539,6 +540,8 @@ def command_propose(args) -> int:
             "generation_completed": pipeline.stage_status["generation"],
             "review_completed": pipeline.stage_status["review"],
             "correction_completed": pipeline.stage_status["correction"],
+            "patch_regeneration_attempts": getattr(pipeline, "patch_regeneration_attempts", 0),
+            "patch_regeneration_rules": getattr(pipeline, "patch_regeneration_rules", []),
         },
         "test_timeout_seconds": min(600, max(60, int(task.get("test_timeout_seconds", 360)))),
         "test_ram_mb": min(8192, max(512, int(task.get("test_ram_mb", 4096)))),
@@ -894,6 +897,8 @@ def command_record(args) -> int:
             "generation_completed": failure.get("generation_completed", False),
             "review_completed": failure.get("review_completed", False),
             "correction_completed": failure.get("correction_completed", False),
+            "patch_regeneration_attempts": failure.get("patch_regeneration_attempts", 0),
+            "patch_regeneration_rules": failure.get("patch_regeneration_rules", []),
         },
         "failure_code": failure.get("code"),
         "failure_stage": failure.get("stage"),
@@ -970,6 +975,8 @@ def main(argv=None) -> int:
                 ),
                 "patch_sha256":pipeline.patch_sha256 if pipeline else None,
                 "patch_format_corrections":pipeline.patch_format_corrections if pipeline else 0,
+                "patch_regeneration_attempts":getattr(pipeline, "patch_regeneration_attempts", 0),
+                "patch_regeneration_rules":getattr(pipeline, "patch_regeneration_rules", []),
                 "models":pipeline.models if pipeline else {},
                 "usage":pipeline.usage if pipeline else {},
                 "retry_after_seconds":getattr(exc, "retry_after_seconds", None),

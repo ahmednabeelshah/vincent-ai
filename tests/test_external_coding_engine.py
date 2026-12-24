@@ -1346,3 +1346,40 @@ class ComprehensiveRepairRegression(unittest.TestCase):
                 result.write_text('{"passed":true}')
                 with self.assertRaises(CodingEngineError): _verify_candidate_exchange(root)
                 with self.assertRaises(CodingEngineError): _verify_test_exchange(result)
+
+    def test_truncation_regenerates_whole_patch_then_independent_review(self):
+        roles=[]
+        malformed=("diff --git a/src/sample.py b/src/sample.py\n"
+                   "--- a/src/sample.py\n+++ b/src/sample.py\n@@ -1,1 +1,3 @@\n-x = 1\n+x = 2\n")
+        class Client:
+            def complete_role(self,role,messages,deadline=None):
+                roles.append(role)
+                if role=="reasoning": value="analysis"
+                elif role=="verification": value='{"verdict":"PASS"}'
+                elif roles.count("coding")==1: value=malformed
+                else:
+                    assert "PATCH_TRUNCATED_RESPONSE" in messages[-1]["content"]
+                    assert malformed not in messages[-1]["content"]
+                    value=make_diff("x = 1","x = 2")
+                return ModelResponse("mock",value,1,1,1)
+        pipe=ExternalCodingPipeline(Client())
+        result=pipe.propose(task_id="t",task="Fix x",context="x = 1",base_sha="a"*40,
+                            fingerprint="b"*64,editable_paths=["src/sample.py"],regenerate_malformed=True)
+        self.assertEqual(roles,["reasoning","coding","coding","verification"])
+        self.assertEqual(pipe.patch_regeneration_rules,["PATCH_TRUNCATED_RESPONSE"])
+        self.assertEqual(result.usage["coding"]["requests"],2)
+
+    def test_repeated_truncated_patch_stops_before_review(self):
+        roles=[]
+        class Client:
+            def complete_role(self,role,messages,deadline=None):
+                roles.append(role)
+                value="analysis" if role=="reasoning" else "diff --git a/src/sample.py b/src/sample.py\n--- a/src/sample.py\n+++ b/src/sample.py\n@@ -1,1 +1,3 @@\n-x = 1\n+x = 2\n"
+                return ModelResponse("mock",value,1,1,1)
+        pipe=ExternalCodingPipeline(Client())
+        with self.assertRaises(PatchValidationError) as exc:
+            pipe.propose(task_id="t",task="Fix x",context="x = 1",base_sha="a"*40,
+                         fingerprint="b"*64,editable_paths=["src/sample.py"],regenerate_malformed=True)
+        self.assertEqual(exc.exception.rule_id,"PATCH_TRUNCATED_RESPONSE")
+        self.assertEqual(pipe.patch_regeneration_attempts,1)
+        self.assertEqual(roles,["reasoning","coding","coding"])
