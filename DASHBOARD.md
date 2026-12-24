@@ -1,6 +1,6 @@
 # Vincent external research dashboard
 
-Standing mode: **PENDING_LIVE_VALIDATION**
+Standing mode: **ACTIVE**
 
 Billing: UNVERIFIED (owner accepts existing inference pricing uncertainty).
 No GPU, paid fallback, additional scheduler, checkpoint changes, or automatic candidate merges.
@@ -14,7 +14,7 @@ No GPU, paid fallback, additional scheduler, checkpoint changes, or automatic ca
 | benchmark-logsumexp-positive-infinity-001 | REVIEW_HOLD | 1 |
 | benchmark-logsumexp-positive-infinity-002 | REVIEW_HOLD | 1 |
 | benchmark-logsumexp-positive-infinity-003 | REVIEW_HOLD | 1 |
-| benchmark-logsumexp-positive-infinity-004 | QUEUED | historical/unknown |
+| benchmark-logsumexp-positive-infinity-004 | AWAITING_HUMAN_REVIEW | 1 |
 
 Discovery inventory: {}
 

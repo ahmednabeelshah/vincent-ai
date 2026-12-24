@@ -1,0 +1,142 @@
+{
+  "candidate_branch": "research/databricks-candidate-benchmark-logsumexp-positive-inf-9a665b39be",
+  "error_category": null,
+  "execution_diagnostics": {
+    "correction_completed": false,
+    "generation_completed": true,
+    "input_tokens": 10735,
+    "output_tokens": 2260,
+    "patch_regeneration_attempts": 0,
+    "patch_regeneration_rules": [],
+    "request_count": 3,
+    "requests": [
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 3448,
+        "model": "system.ai.gpt-oss-120b",
+        "output_tokens": 1302,
+        "stage": "analysis"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 3615,
+        "model": "system.ai.gpt-oss-120b",
+        "output_tokens": 830,
+        "stage": "generation"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 3672,
+        "model": "system.ai.llama-4-maverick",
+        "output_tokens": 128,
+        "stage": "review"
+      }
+    ],
+    "review_completed": true
+  },
+  "failure_code": null,
+  "failure_diagnostics": {
+    "model_usage": {
+      "by_model": {},
+      "by_stage": {},
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "request_count": 0
+    },
+    "patch_format_corrections": 0
+  },
+  "failure_stage": null,
+  "fingerprint": "9a665b39be0de498c3b02680741e0af87175515061429c2498a66986b2766fdb",
+  "models": {
+    "coding": "system.ai.gpt-oss-120b",
+    "reasoning": "system.ai.gpt-oss-120b",
+    "verification": "system.ai.llama-4-maverick"
+  },
+  "patch_sha256": "88e65981938a16283e43e48c3e7707f1a9a385bd4a6c4424722db0921cb87d01",
+  "research_experiment": {
+    "baseline_counts": [
+      {
+        "error": 0,
+        "failed": 1,
+        "passed": 3,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      {
+        "error": 0,
+        "failed": 1,
+        "passed": 3,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      }
+    ],
+    "baseline_wall_seconds": [
+      0.522,
+      0.453
+    ],
+    "candidate_counts": [
+      {
+        "error": 0,
+        "failed": 0,
+        "passed": 4,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      },
+      {
+        "error": 0,
+        "failed": 0,
+        "passed": 4,
+        "skipped": 0,
+        "xfailed": 0,
+        "xpassed": 0
+      }
+    ],
+    "candidate_wall_seconds": [
+      0.452,
+      0.444
+    ],
+    "passed": true,
+    "verdict": "REPRODUCIBLE_REGRESSION_FIXED"
+  },
+  "run_id": "51573343075",
+  "status": "AWAITING_HUMAN_REVIEW",
+  "task_id": "benchmark-logsumexp-positive-infinity-004",
+  "test_metrics": {
+    "benchmark_baseline_throughput_per_second": null,
+    "benchmark_candidate_throughput_per_second": null,
+    "benchmark_throughput_change_percent": null,
+    "cpu_seconds": null,
+    "os_isolation": "docker-network-none-read-only",
+    "peak_child_rss_bytes": null,
+    "wall_seconds": 0.452
+  },
+  "test_passed": true,
+  "updated_at": 1798111042,
+  "usage": {
+    "coding": {
+      "completion_tokens": 830,
+      "prompt_tokens": 3615,
+      "requests": 1
+    },
+    "reasoning": {
+      "completion_tokens": 1302,
+      "prompt_tokens": 3448,
+      "requests": 1
+    },
+    "verification": {
+      "completion_tokens": 128,
+      "prompt_tokens": 3672,
+      "requests": 1
+    }
+  },
+  "validation_rule": null
+}

@@ -621,6 +621,12 @@
       },
       "failure_feedback": "Fresh owner-authorized validation after preserving task 003 as REVIEW_HOLD. Structural-response objective: emit one complete logsumexp function only; no prose, no diff, no additional declarations. The trusted engine owns patch construction. If the first response is malformed, use the existing one-time CPU self-correction/regeneration path with exact validation feedback. Preserve source/test scope and stop after one logical cycle.",
       "last_error_code": null,
+      "logical_base_sha": "a476029a5c2b13245939e92c7fe9e0d8f99bdf71",
+      "logical_cycle_usage": {
+        "input_tokens": 10735,
+        "output_tokens": 2260,
+        "request_count": 3
+      },
       "owner_authorization": {
         "allow_cpu_self_correction": true,
         "authorized_task_id": "benchmark-logsumexp-positive-infinity-004",
@@ -645,10 +651,60 @@
           "No automatic promotion or merge"
         ]
       },
+      "owner_authorized_live_cycle_completed_at": 1798111042,
       "owner_authorized_live_cycle_started_at": 1798110921,
       "owner_authorized_live_cycles_started": 1,
       "previous_attempts": [],
-      "status": "QUEUED",
+      "provider_retry_attempts": 0,
+      "research_outcome": {
+        "baseline_counts": [
+          {
+            "error": 0,
+            "failed": 1,
+            "passed": 3,
+            "skipped": 0,
+            "xfailed": 0,
+            "xpassed": 0
+          },
+          {
+            "error": 0,
+            "failed": 1,
+            "passed": 3,
+            "skipped": 0,
+            "xfailed": 0,
+            "xpassed": 0
+          }
+        ],
+        "baseline_wall_seconds": [
+          0.522,
+          0.453
+        ],
+        "candidate_counts": [
+          {
+            "error": 0,
+            "failed": 0,
+            "passed": 4,
+            "skipped": 0,
+            "xfailed": 0,
+            "xpassed": 0
+          },
+          {
+            "error": 0,
+            "failed": 0,
+            "passed": 4,
+            "skipped": 0,
+            "xfailed": 0,
+            "xpassed": 0
+          }
+        ],
+        "candidate_wall_seconds": [
+          0.452,
+          0.444
+        ],
+        "passed": true,
+        "verdict": "REPRODUCIBLE_REGRESSION_FIXED"
+      },
+      "status": "AWAITING_HUMAN_REVIEW",
       "target_branch": "main",
       "task": "Fix only logsumexp(xs) in vincent/benchmarks/metrics.py so positive infinity returns positive infinity unless NaN is present; propagate NaN regardless of ordering; preserve stable finite computation, empty/all-negative-infinity results, generator support, signature and TruthfulQA MC2 finite behavior. Return exactly one complete Python function declaration for logsumexp, with its original signature and no surrounding prose, diff, headers, or other declarations. The trusted engine constructs the patch deterministically. Immutable independent CPU contract is tests/candidate_contracts/metrics_logsumexp.py; require repeated baseline failure and repeated candidate pass. Do not modify any other function, tests, checkpoints, workflow or dependencies.",
       "task_id": "benchmark-logsumexp-positive-infinity-004",
