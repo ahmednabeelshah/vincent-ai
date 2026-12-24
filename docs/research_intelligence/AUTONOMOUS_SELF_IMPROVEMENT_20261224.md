@@ -34,3 +34,19 @@ Permanent owner authorization (2026-12-24) activates:
 
 - Native 617M weights, original checkpoints, Claude Databricks research, Free ChatGPT `vincent/neural_fusion/` work, and `vercel.json` (`git.deploymentEnabled: false`) remain untouched.
 - External personal usage on Inferaft is still not exposed in HTTP response headers (`telemetry_present: false`, `quota_basis: LOCAL_ACCOUNTING`); local durable `inferaft-quota.json` enforces the 3M Vincent cap strictly.
+
+## Live Verification Receipts (2026-12-24)
+
+- PR [#102](https://github.com/ahmednabeelshah/vincent-ai/pull/102) (`98bd71e`, CI `51624521781` SUCCESS) merged to `main` at `ee2ddaa`.
+- PR [#104](https://github.com/ahmednabeelshah/vincent-ai/pull/104) (`086d12e`, CI `51636460964` 6/6 jobs SUCCESS, incl. Docker `network=none` read-only sandbox) merged to `main` at `18679d4`.
+- Live-run fixes pushed to `main`: `c30c3e6` (verification `max_tokens: 12_288`, `openrouter/free`, single-scope structured marker parsing, meta-test exclusion) and `411578d` (wall-clock SSE stream deadline, 90s blind acceptance budget, 15m propose job timeout).
+- Controller run `51635359209` (`ee2ddaa`): SUCCESS.
+- Live DeepSeek cycle `51637109915` (`18679d4`): `auto-research-89185d26b90c5c7822fe466877959bbb` (`vincent/reasoning/reward.py:RewardModel`), 7 Inferaft calls, `62,212` tokens, `PATCH_TRUNCATED_RESPONSE` (fixed in `c30c3e6`).
+- Live DeepSeek cycle `51637948681` (`c30c3e6`): `auto-research-9ff38595189af65bd17999acb1688ad9` (`vincent/research/collab/correction.py:run_rounds`), 10m SSE stream hang (fixed in `411578d`).
+- Live DeepSeek cycle `51639887774` (`411578d`): `auto-research-77d9e5bd319fc1c1aa1e7031acdffe8e` (`vincent/datafactory/generators/checks.py:balance`), SSE timeout cleanly bounded (`22,062` uncertain tokens charged), valid structured patch `90e6e14aa451...` on first attempt, blocked fail-closed by `SECURITY_VALIDATION` at `static_validation`.
+- Durable quota ledger (`inferaft-quota.json` schema v2): `135,868` used, `2,864,132` safe remaining (3M cap, 2M personal reserve untouched), `billing_blocked: false`, `quota_merge_error: null`.
+
+## Remaining Limitations and Owner Action
+
+- First live auto-merge on `main` is pending: `51639887774` triggered a fail-closed `SECURITY_VALIDATION` hold on `auto-research-77d9e5bd319fc1c1aa1e7031acdffe8e`, which paused standing auto-research (`PROVIDER_OR_SECURITY_HOLD`). Review and clear that hold to let the next scheduled cycle proceed to the first live auto-merge.
+- Inferaft response headers do not expose external personal token usage (`telemetry_present: false`).

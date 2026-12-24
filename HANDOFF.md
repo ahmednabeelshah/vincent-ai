@@ -1,3 +1,18 @@
+## Autonomous DeepSeek Activation and Self-Improvement Deployment, 2026-12-24
+
+- Merged PR [#102](https://github.com/ahmednabeelshah/vincent-ai/pull/102) (`98bd71e`, CI `51624521781` SUCCESS) at `ee2ddaa`, PR [#104](https://github.com/ahmednabeelshah/vincent-ai/pull/104) (`086d12e`, CI `51636460964` 6/6 jobs SUCCESS including Docker `network=none` read-only sandbox) at `18679d4`, plus live-run fixes `c30c3e6` (verification `max_tokens` 12,288, `openrouter/free` fallback, single-scope structured marker parsing, meta-test discovery exclusion) and `411578d` (wall-clock SSE stream deadline, 90s blind acceptance budget, 15m `external-coding-propose` job timeout).
+- Implemented `vincent/external_coding/automerge.py`, schema v2 exact per-run `run_usage` quota ledger (`vincent/external_coding/quota.py`), `require_verified_free=True` default disabling `gemini`/`groq`/unconfirmed `databricks` (`providers.py`, workflow secrets), AST weakness scanner (`discovery.py`: 109 modules, 56 tests, 61 linked, 427 novel opportunities, 97 weaknesses), standing policy v3 (`standing.py`, `owner-policy.json` on `research/vincent-external-coding-state`), blind acceptance test generation/execution, and post-merge `worker monitor` automatic `git revert` rollback.
+- Live receipts on `main`:
+  - `51635359209` (`ee2ddaa`, SUCCESS): repaired controller YAML running cleanly on `main`.
+  - `51637109915` (`18679d4`): organically discovered `auto-research-89185d26b90c5c7822fe466877959bbb` (`vincent/reasoning/reward.py:RewardModel`), 7 DeepSeek V4.1 Flash requests, `62,212` tokens, `PATCH_TRUNCATED_RESPONSE` -> fixed in `c30c3e6`.
+  - `51637948681` (`c30c3e6`): `auto-research-9ff38595189af65bd17999acb1688ad9` (`vincent/research/collab/correction.py:run_rounds`), hit 10m timeout on slow SSE stream -> fixed with wall-clock SSE deadline in `411578d`.
+  - `51639887774` (`411578d`): organically discovered `auto-research-77d9e5bd319fc1c1aa1e7031acdffe8e` (`vincent/datafactory/generators/checks.py:balance`), SSE timeout cleanly bounded and conservatively charged `22,062` uncertain tokens, DeepSeek produced a valid structured patch (`90e6e14aa451...`) on the first attempt, and the fail-closed `SECURITY_VALIDATION` gate correctly blocked it at `static_validation`.
+- Durable quota ledger (`research/vincent-external-coding-state/inferaft-quota.json`, schema v2): `135,868` used (`pr102-live-probes-20261224`: `12,526`, `51637109915`: `62,212`, `51639887774`: `61,130` incl. `22,062` uncertain), `2,864,132` safe remaining of 3M cap, 2M personal reserve untouched, `billing_blocked: false`, `quota_merge_error: null`.
+- Remaining limitations/blockers:
+  - Inferaft HTTP headers omit external usage telemetry (`telemetry_present: false`, `quota_basis: LOCAL_ACCOUNTING`); local ledger enforces the 3M cap strictly.
+  - First live auto-merge on `main` has NOT yet executed because `51639887774` was cleanly halted by the fail-closed `SECURITY_VALIDATION` gate (`REVIEW_HOLD` on `auto-research-77d9e5bd319fc1c1aa1e7031acdffe8e`). Owner review/clearance of that hold allows the next standing cycle to continue automatically.
+  - Native 617M weights, checkpoints, Claude Databricks research, Free ChatGPT `vincent/neural_fusion/` work, and `vercel.json` (`git.deploymentEnabled: false`) remain untouched.
+
 ## Inferaft Primary External Coding Integration, 2026-12-24 IST
 
 - PR [#102](https://github.com/ahmednabeelshah/vincent-ai/pull/102) on `research/inferaft-integration-20261224` integrates Inferaft (`https://inferaft.com/v1`, `deepseek-v4.1-flash`, 1,048,560 ctx, 393,216 max output, 5M/day free allowance, 3M Vincent cap, 2M personal reserve, UTC `00:00` reset) as primary external coding, reasoning, debugging, verification, and research provider.

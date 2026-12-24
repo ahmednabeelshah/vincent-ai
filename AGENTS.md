@@ -16,6 +16,16 @@ ChatGPT is the coordinator and will independently verify results. The owner does
 
 Writing: never use an em dash.
 
+## Autonomous Intelligence and Controlled Self-Modification (owner, 2026-12-24)
+
+Permanent owner authorization activates Inferaft DeepSeek V4.1 Flash (`deepseek-v4.1-flash`) as Vincent AI's primary external intelligence engine and authorizes controlled autonomous source-code modification on non-protected public Python under `vincent/` via the existing `vincent-autonomous-controller.yml` scheduler (zero new schedulers, zero GPU, zero paid inference, zero additional Databricks jobs, zero Vercel deployment).
+
+- PR [#102](https://github.com/ahmednabeelshah/vincent-ai/pull/102) (`98bd71e`, CI `51624521781`) merged at `ee2ddaa`; PR [#104](https://github.com/ahmednabeelshah/vincent-ai/pull/104) (`086d12e`, CI `51636460964`) merged at `18679d4`; live-run fixes merged at `c30c3e6` and `411578d`.
+- Auto-merge requires standing policy v3 (`auto_merge_low_risk: true`), zero protected paths, `review_verdict == "PASS"`, exact digests, OS-isolated `docker-network-none-read-only` baseline and candidate receipts, safe quota snapshot, and measurable improvement (blind acceptance test baseline FAIL -> candidate PASS, `REPRODUCIBLE_REGRESSION_FIXED`, `MEASURED_TEST_WORKLOAD_SPEEDUP`, or benchmark speedup >= 2%). Post-merge regressions trigger automatic `git revert` rollback and block re-merging the same `patch_sha256`.
+- Human approval remains mandatory for credentials, `.github/`, `vincent/external_coding/`, `vincent/security/`, `vincent/neural_fusion/`, `vincent/checkpoint_sync.py`, `vincent/native_expansion.py`, `vincent/progressive_unfreeze.py`, `scripts/vincent_native_v9b*`, `scripts/vercel_release_guard.py`, `scripts/vincent_autonomy.py`, `scripts/vincent_controller.py`, `tests/`, `configs/`, `data/`, `deploy/`, `AGENTS.md`, `CLAUDE.md`, `HANDOFF.md`, `vercel.json`, `owner-policy.json`, `inferaft-quota.json`, `requirements*.txt`, and model weights/checkpoints.
+- Cost and quota protection: strict INR 0 additional spend, 5M/day free allowance (UTC `00:00` reset), 3M daily Vincent cap, 2M personal reserve, schema v2 exact per-run `run_usage` ledger (`inferaft-quota.json`), fail-closed claim/record guards, and unverified fallback providers (`gemini`, `groq`, unconfirmed `databricks`) strictly disabled. Only `inferaft` and `openrouter/free` are wired into `external-coding-propose`.
+- Details and live receipts: [AUTONOMOUS_SELF_IMPROVEMENT_20261224.md](docs/research_intelligence/AUTONOMOUS_SELF_IMPROVEMENT_20261224.md) and `HANDOFF.md`.
+
 ## Autonomous Native Expansion and Shared Checkpoint Protocol (2026-12-24 IST)
 
 - `vincent/native_expansion.py`, `vincent/progressive_unfreeze.py`, `vincent/checkpoint_sync.py`, and `vincent/frontier_autonomy/native_coordinator.py` implement autonomous 617.43M weight expansion, reversible INT8 <-> FP32 progressive unfreezing, and incremental delta checkpoint synchronization (protocol `1.0.0`: `CANDIDATE` -> `PROMOTED` / `ROLLED_BACK` via atomic CAS).
