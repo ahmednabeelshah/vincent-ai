@@ -21,7 +21,7 @@ from .pipeline import (
     ExternalCodingPipeline, make_fingerprint, safe_path, validate_context_paths, split_source_file, pack_context,
 )
 from .sandbox import run_isolated_tests, _validate_test_command
-from .diagnostics import classify_error
+from .diagnostics import classify_error, summarize_model_usage
 
 def _read_json(path: Path, default: dict | None = None) -> dict:
     if not path.is_file():
@@ -617,6 +617,18 @@ def command_record(args) -> int:
     failure = _read_json(Path(args.failure), {}) if args.failure else {}
     now = int(time.time())
     fingerprint = candidate.get("fingerprint") or task.get("last_fingerprint") or ""
+    failure_diagnostics = {
+        "stage": failure.get("stage"),
+        "error_category": failure.get("error_category"),
+        "validation_rule": failure.get("validation_rule"),
+        "patch_sha256": failure.get("patch_sha256"),
+        "patch_format_corrections": max(0, int(failure.get("patch_format_corrections", 0) or 0)),
+        "model_usage": failure.get("model_usage") or summarize_model_usage(failure.get("requests", [])),
+    }
+    failure_diagnostics = {
+        key: value for key, value in failure_diagnostics.items()
+        if value is not None
+    }
     if (candidate and test_result.get("passed")
             and test_result.get("patch_sha256") == candidate.get("patch_sha256")
             and published.get("status") == "TESTED_CANDIDATE_PUSHED"
@@ -688,10 +700,12 @@ def command_record(args) -> int:
             task["next_attempt_at"] = retry_at
             task["provider_retry_after_seconds"] = failure.get("retry_after_seconds")
             task["last_error_code"] = code
+            task["last_failure_diagnostics"] = failure_diagnostics
             entries[fingerprint or task_id] = {
                 "status": "PROVIDER_COOLDOWN", "task_id": task_id,
                 "error_code": code, "retry_at_epoch": retry_at,
-                "retry_attempt": attempts, "updated_at": now,
+                "retry_attempt": attempts, "failure_diagnostics": failure_diagnostics,
+                "updated_at": now,
             }
         else:
             task["status"] = "PROVIDER_HOLD" if code in (
@@ -699,8 +713,10 @@ def command_record(args) -> int:
                 "TRANSPORT_ERROR", "HTTP_PROVIDER_ERROR"
             ) else "REVIEW_HOLD"
             task["last_error_code"] = code
+            task["last_failure_diagnostics"] = failure_diagnostics
             entries[fingerprint or task_id] = {"status": task["status"], "task_id": task_id,
-                                               "error_code": code, "updated_at": now}
+                                               "error_code": code, "failure_diagnostics": failure_diagnostics,
+                                               "updated_at": now}
     else:
         task["status"] = "HOLD_INCOMPLETE_RECEIPT"
         entries[fingerprint or task_id] = {"status": task["status"], "task_id": task_id, "updated_at": now}
@@ -711,18 +727,25 @@ def command_record(args) -> int:
     receipt_dir.mkdir(parents=True, exist_ok=True)
     _write_json(receipt_dir / f"{args.run_id}.json", {
         "run_id": args.run_id, "task_id": task_id, "status": task.get("status"),
-        "fingerprint": fingerprint, "patch_sha256": candidate.get("patch_sha256"),
-        "models": candidate.get("models", {}), "usage": candidate.get("usage", {}),
+        "fingerprint": fingerprint,
+        "patch_sha256": candidate.get("patch_sha256") or failure.get("patch_sha256"),
+        "models": candidate.get("models", {}) or failure.get("models", {}),
+        "usage": candidate.get("usage", {}) or failure.get("usage", {}),
         "execution_diagnostics": candidate.get("execution_diagnostics") or {
             "requests": failure.get("requests", []),
             "request_count": failure.get("request_count", 0),
             "input_tokens": failure.get("input_tokens", 0),
             "output_tokens": failure.get("output_tokens", 0),
+            "model_usage": failure_diagnostics.get("model_usage", {}),
             "generation_completed": failure.get("generation_completed", False),
             "review_completed": failure.get("review_completed", False),
             "correction_completed": failure.get("correction_completed", False),
         },
         "failure_code": failure.get("code"),
+        "failure_stage": failure.get("stage"),
+        "error_category": failure.get("error_category"),
+        "validation_rule": failure.get("validation_rule"),
+        "failure_diagnostics": failure_diagnostics,
         "test_passed": test_result.get("passed"), "candidate_branch": published.get("branch"),
         "test_metrics": {
             "wall_seconds": (test_result.get("test") or {}).get("wall_seconds"),
@@ -785,6 +808,15 @@ def main(argv=None) -> int:
                 "request_count":len(requests),
                 "input_tokens":sum(x["input_tokens"] for x in requests),
                 "output_tokens":sum(x["output_tokens"] for x in requests),
+                "model_usage":summarize_model_usage(requests),
+                "validation_rule":(
+                    getattr(exc, "rule_id", None)
+                    or (pipeline.validation_rule if pipeline else None)
+                ),
+                "patch_sha256":pipeline.patch_sha256 if pipeline else None,
+                "patch_format_corrections":pipeline.patch_format_corrections if pipeline else 0,
+                "models":pipeline.models if pipeline else {},
+                "usage":pipeline.usage if pipeline else {},
                 "retry_after_seconds":getattr(exc, "retry_after_seconds", None),
                 "retry_at_epoch":getattr(exc, "retry_at_epoch", None),
                 "retry_eligible":bool(getattr(exc, "retry_eligible", False)),
