@@ -215,7 +215,12 @@ class ExternalCodingPipeline:
         if test_feedback: prompt+="\nTest feedback:\n"+test_feedback
         coded=self._call("generation","coding",[{"role":"system","content":system},{"role":"user","content":prompt}],deadline=deadline)
         models["coding"]=coded.model; usage["coding"]=_usage(coded)
-        patch=extract_unified_diff(coded.text); changed=validate_patch(patch,allowed)
+        try:
+            patch=extract_unified_diff(coded.text); changed=validate_patch(patch,allowed)
+        except Exception as exc:
+            self.failure_stage="patch_validation"
+            self.failure_category=classify_error(exc,"patch_validation")
+            raise
         patch_sha=hashlib.sha256(patch.encode()).hexdigest()
         while True:
             review=self._call("review","verification",[
@@ -236,7 +241,7 @@ class ExternalCodingPipeline:
                 raise CodingEngineError("Independent model review inconclusive; candidate held")
             if verdict=="PASS": break
             if verdict!="FAIL": raise CodingEngineError("Independent model review inconclusive; candidate held")
-            corrected=self.client.complete_role("coding",[
+            corrected=self._call("correction","coding",[
                 {"role":"system","content":system},
                 {"role":"user","content":f"Correct this full unified diff using independent review findings. Return diff only. Do not execute or edit tests.\nTask:\n{task}\nPrevious patch:\n{patch}\nReview:\n{review.text}\nAllowlist:\n{json.dumps(allowed)}"}],deadline=deadline)
             old=usage["coding"]; new=_usage(corrected)
