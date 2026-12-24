@@ -20,6 +20,7 @@ from .pipeline import (
     ExternalCodingPipeline, make_fingerprint, safe_path, validate_context_paths, split_source_file, pack_context,
 )
 from .sandbox import run_isolated_tests, _validate_test_command
+from .diagnostics import classify_error
 
 def _read_json(path: Path, default: dict | None = None) -> dict:
     if not path.is_file():
@@ -212,6 +213,8 @@ def command_propose(args) -> int:
     output_dir.mkdir(parents=True, exist_ok=True)
     with DatabricksClient() as client:
         pipeline = ExternalCodingPipeline(client)
+        args._diagnostic_client = client
+        args._diagnostic_pipeline = pipeline
         # Large context is split at line boundaries, summarized per batch, and reassembled.
         if len(batches) == 1:
             context = batches[0]
@@ -219,6 +222,7 @@ def command_propose(args) -> int:
             summaries = []
             deadline = cycle_deadline
             for index, batch in enumerate(batches, 1):
+                client.current_stage = "context_summary"
                 summary = client.complete_role("reasoning", [
                     {"role": "system", "content": "Extract precise repository interfaces, symbols, invariants, dependencies and relevant code facts. Preserve paths and line numbers. Do not invent facts or reveal hidden reasoning."},
                     {"role": "user", "content": f"Task:\n{task['task']}\nContext batch {index}/{len(batches)}:\n{batch}"},
@@ -243,6 +247,15 @@ def command_propose(args) -> int:
         "benchmark_command": task.get("benchmark_command"),
         "context_hashes": context_hashes,
         "context_batches": len(batches),
+        "execution_diagnostics": {
+            "requests": list(client.request_diagnostics),
+            "request_count": len(client.request_diagnostics),
+            "input_tokens": sum(x["input_tokens"] for x in client.request_diagnostics),
+            "output_tokens": sum(x["output_tokens"] for x in client.request_diagnostics),
+            "generation_completed": pipeline.stage_status["generation"],
+            "review_completed": pipeline.stage_status["review"],
+            "correction_completed": pipeline.stage_status["correction"],
+        },
         "test_timeout_seconds": min(600, max(60, int(task.get("test_timeout_seconds", 360)))),
         "test_ram_mb": min(8192, max(512, int(task.get("test_ram_mb", 4096)))),
     })
@@ -517,7 +530,23 @@ def main(argv=None) -> int:
         safe_code=getattr(exc,"code","ENGINE_FAILURE")
         failure_output=getattr(args,"failure_output",None)
         if failure_output:
-            _write_json(Path(failure_output),{"status":"FAILED","code":safe_code,"error_type":type(exc).__name__})
+            client = getattr(args, "_diagnostic_client", None)
+            pipeline = getattr(args, "_diagnostic_pipeline", None)
+            requests = list(client.request_diagnostics) if client else []
+            stage = (pipeline.failure_stage if pipeline and pipeline.failure_stage else
+                     (client.current_stage if client else "worker"))
+            category = (pipeline.failure_category if pipeline and pipeline.failure_category else
+                        classify_error(exc, stage))
+            _write_json(Path(failure_output), {
+                "status":"FAILED", "code":safe_code, "error_type":type(exc).__name__,
+                "stage":stage, "error_category":category, "requests":requests,
+                "request_count":len(requests),
+                "input_tokens":sum(x["input_tokens"] for x in requests),
+                "output_tokens":sum(x["output_tokens"] for x in requests),
+                "generation_completed":bool(pipeline and pipeline.stage_status["generation"]),
+                "review_completed":bool(pipeline and pipeline.stage_status["review"]),
+                "correction_completed":bool(pipeline and pipeline.stage_status["correction"]),
+            })
         # Never print an exception message that may contain request content or credentials.
         _emit_output(candidate_ready=False)
         print(json.dumps({"status":"FAILED","code":safe_code,"error_type":type(exc).__name__}))
