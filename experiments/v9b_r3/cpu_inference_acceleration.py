@@ -198,7 +198,7 @@ def _lvpa_attention(
     probabilities = torch.softmax(scores, dim=-1).to(latent_values.dtype)
     latent_context = torch.matmul(probabilities, latent_values.unsqueeze(1))
     per_head_value = value_weight.reshape(heads, head_dim, latent_dim).transpose(-1, -2)
-    return torch.matmul(latent_context, per_head_value[None, :, None, :, :])
+    return torch.matmul(latent_context, per_head_value[None, :, :, :])
 
 
 def _supports_lvpa(model) -> bool:
