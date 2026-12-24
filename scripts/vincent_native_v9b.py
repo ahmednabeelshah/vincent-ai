@@ -58,7 +58,7 @@ EXPIRES_UTC = datetime(2026, 12, 31, 18, 30, tzinfo=timezone.utc)
 EXPECTED_COEFFICIENTS = 617_426_443
 EXPECTED_TRAINABLE = 73_586_059
 EXPECTED_PERSISTENT = 543_840_384
-EXPECTED_EXPANSION_BUFFER_ELEMENTS = 177_957
+EXPECTED_QUANTIZATION_SCALE_METADATA = 177_957
 EXPECTED_TOTAL_STATE_ELEMENTS = 617_604_400
 EXPECTED_BANKS = 27
 EXPECTED_BLOCKS = 56
@@ -254,12 +254,10 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
     trainable = sum(int(p.numel()) for p in model.parameters())
     state = model.state_dict()
     total_state = sum(int(t.numel()) for t in state.values())
-    # Frozen tensors owned by the 56 expansion blocks are part of the complete
-    # checkpoint and remain loaded/verified. The pinned 617,426,443 figure is
-    # the core architecture count before these separately reported block payloads.
-    expansion_payload = sum(
-        int(t.numel()) for name, t in state.items() if ".blocks." in name
-    )
+    # Quantization scale buffers remain strictly loaded and verified as
+    # checkpoint tensors, but are metadata rather than semantic coefficients.
+    # Exclude only buffers: 83 trainable branch_scale parameters also end in
+    # "_scale" and remain part of the coefficient total.
     parameter_names = set(dict(model.named_parameters()))
     buffer_elements_by_suffix = {}
     buffer_tensors_by_suffix = {}
@@ -268,7 +266,11 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
             suffix = name.rsplit(".", 1)[-1]
             buffer_elements_by_suffix[suffix] = buffer_elements_by_suffix.get(suffix, 0) + int(tensor.numel())
             buffer_tensors_by_suffix[suffix] = buffer_tensors_by_suffix.get(suffix, 0) + 1
-    semantic_total = total_state - expansion_payload
+    scale_metadata = sum(
+        int(t.numel()) for name, t in state.items()
+        if name not in parameter_names and name.endswith("_scale")
+    )
+    semantic_total = total_state - scale_metadata
     persistent = semantic_total - trainable
     blocks = sum(len(module.blocks) for module in bank_modules)
     _GRAPH_DIAGNOSTICS = {
@@ -278,7 +280,7 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
         "expansion_blocks": blocks,
         "trainable_coefficients": trainable,
         "persistent_coefficients": persistent,
-        "expansion_buffer_elements": expansion_payload,
+        "quantization_scale_metadata_coefficients": scale_metadata,
         "buffer_elements_by_suffix": buffer_elements_by_suffix,
         "buffer_tensors_by_suffix": buffer_tensors_by_suffix,
         "tensor_elements_in_checkpoint_state": total_state,
@@ -291,7 +293,7 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
             "trainable_coefficients": EXPECTED_TRAINABLE,
             "persistent_coefficients": EXPECTED_PERSISTENT,
             "semantic_coefficients": EXPECTED_COEFFICIENTS,
-            "expansion_buffer_elements": EXPECTED_EXPANSION_BUFFER_ELEMENTS,
+            "quantization_scale_metadata_coefficients": EXPECTED_QUANTIZATION_SCALE_METADATA,
             "tensor_elements_in_checkpoint_state": EXPECTED_TOTAL_STATE_ELEMENTS,
         },
     }
@@ -300,7 +302,7 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
             or len(bank_modules) != EXPECTED_BANKS or blocks != EXPECTED_BLOCKS
             or trainable != EXPECTED_TRAINABLE or persistent != EXPECTED_PERSISTENT
             or semantic_total != EXPECTED_COEFFICIENTS
-            or expansion_payload != EXPECTED_EXPANSION_BUFFER_ELEMENTS
+            or scale_metadata != EXPECTED_QUANTIZATION_SCALE_METADATA
             or total_state != EXPECTED_TOTAL_STATE_ELEMENTS):
         raise RuntimeError("native_graph_inventory")
     _CURRENT_PHASE = "native_model_eval"
@@ -311,7 +313,7 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
         "semantic_coefficients": semantic_total,
         "trainable_coefficients": trainable,
         "frozen_persistent_coefficients": persistent,
-        "expansion_buffer_elements": expansion_payload,
+        "quantization_scale_metadata_coefficients": scale_metadata,
         "total_state_elements": total_state,
         "neural_banks": len(banks),
         "expansion_blocks": blocks,
