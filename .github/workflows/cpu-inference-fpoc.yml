@@ -93,3 +93,5 @@ jobs:
           PY
       - name: Measure dequantized unfolded FP32 baseline against folded incremental path
         run: PYTHONPATH="$GITHUB_WORKSPACE" /tmp/vincpu/bin/python experiments/v9b_r3/cpu_inference_unfolded_baseline.py
+      - name: Measure LVPA latent-value cache break-even across context lengths
+        run: PYTHONPATH="$GITHUB_WORKSPACE" /tmp/vincpu/bin/python experiments/v9b_r3/cpu_inference_lvpa_bench.py
