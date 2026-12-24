@@ -137,8 +137,20 @@ def construct(text, sources, scopes, finish_reason="stop"):
             raise _error("PATCH_STRUCTURED_FORMAT_INVALID", "Empty replacement")
         edits[header] = source; i += 1
     if not edits:
-        raise _error("PATCH_EMPTY", "No complete structured replacement")
+        error = _error("PATCH_EMPTY", "No complete structured replacement")
+        error.diagnostics = {
+            "reason": "NO_EDIT_BLOCKS",
+            "response_sha256": __import__("hashlib").sha256(text.encode("utf-8")).hexdigest(),
+            "response_chars": len(text),
+            "approved_headers": len(headers),
+            "headers_present": sum(1 for header in headers if header in lines),
+            "end_marker_present": bool(lines and lines[-1] == END),
+            "parsed_edit_blocks": 0,
+        }
+        raise error
     patches = []
+    source_digests = {}
+    replacement_digests = {}
     for path in allowed:
         original = sources[path]
         chosen = [(headers[h], s) for h,s in edits.items() if headers[h]["path"] == path]
@@ -168,10 +180,28 @@ def construct(text, sources, scopes, finish_reason="stop"):
             output[start:end] = source.splitlines(keepends=True); last = start
         replacement = "".join(output)
         validate_scope(original, replacement, [s for s in scopes if s["path"] == path])
+        source_digests[path] = __import__("hashlib").sha256(original.encode("utf-8")).hexdigest()
+        replacement_digests[path] = __import__("hashlib").sha256(replacement.encode("utf-8")).hexdigest()
         diff = "".join(difflib.unified_diff(original.splitlines(keepends=True), output,
                                              fromfile="a/"+path, tofile="b/"+path))
         if diff:
             patches.append(f"diff --git a/{path} b/{path}\n" + diff)
     if not patches:
-        raise _error("PATCH_EMPTY", "Replacement is unchanged")
+        error = _error("PATCH_EMPTY", "Replacement is unchanged")
+        error.diagnostics = {
+            "reason": "UNCHANGED_REPLACEMENT",
+            "response_sha256": __import__("hashlib").sha256(text.encode("utf-8")).hexdigest(),
+            "response_chars": len(text),
+            "approved_headers": len(headers),
+            "headers_present": sum(1 for header in headers if header in lines),
+            "end_marker_present": bool(lines and lines[-1] == END),
+            "parsed_edit_blocks": len(edits),
+            "source_sha256": source_digests,
+            "replacement_sha256": replacement_digests,
+            "unchanged_paths": sorted(
+                path for path in source_digests
+                if source_digests[path] == replacement_digests[path]
+            ),
+        }
+        raise error
     return "".join(patches)
