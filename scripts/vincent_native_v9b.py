@@ -1873,7 +1873,7 @@ def main():
         print(json.dumps({"status": "DUPLICATE_PARENT_RUN", "actual_model": False,
                           "parent_run_id": parent_run_id}), flush=True)
         return 0
-    stages = ["H-003", "H-004", "H-006"]
+    stages = ["H-003", "H-004", "H-006", "H-007"]
     index = int(state.get("stage_index", 0))
     if index >= len(stages):
         print(json.dumps({"status": "NATIVE_SEQUENCE_COMPLETE", "actual_model": False}))
@@ -1942,6 +1942,57 @@ def main():
                 }, sort_keys=True), flush=True)
                 return 0
             result["status"] = "BASELINE_MATCH" if result["status"] == "BASELINE_MATCH" else "BASELINE_DRIFT"
+        elif stage == "H-007":
+            _CURRENT_PHASE = "H007_actual_cpu_fold_validation"
+            script_sha = _script_sha256(args.bridge_dir)
+            from vincent_native_v9b_fold import run_h007
+
+            def _load_h007_progress():
+                return _get_json_file(state_session, token, PROGRESS_PATH)
+
+            def _save_h007_progress(progress, old_sha):
+                return put_file(
+                    state_session,
+                    token,
+                    PROGRESS_PATH,
+                    json.dumps(progress, indent=2, sort_keys=True),
+                    old_sha,
+                    f"Native V9B H-007 progress: {progress.get('completed_count', 0)}/50",
+                )
+
+            result = run_h007(
+                model,
+                tokenizer,
+                volume,
+                bridge_dir=args.bridge_dir,
+                engine_dir=args.engine_dir,
+                state_session=state_session,
+                token=token,
+                parent_run_id=parent_run_id,
+                script_sha256=script_sha,
+                soft_deadline_wall=soft_deadline_wall,
+                load_progress=_load_h007_progress,
+                save_progress=_save_h007_progress,
+            )
+            if result["status"] == "PARTIAL_PROGRESS_SAVED":
+                _CURRENT_PHASE = "checkpoint_immutability_check"
+                import private_v9b_bundle
+                if private_v9b_bundle.inventory(volume) != original_inventory:
+                    raise RuntimeError("checkpoint_inventory_changed")
+                print(json.dumps({
+                    "status": "PARTIAL_PROGRESS_SAVED",
+                    "stage": stage,
+                    "actual_model": True,
+                    "parent_run_id": parent_run_id,
+                    "completed_count": result["completed_count"],
+                    "tested": result["tested"],
+                    "resume_cursor": result["resume_cursor"],
+                    "compile_seconds_accumulated": result["compile_seconds_accumulated"],
+                    "cpu_seconds": round(time.process_time() - start_cpu, 4),
+                    "peak_rss_bytes": max(result.get("peak_rss_bytes", 0), _rss()),
+                    "checkpoint_writes": 0,
+                }, sort_keys=True), flush=True)
+                return 0
         else:
             del model
             model = None
