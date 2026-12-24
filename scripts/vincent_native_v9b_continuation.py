@@ -95,14 +95,33 @@ def _receipt_accepted(receipt: dict, expected_stage: str) -> bool:
             and receipt.get("historical_reference_exact") == 12
         )
     if expected_stage == "H-007":
+        accuracy = receipt.get("accuracy")
+        baseline_accuracy = receipt.get("baseline_accuracy")
         return (
             receipt.get("status") == "ACCEPTED"
             and receipt.get("tested") == 50
             and receipt.get("finite") is True
             and receipt.get("model_state_unchanged") is True
+            and receipt.get("checkpoint_writes") == 0
+            and isinstance(accuracy, dict)
+            and isinstance(baseline_accuracy, dict)
+            and accuracy.get("tested") == 50
+            and accuracy.get("exact") == baseline_accuracy.get("exact")
             and receipt.get("greedy_token_agreement") == 1.0
             and receipt.get("token_positions_agreement") == 1.0
-            and receipt.get("speedup_vs_unfolded_fp32", 0.0) >= 1.5
+            and isinstance(receipt.get("max_absolute_logit_error"), (int, float))
+            and receipt["max_absolute_logit_error"] <= 1e-3
+            and isinstance(receipt.get("max_relative_logit_error"), (int, float))
+            and receipt["max_relative_logit_error"] <= 1e-3
+            and isinstance(receipt.get("relative_l2_logit_error"), (int, float))
+            and receipt["relative_l2_logit_error"] <= 1e-3
+            and isinstance(receipt.get("kl_divergence_mean"), (int, float))
+            and receipt["kl_divergence_mean"] <= 1e-4
+            and isinstance(receipt.get("total_variation_mean"), (int, float))
+            and receipt["total_variation_mean"] <= 1e-3
+            and receipt.get("fallback_count") == 0
+            and isinstance(receipt.get("speedup_vs_unfolded_fp32"), (int, float))
+            and receipt["speedup_vs_unfolded_fp32"] >= 1.5
             and receipt.get("selected_candidate") in ("bridge_fold_fp32", "bridge_fold_fp32_lvpa")
         )
     return (

@@ -38,6 +38,15 @@ class NativeContinuationTests(unittest.TestCase):
         elif stage == "H-007":
             value.update(
                 status="ACCEPTED", tested=50, finite=True, model_state_unchanged=True,
+                checkpoint_writes=0,
+                accuracy={"tested": 50, "exact": 7},
+                baseline_accuracy={"tested": 50, "exact": 7},
+                max_absolute_logit_error=1e-5,
+                max_relative_logit_error=1e-5,
+                relative_l2_logit_error=1e-5,
+                kl_divergence_mean=1e-6,
+                total_variation_mean=1e-5,
+                fallback_count=0,
                 greedy_token_agreement=1.0, token_positions_agreement=1.0,
                 speedup_vs_unfolded_fp32=1.75, selected_candidate="bridge_fold_fp32",
             )
@@ -122,6 +131,13 @@ class NativeContinuationTests(unittest.TestCase):
             {"token_positions_agreement": 0.99},
             {"speedup_vs_unfolded_fp32": 1.49},
             {"selected_candidate": None},
+            {"max_absolute_logit_error": 1e-2},
+            {"max_relative_logit_error": 1e-2},
+            {"relative_l2_logit_error": 1e-2},
+            {"kl_divergence_mean": 1e-2},
+            {"total_variation_mean": 1e-2},
+            {"fallback_count": 1},
+            {"accuracy": {"tested": 50, "exact": 6}},
         ):
             with self.subTest(changes=changes):
                 self.assertFalse(stage_chain_accepted(self.state(4, "H-007", **changes), 4))
