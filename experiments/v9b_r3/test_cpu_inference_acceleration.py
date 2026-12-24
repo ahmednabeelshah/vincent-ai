@@ -98,6 +98,43 @@ class TestCPUInferenceAcceleration(unittest.TestCase):
         self.assertEqual(list(before), list(after))
         self.assertTrue(all(torch.equal(before[k], after[k]) for k in before))
 
+    def test_exact_cross_bank_subexpression_sharing(self):
+        from torch import nn
+        from vincent.neural_fusion.bridge_fold import BridgeFolder
+
+        spec = {"repo": "cse/a", "revision": "r1", "kind": "swiglu_expert",
+                "in_dim": 128, "mid_dim": 64, "out_dim": 128}
+        left = HeterogeneousPeerBranch(spec, 128, use_int8=False)
+        right = HeterogeneousPeerBranch({**spec, "repo": "cse/b"}, 128, use_int8=False)
+        left.load_peer_tensors({
+            "gate_proj.weight": torch.randn(64, 128),
+            "up_proj.weight": torch.randn(64, 128),
+            "down_proj.weight": torch.randn(128, 64),
+        }, seed=71)
+        right.load_state_dict(left.state_dict())
+        model = nn.Module()
+        model.left = left
+        model.right = right
+        model.eval().requires_grad_(False)
+        x = torch.randn(3, 128)
+        ref_left, ref_right = left(x), right(x)
+        folder = BridgeFolder(model, install=False)
+        try:
+            info = folder.prepare()
+            self.assertEqual(info["duplicate_branch_groups"], 1)
+            self.assertEqual(info["duplicate_branch_candidates"], 1)
+            self.assertEqual(info["duplicate_matrix_count"], 3)
+            self.assertGreater(info["duplicate_matrix_bytes"], 0)
+            folder.begin_forward()
+            got_left = folder.forward_branch(left, x)
+            got_right = folder.forward_branch(right, x)
+            self.assertTrue(torch.allclose(got_left, ref_left, atol=1e-5, rtol=1e-5))
+            self.assertTrue(torch.allclose(got_right, ref_right, atol=1e-5, rtol=1e-5))
+            self.assertEqual(folder.branch_cse_hits, 1)
+            self.assertLess(info["unique_folded_bytes"], info["folded_bytes"])
+        finally:
+            folder.close()
+
     def test_lvpa_incremental_matches_reference_and_reduces_cache(self):
         prompts = self.prompts[:6]
         ref = batch_greedy(self.model, self.tok, prompts, max_new_tokens=6, batch_size=2)

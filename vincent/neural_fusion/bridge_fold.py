@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import types
 import time
+import hashlib
 from typing import Dict, List, Optional
 
 import torch
@@ -74,6 +75,13 @@ class BridgeFolder:
         self.entries: List[_Entry] = []
         self._by_id = {}
         self._buf: Optional[torch.Tensor] = None
+        self._branch_signatures = {}
+        self._signature_source_keys = {}
+        self._duplicate_signatures = set()
+        self._activation_cache = {}
+        self.branch_cse_hits = 0
+        self.duplicate_branch_candidates = 0
+        self.duplicate_matrix_bytes = 0
         branches = [m for m in model.modules() if isinstance(m, HeterogeneousPeerBranch)]
         for b in branches:                                  # validate everything before touching anything
             kind = branch_kind(b)
@@ -89,16 +97,63 @@ class BridgeFolder:
             for e in self.entries:
                 e.branch.forward = types.MethodType(lambda _self, x, _e=e: self._forward(_e, x), e.branch)
 
+    @staticmethod
+    def _tensor_signature(t: torch.Tensor):
+        v = t.detach().contiguous().cpu()
+        digest = hashlib.sha256()
+        digest.update(str(v.dtype).encode("ascii"))
+        digest.update(repr(tuple(v.shape)).encode("ascii"))
+        digest.update(v.view(torch.uint8).numpy().tobytes())
+        return (str(v.dtype), tuple(v.shape), digest.hexdigest()), v.numel() * v.element_size()
+
+    def _branch_signature(self, e: _Entry, mats) -> tuple:
+        signatures = tuple((name, self._tensor_signature(value)[0])
+                           for name, value in sorted(mats.items()))
+        tail = ()
+        if e.kind == "matrix_proj":
+            tail = (("out_bridge", self._tensor_signature(e.branch.out_bridge.weight)[0]),)
+        return e.kind, signatures, tail
+
+    def begin_forward(self) -> None:
+        """Begin a new layer-stack forward; identical subexpressions may be reused only within it."""
+        self._activation_cache.clear()
+
     def prepare(self) -> Dict[str, float]:
-        """Compile all foldable branches once and report derived memory/time."""
+        """Compile operators, exactly deduplicate identical matrices, and index reusable branch subexpressions."""
         started = time.perf_counter()
-        total_bytes = 0
+        total_bytes = unique_bytes = duplicate_matrix_bytes = duplicate_matrix_count = 0
+        canonical = {}
+        grouped = {}
+        self._branch_signatures.clear()
+        self._signature_source_keys.clear()
+        self._duplicate_signatures.clear()
         for e in self.entries:
-            for tensor in self._current(e).values():
-                total_bytes += tensor.numel() * tensor.element_size()
+            mats = self._current(e)
+            total_bytes += sum(t.numel() * t.element_size() for t in mats.values())
+            for name, tensor in list(mats.items()):
+                signature, nbytes = self._tensor_signature(tensor)
+                if signature in canonical:
+                    duplicate_matrix_count += 1
+                    duplicate_matrix_bytes += nbytes
+                    e.mats[name] = canonical[signature]
+                else:
+                    canonical[signature] = tensor
+                    unique_bytes += nbytes
+            sig = self._branch_signature(e, e.mats)
+            self._branch_signatures[id(e.branch)] = sig
+            self._signature_source_keys[id(e.branch)] = e.key
+            grouped[sig] = grouped.get(sig, 0) + 1
+        self._duplicate_signatures = {sig for sig, count in grouped.items() if count > 1}
+        self.duplicate_branch_candidates = sum(count - 1 for count in grouped.values() if count > 1)
+        self.duplicate_matrix_bytes = duplicate_matrix_bytes
         return {
             "folded_branches": len(self.entries),
             "folded_bytes": total_bytes,
+            "unique_folded_bytes": unique_bytes,
+            "duplicate_matrix_count": duplicate_matrix_count,
+            "duplicate_matrix_bytes": duplicate_matrix_bytes,
+            "duplicate_branch_groups": len(self._duplicate_signatures),
+            "duplicate_branch_candidates": self.duplicate_branch_candidates,
             "fold_compile_seconds": time.perf_counter() - started,
         }
 
@@ -109,14 +164,31 @@ class BridgeFolder:
         for e in self.entries:
             e.key, e.mats = None, {}
         self._by_id.clear()
+        self._branch_signatures.clear()
+        self._signature_source_keys.clear()
+        self._duplicate_signatures.clear()
+        self._activation_cache.clear()
         self._buf = None
 
     def forward_branch(self, branch: nn.Module, x: torch.Tensor) -> torch.Tensor:
-        """Run one branch through its compiled operator, or use its original forward."""
+        """Run a compiled branch; reuse an identical raw subexpression within the same stack forward."""
         entry = self._by_id.get(id(branch))
         if entry is None:
             return branch(x)
-        return self._apply(entry, x)
+        sig = self._branch_signatures.get(id(branch))
+        if (sig is None or sig not in self._duplicate_signatures or
+                self._signature_source_keys.get(id(branch)) != self._key(entry)):
+            return self._apply(entry, x)
+        x_key = (id(x), getattr(x, "_version", None), tuple(x.shape), x.dtype, x.device.type)
+        cache_key = (x_key, sig)
+        if cache_key in self._activation_cache:
+            self.branch_cse_hits += 1
+            raw = self._activation_cache[cache_key]
+        else:
+            raw = self._raw_apply(entry, x)
+            self._activation_cache[cache_key] = raw
+        b = entry.branch
+        return b.branch_scale * b.branch_norm(raw)
 
     # ------------------------------------------------------------------------------------------ fold and unfold
     @staticmethod
@@ -250,7 +322,7 @@ class BridgeFolder:
             return F.linear(situ(F.linear(x, g), F.linear(x, u), SITU_BETA, SITU_LINEAR_BETA), d)
         return F.linear(x, mats[0])
 
-    def _apply(self, e: _Entry, x: torch.Tensor) -> torch.Tensor:
+    def _raw_apply(self, e: _Entry, x: torch.Tensor) -> torch.Tensor:
         b = e.branch
         m = self._current(e)
         mats = (m["g"], m["u"], m["d"]) if e.kind in ("swiglu", "situ") else (m["m" if e.kind == "slice" else "g"],)
@@ -261,6 +333,11 @@ class BridgeFolder:
         y = y.to(x.dtype)
         if e.kind == "matrix_proj":
             y = b.out_bridge(F.silu(y))
+        return y
+
+    def _apply(self, e: _Entry, x: torch.Tensor) -> torch.Tensor:
+        b = e.branch
+        y = self._raw_apply(e, x)
         return b.branch_scale * b.branch_norm(y)
 
     def _forward(self, e: _Entry, x: torch.Tensor) -> torch.Tensor:

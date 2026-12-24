@@ -297,6 +297,8 @@ class _Runner:
         """prefill: ids [C,W] padded, rows = state rows, last = last valid index per row.
         decode: ids [R,1], pos = write position per row (all state rows)."""
         model = self.model
+        if self.operator_compiler is not None:
+            self.operator_compiler.begin_forward()
         h = model.embed(ids)
         mask = None
         if not prefill:
@@ -447,7 +449,12 @@ def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, 
                  lvpa=bool(lvpa), value_cache_mode="latent" if lvpa else "expanded",
                  folded_branches=fold_info.get("folded_branches", 0),
                  folded_bytes=fold_info.get("folded_bytes", 0),
-                 fold_compile_seconds=fold_info.get("fold_compile_seconds", 0.0))
+                 fold_compile_seconds=fold_info.get("fold_compile_seconds", 0.0),
+                 unique_folded_bytes=fold_info.get("unique_folded_bytes", 0),
+                 duplicate_matrix_count=fold_info.get("duplicate_matrix_count", 0),
+                 duplicate_matrix_bytes=fold_info.get("duplicate_matrix_bytes", 0),
+                 duplicate_branch_groups=fold_info.get("duplicate_branch_groups", 0),
+                 duplicate_branch_candidates=fold_info.get("duplicate_branch_candidates", 0))
 
     def reference_logits(group: int, step: int) -> torch.Tensor:
         """Exactly the reference's logits for one group at one step."""
@@ -539,6 +546,7 @@ def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, 
             stats["decode_seconds"] += time.perf_counter() - t0
     stats["fallback_count"] = len(stats["fallbacks"])
     if operator_compiler is not None:
+        stats["branch_cse_hits"] = operator_compiler.branch_cse_hits
         operator_compiler.close()
     report.update(stats)
     return [{"generated_ids": outputs[i], "generated_text": tok.decode(outputs[i], skip_special_tokens=True)}
