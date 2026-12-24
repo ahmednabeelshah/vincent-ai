@@ -26,4 +26,13 @@ Integrated Inferaft (`https://inferaft.com/v1`, model `deepseek-v4.1-flash`, che
 
 ## Live Verification Receipts
 
-To be populated after PR CI run completes.
+- PR: [#102](https://github.com/ahmednabeelshah/vincent-ai/pull/102), branch `research/inferaft-integration-20261224`, verified code commit `90ea4d2`.
+- GitHub Actions run [51624230298](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51624230298): all 7 jobs SUCCESS (`contracts` 50s, `inferaft-live-verification` 57s, `external-coding-offline-output` 4s, `external-coding-offline-isolation` 52s, `external-coding-offline-admission` 37s, `external-coding-offline-publish` 8s, `external-coding-offline-receipt` 4s).
+- Artifact `inferaft-live-verification-51624230298` (`inferaft-verify-receipt.json`):
+  - Auth and free-plan eligibility: `authenticated: true`, `free_plan_eligible: true`, HTTP 200, `/models` OK, `deepseek-v4.1-flash` found (0.674s).
+  - Capabilities: streaming `ok: true` (0.823s, reasoning stripped), structured JSON `ok: true` (`structured_valid: true`, 2.633s), reasoning `ok: true` (1.066s), read-only tool calling `ok: true` (`tool_calls_executed: 2`, 3.157s).
+  - Isolated E2E coding task (`inferaft-live-clamp-001`): baseline FAIL (`returncode: 1`, `docker-network-none-read-only`), candidate PASS (`returncode: 0`, `docker-network-none-read-only`), `main_unchanged: true`, `primary_provider: "inferaft"`, `patch_sha256: 68c3b04c15416a462cd81ec7bc84ee1ed7f6f5b0d0884282edcb607d0dd0da1f`, `published_commit: 328c8eb6393ae048289c1a19cf16f98ee157baa4`, `receipt_status: AWAITING_HUMAN_REVIEW`.
+  - Total tokens consumed across capability probes + E2E task: 7,717 (3,769 probes + 3,948 E2E).
+- Provider telemetry note: Inferaft HTTP responses omitted numeric rate-limit/quota headers (`telemetry_present: false`, `quota_basis: LOCAL_ACCOUNTING`). Vincent therefore enforces its 3M daily cap strictly via durable local `inferaft-quota.json` with atomic locking, conservative expiry charging, UTC `00:00` reset, and HTTP 429/402 guards; external personal usage is not exposed by Inferaft response headers.
+- Existing controller bug fixed: `.github/workflows/vincent-autonomous-controller.yml` line 110 (`cancel-in-progress: false # The reusable workflow`) restored valid YAML so scheduled 5-minute continuation and `workflow_run` continuation execute after merge.
+
