@@ -186,6 +186,11 @@ def run_native_coordination_step(
         root_manifest = sync.load_manifest(root_version)
     if root_manifest.status != "PROMOTED" or not root_manifest.base_blob_sha256:
         raise RuntimeError("immutable native base manifest is not verified/promoted; refusing synchronization")
+    caller_base_sha = _tensor_dict_sha256(model_tensors)
+    if root_manifest.reconstructed_sha256 != caller_base_sha:
+        raise RuntimeError(
+            "Volume immutable base does not match the independently loaded native base; refusing synchronization"
+        )
 
     active_ver = resume_from_version or active_pointer
     restored = sync.restore_training_state(active_ver)
