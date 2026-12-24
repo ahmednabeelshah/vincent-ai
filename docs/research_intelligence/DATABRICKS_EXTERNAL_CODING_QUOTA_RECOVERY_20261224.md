@@ -32,7 +32,7 @@ Official references reviewed:
 - https://docs.databricks.com/aws/en/getting-started/free-edition-limitations
 - https://docs.databricks.com/aws/en/machine-learning/foundation-model-apis/
 - https://docs.databricks.com/api/account/errors
-- https://docs.databricks.com/aws/en/machine-learning/foundation-model-apis/quotas
+- https://docs.databricks.com/aws/en/machine-learning/foundation-model-apis/limits
 - https://www.databricks.com/product/pricing/foundation-model-serving
 
 No available repository or connector evidence proves that all configured model input/output tokens, inference SKUs, Gateway features, taxes or other charges are offset to ₹0. Keep VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED=false until an owner-visible billing/usage record establishes that exact coverage. The positive gate above means an unset or false value fails closed.
