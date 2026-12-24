@@ -24,8 +24,8 @@
       ],
       "test_timeout_seconds": 360,
       "test_ram_mb": 4096,
-      "last_error_code": "AUTH_OR_PERMISSION",
-      "hold_reason": "DATABRICKS_TOKEN secret is present but Unity Gateway GET returned HTTP 401; zero-cost inference entitlement is unverified. Keep the task non-claimable until authentication is repaired and zero total cost is confirmed."
+      "last_error_code": "ZERO_COST_NOT_VERIFIED",
+      "hold_reason": "Databricks Free Edition documentation does not establish free Foundation Model API tokens. Databricks publishes positive pay-per-token rates for Qwen 3.5 122B (3.143 DBU per 1M input tokens and 31.429 DBU per 1M output tokens), billed under Serverless Real-time Inference. No account-specific credit, grant, or contract evidence proves the exact route is ₹0. Do not claim or execute inference until zero-total-cost coverage is documented."
     }
   ]
 }
