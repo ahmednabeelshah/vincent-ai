@@ -10,6 +10,7 @@ from unittest.mock import patch
 import torch
 
 from vincent.checkpoint_sync import (
+    AcceptanceReceipt,
     CASConflictError,
     DatabricksVolumeStorageAdapter,
     ImmutableVersionError,
@@ -67,7 +68,7 @@ class CheckpointSyncV11Contracts(unittest.TestCase):
             }
             sync.init_base_checkpoint("v1.0.0", base)
             updated = {"weight": torch.tensor([[5.0, 6.0], [7.0, 8.0]])}
-            sync.save_delta_checkpoint(
+            manifest = sync.save_delta_checkpoint(
                 "v1.0.1",
                 "v1.0.0",
                 modified_tensors=updated,
@@ -75,11 +76,26 @@ class CheckpointSyncV11Contracts(unittest.TestCase):
                 acceptance_receipt_id="independent-cpu-review-001",
             )
             self.assertTrue(torch.equal(sync.reconstruct_checkpoint("v1.0.1")["weight"], updated["weight"]))
+            signing_key = b"offline-test-signing-key"
+            receipt = AcceptanceReceipt.create(
+                receipt_id="independent-cpu-review-001",
+                candidate_version="v1.0.1",
+                candidate_reconstructed_sha256=manifest.reconstructed_sha256,
+                parent_version="v1.0.0",
+                parent_sha256=manifest.parent_sha256,
+                heldout_gain_pp=0.0,
+                retention_ce_delta=0.0,
+                signing_key=signing_key,
+            )
             with self.assertRaises(UnauthorizedPromotionError):
-                sync.promote_candidate("v1.0.1", "v1.0.0", "chatgpt-coordinator")
+                sync.promote_candidate(
+                    "v1.0.1", "v1.0.0", "chatgpt-coordinator", receipt, signing_key
+                )
 
             enabled = IncrementalCheckpointSync(adapter, live_promotion_enabled=True)
-            promoted = enabled.promote_candidate("v1.0.1", "v1.0.0", "chatgpt-coordinator")
+            promoted = enabled.promote_candidate(
+                "v1.0.1", "v1.0.0", "chatgpt-coordinator", receipt, signing_key
+            )
             self.assertEqual(promoted.version, "v1.0.1")
             self.assertEqual(enabled.get_active_version()["active_version"], "v1.0.1")
 
