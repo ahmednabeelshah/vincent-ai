@@ -58,8 +58,14 @@ def test_native_fixture(tmp_path):
     assert phases[0]=='manifest_read' and phases[-1]=='restore_complete'
     assert {'model_construct','expansion_install','tensor_materialize',
             'tensor_copy','tensor_completeness','tokenizer_load'} <= set(phases)
-    import inspect
-    assert 'install_blocks(' not in inspect.getsource(restore_streamed)
+    import ast, inspect
+    restore_tree=ast.parse(inspect.getsource(restore_streamed))
+    calls=[node.func for node in ast.walk(restore_tree) if isinstance(node,ast.Call)]
+    assert not any(
+        (isinstance(fn,ast.Name) and fn.id=='install_blocks')
+        or (isinstance(fn,ast.Attribute) and fn.attr=='install_blocks')
+        for fn in calls
+    )
     ref.eval().requires_grad_(False); m.eval().requires_grad_(False)
     assert len(m.peer_ids)==27 and sum(len(p.blocks) for _,p in m.iter_peers())==56 and len(manifest['shard_sha256'])>1
     assert all(torch.equal(v,m.state_dict()[k]) for k,v in ref.state_dict().items())
