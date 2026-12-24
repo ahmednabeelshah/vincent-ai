@@ -279,6 +279,11 @@ def command_claim(args) -> int:
             print(json.dumps({"claimed": False, "reason": status}))
             _emit_output(claimed=False, task_id="", target_branch="")
             return 0
+        if status == "ACTIVE" and standing.coding_route_exhausted(queue):
+            (state / "DASHBOARD.md").write_text(standing.dashboard(state, queue, journal, policy))
+            print(json.dumps({"claimed": False, "reason": "NO_VIABLE_MODEL_ROUTE"}))
+            _emit_output(claimed=False, task_id="", target_branch="")
+            return 0
         eligible = {"QUEUED", "REPAIR_PENDING", "PROVIDER_COOLDOWN"}
         if status == "ACTIVE" and not any(t.get("status") in eligible for t in queue["tasks"]):
             standing.discover(Path(__file__).resolve().parents[2], queue, policy)
