@@ -62,4 +62,14 @@ The existing \`run_native_coordination_step\` uses this factory when no adapter 
 - Files API 2.0 supports create-only uploads but not conditional overwrite. The correctness of pointer concurrency therefore depends on the service's atomic \`overwrite=false\` create behavior for the same Delta commit path. The local fixture is not proof of remote behavior; the live two-writer test is mandatory before integration.
 
 
-Implementation validation status: offline fixture corrections are committed; the guarded live probe is pending the next PR CI execution. No remote storage receipt is claimed yet.
+Implementation validation status: live seed receipt is recorded below; the next independent PR workflow run must verify cross-run restoration.
+
+
+## Live seed receipt (2026-12-24 IST)
+
+- GitHub Actions run `51589805017` completed successfully: https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51589805017 . Head `e745035de4c549233f9176b6629d0a0cdff30dd5`.
+- Authenticated service-principal M2M OAuth using the checkpoint client ID and the narrow `files` scope succeeded. Files API 2.0 Volume read/write succeeded on `/Volumes/workspace/default/vincent_checkpoint_sync`.
+- Remote Delta pointer seed/readback succeeded. Two concurrent writers produced exactly one commit and one conflict; winning pointer generation 1. The race used a unique `verification/concurrency-<run>-<attempt>` namespace.
+- A tiny synthetic base + incremental delta was written to `verification/cross-run`; a fresh adapter reconstructed 3 tensors, optimizer state, RNG state and training step 17 exactly. Reconstructed SHA-256: `c631e7e2049e063d59a2f4bc32bdfaf2148cee79d6f6d841f30c5b62b617f941`; optimizer SHA-256: `b2d1c65c25d0de06742b7c2df76b283b7437daaca8be58cfde238721cd0e0300`; RNG SHA-256: `0a60494e5393ad6912e64f366be72a1e8a8f9057515c21d8fc7606f0d9da2c63`.
+- The receipt confirms active version remains `v0`, live promotion is disabled, original checkpoint untouched, Claude Volume not accessed, and zero CPU jobs submitted. This is a live seed + fresh-adapter round-trip; a separate workflow-run restore is still pending.
+- Offline checkpoint contracts passed 22/22; native sync suite passed 3/3. Existing external-coding offline CI lanes also passed; native continuation admission was skipped, and no independent Databricks research job was submitted.
