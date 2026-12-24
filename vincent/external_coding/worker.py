@@ -839,6 +839,11 @@ def command_record(args) -> int:
         "model_usage": failure.get("model_usage") or summarize_model_usage(failure.get("requests", [])),
         "response_diagnostics": failure.get("response_diagnostics") or [],
         "coding_route": failure.get("coding_route"),
+        "coding_model": (
+            (failure.get("models") or {}).get("coding")
+            or next((item.get("model") for item in failure.get("requests", [])
+                     if item.get("stage") in ("generation", "correction")), None)
+        ),
     }
     failure_diagnostics = {
         key: value for key, value in failure_diagnostics.items()
