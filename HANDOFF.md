@@ -1,3 +1,19 @@
+## V9B native checkpoint restoration verified, 2026-12-24 IST
+
+Branch: `research/native-v9b-inplace-restore-20261224`
+Verified branch head before documentation updates: `6812dfb6ba236b0b2983021ab63238aa2cfeb8ef`
+Real restore and FP32 probe: [GitHub Actions run 51524428048](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51524428048), SUCCESS.
+
+- All six immutable release assets passed pinned size and SHA-256 verification; bundle unpack and pinned original-file inventory verification passed.
+- Actual checkpoint restored: 27 peer banks, 56 expansion blocks, 617,426,443 semantic coefficients. The complete checkpoint state contains 617,604,400 tensor elements, including 177,957 quantization-scale buffer elements. These scale buffers remain in the strict tensor inventory and are loaded/verified; they are excluded only from the semantic coefficient count. All 83 trainable `branch_scale` parameters remain counted.
+- FP32 inference succeeded with deterministic repeated-output parity. Original checkpoint inventory was unchanged; checkpoint writes 0; no checkpoint or model data published.
+- Peak RSS 1,381,101,568 bytes under the 4 GiB address-space cap.
+- Regression: 21 pinned CPU engine tests and 7 native recovery tests passed.
+- Restoration fixes: replace the full-model `deepcopy` in `install_blocks` with in-place expansion installation on a newly constructed restore model; correct coefficient accounting without weakening shard, tensor-key, shape, dtype, hash or completeness checks.
+- No native H-003/H-004/H-006 experiment has completed yet. The existing main workflow runs one native stage per successful parent cycle in order H-003, H-004, H-006. Three consecutive native cycles and measured experiment outcomes remain pending; do not infer them from the restore probe or synthetic results.
+- The main dashboard has not been promoted to operational native research yet. Keep its native research status false until an integrated stage receipt is published by the existing workflow. The restore probe's `actual_model: true` attests only the successful real restore and inference in run 51524428048.
+- No checkpoint mutation, repository visibility change, new scheduler, GPU, paid resource, Databricks job or Claude controller change. Temporary public CPU read exception is recorded in AGENTS.md and expires 2027-01-01 00:00 IST.
+
 ## Databricks completion watcher and Claude result bridge: merged, gated off, 2026-12-23 IST
 
 Owner authorized merge order completed: PR #37 consumer bridge merged first (`da4020e22eea89c682d61460a7c03946632336f5`), then PR #36 watcher (`bd2b3e42ed13c28457b29e734822c8938d556350`). No content conflicts remain. Only the isolated consumer components and watcher files were added; no unrelated research-branch notebooks, experiments, registry, checkpoints or visibility changes.
@@ -337,3 +353,121 @@ against the unmodified dense step. Not a native model result.
 - The 15-minute watcher polls status only while RUNNING. Task output is read only after TERMINATED/SUCCESS. As of this handoff, the run is still RUNNING, so terminal output access has not yet been exercised.
 - Claude is dispatched only after a PUBLISHED terminal-success result; the consumer independently validates the publication, COMPLETE status, CPU/safety envelope and unit integrity receipts, then commits its write-ahead exactly-once reservation before firing the existing routine. No Claude API request has been made.
 - Preserve future-batch discovery and duplicate dispatch ledgers, the separate frontier autonomy workflow, and the existing 12-hour backup. No Databricks job mutation, checkpoint read/write or compute submission was made during watcher activation.
+
+
+## Databricks external coding owner gate integration, 2026-12-24 IST
+
+Merged reviewed PR #61 at main commit `16b9e6167e9558545dc2fdbf7f159384de529def`, based on prior main `e490100b4b796278f236fd09815241122fe6e6b6`. PR CI run [51484629609](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51484629609) passed: existing suites 9+1+13+8, external coding contracts 25/25, and new workflow-gate tests 3/3 (59 total). The separate gate is `VINCENT_DATABRICKS_OWNER_AUTHORIZED == 'true'`; the claim additionally requires `VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'false'`. No billing-verification variable was changed. Claim remains main-only and manual-dispatch-only. The main workflow and existing cycle were preserved; Claude controller and native checkpoints were not modified. Candidate publication remains isolated to a tested branch and never auto-merges.
+
+No live inference, task claim, candidate, or inference receipt exists. Billing is still UNVERIFIED. Do not dispatch while the ₹0 constraint applies and exact model/Gateway zero-cost coverage is unverified. The current 15-minute schedule belongs to Claude's completion watcher; it was not reused. The unified workflow has no 15-minute schedule. The available GitHub connector exposes no Actions variable-write or workflow-dispatch operation, so owner must create `VINCENT_DATABRICKS_OWNER_AUTHORIZED=true` in Settings → Secrets and variables → Actions → Variables, retain `VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED=false`, and manually dispatch `Vincent Unified continuous research` once only after zero-cost and model EXECUTE permissions are confirmed. Recurring external inference remains disabled pending a successful first cycle and a distinct non-Claude 15-minute dispatcher.
+
+
+
+## 2026-12-24 owner-gate dispatch observation
+
+Owner reports `VINCENT_DATABRICKS_OWNER_AUTHORIZED=true`; billing verification remains false. The available GitHub connection cannot read repository Actions variable values, update them, or dispatch workflows. Observed main `workflow_dispatch` run [51485229217](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51485229217) completed SUCCESS for the existing public CPU frontier cycle, but `external-coding-claim`, `external-coding-propose`, `external-coding-test`, and `external-coding-publish` were all SKIPPED. The external state branch still has task `fpoc-persist-compiled-artifacts-001` QUEUED, journal `entries: {}`, `active: null`; the run produced no artifacts. Therefore this run is not an external inference receipt and no coding stage occurred. The skipped claim means at least one workflow gate did not evaluate true at that run; connector access cannot identify which Actions variable value was observed.
+
+Source routing remains role-specific: reasoning GPT-OSS-120B, coding Qwen 3.5 122B, debugging Qwen3-Next 80B, verification Llama 4 Maverick; model-unavailable-only fallbacks are preserved. The selected primary services have not had zero-cost coverage verified. The client preserves native output handling and length continuation, cumulative provider usage, and stops without fallback on quota/rate-limit/auth/permission errors. Since the queue authorization explicitly remains conditional on ₹0 expenditure and exact model/Gateway billing is still UNVERIFIED, no model request is sent. A billing error could arrive after chargeable inference has already occurred; it is not a pre-charge zero-cost guarantee.
+
+Workflow inventory rechecked: `vincent-autonomous-controller.yml` is every five minutes; `vincent-databricks-completion-watcher.yml` is the only */15-minute workflow and is Claude's independent completion watcher. It is unchanged and must not be repurposed. No separate 15-minute external-coding dispatcher exists. Do not activate recurring inference until the first complete, independently validated model-backed cycle succeeds and a separate non-Claude 15-minute workflow is reviewed and approved.
+
+
+
+## Databricks external coding diagnostics repair, 2026-12-24
+
+PR #64 merged at `af341892bb78f424cb52ccec6763f4c8b2e770f0`. Repair branch `repair/databricks-stage-diagnostics-20261224`, head `a9e0bf88e0642af795d7469af7c13b3374c5f5f2`. CI run [51491985457](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51491985457) passed: external coding engine 36/36, workflow gate 4/4, and existing evolution/native-feedback/autonomy/frontier suites 9+1+13+8. Prior run 51491805666 passed the first 32-engine-test version; final head is verified by 51491985457.
+
+Added `vincent/external_coding/diagnostics.py`, per-request telemetry in `client.py`, stage tracking in `pipeline.py`, and sanitized failure/candidate receipt persistence in `worker.py`. Records include stage, bounded error category, registered model ID, HTTP status when available, input/output tokens, completion status, request totals and generation/review/correction completion flags. No request payload, prompt, response body, hidden reasoning, credential or checkpoint data is recorded. Quota/auth/transport errors remain terminal and do not trigger fallback. Provider-native continuation and cumulative usage remain unchanged.
+
+Offline coverage includes malformed JSON, empty model output, HTTP 429 quota, timeout/transport, invalid patch classification, review failure classification, independent review correction and continuation token accounting. The final engine suite passed 36 tests.
+
+Existing state task `fpoc-persist-compiled-artifacts-001` was changed from REVIEW_HOLD to REPAIR_PENDING only after CI passed and PR #64 merged. State branch `research/vincent-external-coding-state` commits: queue `4cd12a06dde673a3ec5427f08b258be0f87dab60`, journal `98deb20e2250c16341b63f114f231345597d59da`. Previous receipt files, including `receipts/51489479617.json`, were not modified or deleted. No active lease exists.
+
+No new Databricks request has been sent. The available GitHub Actions connector has no workflow_dispatch operation, so the additional owner-authorized cycle cannot be triggered from this session. Owner authorization remains enabled by report; billing verification remains false and billing status UNVERIFIED. Manually dispatch `Vincent Unified continuous research` on main once, then provide the resulting run ID for receipt verification. Do not retry if the run shows quota, billing, authentication or permission failure. Do not enable recurring inference until the full generation/review/correction/CPU-test/publication cycle succeeds.
+
+Claude's controller and 15-minute completion watcher, neural checkpoints/banks, production deployment, model provider and routing were not changed. No recurring external inference was enabled.
+
+
+## Databricks initial proposal retry state repair, 2026-12-24
+
+Run [51492606887](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51492606887) claimed `fpoc-persist-compiled-artifacts-001` and failed in `external-coding-propose`; CPU-test and test-publication jobs were skipped. The task had been marked `REPAIR_PENDING` by a prior failed attempt even though neither `pending/<task>.json` nor `pending/<task>.patch` existed. The proposal worker checked feedback before constructing `DatabricksClient`, so this was a local state/validation failure, not a provider response or CPU-test correction.
+
+PR [#65](https://github.com/ahmednabeelshah/vincent-ai/pull/65) merged at `c92c2b26daac2de0320f54b04d9144a6b0638cd6`. CI [51493156741](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51493156741) passed 74 tests: evolution 9, native feedback 1, autonomy 13, frontier autonomy 8, external coding engine 39, workflow gate 4. Added `_load_repair_feedback`: `QUEUED` is an initial proposal and ignores absent/stale repair artifacts; `REPAIR_PENDING` requires both non-empty durable CPU-test feedback JSON and patch. Regression tests cover both paths, missing artifacts and empty feedback.
+
+After CI, existing task was reset to `QUEUED` on `research/vincent-external-coding-state`; journal status synchronized and `active: null`. State commits: queue `6cf8c76fc38bd8ed7a1d020efe56af77b9ac58a4`, journal `f701bdaf93a42681a289ad7565b815ac7c695294`. Queue retains `last_error_code` and all three historical run records. Receipt files were not modified; verified receipt hashes: `51489479617.json` = `702ba4db8a708103819d3870222f06025428492e`, `51492606887.json` = `f5588c85cb10d56550b49f4868a86ca63e1ebb1b`. No `51489727468.json` receipt exists on the state branch.
+
+Task is ready for one manual Databricks-only dispatch. No dispatch or new Databricks request was made during this repair. Billing remains UNVERIFIED; preserve the existing stop conditions and no-paid-fallback rule. Claude, checkpoints/neural banks, production, provider routing, billing flags and recurring inference schedules were not changed.
+
+
+## Databricks candidate recovery and test-gate repair, 2026-12-24
+
+Run [51493577944](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51493577944) completed claim and proposal, but the CPU-test job was skipped. Recovered candidate artifact 17729953366 (ZIP SHA-256 `49803aa8f84d988fb2371414f26a8245697c27fb39e557962e9fee8a51222a8d`) without repeating inference. Three Databricks requests completed (32,250 input and 8,743 output tokens); candidate metadata said review PASS.
+
+Independent CPU audit rejected it: patch hunk declared 387 added lines but contained 484; `git apply --stat` applied only 387. The resulting `put_artifact` implementation was truncated and wrote no manifest. Separately, `generate_key` did not include tensor values, and the changed paths did not integrate the store with BridgeFolder. Focused audit passed 2/5 checks. No candidate branch or publication was made.
+
+PR #66 merged at `8cb99844f3d978d39798291e7badc7dd0a7ee609`; explicit post-proposal candidate file/status/review/base/digest validation now exports `candidate_ready` and `base_sha` to the CPU-test job. CI [51509514768](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51509514768) passed 75 tests. PR #67 merged at `0bcdfd663da68ec943106ddc6840d94f4b47f939`; unified-diff hunk count validation now rejects truncated or overlong patch bodies. CI [51509897161](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51509897161) passed 76 tests.
+
+Task and receipt for 51493577944 are `REVIEW_HOLD` / `PATCH_VALIDATION`; journal synchronized, `active: null`, previous receipts preserved. Detailed evidence: [DATABRICKS_CANDIDATE_RECOVERY_20261224.md](docs/research_intelligence/DATABRICKS_CANDIDATE_RECOVERY_20261224.md). No Databricks inference repeated, no candidate published, and no 15-minute coding schedule activated because the successful CPU validation/publication prerequisite failed. Billing remains UNVERIFIED. Claude, checkpoints/neural banks, provider quotas/routing, production and existing schedules unchanged.
+
+
+## Databricks external coding quota recovery — 2026-12-24
+
+Implementation branch: research/quota-aware-external-coding-20261224, based on 962d775a198fb10c5a22aab21bf73de89c8aedf1. Details: docs/research_intelligence/DATABRICKS_EXTERNAL_CODING_QUOTA_RECOVERY_20261224.md.
+
+- Added bounded provider retry metadata parsing for Retry-After / Retry-After-Ms, reset headers and structured RetryInfo. Retry-eligible 429 rate limits and documented HTTP 503/TEMPORARILY_UNAVAILABLE persist as PROVIDER_COOLDOWN. RESOURCE_EXHAUSTED without a provider reset remains PROVIDER_HOLD; no in-request retries, no fallback on quota/temporary outage, no blind retry for 504 or ambiguous transport errors.
+- Cooldown retains the original QUEUED or REPAIR_PENDING status, pending patch/feedback, provider reset, and attempt count. Claim remains blocked until due; then it resumes the same item. Missing reset instructions use deterministic 15-minute exponential backoff capped at 24 hours. Existing one-active-task lease/fingerprint protections remain.
+- Workflow cost gate now requires both VINCENT_DATABRICKS_OWNER_AUTHORIZED=true and VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED=true. This corrects the previous fail-open semantics: false permitted a claim when owner authorization was true. Billing variable values were not changed; false/unset now prevents claim.
+- Added simulated 429/503/retry metadata tests and a mocked end-to-end lifecycle: quota cooldown, early-claim denial, delayed resume of a REPAIR_PENDING task with its feedback files intact, mocked proposal, credential-free isolated CPU tests and candidate-branch push. This is not live inference and does not establish workspace EXECUTE permission or zero-cost inference.
+- Free Edition documentation does not include a Foundation Model API free-token entitlement. Configured Qwen 3.5 122B / GPT-OSS / Llama pay-per-token services have published positive rates. Billing is still UNVERIFIED; do not dispatch or attempt a live model request under the ₹0 constraint.
+- The external claim remains manual-workflow-dispatch only. The only 15-minute schedule is Claude's completion watcher. No schedule was added, modified or activated. Native research/CPU cycles continue independently and Claude/checkpoints remain untouched.
+
+Status: GitHub Actions contracts CI succeeded on 2026-12-24 in run 51517728476 for tested code head f08988ae1910a27cc01eea2976303555e609507e. The external-coding engine suite passed 47/47, workflow-gate suite 5/5, and the four native research contract suites passed 31/31 (9 + 1 + 13 + 8); the full contracts job passed. The mocked quota recovery test resumed REPAIR_PENDING after the simulated reset, preserved prior patch/feedback, passed credential-free isolated CPU tests, and published only to a temporary local bare remote. This is not live model inference. On this research-branch push, cycle and all Databricks jobs were skipped by main/manual-dispatch guards. Do not report live activation. Recurring external coding requires verified account-level ₹0 coverage for all model/Gateway charges, a successful first live model-backed CPU-validated cycle, and a distinct non-Claude 15-minute dispatcher. No additional expenditure or live inference occurred.
+Important pre-merge safety note: main remains unchanged and its existing manual external-coding claim predicate still checks VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'false'. The fail-closed true-only predicate exists only on this unmerged draft PR. Do not manually dispatch Vincent Unified continuous research from main while billing coverage is unverified; review and merge the guard correction before any future activation.
+
+
+
+## Databricks external coding — one-shot live activation and controller integration, 2026-12-24
+
+PR #69: https://github.com/ahmednabeelshah/vincent-ai/pull/69  
+Branch: research/quota-aware-external-coding-20261224
+
+The optional Databricks coding lane is now wired as a reusable workflow called by the existing five-minute `.github/workflows/vincent-autonomous-controller.yml` schedule. No new scheduler or cron was created. The reusable workflow's `workflow_call` path runs the external claim/propose/CPU-test/publish stages but skips the unified workflow's native `cycle` job. The controller's existing scan runs independently. The separate 15-minute Claude completion watcher/controller is unchanged.
+
+Quota recovery remains provider-directed: retry-eligible 429 request-rate limits and temporary 503 outages persist PROVIDER_COOLDOWN; RESOURCE_EXHAUSTED without a provider reset remains PROVIDER_HOLD. Cooldown retains the same task and resumes only after the deadline. The worker's read-only inspect command now exposes sanitized pending cooldown task ID, next-attempt epoch, retry count and error code without claiming or changing a lease.
+
+The worker now requires task-scoped owner authorization. For UNVERIFIED billing, a claim requires owner_authorized=true, exact authorized_task_id, cost_risk_accepted=true and maximum_live_cycles=1. A provider cooldown may resume the same logical cycle; a CPU-test failure or terminal provider error is held for human review rather than starting another live cycle. The repository billing variable VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED remains false; this is not a zero-cost attestation.
+
+The owner explicitly authorized one live test despite unverified primary Databricks inference pricing. No Databricks account upgrade or external paid fallback provider is authorized. Persistent state branch research/vincent-external-coding-state now contains one queued task, external-coding-cooldown-inspection-001, targeting main and limited to one logical live cycle. The prior compiled-artifact task remains REVIEW_HOLD; it was not requeued because PR #68 already contains that implementation and another generation would duplicate work.
+
+CI evidence:
+- Run 51520142430 on controller integration commit fe373e6a058bd7c6d4acc0bbfd9b61530a3c7276 passed the controller contracts job: 15 + 13 + 14 + 6 + 51 + 7 = 106 tests. The reusable external-coding job was correctly skipped on the feature-branch push.
+- Run 51520050187 on commit 2d96a4ac0c32134cf75642ca6c00bfcdb74f2677 passed the unified contracts job: 9 + 1 + 13 + 8 + 51 + 7 = 89 tests. Native cycle and live external-coding jobs were skipped on the feature branch.
+- Earlier branch run 51519566067 passed the 51-test engine and 7-test workflow gate suites.
+
+The actual live request has not yet run; main-only schedule gating prevents inference from this feature branch. Previous read-only Unity Gateway discovery returned HTTP 401, so the first live proposal may terminate in AUTH_OR_PERMISSION. The token value was not accessed or logged. The next existing five-minute controller run after PR merge is the first authorized live attempt; actual request and token usage must be read from its sanitized receipt. If the owner authorization variable is not true or the billing mode variable is unset, the claim will be skipped without inference.
+
+No Databricks inference has been sent in this activation attempt yet. No native checkpoint/neural bank, native research cycle, Claude controller/watcher, production deployment, account configuration, provider routing, paid fallback or quota-bypass setting was changed.
+
+
+### Final pre-merge validation update
+
+Latest tested code head: `6d93de11364565c2359589a88128245e94c18175`.
+
+- Controller run [51520790778](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51520790778) passed 109 tests (15 + 13 + 14 + 6 + 54 + 7).
+- Unified runs [51520790549](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51520790549) and [51520799106](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51520799106) passed 92 tests each (9 + 1 + 13 + 8 + 54 + 7).
+- Reusable workflow wiring run [51520357160](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51520357160) successfully invoked the unified workflow from the existing controller. Caller contracts and reusable contracts passed; claim/propose/test/publish and native cycle were skipped on the feature branch by their main-only guards.
+- Added explicit generic HTTP 429 handling for "Too Many Requests", rejection of non-finite retry metadata, and fail-closed handling of malformed cooldown deadlines. RESOURCE_EXHAUSTED without a provider reset remains PROVIDER_HOLD.
+- No feature-branch CI run sent a Databricks request. The one-shot live task remains queued pending PR merge and the next existing main-branch controller schedule.
+
+
+## Databricks external coding lane — activation follow-up (2026-12-24)
+
+PR #69 merged to main as `e9af135fb4c3812541200b9f3aab4f998ab0e165`. PR #70 merged as `5760ff6decc0b805c390bf47af3f39cdee643c4d`. Both use the existing five-minute autonomous controller; no new scheduler was added. PR #70 replaced the mutable global owner variable gate with exact task-scoped authorization enforced by the worker: matching task ID, owner_authorized=true, UNVERIFIED billing plus cost_risk_accepted=true, and maximum_live_cycles=1.
+
+Main-push activation run `51522750868` exposed that a reusable workflow inherits the caller's `push` event. Its native `cycle` job therefore ran in addition to the standalone unified workflow. The nested cycle completed with `executed_count=0`, `status=IDLE`, and no experiment execution; the standalone cycle also completed `IDLE`. No native checkpoint file was modified. PR #71 adds an explicit `workflow_call.inputs.external_coding_only`, passed true by the controller, which enables only the external claim/propose/test/publish lane and excludes the native cycle. It also separates concurrency groups. Do not treat PR #71 as merged until its contracts pass and it is merged.
+
+One claimed one-shot task attempt occurred in run `51522581051`. The GitHub secret was present but the worker rejected the task before creating a Databricks request: its context and editable paths targeted `vincent/external_coding/worker.py`, which is intentionally blocked by `pipeline.PROTECTED` to prevent external self-modification. Sanitized artifact `vincent-external-candidate-51522581051` confirms `request_count=0`, `input_tokens=0`, `output_tokens=0`, and no candidate. The task is held as `PROTECTED_SELF_MODIFICATION_PATH` on `research/vincent-external-coding-state`; the one-cycle authorization was consumed at claim and must not be reset or bypassed. Do not weaken the self-protection list. A new task/authorization is required for a different editable target.
+
+PR #70 contracts passed on head `d3e583b0139662f16489e8b926b10d5d3ca8921c`: controller contracts run `51522527988` passed; unified PR contracts run `51522536751` passed (91 tests across the listed suites). The earlier PR #70 push activation did not claim the task because the reusable workflow's contract dependency was successful, while the claim gate required it to be skipped. PR #71 corrects this by gating on the explicit reusable input instead of inherited event/contract status.
+
+No Databricks inference tokens were consumed in either failed attempt. No account upgrade, paid fallback, quota bypass, Claude controller/watcher edit, native checkpoint modification, or native experiment execution occurred. The existing native cycles were bounded and reported IDLE with zero executed experiments.
