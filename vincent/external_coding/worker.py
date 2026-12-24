@@ -721,8 +721,8 @@ def command_propose(args) -> int:
                 raw_acc = re.sub(r"^```(?:python)?\s*", "", raw_acc)
                 raw_acc = re.sub(r"\s*```$", "", raw_acc).strip()
                 if raw_acc:
-                    acceptance_test_sha256 = validate_acceptance_test_source(raw_acc, editable)
                     acceptance_test_source = raw_acc + "\n"
+                    acceptance_test_sha256 = validate_acceptance_test_source(acceptance_test_source, editable)
             except Exception:
                 # Non-fatal: missing/invalid independent test simply prevents auto-merge.
                 acceptance_test_source = ""
@@ -886,6 +886,7 @@ def command_test(args) -> int:
             acc_ram = min(8192, max(512, int(candidate.get("test_ram_mb", 4096))))
             def _run_acc(apply_patch: bool) -> dict:
                 with tempfile.TemporaryDirectory(prefix="vincent-acc-") as tmp:
+                    os.chmod(tmp, 0o755)
                     clone = Path(tmp) / "checkout"
                     proc = subprocess.run(["git", "clone", "--shared", "--no-checkout", str(repo), str(clone)],
                                           capture_output=True, text=True, check=False)
@@ -900,6 +901,9 @@ def command_test(args) -> int:
                     test_target = clone / "tests" / "_vincent_independent_acceptance.py"
                     test_target.parent.mkdir(parents=True, exist_ok=True)
                     test_target.write_text(acc_src, encoding="utf-8")
+                    os.chmod(clone, 0o755)
+                    os.chmod(test_target.parent, 0o755)
+                    os.chmod(test_target, 0o644)
                     return _run_command(
                         [sys.executable, "-m", "pytest", "-q", "tests/_vincent_independent_acceptance.py"],
                         clone, timeout_seconds=acc_timeout, max_ram_mb=acc_ram,
