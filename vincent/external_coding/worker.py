@@ -825,6 +825,13 @@ def command_record(args) -> int:
         "validation_rule": failure.get("validation_rule"),
         "patch_sha256": failure.get("patch_sha256"),
         "patch_format_corrections": correction_count,
+        "patch_regeneration_attempts": failure.get("patch_regeneration_attempts"),
+        "patch_regeneration_rules": failure.get("patch_regeneration_rules"),
+        "retry_eligible": failure.get("retry_eligible"),
+        "request_count": failure.get("request_count"),
+        "input_tokens": failure.get("input_tokens"),
+        "output_tokens": failure.get("output_tokens"),
+        "models": failure.get("models"),
         "model_usage": failure.get("model_usage") or summarize_model_usage(failure.get("requests", [])),
     }
     failure_diagnostics = {
