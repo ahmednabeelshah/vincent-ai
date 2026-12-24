@@ -617,12 +617,15 @@ def command_record(args) -> int:
     failure = _read_json(Path(args.failure), {}) if args.failure else {}
     now = int(time.time())
     fingerprint = candidate.get("fingerprint") or task.get("last_fingerprint") or ""
+    correction_count = failure.get("patch_format_corrections", 0)
+    if isinstance(correction_count, bool) or not isinstance(correction_count, int) or correction_count < 0:
+        correction_count = 0
     failure_diagnostics = {
         "stage": failure.get("stage"),
         "error_category": failure.get("error_category"),
         "validation_rule": failure.get("validation_rule"),
         "patch_sha256": failure.get("patch_sha256"),
-        "patch_format_corrections": max(0, int(failure.get("patch_format_corrections", 0) or 0)),
+        "patch_format_corrections": correction_count,
         "model_usage": failure.get("model_usage") or summarize_model_usage(failure.get("requests", [])),
     }
     failure_diagnostics = {
