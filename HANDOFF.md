@@ -1,3 +1,13 @@
+## V9B native activation follow-up, 2026-12-24 IST
+
+- Restore/FP32 probe run [51524428048](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51524428048) succeeded: six pinned release assets, complete unpack/inventory, 27 peer banks, 56 expansion blocks, 617,426,443 semantic coefficients, 617,604,400 total tensor-state elements (177,957 quantization-scale metadata elements included), FP32 inference and deterministic repeated-output parity. Peak RSS 1,381,101,568 bytes; checkpoint writes 0; original inventory unchanged.
+- Integrated H-003 attempt [51525298870](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51525298870) failed only at the command's 840-second timeout (exit 124). The process produced no sanitized stage receipt; state did not advance. The checkpoint restore, graph, and FP32 probe had already passed independently.
+- Root cause of the integrated failure is H-003 evaluation throughput: 176 exact panel prompts were run with batch_greedy(batch_size=1), followed by required boundary parity checks. The evaluator's existing validated implementation supports length-sorted padded batches up to size 8, and its standard verified_generation path uses size 4.
+- PR [#75](https://github.com/ahmednabeelshah/vincent-ai/pull/75) changes only H-003 inference batching to size 4 and adds a regression test. It preserves all 176 tasks, 64-token limit, fixed panel hash, zero prompt overlap, exact scoring and single-example parity checks. CI [51527769032](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51527769032) passed the full unified contracts job; the new test and 54 engine tests passed.
+- A second pre-fix native run [51527259337](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51527259337) was already queued from commit c4cdf8599ffd6b3b8c868f09429af0dadb5245f3; it is not evidence for the batched fix. No native stage receipt has been published, and H-003/H-004/H-006 plus three consecutive native cycles remain pending.
+- After #75 merges, the existing main push/continuous-cycle workflow will run the corrected H-003. The existing receipt-gated continuation then advances H-004 and H-006, with no new scheduler. Dashboard actual_model remains false until a successful native stage receipt confirms the actual checkpoint was loaded and evaluated.
+- Security/custody unchanged: immutable checkpoint read-only, ephemeral runner temp, no checkpoint/data artifacts or logs, zero writes, standard public GitHub CPU only, no GPU/paid compute/Databricks, no Claude changes. Temporary authorization expires 2027-01-01 00:00 IST.
+
 ## V9B native checkpoint restoration verified, 2026-12-24 IST
 
 Branch: `research/native-v9b-inplace-restore-20261224`
