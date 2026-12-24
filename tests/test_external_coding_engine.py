@@ -371,3 +371,57 @@ class patch_env:
 
 if __name__=="__main__":
     unittest.main()
+
+
+class GroqFreeTierContracts(unittest.TestCase):
+    def test_groq_route_is_separate_and_free_tier_gated(self):
+        from vincent.external_coding.groq_client import (
+            GROQ_BASE_URL, GROQ_MODEL_REGISTRY, GroqClient,
+        )
+        self.assertEqual(GROQ_BASE_URL, "https://api.groq.com/openai/v1")
+        self.assertEqual(GROQ_MODEL_REGISTRY["coding"], "qwen/qwen3.8-27b")
+        self.assertNotEqual(GROQ_MODEL_REGISTRY["reasoning"], MODEL_REGISTRY["reasoning"])
+        with patch.dict(os.environ, {"GROQ_API_KEY":"test-key"}, clear=True):
+            with self.assertRaises(CodingEngineError):
+                GroqClient().__enter__()
+        with patch.dict(os.environ, {
+            "GROQ_API_KEY":"test-key",
+            "VINCENT_GROQ_FREE_TIER_CONFIRMED":"true",
+        }, clear=True):
+            with GroqClient() as client:
+                self.assertEqual(client.base_url, GROQ_BASE_URL)
+                self.assertEqual(client._token, "test-key")
+
+    def test_groq_continuation_preserves_full_output_and_usage(self):
+        from vincent.external_coding.groq_client import GroqClient
+        replies = [
+            {"choices":[{"message":{"content":"first"},"finish_reason":"length"}],
+             "usage":{"prompt_tokens":13,"completion_tokens":17}},
+            {"choices":[{"message":{"content":"second"},"finish_reason":"stop"}],
+             "usage":{"prompt_tokens":5,"completion_tokens":7}},
+        ]
+        sent=[]
+        def fake(request, timeout):
+            sent.append((request.full_url, json.loads(request.data.decode())))
+            return FakeResponse(replies.pop(0))
+        with patch.dict(os.environ, {"VINCENT_GROQ_FREE_TIER_CONFIRMED":"true"}, clear=True):
+            with patch("urllib.request.urlopen", side_effect=fake):
+                with GroqClient(token="test-key") as client:
+                    result=client.complete(GROQ_MODEL_REGISTRY["coding"], [
+                        {"role":"system","content":"system"},
+                        {"role":"user","content":"task"},
+                    ])
+        self.assertEqual(result.text, "first\\nsecond")
+        self.assertEqual(result.total_tokens, 42)
+        self.assertEqual(result.requests, 2)
+        self.assertTrue(all(url.startswith("https://api.groq.com/openai/v1/") for url,_ in sent))
+        self.assertTrue(all("max_tokens" not in payload and "max_completion_tokens" not in payload
+                            for _,payload in sent))
+
+    def test_groq_quota_failure_does_not_fallback(self):
+        from vincent.external_coding.groq_client import GroqClient
+        client=GroqClient(token="test-key")
+        with patch.object(client, "complete", side_effect=QuotaExceededError("rate limited",429)) as call:
+            with self.assertRaises(QuotaExceededError):
+                client.complete_role("coding", [{"role":"system","content":"s"},{"role":"user","content":"u"}])
+        self.assertEqual(call.call_count, 1)
