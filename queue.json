@@ -11,7 +11,7 @@
         "vincent/neural_fusion/bridge_fold.py",
         "vincent/neural_fusion/compiled_artifact_store.py"
       ],
-      "last_error_code": "PRIOR_CANDIDATE_REJECTED_REQUEUED",
+      "last_error_code": "PATCH_VALIDATION",
       "owner_authorization": {
         "billing_claim": "This authorization is not evidence that Foundation Model API inference is free or included in Free Edition fair-use quotas.",
         "billing_status": "UNVERIFIED",
@@ -22,19 +22,14 @@
           "Preserve provider-native output limits and continuation; do not add artificial token caps",
           "No quota bypass"
         ],
-        "scope": "One live end-to-end Databricks external-coding cycle for this exact task. The owner accepts the risk of unverified primary Databricks Foundation Model API inference pricing. No account upgrade, no paid fallback provider, no other task or second live coding cycle. A quota cooldown may resume this same logical cycle after provider reset.",
+        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's ₹0 expenditure constraint.",
         "source": "Explicit owner authorization in ChatGPT conversation",
         "stop_conditions": [
-          "Authentication or permission failure: persist PROVIDER_HOLD without retry.",
-          "RESOURCE_EXHAUSTED without provider reset: persist PROVIDER_HOLD without retry.",
-          "Provider-directed 429 reset or temporary 503: preserve this task and resume only after the reset or bounded cooldown.",
-          "Any request to upgrade the Databricks account or configure a non-Databricks paid fallback: stop.",
-          "After this single logical live cycle, preserve any candidate or failure for human review; do not automatically start another coding cycle."
-        ],
-        "owner_authorized": true,
-        "authorized_task_id": "fpoc-persist-compiled-artifacts-001",
-        "cost_risk_accepted": true,
-        "maximum_live_cycles": 1
+          "Any provider billing/charge indication",
+          "Quota exhaustion or rate-limit response",
+          "Authentication or permission failure",
+          "Any paid fallback, upgrade, or non-zero expenditure requirement"
+        ]
       },
       "repair_diagnostics_version": 1,
       "repair_history": [
@@ -67,9 +62,9 @@
           "receipt_preserved": true
         }
       ],
-      "status": "QUEUED",
+      "status": "REVIEW_HOLD",
       "target_branch": "research/cpu-inference-fpoc-20261224",
-      "task": "Implement an opt-in, versioned persistent compiled-operator artifact cache for the existing non-mutating BridgeFolder inference compiler. Keep persistence disabled by default and require an explicit cache directory and explicit opt-in. Key artifacts by complete source weight/bridge digests, branch topology, dtype, shape, compiler format/version and relevant execution metadata. Use a non-pickle tensor format, atomic writes, integrity verification, safe path handling, and fail-closed cache invalidation. Do not write into the repository, checkpoint directories, state_dict, neural banks or optimizer state. Use synthetic random V9B-shaped fixtures only for tests and benchmarks. Never persist or transmit actual checkpoint-derived tensors without separate owner authorization. Preserve the unfolded reference path and current default decoder behavior. Candidate acceptance additionally requires the target branch's independent CPU FPOC benchmark receipt and human review.\n\nPrior rejected candidate 51493577944 must not be repeated: independent CPU audit found a truncated unified-diff hunk, cache keys that omitted tensor contents, an incomplete artifact write/manifest path, and no BridgeFolder integration. Implement the complete behavior and regression tests, including the prior failure modes, before requesting independent CPU validation.",
+      "task": "Implement an opt-in, versioned persistent compiled-operator artifact cache for the existing non-mutating BridgeFolder inference compiler. Keep persistence disabled by default and require an explicit cache directory and explicit opt-in. Key artifacts by complete source weight/bridge digests, branch topology, dtype, shape, compiler format/version and relevant execution metadata. Use a non-pickle tensor format, atomic writes, integrity verification, safe path handling, and fail-closed cache invalidation. Do not write into the repository, checkpoint directories, state_dict, neural banks or optimizer state. Use synthetic random V9B-shaped fixtures only for tests and benchmarks. Never persist or transmit actual checkpoint-derived tensors without separate owner authorization. Preserve the unfolded reference path and current default decoder behavior. Candidate acceptance additionally requires the target branch's independent CPU FPOC benchmark receipt and human review.",
       "task_id": "fpoc-persist-compiled-artifacts-001",
       "test_command": [
         "python3",
@@ -83,6 +78,50 @@
       "last_fingerprint": "0b7c95bf4d91552b124341eecb3bcb85b496273d9647ffde12469f10ecafde44",
       "last_patch_sha256": "4b9dc0d1d9683dac4c79d83ab170113c1635a0131aa6e35a28e99d4ab80d6573",
       "failure_feedback": "Independent CPU audit of candidate 51493577944 failed: unified diff declares 387 added lines but contains 484, so git apply applies only a truncated module; matrix contents do not affect generate_key; put_artifact returns None and writes no manifest after applying the declared hunk; candidate changes only compiled_artifact_store.py and does not integrate BridgeFolder. Do not publish. No Databricks retry was made."
+    },
+    {
+      "task_id": "external-coding-cooldown-inspection-001",
+      "status": "QUEUED",
+      "target_branch": "main",
+      "task": "Improve the external coding worker's inspect command so a future-dated PROVIDER_COOLDOWN task is visible as pending rather than being misreported as an empty queue. Preserve the existing ready boolean and current task selection behavior. When no task is ready but a cooldown task exists, return status PROVIDER_COOLDOWN plus a sanitized pending_task_id, next_attempt_at epoch, provider_retry_attempts and last_error_code. Do not expose raw provider messages, headers, request/response bodies, prompts, tokens or credentials. When a cooldown is due, preserve the existing ready behavior. Do not claim a task or mutate the lease from inspect. Keep all changes confined to vincent/external_coding/worker.py.",
+      "context_paths": [
+        "vincent/external_coding/worker.py",
+        "tests/test_external_coding_engine.py",
+        "docs/research_intelligence/DATABRICKS_EXTERNAL_CODING_QUOTA_RECOVERY_20261224.md"
+      ],
+      "editable_paths": [
+        "vincent/external_coding/worker.py"
+      ],
+      "test_command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_external_coding_engine.py",
+        "-v"
+      ],
+      "test_timeout_seconds": 360,
+      "test_ram_mb": 2048,
+      "owner_authorization": {
+        "owner_authorized": true,
+        "authorized_task_id": "external-coding-cooldown-inspection-001",
+        "billing_status": "UNVERIFIED",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "date": "2026-12-24",
+        "source": "Explicit owner authorization in ChatGPT conversation",
+        "scope": "One live end-to-end Databricks coding test for this exact task. Owner accepts the risk of unverified primary Databricks Foundation Model API inference pricing. No account upgrade, no paid fallback provider, no additional task or second live coding cycle. Provider-directed cooldown may resume this same logical cycle.",
+        "stop_conditions": [
+          "Authentication or permission failure: persist PROVIDER_HOLD without retry.",
+          "RESOURCE_EXHAUSTED without provider reset: persist PROVIDER_HOLD without retry.",
+          "Provider-directed 429 reset or temporary 503: preserve task and resume only after reset or bounded cooldown.",
+          "Any request to upgrade Databricks or configure a non-Databricks paid fallback: stop.",
+          "After this one logical live cycle, preserve candidate or failure for human review; do not start another coding cycle."
+        ]
+      }
     }
   ]
 }
