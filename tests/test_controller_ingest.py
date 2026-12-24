@@ -1,3 +1,4 @@
+"""Result shapes and the attention rule of scripts/controller_ingest.py."""
 import json
 import pytest
 from scripts import controller_ingest as I
