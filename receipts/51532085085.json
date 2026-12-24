@@ -1,0 +1,91 @@
+{
+  "candidate_branch": null,
+  "error_category": null,
+  "execution_diagnostics": {
+    "correction_completed": false,
+    "generation_completed": true,
+    "input_tokens": 33547,
+    "output_tokens": 16219,
+    "request_count": 3,
+    "requests": [
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 11764,
+        "model": "system.ai.gpt-oss-120b",
+        "output_tokens": 2542,
+        "stage": "analysis"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 14911,
+        "model": "system.ai.qwen35-122b-a10b",
+        "output_tokens": 13477,
+        "stage": "generation"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 6872,
+        "model": "system.ai.llama-4-maverick",
+        "output_tokens": 200,
+        "stage": "review"
+      }
+    ],
+    "review_completed": true
+  },
+  "failure_code": null,
+  "failure_diagnostics": {
+    "model_usage": {
+      "by_model": {},
+      "by_stage": {},
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "request_count": 0
+    },
+    "patch_format_corrections": 0
+  },
+  "failure_stage": null,
+  "fingerprint": "27bedd875587995edb81823bd7cd4303bd2de905b971360b3d1e058969c863fd",
+  "models": {
+    "coding": "system.ai.qwen35-122b-a10b",
+    "reasoning": "system.ai.gpt-oss-120b",
+    "verification": "system.ai.llama-4-maverick"
+  },
+  "patch_sha256": "b2143e79097fa69c177e14ae0f011b26a8cdd72cb07424f2163389c6941aa30d",
+  "run_id": "51532085085",
+  "status": "HOLD_INCOMPLETE_RECEIPT",
+  "task_id": "bridge-fold-signature-memoization-002",
+  "test_metrics": {
+    "benchmark_baseline_throughput_per_second": null,
+    "benchmark_candidate_throughput_per_second": null,
+    "benchmark_throughput_change_percent": null,
+    "cpu_seconds": null,
+    "peak_child_rss_bytes": null,
+    "wall_seconds": null
+  },
+  "test_passed": null,
+  "updated_at": 1798095967,
+  "usage": {
+    "coding": {
+      "completion_tokens": 13477,
+      "prompt_tokens": 14911,
+      "requests": 1
+    },
+    "reasoning": {
+      "completion_tokens": 2542,
+      "prompt_tokens": 11764,
+      "requests": 1
+    },
+    "verification": {
+      "completion_tokens": 200,
+      "prompt_tokens": 6872,
+      "requests": 1
+    }
+  },
+  "validation_rule": null
+}

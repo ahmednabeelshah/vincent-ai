@@ -1,10 +1,5 @@
 {
-  "active": {
-    "claimed_at": 1798095802.9595625,
-    "expires_at": 1798096702.9595625,
-    "run_id": "51532085085",
-    "task_id": "bridge-fold-signature-memoization-002"
-  },
+  "active": null,
   "entries": {
     "0b7c95bf4d91552b124341eecb3bcb85b496273d9647ffde12469f10ecafde44": {
       "error_code": "PATCH_VALIDATION",
@@ -12,6 +7,11 @@
       "status": "REVIEW_HOLD",
       "task_id": "fpoc-persist-compiled-artifacts-001",
       "updated_at": 1798086600
+    },
+    "27bedd875587995edb81823bd7cd4303bd2de905b971360b3d1e058969c863fd": {
+      "status": "HOLD_INCOMPLETE_RECEIPT",
+      "task_id": "bridge-fold-signature-memoization-002",
+      "updated_at": 1798095967
     },
     "bridge-fold-signature-memoization-001": {
       "error_code": "ENGINE_FAILURE",

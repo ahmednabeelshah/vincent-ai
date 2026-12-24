@@ -25,7 +25,7 @@
           "Preserve provider-native output limits and continuation; do not add artificial token caps",
           "No quota bypass"
         ],
-        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's ₹0 expenditure constraint.",
+        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's \u20b90 expenditure constraint.",
         "source": "Explicit owner authorization in ChatGPT conversation",
         "stop_conditions": [
           "Any provider billing/charge indication",
@@ -196,8 +196,6 @@
       "test_timeout_seconds": 360
     },
     {
-      "task_id": "bridge-fold-signature-memoization-002",
-      "task": "Optimize only the existing opt-in BridgeFolder prepare() signature path. During one prepare pass, compute each exact tensor signature once and reuse the result when deduplicating folded matrices and constructing branch CSE signatures, including the matrix_proj out_bridge tail. Use a per-prepare-pass local signature map with safe tensor identity/version scoping; do not persist signatures across prepare calls. Preserve all mathematical results, formulas, operation order, dtype behavior, forward outputs, backward gradients, optimizer trajectory, module mutation semantics, checkpoint/state_dict, public APIs, and default decoder behavior. Do not add persistent caching, disk I/O, dependencies, global caches, or access actual checkpoint data. Use only existing synthetic fixtures. Include no benchmark or claim unless a valid baseline comparison is measured; focus on reducing redundant CPU SHA-256 signature work. Return no-op if safety or equivalence is uncertain.",
       "context_paths": [
         "docs/research_intelligence/CPU_INFERENCE_PROGRAMME_20261224.md",
         "vincent/neural_fusion/bridge_fold.py",
@@ -206,32 +204,21 @@
       "editable_paths": [
         "vincent/neural_fusion/bridge_fold.py"
       ],
-      "target_branch": "research/cpu-inference-fpoc-20261224",
-      "test_command": [
-        "python3",
-        "-m",
-        "pytest",
-        "tests/test_bridge_fold.py",
-        "-q"
-      ],
-      "test_ram_mb": 4096,
-      "test_timeout_seconds": 360,
-      "status": "QUEUED",
       "owner_authorization": {
         "authorized_task_id": "bridge-fold-signature-memoization-002",
-        "owner_authorized": true,
-        "cost_risk_accepted": true,
         "billing_status": "UNVERIFIED",
-        "maximum_live_cycles": 1,
+        "cost_risk_accepted": true,
         "date": "2026-12-24",
-        "source": "Explicit owner authorization in ChatGPT conversation",
-        "scope": "One logical live Databricks generation, independent review, correction and isolated CPU test cycle for this exact bridge-fold task. Owner accepts risk of unverified inference pricing. No second task/cycle, account upgrade, paid fallback or quota bypass.",
+        "maximum_live_cycles": 1,
+        "owner_authorized": true,
         "routing_constraints": [
           "Preserve existing multi-model role routing and model-unavailable-only fallback semantics",
           "No paid fallback",
           "Preserve provider-native output limits and continuation; no artificial token caps",
           "No quota bypass"
         ],
+        "scope": "One logical live Databricks generation, independent review, correction and isolated CPU test cycle for this exact bridge-fold task. Owner accepts risk of unverified inference pricing. No second task/cycle, account upgrade, paid fallback or quota bypass.",
+        "source": "Explicit owner authorization in ChatGPT conversation",
         "stop_conditions": [
           "Stop on any billing/charge indication or requirement for non-zero expenditure.",
           "Stop on authentication or permission failure.",
@@ -241,18 +228,17 @@
         ]
       },
       "owner_authorized_live_cycles_started": 0,
-      "provider_retry_attempts": 0,
       "pre_inference_validation": {
-        "validated": true,
-        "validated_at": "2026-12-24",
+        "authorization_task_id": "bridge-fold-signature-memoization-002",
         "context_paths": {
-          "vincent/neural_fusion/bridge_fold.py": "31abcb219ea42337705b305b4242292e6d6ab404",
+          "docs/research_intelligence/CPU_INFERENCE_PROGRAMME_20261224.md": "f5092b17c544d4d39c73b3817cad049c37a205ac",
           "tests/test_bridge_fold.py": "f5bd85f952f6a5ab859dbf76f35313b8c6d85c90",
-          "docs/research_intelligence/CPU_INFERENCE_PROGRAMME_20261224.md": "f5092b17c544d4d39c73b3817cad049c37a205ac"
+          "vincent/neural_fusion/bridge_fold.py": "31abcb219ea42337705b305b4242292e6d6ab404"
         },
         "editable_paths": [
           "vincent/neural_fusion/bridge_fold.py"
         ],
+        "protected_paths_excluded": true,
         "target_branch": "research/cpu-inference-fpoc-20261224",
         "test_command": [
           "python3",
@@ -261,10 +247,24 @@
           "tests/test_bridge_fold.py",
           "-q"
         ],
-        "authorization_task_id": "bridge-fold-signature-memoization-002",
-        "protected_paths_excluded": true,
-        "test_command_policy": "python -m pytest accepted by existing sandbox validator"
-      }
+        "test_command_policy": "python -m pytest accepted by existing sandbox validator",
+        "validated": true,
+        "validated_at": "2026-12-24"
+      },
+      "provider_retry_attempts": 0,
+      "status": "HOLD_INCOMPLETE_RECEIPT",
+      "target_branch": "research/cpu-inference-fpoc-20261224",
+      "task": "Optimize only the existing opt-in BridgeFolder prepare() signature path. During one prepare pass, compute each exact tensor signature once and reuse the result when deduplicating folded matrices and constructing branch CSE signatures, including the matrix_proj out_bridge tail. Use a per-prepare-pass local signature map with safe tensor identity/version scoping; do not persist signatures across prepare calls. Preserve all mathematical results, formulas, operation order, dtype behavior, forward outputs, backward gradients, optimizer trajectory, module mutation semantics, checkpoint/state_dict, public APIs, and default decoder behavior. Do not add persistent caching, disk I/O, dependencies, global caches, or access actual checkpoint data. Use only existing synthetic fixtures. Include no benchmark or claim unless a valid baseline comparison is measured; focus on reducing redundant CPU SHA-256 signature work. Return no-op if safety or equivalence is uncertain.",
+      "task_id": "bridge-fold-signature-memoization-002",
+      "test_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_bridge_fold.py",
+        "-q"
+      ],
+      "test_ram_mb": 4096,
+      "test_timeout_seconds": 360
     }
   ]
 }
