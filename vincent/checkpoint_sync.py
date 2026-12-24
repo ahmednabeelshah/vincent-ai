@@ -99,7 +99,10 @@ def _serialize_obj(obj: Any) -> bytes:
 
 def _deserialize_obj(data: bytes) -> Any:
     buf = io.BytesIO(data)
-    return torch.load(buf, map_location="cpu", weights_only=True)
+    try:
+        return torch.load(buf, map_location="cpu", weights_only=True)
+    except Exception as exc:
+        raise CheckpointSyncError("Checkpoint payload could not be safely deserialized") from exc
 
 
 def capture_rng_state() -> Dict[str, Any]:
