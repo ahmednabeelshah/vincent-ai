@@ -674,7 +674,7 @@
     "permanent_fingerprints": 49,
     "reclaimed_interrupted": 0,
     "replications_allowed": 13,
-    "semantic_duplicates_prevented": 3538
+    "semantic_duplicates_prevented": 3558
   },
   "experiments_completed": 39,
   "experiments_queued": 0,
@@ -766,11 +766,11 @@
   "resources": {
     "consecutive_meaningful_cycles": 13,
     "cpu_hours_consumed": 0.251411,
-    "cycles_completed": 189,
+    "cycles_completed": 190,
     "peak_ram_bytes": 875667456,
     "peak_ram_mib": 835.1,
-    "runner_cpu_model": "AMD EPYC 9V74 80-Core Processor",
-    "runner_mem_available_mib": 14851.0,
+    "runner_cpu_model": "Intel(R) Xeon(R) 6973P-C",
+    "runner_mem_available_mib": 14776.1,
     "runner_simd_flags": [
       "sse4_2",
       "avx2",
@@ -793,6 +793,6 @@
     "paid_compute": false
   },
   "status": "IDLE",
-  "updated_at_utc": "2026-12-24T18:27:01.463998+00:00",
-  "workflow_run_id": "51643469695"
+  "updated_at_utc": "2026-12-24T18:30:51.552513+00:00",
+  "workflow_run_id": "51644210295"
 }
