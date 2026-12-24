@@ -257,3 +257,19 @@ Use the existing external-only lane of the autonomous controller, with durable o
 ## Dynamic complementary research scope (owner, 2026-12-24)
 
 Standing scope is evidence-driven public policy-admissible research Python, not a fixed opportunity catalogue. Preserve all protected paths and immutable independent CPU gates. Exact source/test evidence identities prevent repeat inference from unrelated commits. Standing policy schema 2 remains gated on fresh genuine live validation; no generated test/authorization edits, checkpoint modifications, GPU, paid fallback, or auto-merge. See `docs/research_intelligence/DATABRICKS_DYNAMIC_DISCOVERY_20261224.md`.
+
+
+## Owner amendment: dedicated Vincent checkpoint Volume (2026-12-24 IST)
+
+The owner has now authorized a narrowly scoped shared-checkpoint synchronization path in addition to the earlier read-only native checkpoint workflow. This amendment supersedes the earlier blanket "checkpoint writes remain zero" rule **only for incremental objects in the dedicated Vincent Volume** `/Volumes/workspace/default/vincent_checkpoint_sync`, using the configured least-privilege service principal `vincent-checkpoint-sync` and the verified Files API 2.0 M2M adapter. It does not authorize writes to the original private checkpoint repository, any Claude-owned Volume/path, public artifacts, or any other checkpoint location.
+
+Permitted future objects, only after all gates below pass: changed trainable tensors, newly expanded weights, optimizer state, RNG state, architecture/lineage metadata and integrity manifests. The immutable base must already be established and independently verified in the dedicated Volume before any delta write. Do not upload or overwrite the original base as part of an incremental update. The base-presence and controller-integration contract are not yet verified; therefore **no native checkpoint bytes or deltas may be uploaded yet**.
+
+Hard gates before first native delta:
+- AntiGravity must confirm the exact existing native-controller call site, adapter/schema compatibility, architecture/optimizer/RNG manifest mapping, and sole-writer/lease ownership through issue #86.
+- Verify the immutable base and its lineage in the dedicated Volume without touching Claude's Volume.
+- Verify a zero-additional-cost transfer/storage route. Databricks Files API 2.0 and 3.0 documentation warns data-transfer charges may apply; ₹0 is mandatory. Do not proceed on an assumption that Free Edition makes transfer free.
+- Use create-only immutable object writes and the verified Delta transaction-log pointer fallback. Preserve transactional CAS/concurrent-writer protection. Never mutate the production pointer or enable live promotion until independent scientific acceptance and owner revocation remain intact.
+- Do not use Files API 3.0 until its availability in this Free Edition workspace is explicitly verified. No Databricks CPU job may be submitted while Claude's Batch 2/shared lease is active or unresolved.
+
+This amendment does not authorize Databricks compute, GPU, paid services, a new scheduler, inference, or any extension of the temporary read-only V9B GitHub workflow exception beyond its 2027-01-01 00:00 IST expiry. The original checkpoint remains immutable and private.
