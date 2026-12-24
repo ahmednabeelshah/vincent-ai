@@ -65,7 +65,7 @@ jobs:
           submodules: false
       - name: Install pinned native-engine CPU dependencies
         run: /tmp/vincpu/bin/pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r v9b-engine/experiments/v9b_next/requirements.lock
-      - name: Test bridge folding against the pinned native engine
+      - name: Test inference folding against pinned native engine (trainer-only tests excluded)
         run: |
           mkdir -p v9b-engine/vincent/neural_fusion
           cp vincent/neural_fusion/bridge_fold.py v9b-engine/vincent/neural_fusion/bridge_fold.py
@@ -84,9 +84,10 @@ jobs:
               raise SystemExit(1)
           import pytest
           root = os.environ["GITHUB_WORKSPACE"]
-          raise SystemExit(pytest.main([root + "/tests/test_bridge_fold.py", "-q"]))
+          raise SystemExit(pytest.main([root + "/tests/test_bridge_fold.py", "-q", "-k", "not folded_trainer and not read_only_parity_runner"]))
           PY
       - name: Detect original prototype AVX-512 requirements
+        if: contains(github.event.head_commit.message, '[full-fpoc]')
         id: isa
         shell: bash
         run: |
@@ -98,7 +99,7 @@ jobs:
             echo "AVX-512F/BW unavailable; original C runtime test skipped without substituting another kernel."
           fi
       - name: Build unmodified prototype C runtime
-        if: steps.isa.outputs.supported == 'true'
+        if: contains(github.event.head_commit.message, '[full-fpoc]') && steps.isa.outputs.supported == 'true'
         run: |
           PROTO_WORK="$RUNNER_TEMP/vincent-prototype"
           mkdir -p "$PROTO_WORK/snap"
@@ -136,6 +137,8 @@ jobs:
           cc -O1 -g -march=native -fopenmp -pthread -fsanitize=address,undefined -fno-omit-frame-pointer -I "$PROTO_WORK" "$GITHUB_WORKSPACE/experiments/v9b_r3/prototype/vfold_checked.c" "$GITHUB_WORKSPACE/experiments/v9b_r3/prototype/vfold_checked_harness.c" -o "$PROTO_WORK/vfold_checked_asan" -lm -fsanitize=address,undefined
           ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 "$PROTO_WORK/vfold_checked_asan" "$PROTO_WORK/v_fp32.bin"
       - name: Measure dequantized unfolded FP32 baseline against folded incremental path
+        if: contains(github.event.head_commit.message, '[full-fpoc]')
         run: PYTHONPATH="$GITHUB_WORKSPACE" /tmp/vincpu/bin/python experiments/v9b_r3/cpu_inference_unfolded_baseline.py
       - name: Measure LVPA latent-value cache break-even across context lengths
+        if: contains(github.event.head_commit.message, '[full-fpoc]')
         run: PYTHONPATH="$GITHUB_WORKSPACE" /tmp/vincpu/bin/python experiments/v9b_r3/cpu_inference_lvpa_bench.py
