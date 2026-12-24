@@ -19,7 +19,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: vincent-compiled-artifact-cache-\${{ github.ref }}
+  group: vincent-compiled-artifact-cache-${{ github.ref }}
   cancel-in-progress: false
 env:
   CUDA_VISIBLE_DEVICES: ''
