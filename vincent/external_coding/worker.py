@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import json
 import math
@@ -233,6 +234,24 @@ def _validate_task_authorization(task: dict) -> int:
 
 
 def command_claim(args) -> int:
+    """Serialize admission across concurrent processes sharing the durable state directory.
+
+    GitHub's workflow-level concurrency gate serializes hosted controller invocations;
+    this advisory lock makes the journal/queue transaction exactly-once for concurrent
+    local processes and any workers sharing the same mounted state directory.
+    """
+    state = Path(args.state_dir)
+    state.mkdir(parents=True, exist_ok=True)
+    lock_path = state / ".claim-admission.lock"
+    with lock_path.open("a+", encoding="ascii") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        try:
+            return _command_claim_with_lock(args)
+        finally:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_UN)
+
+
+def _command_claim_with_lock(args) -> int:
     state = Path(args.state_dir)
     journal_path = state / "journal.json"
     queue_path = state / "queue.json"
