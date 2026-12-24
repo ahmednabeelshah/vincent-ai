@@ -186,6 +186,32 @@ def discover(repo: Path, queue: dict, policy: dict) -> list[dict]:
     return [{"opportunity_id": evidence, "score": score, "status": "QUEUED", **stats}]
 
 
+def _failure_generation_models(details: dict) -> set[str]:
+    """Recover the coding model from exact request rows or durable stage counts."""
+    explicit = details.get("coding_model")
+    if isinstance(explicit, str) and explicit:
+        return {explicit}
+    requests = details.get("requests") or details.get("response_diagnostics") or []
+    models = {
+        str(item.get("model")) for item in requests
+        if item.get("stage") in ("generation", "correction")
+        and isinstance(item.get("model"), str)
+    }
+    if models:
+        return models
+    by_model = (details.get("model_usage") or {}).get("by_model", {})
+    if len(by_model) == 1:
+        return {next(iter(by_model))}
+    by_stage = (details.get("model_usage") or {}).get("by_stage", {})
+    analysis_count = (by_stage.get("analysis") or {}).get("requests", 0)
+    candidates = [
+        model for model, usage in by_model.items()
+        if isinstance(usage, dict) and isinstance(usage.get("requests"), int)
+        and usage["requests"] > analysis_count
+    ]
+    return set(candidates) if len(candidates) == 1 else set()
+
+
 def evidence_coding_route(queue: dict) -> str | None:
     """Route away from a model after independent, repeated structural failures.
 
@@ -203,14 +229,7 @@ def evidence_coding_route(queue: dict) -> str | None:
         if not str(rule).startswith("PATCH_"):
             continue
         by_model = (details.get("model_usage") or {}).get("by_model", {})
-        requests = details.get("requests") or []
-        generation_models = {
-            str(item.get("model")) for item in requests
-            if item.get("stage") in ("generation", "correction")
-            and isinstance(item.get("model"), str)
-        }
-        if not generation_models and len(by_model) == 1:
-            generation_models = {next(iter(by_model))}
+        generation_models = _failure_generation_models(details)
         if rule == "PATCH_EMPTY":
             for model in generation_models:
                 noop_failures.setdefault(model, set()).add(task.get("task_id"))
@@ -243,15 +262,7 @@ def coding_route_exhausted(queue: dict) -> bool:
         rule = details.get("validation_rule") or task.get("last_error_code") or ""
         if rule != "PATCH_EMPTY":
             continue
-        by_model = (details.get("model_usage") or {}).get("by_model", {})
-        requests = details.get("requests") or []
-        models = {
-            str(item.get("model")) for item in requests
-            if item.get("stage") in ("generation", "correction")
-            and isinstance(item.get("model"), str)
-        }
-        if not models and len(by_model) == 1:
-            models = {next(iter(by_model))}
+        models = _failure_generation_models(details)
         for model in models:
             failures.setdefault(model, set()).add(task.get("task_id"))
     routes = {MODEL_REGISTRY[role] for role in ("debugging", "coding", "reasoning")}
