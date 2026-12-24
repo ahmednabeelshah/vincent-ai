@@ -64,7 +64,7 @@
       "seed": 261214
     }
   ],
-  "resume_attempts": 1,
+  "resume_attempts": 2,
   "schema": "vincent-native-v9b-hyp-progress-v1",
   "script_sha256": "ca2f9d0749f848c21032c01783dc89f8a7729ae0c4cded151e9c8bc2e7e998fd",
   "stage": "H-004",
