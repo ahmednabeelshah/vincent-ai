@@ -674,7 +674,7 @@
     "permanent_fingerprints": 49,
     "reclaimed_interrupted": 0,
     "replications_allowed": 13,
-    "semantic_duplicates_prevented": 1738
+    "semantic_duplicates_prevented": 1758
   },
   "experiments_completed": 39,
   "experiments_queued": 0,
@@ -766,11 +766,11 @@
   "resources": {
     "consecutive_meaningful_cycles": 13,
     "cpu_hours_consumed": 0.251411,
-    "cycles_completed": 99,
+    "cycles_completed": 100,
     "peak_ram_bytes": 875667456,
     "peak_ram_mib": 835.1,
-    "runner_cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C",
-    "runner_mem_available_mib": 14848.9,
+    "runner_cpu_model": "AMD EPYC 9V74 80-Core Processor",
+    "runner_mem_available_mib": 14745.9,
     "runner_simd_flags": [
       "sse4_2",
       "avx2",
@@ -793,6 +793,6 @@
     "paid_compute": false
   },
   "status": "IDLE",
-  "updated_at_utc": "2026-12-24T06:09:43.668389+00:00",
-  "workflow_run_id": "51523853414"
+  "updated_at_utc": "2026-12-24T06:15:54.541725+00:00",
+  "workflow_run_id": "51524847643"
 }
