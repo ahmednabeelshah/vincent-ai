@@ -5,13 +5,14 @@ from pathlib import Path
 from unittest.mock import patch
 from vincent.external_coding.client import (
     UNITY_GATEWAY_BASE_URL, MODEL_REGISTRY, SUPPLEMENTARY_MODELS, DatabricksClient,
-    ModelResponse, ModelUnavailableError, QuotaExceededError, ContextWindowError, CodingEngineError,
+    ModelResponse, ModelUnavailableError, QuotaExceededError, ContextWindowError, CodingEngineError, EmptyModelResponse, ProviderError,
 )
 from vincent.external_coding.pipeline import (
     ExternalCodingPipeline, extract_unified_diff, make_fingerprint, pack_context,
     split_source_file, validate_context_paths, validate_editable_paths, validate_patch,
 )
 from vincent.external_coding.sandbox import run_isolated_tests, validate_python_source, _benchmark_measurement
+from vincent.external_coding.diagnostics import classify_error
 from vincent.external_coding.worker import _validate_task_id, _validate_target_branch, command_claim, command_commit, command_record
 
 def make_diff(old, new, path="src/sample.py"):
@@ -58,6 +59,11 @@ class ClientContracts(unittest.TestCase):
         self.assertEqual(result.text,"part one\npart two")
         self.assertEqual(result.requests,2)
         self.assertEqual(result.total_tokens,42)
+        self.assertEqual(len(client.request_diagnostics),2)
+        self.assertEqual(client.request_diagnostics[0]["completion_status"],"CONTINUATION_REQUIRED")
+        self.assertEqual(client.request_diagnostics[1]["completion_status"],"COMPLETED")
+        self.assertEqual(sum(x["input_tokens"] for x in client.request_diagnostics),15)
+        self.assertEqual(sum(x["output_tokens"] for x in client.request_diagnostics),27)
         self.assertTrue(all("max_tokens" not in p and "max_completion_tokens" not in p for p in requests))
 
     def test_reasoning_only_is_not_returned(self):
@@ -371,3 +377,33 @@ class patch_env:
 
 if __name__=="__main__":
     unittest.main()
+
+
+class StageDiagnosticContracts(unittest.TestCase):
+    def test_malformed_response_category(self):
+        import json
+        self.assertEqual(classify_error(json.JSONDecodeError("bad", "{", 0), "generation"), "MODEL_RESPONSE")
+
+    def test_empty_output_category(self):
+        self.assertEqual(classify_error(EmptyModelResponse("private output omitted"), "generation"), "MODEL_RESPONSE")
+
+    def test_quota_category_is_terminal(self):
+        self.assertEqual(classify_error(QuotaExceededError("quota", 429, "QUOTA_OR_RATE_LIMIT"), "generation"), "QUOTA")
+
+    def test_timeout_and_transport_category(self):
+        self.assertEqual(classify_error(ProviderError("timeout", code="TRANSPORT_ERROR"), "generation"), "TRANSPORT")
+
+    def test_invalid_diff_category(self):
+        self.assertEqual(classify_error(CodingEngineError("invalid patch"), "patch_validation"), "PATCH_VALIDATION")
+
+    def test_review_failure_category(self):
+        self.assertEqual(classify_error(CodingEngineError("review inconclusive"), "review_verdict"), "REVIEW")
+
+    def test_safe_record_has_no_prompt_or_reasoning_fields(self):
+        from vincent.external_coding.diagnostics import safe_request_record
+        value=safe_request_record(stage="review",model="system.ai.llama-4-maverick",
+            http_status=200,input_tokens=12,output_tokens=3,completion_status="COMPLETED")
+        self.assertEqual(set(value),{"stage","model","http_status","input_tokens","output_tokens",
+                                     "completion_status","error_category"})
+        self.assertNotIn("prompt",json.dumps(value).lower())
+        self.assertNotIn("reasoning",json.dumps(value).lower())
