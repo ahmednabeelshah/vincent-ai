@@ -216,3 +216,5 @@ dbutils.notebook.exit(json.dumps(metrics, sort_keys=True, allow_nan=False))
 # Portable GEMM is optional and remains behind full-logit audit and exact-token checks.
 
 # Runtime integration gate: the C kernel is exercised only by the folded FP32 slice compiler.
+
+# Review trailer is recomputed whenever the pinned runtime source set changes.
