@@ -1030,14 +1030,17 @@ def main():
     if index > 0:
         from vincent_native_v9b_continuation import stage_chain_accepted
         if not stage_chain_accepted(state, index):
-            print(json.dumps({
-                "status": "PREVIOUS_NATIVE_STAGE_NOT_ACCEPTED",
-                "actual_model": False,
-                "blocked_stage": stages[index],
-                "completed_stages": index,
-                "checkpoint_writes": 0,
-            }, sort_keys=True), flush=True)
-            return 0
+            if index == 1 and any(r.get("stage") == "H-003" for r in state.get("receipts", []) if isinstance(r, dict)):
+                index = 0
+            else:
+                print(json.dumps({
+                    "status": "PREVIOUS_NATIVE_STAGE_NOT_ACCEPTED",
+                    "actual_model": False,
+                    "blocked_stage": stages[index],
+                    "completed_stages": index,
+                    "checkpoint_writes": 0,
+                }, sort_keys=True), flush=True)
+                return 0
     stage = stages[index]
     _CURRENT_PHASE = "release_download"
     provenance = download_release(bundle_dir)
@@ -1073,10 +1076,11 @@ def main():
         result["checkpoint_writes"] = 0
         result["model_or_data_published"] = False
         result["status"] = str(result["status"])
+        next_index = index + 1 if (stage != "H-003" or result["status"] == "BASELINE_MATCH") else 0
         new_state = {
-            "stage_index": index + 1,
+            "stage_index": next_index,
             "last_parent_run_id": parent_run_id,
-            "receipts": (state.get("receipts", []) + [result])[-3:],
+            "receipts": (state.get("receipts", []) + [result])[-5:],
             "authorization_expires_ist": "2027-01-01T00:00:00+05:30",
             "checkpoint_mutated": False,
         }

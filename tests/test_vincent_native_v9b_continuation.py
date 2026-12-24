@@ -115,6 +115,12 @@ class NativeContinuationTests(unittest.TestCase):
         self.assertIsNone(next_stage({"stage_index": 1, "last_parent_run_id": "51525093692", "receipts": ["bad-entry"]}, "51525093692"))
         self.assertIsNone(next_stage(self.state(1, "H-003", parent="bad-parent"), "51525093692"))
 
+    def test_h003_recovery_preserves_failed_historical_receipt(self):
+        failed = self.receipt("H-003", "51529421201", status="BASELINE_DRIFT", exact_correct=0)
+        recovered = self.receipt("H-003", "51535500000", status="BASELINE_MATCH", exact_correct=12)
+        state = {"stage_index": 1, "last_parent_run_id": "51535500000", "receipts": [failed, recovered]}
+        self.assertEqual(next_stage(state, "51535500000"), "H-004")
+
 
 if __name__ == "__main__":
     unittest.main()
