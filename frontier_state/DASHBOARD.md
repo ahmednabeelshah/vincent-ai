@@ -1,8 +1,8 @@
 # Vincent AI Autonomous Frontier Research Dashboard
 
-- **Updated (UTC):** `2026-12-24T09:01:02.345871+00:00`
+- **Updated (UTC):** `2026-12-24T09:10:58.558553+00:00`
 - **Status:** `IDLE` | **Scope:** `PUBLIC_SYNTHETIC_CPU_ONLY` (`actual_model: false`)
-- **Workflow Run ID:** `51550902025` | **Commit:** `f669ea2987541c8713b2a64c5691b3235914b630`
+- **Workflow Run ID:** `51552431991` | **Commit:** `0ef8c2de4c2c7f8e7b812bb15b143e19eef97c5a`
 - **Cost:** INR 0 | **Databricks calls:** `0` | **GPU used:** `false` | **External AI dependency:** `none`
 
 ## Summary Metrics
@@ -12,18 +12,18 @@
 | Hypotheses generated | 43 |
 | Queued / Running / Completed | 0 / 0 / 39 |
 | Accepted / Inconclusive / Rejected | 10 / 13 / 16 |
-| Cycles completed (consecutive meaningful) | 122 (13) |
+| Cycles completed (consecutive meaningful) | 123 (13) |
 | CPU hours consumed | 0.251411 |
 | Peak RAM (MiB) | 835.1 |
 | Throughput (seeds/CPU-min) | 12.66 |
 | Permanent fingerprints (historical imports) | 49 (10) |
-| Duplicates prevented (exact / semantic) | 3 / 2198 |
+| Duplicates prevented (exact / semantic) | 3 / 2218 |
 | Interrupted leases reclaimed | 0 |
 | Autonomous error corrections (deterministic rules) | 0 |
 
 ## Hardware Admission
-- CPU: `AMD EPYC 9V74 80-Core Processor` (4 vCPU), SIMD: `sse4_2,avx2,fma,avx512f,avx512_vnni,avx512_bf16`
-- Available RAM: `14899.2 MiB`, PyTorch: `2.11.0+cpu`
+- CPU: `Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz` (4 vCPU), SIMD: `sse4_2,avx2,fma,avx512f,avx512_vnni`
+- Available RAM: `14844.3 MiB`, PyTorch: `2.11.0+cpu`
 
 ## Completed Benchmark Results
 
@@ -77,12 +77,3 @@
 - Private 617M Databricks execution remains strictly separated on Claude's controller (zero Databricks usage here).
 - 543.84M persistent coefficients are frozen INT8 buffers; reversible trainable conversion requires separate reviewed experiment.
 - Public GitHub Actions runs synthetic/random-weight fixtures only (no private weights/data allowed in public CI).
-
-## Native V9B validation (temporary authorization)
-
-- Latest stage: H-003 / BASELINE_DRIFT
-- Actual native weights loaded and evaluated: true
-- Immutable V9B release 484448688; six assets SHA-256 verified; 617,426,443 coefficients; 27 banks / 56 blocks.
-- CPU seconds: 2708.6524; peak RSS bytes: 2531184640
-- Checkpoint writes: 0; published model/corpus/validation content: none.
-- Access expiry: 2027-01-01 00:00 IST.
