@@ -16,6 +16,12 @@ ChatGPT is the coordinator and will independently verify results. The owner does
 
 Writing: never use an em dash.
 
+## Autonomous Native Expansion and Shared Checkpoint Protocol (2026-12-24 IST)
+
+- `vincent/native_expansion.py`, `vincent/progressive_unfreeze.py`, `vincent/checkpoint_sync.py`, and `vincent/frontier_autonomy/native_coordinator.py` implement autonomous 617.43M weight expansion, reversible INT8 <-> FP32 progressive unfreezing, and incremental delta checkpoint synchronization (protocol `1.0.0`: `CANDIDATE` -> `PROMOTED` / `ROLLED_BACK` via atomic CAS).
+- Remaining Databricks integration requirements for ChatGPT: Unity Catalog Volume (`/Volumes/<catalog>/<schema>/vincent_checkpoints`) with `READ_VOLUME`, `WRITE_VOLUME`, `USE_CATALOG`, `USE_SCHEMA`, plus `DATABRICKS_HOST` and OAuth M2M (`DATABRICKS_CLIENT_ID` + `DATABRICKS_CLIENT_SECRET`) or scoped `DATABRICKS_TOKEN` in protected environments only.
+
+
 
 ## Temporary owner-authorized V9B native CPU checkpoint-read exception (2026-12-24 IST)
 
