@@ -365,3 +365,10 @@ against the unmodified dense step. Not a native model result.
 - Queue item `fpoc-persist-compiled-artifacts-001` remains `PROVIDER_HOLD`, with hold reason `ZERO_COST_NOT_VERIFIED`. Queue state branch updated accordingly.
 - No complete autonomous coding experiment was run. No main, Claude controller, checkpoint, or deployment changes. Read-only auth/model discovery and free GitHub CPU contracts only.
 - Detailed receipt: `docs/research_intelligence/DATABRICKS_EXTERNAL_CODING_ACTIVATION_20261224.md`. To reconsider, require billing records showing all Qwen3.5 input/output and Gateway feature costs for the planned experiment are fully offset to ₹0.
+
+
+## Databricks external coding: owner authorization and execution blocker, 2026-12-24 IST
+
+Owner explicitly authorizes one experimental Free Edition inference cycle, without asserting independently verified zero-cost billing. The task is QUEUED on `research/vincent-external-coding-state`; billing remains UNVERIFIED. Authorization scope and stop conditions are recorded in the activation receipt. No paid fallback, upgrades, extra expenditure or quota bypass. Stop on quota/rate limit, billing/charge indication, auth or permission errors. Preserve role routing, context splitting, provider-native output handling, continuation and cumulative usage. No artificial token cap.
+
+Execution was not started: this GitHub connection has no repository Actions-variable write or workflow-dispatch action. The existing main-branch workflow still gates claim on `vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'true'`; that variable cannot truthfully be set from this authorization because billing remains unverified. Do not set it. No live inference, candidate, Actions run receipt or recurring activation is claimed. Expose a separate owner-authorization variable/gate and authorized workflow-dispatch capability, or have the owner perform the required GitHub settings/dispatch actions. Claude controller and native checkpoints remain unchanged.
