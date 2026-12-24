@@ -15,7 +15,18 @@ class NativeContinuationTests(unittest.TestCase):
             "model_or_data_published": False,
         }
         receipt.update(changes)
-        return {"stage_index": index, "last_parent_run_id": parent, "receipts": [receipt]}
+        prior = [
+            {
+                "stage": "H-003",
+                "parent_run_id": str(int(parent) - 1),
+                "actual_model": True,
+                "asset_sha256_verified": True,
+                "checkpoint_inventory_verified": True,
+                "checkpoint_writes": 0,
+                "model_or_data_published": False,
+            }
+        ] if index == 2 else []
+        return {"stage_index": index, "last_parent_run_id": parent, "receipts": prior + [receipt]}
 
     def test_h003_advances_to_h004(self):
         self.assertEqual(next_stage(self.state(1, "H-003"), "51525093692"), "H-004")
