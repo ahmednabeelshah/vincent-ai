@@ -451,16 +451,31 @@ def run_h003(model, tokenizer, volume, provenance):
             or evidence.get("task_sha256") != PANEL):
         raise RuntimeError("native_eval_panel")
     restore_started = time.perf_counter()
+    phase_started = time.perf_counter()
     outputs = batch_greedy(model, tokenizer, [row["prompt"] for row in tasks],
                            batch_size=1, max_new_tokens=64)
+    print(json.dumps({
+        "native_phase": "h003_full_panel_inference",
+        "items": len(outputs),
+        "elapsed_seconds": round(time.perf_counter() - phase_started, 4),
+    }, sort_keys=True), flush=True)
     exact = 0
+    parity_checks = 0
+    phase_started = time.perf_counter()
     for panel in sorted({row["panel"] for row in tasks}):
         indexes = [i for i, row in enumerate(tasks) if row["panel"] == panel]
         for index in {indexes[0], indexes[-1]}:
             single = model.generate(tokenizer, tasks[index]["prompt"],
                                     max_new_tokens=64, temperature=0.0)
+            parity_checks += 1
             if single["generated_ids"] != outputs[index]["generated_ids"]:
                 raise RuntimeError("native_greedy_parity")
+    print(json.dumps({
+        "native_phase": "h003_greedy_parity",
+        "checks": parity_checks,
+        "elapsed_seconds": round(time.perf_counter() - phase_started, 4),
+    }, sort_keys=True), flush=True)
+    phase_started = time.perf_counter()
     for task, output in zip(tasks, outputs):
         predicted = numeric_answer(output["generated_text"])
         expected = numeric_answer(str(task["expected"]))
@@ -468,8 +483,26 @@ def run_h003(model, tokenizer, volume, provenance):
     elapsed = time.perf_counter() - restore_started
     if len(outputs) != 176:
         raise RuntimeError("native_eval_output_count")
+    print(json.dumps({
+        "native_phase": "h003_scoring",
+        "tested": len(tasks),
+        "exact_correct": exact,
+        "elapsed_seconds": round(time.perf_counter() - phase_started, 4),
+    }, sort_keys=True), flush=True)
+    phase_started = time.perf_counter()
     optimizer_profile = _native_optimizer_profile(model)
+    optimizer_profile_seconds = time.perf_counter() - phase_started
+    print(json.dumps({
+        "native_phase": "h003_optimizer_profile",
+        "elapsed_seconds": round(optimizer_profile_seconds, 4),
+    }, sort_keys=True), flush=True)
+    phase_started = time.perf_counter()
     route_profile = _selective_bank_probe(model, tokenizer, tasks, outputs)
+    route_profile_seconds = time.perf_counter() - phase_started
+    print(json.dumps({
+        "native_phase": "h003_route_profile",
+        "elapsed_seconds": round(route_profile_seconds, 4),
+    }, sort_keys=True), flush=True)
     return {
         "id": "NAT-H003-MMAP-OPT",
         "hypothesis": "H-003-FULL-617M-CPU-OPT",
@@ -482,6 +515,8 @@ def run_h003(model, tokenizer, volume, provenance):
         **optimizer_profile,
         **route_profile,
         "inference_seconds": round(elapsed, 4),
+        "optimizer_profile_seconds": round(optimizer_profile_seconds, 4),
+        "route_profile_seconds": round(route_profile_seconds, 4),
         "restore_seconds": round(float(provenance.get("restore_seconds", 0.0)), 4),
         "restore_plus_inference_seconds": round(float(provenance.get("restore_seconds", 0.0)) + elapsed, 4),
         "process_peak_rss_bytes": _rss(),
