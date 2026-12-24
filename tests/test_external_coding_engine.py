@@ -493,10 +493,10 @@ class RetryFeedbackContracts(unittest.TestCase):
             (pending / "repair-001.json").write_text(json.dumps({"test_feedback": "CPU test failed"}))
             with self.assertRaisesRegex(CodingEngineError, "durable CPU-test feedback JSON and patch"):
                 _load_repair_feedback(state, {"task_id": "repair-001", "status": "REPAIR_PENDING"})
-            (pending / "repair-001.patch").write_text("diff --git a/x b/x\\n")
+            (pending / "repair-001.patch").write_text("diff --git a/x b/x\n")
             self.assertEqual(_load_repair_feedback(state, {
                 "task_id": "repair-001", "status": "REPAIR_PENDING"
-            }), ("diff --git a/x b/x\\n", "CPU test failed"))
+            }), ("diff --git a/x b/x\n", "CPU test failed"))
 
     def test_repair_pending_rejects_empty_or_malformed_feedback(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -565,11 +565,11 @@ class QuotaRecoveryLifecycleContracts(unittest.TestCase):
         (repo / "src").mkdir()
         (repo / "tests").mkdir()
         (repo / "src" / "__init__.py").write_text("", encoding="utf-8")
-        (repo / "src" / "calc.py").write_text("def add(a, b):\\n    return a - b\\n", encoding="utf-8")
+        (repo / "src" / "calc.py").write_text("def add(a, b):\n    return a - b\n", encoding="utf-8")
         (repo / "tests" / "test_calc.py").write_text(
-            "import unittest\\nfrom src.calc import add\\n"
-            "class T(unittest.TestCase):\\n"
-            "    def test_add(self): self.assertEqual(add(2, 3), 5)\\n",
+            "import unittest\nfrom src.calc import add\n"
+            "class T(unittest.TestCase):\n"
+            "    def test_add(self): self.assertEqual(add(2, 3), 5)\n",
             encoding="utf-8"
         )
         subprocess.run(["git", "add", "."], cwd=repo, check=True)
@@ -646,10 +646,10 @@ class QuotaRecoveryLifecycleContracts(unittest.TestCase):
             self.assertEqual(json.loads((state / "journal.json").read_text())["active"]["run_id"], "run-recovered")
 
             patch_text = (
-                "diff --git a/src/calc.py b/src/calc.py\\n"
-                "--- a/src/calc.py\\n+++ b/src/calc.py\\n"
-                "@@ -1,2 +1,2 @@\\n def add(a, b):\\n"
-                "-    return a - b\\n+    return a + b\\n"
+                "diff --git a/src/calc.py b/src/calc.py\n"
+                "--- a/src/calc.py\n+++ b/src/calc.py\n"
+                "@@ -1,2 +1,2 @@\n def add(a, b):\n"
+                "-    return a - b\n+    return a + b\n"
             )
 
             class Candidate:
@@ -688,9 +688,9 @@ class QuotaRecoveryLifecycleContracts(unittest.TestCase):
                 repo=str(repo), state_dir=str(state), task_id=task["task_id"],
                 output_dir=str(candidate_dir), cycle_seconds=120, failure_output=str(root / "failure-live.json"),
             )
-            with patch_env({"GITHUB_RUN_ID": "run-recovered"}), \\
-                 patch("vincent.external_coding.worker.DatabricksClient", return_value=FakeClient()), \\
-                 patch("vincent.external_coding.worker.ExternalCodingPipeline", FakePipeline), \\
+            with patch_env({"GITHUB_RUN_ID": "run-recovered"}), \
+                 patch("vincent.external_coding.worker.DatabricksClient", return_value=FakeClient()), \
+                 patch("vincent.external_coding.worker.ExternalCodingPipeline", FakePipeline), \
                  redirect_stdout(StringIO()):
                 command_propose(args)
 
