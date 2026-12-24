@@ -94,6 +94,62 @@ class CheckpointSyncV11Contracts(unittest.TestCase):
             with self.assertRaisesRegex(Exception, "Delta digest mismatch"):
                 sync.reconstruct_checkpoint("v2")
 
+    def test_exact_optimizer_rng_and_architecture_restore_across_sync_instances(self):
+        from vincent.checkpoint_sync import capture_rng_state, restore_rng_state
+
+        with tempfile.TemporaryDirectory() as tmp:
+            torch.manual_seed(712)
+            model = torch.nn.Linear(2, 1)
+            optimizer = torch.optim.AdamW(model.parameters(), lr=0.01)
+            adapter = LocalFixtureStorageAdapter(tmp)
+            first_run = IncrementalCheckpointSync(adapter)
+            first_run.init_base_checkpoint("v1", model.state_dict())
+
+            x = torch.tensor([[1.0, 2.0], [3.0, 4.0]])
+            loss = model(x).pow(2).mean()
+            loss.backward()
+            optimizer.step()
+            optimizer.zero_grad()
+
+            rng = capture_rng_state()
+            expected_next_random = torch.rand(3)
+            architecture = {"class": "Linear", "in_features": 2, "out_features": 1}
+            first_run.save_delta_checkpoint(
+                "v2",
+                "v1",
+                modified_tensors=model.state_dict(),
+                optimizer_state=optimizer.state_dict(),
+                rng_state=rng,
+                training_step=37,
+                architecture_metadata=architecture,
+            )
+
+            # A fresh adapter/sync object simulates a separate process or later run.
+            second_run = IncrementalCheckpointSync(LocalFixtureStorageAdapter(tmp))
+            restored = second_run.restore_training_state("v2")
+            for key, value in model.state_dict().items():
+                self.assertTrue(torch.equal(restored["weights"][key], value), key)
+
+            def assert_tree_equal(left, right):
+                if isinstance(left, torch.Tensor):
+                    self.assertTrue(torch.equal(left, right))
+                elif isinstance(left, dict):
+                    self.assertEqual(set(left), set(right))
+                    for key in left:
+                        assert_tree_equal(left[key], right[key])
+                elif isinstance(left, (list, tuple)):
+                    self.assertEqual(len(left), len(right))
+                    for a, b in zip(left, right):
+                        assert_tree_equal(a, b)
+                else:
+                    self.assertEqual(left, right)
+
+            assert_tree_equal(restored["optimizer_state"], optimizer.state_dict())
+            self.assertEqual(restored["manifest"].training_step, 37)
+            self.assertEqual(restored["manifest"].architecture_metadata, architecture)
+            restore_rng_state(restored["rng_state"])
+            self.assertTrue(torch.equal(torch.rand(3), expected_next_random))
+
     def test_remote_adapter_requires_volume_and_https(self):
         with self.assertRaises(ValueError):
             DatabricksVolumeStorageAdapter("/Volumes/catalog/schema")
