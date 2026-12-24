@@ -1483,7 +1483,10 @@ def _arm(kind, model, tokenizer, batches, heldout, prompts, expected, engine_dir
             raise RuntimeError("native_empty_heldout_tokens")
         heldout_ce = total_nll / total_tokens
     from vincent_native_v9b_diagnostics import parse_expected
-    outputs = batch_greedy(model, tokenizer, prompts, batch_size=1, max_new_tokens=64)
+    try:
+        outputs = batch_greedy(model, tokenizer, prompts, batch_size=4, max_new_tokens=64)
+    except Exception:
+        outputs = batch_greedy(model, tokenizer, prompts, batch_size=1, max_new_tokens=64)
     correct = sum(
         int(numeric_answer(out["generated_text"]) is not None
             and parse_expected(truth) is not None
@@ -1506,18 +1509,91 @@ def _arm(kind, model, tokenizer, batches, heldout, prompts, expected, engine_dir
     }
 
 
-def run_hypothesis(kind, volume, bridge_dir, engine_dir, tokenizer, provenance):
+def run_hypothesis(
+    kind,
+    volume,
+    bridge_dir,
+    engine_dir,
+    tokenizer,
+    provenance,
+    *,
+    state_session=None,
+    token=None,
+    parent_run_id="",
+    script_sha256="",
+    soft_deadline_wall=None,
+):
     sys.path.insert(0, engine_dir)
     sys.path.insert(0, bridge_dir)
     from vincent.neural_fusion.vincent_native.training_and_datasets import (
         load_verified_trading_corpus, load_pinned_validation
     )
     from experiments.v9b_engine.train import graph
+    from vincent_native_v9b_diagnostics import (
+        HYP_SEEDS,
+        finalize_hypothesis_progress,
+        new_hypothesis_progress,
+        record_hypothesis_seed_progress,
+        validate_hypothesis_progress,
+    )
+
     root = os.path.join(volume, "native_unification_inputs_v2")
     checkpoint = os.path.join(volume, "native_sampled_recovery_v9b")
     val_rows, _ = load_pinned_validation(os.path.join(root, "validation"))
-    results = []
-    for seed in (261213, 261214, 261215):
+
+    progress = None
+    progress_sha = None
+    if state_session is not None and token and script_sha256:
+        loaded, progress_sha = _get_json_file(state_session, token, PROGRESS_PATH)
+        if validate_hypothesis_progress(
+            loaded,
+            stage=kind,
+            release_id=RELEASE_ID,
+            script_sha256=script_sha256,
+        ):
+            progress = loaded
+    if progress is None:
+        progress = new_hypothesis_progress(
+            stage=kind,
+            release_id=RELEASE_ID,
+            script_sha256=script_sha256 or "local",
+        )
+
+    def _save_hyp_progress():
+        nonlocal progress_sha
+        if state_session is None or not token or not script_sha256:
+            return
+        progress["last_parent_run_id"] = str(parent_run_id)
+        progress_sha = put_file(
+            state_session,
+            token,
+            PROGRESS_PATH,
+            json.dumps(progress, indent=2, sort_keys=True),
+            progress_sha,
+            f"Native V9B {kind} progress: {len(progress['results'])}/{len(HYP_SEEDS)}",
+        )
+
+    results = list(progress["results"])
+    seeds_run_now = 0
+    for seed in HYP_SEEDS[len(results):]:
+        if soft_deadline_wall is not None and seeds_run_now > 0 and time.perf_counter() >= soft_deadline_wall:
+            progress["resume_attempts"] = int(progress.get("resume_attempts", 0)) + 1
+            _save_hyp_progress()
+            print(json.dumps({
+                "native_phase": "hypothesis_partial_progress_saved",
+                "stage": kind,
+                "completed_seeds": len(results),
+                "total_seeds": len(HYP_SEEDS),
+            }, sort_keys=True), flush=True)
+            return {
+                "status": "PARTIAL_PROGRESS_SAVED",
+                "stage": kind,
+                "completed_count": len(results),
+                "tested": len(HYP_SEEDS),
+                "process_peak_rss_bytes": _rss(),
+                "checkpoint_writes": 0,
+            }
+
         train_rows, _ = load_verified_trading_corpus(os.path.join(root, "corpus"))
         batches, heldout, prompts, truths = _encoded_batches(tokenizer, train_rows, val_rows, seed)
         del train_rows
@@ -1532,12 +1608,36 @@ def run_hypothesis(kind, volume, bridge_dir, engine_dir, tokenizer, provenance):
                          prompts, truths, engine_dir)
         del model_cand, tok_cand
         delta = candidate["exact_correct"] - baseline["exact_correct"]
-        results.append({
+        seed_result = {
             "seed": seed, "baseline": baseline, "candidate": candidate,
             "exact_delta_pp": round(100.0 * delta / max(baseline["exact_tested"], 1), 4),
             "retention_ce_delta": round(candidate["heldout_ce"] - baseline["heldout_ce"], 6),
-        })
+        }
+        record_hypothesis_seed_progress(progress, seed_result)
+        results = list(progress["results"])
+        seeds_run_now += 1
+        print(json.dumps({
+            "native_phase": "hypothesis_seed_completed",
+            "stage": kind,
+            "seed": seed,
+            "completed_seeds": len(results),
+            "exact_delta_pp": seed_result["exact_delta_pp"],
+            "retention_ce_delta": seed_result["retention_ce_delta"],
+        }, sort_keys=True), flush=True)
+        if len(results) < len(HYP_SEEDS):
+            _save_hyp_progress()
         del batches, heldout
+
+    if state_session is not None and token and script_sha256:
+        done_hyp = finalize_hypothesis_progress(progress, parent_run_id=parent_run_id)
+        put_file(
+            state_session,
+            token,
+            PROGRESS_PATH,
+            json.dumps(done_hyp, indent=2, sort_keys=True),
+            progress_sha,
+            f"Native V9B {kind} progress completed",
+        )
     diffs = [r["exact_delta_pp"] for r in results]
     mean = statistics.mean(diffs)
     sd = statistics.stdev(diffs) if len(diffs) > 1 else 0.0
@@ -1846,8 +1946,37 @@ def main():
             del model
             model = None
             _CURRENT_PHASE = stage + "_native_experiment"
-            result = run_hypothesis(stage, volume, args.bridge_dir,
-                                    args.engine_dir, tokenizer, graph)
+            script_sha = _script_sha256(args.bridge_dir)
+            result = run_hypothesis(
+                stage,
+                volume,
+                args.bridge_dir,
+                args.engine_dir,
+                tokenizer,
+                graph,
+                state_session=state_session,
+                token=token,
+                parent_run_id=parent_run_id,
+                script_sha256=script_sha,
+                soft_deadline_wall=soft_deadline_wall,
+            )
+            if result["status"] == "PARTIAL_PROGRESS_SAVED":
+                _CURRENT_PHASE = "checkpoint_immutability_check"
+                import private_v9b_bundle
+                if private_v9b_bundle.inventory(volume) != original_inventory:
+                    raise RuntimeError("checkpoint_inventory_changed")
+                print(json.dumps({
+                    "status": "PARTIAL_PROGRESS_SAVED",
+                    "stage": stage,
+                    "actual_model": True,
+                    "parent_run_id": parent_run_id,
+                    "completed_count": result["completed_count"],
+                    "tested": result["tested"],
+                    "cpu_seconds": round(time.process_time() - start_cpu, 4),
+                    "peak_rss_bytes": max(result.get("process_peak_rss_bytes", 0), _rss()),
+                    "checkpoint_writes": 0,
+                }, sort_keys=True), flush=True)
+                return 0
         _CURRENT_PHASE = "checkpoint_immutability_check"
         import private_v9b_bundle
         if private_v9b_bundle.inventory(volume) != original_inventory:

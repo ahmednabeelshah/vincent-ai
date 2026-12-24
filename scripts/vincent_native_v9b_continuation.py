@@ -15,6 +15,7 @@ STATE_BRANCH = "research/vincent-frontier-autonomy-state"
 STATE_PATH = "frontier_state/native_v9b_activation.json"
 PROGRESS_PATH = "frontier_state/native_v9b_progress.json"
 PROGRESS_SCHEMA = "vincent-native-v9b-progress-v1"
+HYP_PROGRESS_SCHEMA = "vincent-native-v9b-hyp-progress-v1"
 MAX_RESUME_ATTEMPTS = 12
 STAGES = ("H-003", "H-004", "H-006")
 RELEASE_ID = 484448688
@@ -166,6 +167,41 @@ def resumable_h003(progress: dict | None, parent_run_id: str, *, now: datetime |
     return True
 
 
+def resumable_hypothesis(
+    progress: dict | None,
+    stage: str,
+    parent_run_id: str,
+    *,
+    now: datetime | None = None,
+) -> bool:
+    now = now or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        raise ValueError("continuation_clock_must_be_timezone_aware")
+    if now >= AUTHORIZATION_EXPIRES_UTC:
+        return False
+    if not isinstance(progress, dict) or not parent_run_id.isdigit():
+        return False
+    if progress.get("schema") != HYP_PROGRESS_SCHEMA:
+        return False
+    if progress.get("status") != "PARTIAL_PROGRESS_SAVED":
+        return False
+    if stage not in ("H-004", "H-006") or progress.get("stage") != stage:
+        return False
+    if progress.get("release_id") != RELEASE_ID:
+        return False
+    if progress.get("checkpoint_writes") != 0 or progress.get("model_or_data_published") is not False:
+        return False
+    completed = progress.get("completed_count")
+    attempts = progress.get("resume_attempts")
+    if type(completed) is not int or not (0 < completed < 3):
+        return False
+    if type(attempts) is not int or not (0 <= attempts < MAX_RESUME_ATTEMPTS):
+        return False
+    if str(progress.get("last_parent_run_id", "")) != parent_run_id:
+        return False
+    return True
+
+
 def next_action(
     state: dict | None,
     progress: dict | None,
@@ -176,11 +212,15 @@ def next_action(
     stage = next_stage(state, parent_run_id, now=now)
     if stage is not None:
         return stage
-    if isinstance(state, dict) and state.get("stage_index", 0) in (0, 1):
-        if state.get("stage_index", 0) == 1 and stage_chain_accepted(state, 1):
-            return None
-        if resumable_h003(progress, parent_run_id, now=now):
-            return "H-003-RESUME"
+    if isinstance(state, dict):
+        idx = state.get("stage_index", 0)
+        if idx in (0, 1) and not (idx == 1 and stage_chain_accepted(state, 1)):
+            if resumable_h003(progress, parent_run_id, now=now):
+                return "H-003-RESUME"
+        if idx in (1, 2) and stage_chain_accepted(state, idx):
+            target = STAGES[idx]
+            if resumable_hypothesis(progress, target, parent_run_id, now=now):
+                return f"{target}-RESUME"
     elif state is None and resumable_h003(progress, parent_run_id, now=now):
         return "H-003-RESUME"
     return None

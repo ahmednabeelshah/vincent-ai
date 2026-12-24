@@ -516,3 +516,90 @@ def finalize_progress_state(progress: Dict[str, Any], *, parent_run_id: str) -> 
         "model_or_data_published": False,
         "checkpoint_writes": 0,
     }
+
+
+HYP_PROGRESS_SCHEMA = "vincent-native-v9b-hyp-progress-v1"
+HYP_SEEDS = (261213, 261214, 261215)
+
+
+def validate_hypothesis_progress(
+    progress: Any,
+    *,
+    stage: str,
+    release_id: int,
+    script_sha256: str,
+    max_resume_attempts: int = MAX_RESUME_ATTEMPTS,
+) -> bool:
+    if not isinstance(progress, dict):
+        return False
+    if progress.get("schema") != HYP_PROGRESS_SCHEMA:
+        return False
+    if progress.get("status") != "PARTIAL_PROGRESS_SAVED":
+        return False
+    if stage not in ("H-004", "H-006") or progress.get("stage") != stage:
+        return False
+    if progress.get("release_id") != release_id:
+        return False
+    if progress.get("script_sha256") != script_sha256:
+        return False
+    attempts = progress.get("resume_attempts")
+    results = progress.get("results")
+    if type(attempts) is not int or not (0 <= attempts < max_resume_attempts):
+        return False
+    if not isinstance(results, list) or not (0 < len(results) < len(HYP_SEEDS)):
+        return False
+    expected_seeds = list(HYP_SEEDS[: len(results)])
+    if [r.get("seed") if isinstance(r, dict) else None for r in results] != expected_seeds:
+        return False
+    return True
+
+
+def new_hypothesis_progress(
+    *,
+    stage: str,
+    release_id: int,
+    script_sha256: str,
+) -> Dict[str, Any]:
+    return {
+        "schema": HYP_PROGRESS_SCHEMA,
+        "status": "PARTIAL_PROGRESS_SAVED",
+        "stage": stage,
+        "release_id": release_id,
+        "script_sha256": script_sha256,
+        "tested": len(HYP_SEEDS),
+        "completed_count": 0,
+        "resume_attempts": 0,
+        "results": [],
+        "last_parent_run_id": "",
+        "model_or_data_published": False,
+        "checkpoint_writes": 0,
+    }
+
+
+def record_hypothesis_seed_progress(
+    progress: Dict[str, Any],
+    seed_result: Dict[str, Any],
+) -> Dict[str, Any]:
+    progress["results"].append(seed_result)
+    progress["completed_count"] = len(progress["results"])
+    return progress
+
+
+def finalize_hypothesis_progress(
+    progress: Dict[str, Any],
+    *,
+    parent_run_id: str,
+) -> Dict[str, Any]:
+    return {
+        "schema": HYP_PROGRESS_SCHEMA,
+        "status": "COMPLETED",
+        "stage": progress["stage"],
+        "release_id": progress["release_id"],
+        "script_sha256": progress["script_sha256"],
+        "tested": len(HYP_SEEDS),
+        "completed_count": len(progress["results"]),
+        "resume_attempts": progress["resume_attempts"],
+        "last_parent_run_id": str(parent_run_id),
+        "model_or_data_published": False,
+        "checkpoint_writes": 0,
+    }
