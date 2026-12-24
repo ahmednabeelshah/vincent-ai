@@ -14,7 +14,7 @@ dbutils.library.restartPython()
 
 import hashlib,json,os,resource,subprocess,sys,tempfile,time
 from pathlib import Path
-BATCH=1
+BATCH=2
 BUDGET_SECONDS=36000
 MAX_UNITS=5
 ADOPT=[{"kind":"chain","arm":"control","seed":1,"expect":0,"milestone":250}]
