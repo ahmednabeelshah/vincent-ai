@@ -31,7 +31,7 @@
           "Preserve provider-native output limits and continuation; do not add artificial token caps",
           "No quota bypass"
         ],
-        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's \u20b90 expenditure constraint.",
+        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's ₹0 expenditure constraint.",
         "source": "Explicit owner authorization in ChatGPT conversation",
         "stop_conditions": [
           "Any provider billing/charge indication",
@@ -1116,7 +1116,20 @@
         "patch_format_corrections": 0,
         "patch_sha256": "1b9fb7f9e52e93bbe0d0b0aec55464dc7c7334455c3d4b9f35a0d953cc741aeb",
         "stage": "correction_validation",
-        "validation_rule": "PATCH_EMPTY"
+        "validation_rule": "PATCH_EMPTY",
+        "run_id": "51580513617",
+        "patch_regeneration_attempts": 1,
+        "patch_regeneration_rules": [
+          "PATCH_EMPTY"
+        ],
+        "retry_eligible": false,
+        "request_count": 3,
+        "input_tokens": 30527,
+        "output_tokens": 5555,
+        "models": {
+          "coding": "system.ai.gpt-oss-120b",
+          "reasoning": "system.ai.gpt-oss-120b"
+        }
       },
       "logical_base_sha": "e20c8c575381f78ebb18c0d2754f06e38c7dc782",
       "logical_cycle_usage": {
