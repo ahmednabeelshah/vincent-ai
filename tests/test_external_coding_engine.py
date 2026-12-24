@@ -586,10 +586,42 @@ class QuotaAwareProviderContracts(unittest.TestCase):
     def test_provider_reset_metadata_is_extracted_from_retry_info_detail(self):
         from vincent.external_coding.client import _retry_metadata
         delay, deadline = _retry_metadata({}, {
-            "details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retry_delay": "90s"}]
+            "details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": {"seconds": 90, "nanos": 0}}]
         })
         self.assertEqual(delay, 90)
         self.assertIsNotNone(deadline)
+
+
+class UnretryableQuotaHoldContracts(unittest.TestCase):
+    def test_resource_exhausted_without_reset_stays_on_provider_hold(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            state.mkdir()
+            task = {"task_id": "quota-hold-001", "status": "QUEUED", "target_branch": "main"}
+            (state / "queue.json").write_text(json.dumps({"schema_version": 1, "tasks": [task]}))
+            (state / "journal.json").write_text(json.dumps({"schema_version": 1, "entries": {}, "active": None}))
+            with redirect_stdout(StringIO()):
+                command_claim(SimpleNamespace(state_dir=str(state), run_id="run-hold", lease_seconds=900))
+            failure = state / "failure.json"
+            failure.write_text(json.dumps({
+                "code": "QUOTA_OR_RATE_LIMIT", "retry_eligible": False, "error_category": "QUOTA"
+            }))
+            record = SimpleNamespace(
+                state_dir=str(state), task_id="quota-hold-001", run_id="run-hold",
+                candidate_dir=None, test_result=None, published=None, failure=str(failure),
+            )
+            with redirect_stdout(StringIO()):
+                command_record(record)
+            saved = json.loads((state / "queue.json").read_text())["tasks"][0]
+            self.assertEqual(saved["status"], "PROVIDER_HOLD")
+            self.assertEqual(saved["last_error_code"], "QUOTA_OR_RATE_LIMIT")
+            attempt = SimpleNamespace(state_dir=str(state), run_id="next-run", lease_seconds=900)
+            with redirect_stdout(StringIO()) as output:
+                command_claim(attempt)
+            self.assertIn('"claimed": false', output.getvalue().lower())
 
 
 class QuotaRecoveryLifecycleContracts(unittest.TestCase):
