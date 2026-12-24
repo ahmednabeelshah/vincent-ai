@@ -602,7 +602,7 @@ def command_propose(args) -> int:
             "correction_completed": pipeline.stage_status["correction"],
             "patch_regeneration_attempts": getattr(pipeline, "patch_regeneration_attempts", 0),
             "patch_regeneration_rules": getattr(pipeline, "patch_regeneration_rules", []),
-            "response_diagnostics": list(pipeline.response_diagnostics),
+            "response_diagnostics": list(getattr(pipeline, "response_diagnostics", [])),
             "coding_route": args._coding_route,
             "routing_reason": ("two_distinct_patch_empty_tasks_on_previous_generation_model"
                                if route == MODEL_REGISTRY["debugging"]
@@ -1061,7 +1061,7 @@ def main(argv=None) -> int:
                 "patch_format_corrections":pipeline.patch_format_corrections if pipeline else 0,
                 "patch_regeneration_attempts":getattr(pipeline, "patch_regeneration_attempts", 0),
                 "patch_regeneration_rules":getattr(pipeline, "patch_regeneration_rules", []),
-                "response_diagnostics":list(pipeline.response_diagnostics) if pipeline else [],
+                "response_diagnostics":list(getattr(pipeline, "response_diagnostics", [])) if pipeline else [],
                 "coding_route":getattr(args, "_coding_route", None),
                 "models":pipeline.models if pipeline else {},
                 "usage":pipeline.usage if pipeline else {},
