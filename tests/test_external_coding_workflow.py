@@ -27,16 +27,16 @@ class ExternalCodingWorkflowGateTests(unittest.TestCase):
 
     def test_reuses_existing_five_minute_autonomous_controller_without_new_schedule(self):
         self.assertIn("cron: '2-59/5 * * * *'", self.controller)
-        external = self.controller.split("\\n  external-coding:", 1)[1]
+        external = self.controller.split("\n  external-coding:", 1)[1]
         self.assertIn("uses: ./.github/workflows/vincent-unified-experiment-queue.yml", external)
         self.assertIn("secrets: inherit", external)
         self.assertIn("github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'", external)
         self.assertIn("workflow_call:", self.source)
-        self.assertNotIn("\\n  schedule:", self.source)
+        self.assertNotIn("\n  schedule:", self.source)
         self.assertNotIn("vincent-databricks-completion-watcher.yml", self.controller)
 
     def test_reusable_coding_call_does_not_start_native_research_cycle(self):
-        cycle = self.source.split("\\n  cycle:", 1)[1]
+        cycle = self.source.split("\n  cycle:", 1)[1]
         self.assertIn("needs.contracts.result == 'success'", cycle)
         self.assertNotIn("github.event_name == 'workflow_call'", cycle)
 
