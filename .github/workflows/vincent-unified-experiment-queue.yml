@@ -23,10 +23,16 @@ on:
     branches: [main]
   workflow_dispatch:
   workflow_call:
+    inputs:
+      external_coding_only:
+        description: "Run only the optional external coding lane; do not execute native research."
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: vincent-unified-continuous-${{ github.ref }}
+  group: vincent-unified-continuous-${{ github.ref }}-${{ inputs.external_coding_only }}
   cancel-in-progress: false
 env:
   CUDA_VISIBLE_DEVICES: ""
@@ -62,7 +68,7 @@ jobs:
     # Owner consent and unverified-pricing acceptance are task-scoped in the state queue
     # and revalidated by worker.claim (exact task ID, cost_risk_accepted, one live cycle).
     # This permits the existing controller push to start the explicitly authorized one-shot task.
-    if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'schedule') && needs.contracts.result == 'skipped'
+    if: always() && github.ref == 'refs/heads/main' && (inputs.external_coding_only == true || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
     needs: [contracts]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
@@ -332,7 +338,7 @@ jobs:
           fi
 
   cycle:
-    if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || needs.contracts.result == 'success')
+    if: always() && github.ref == 'refs/heads/main' && inputs.external_coding_only != true && (github.event_name == 'workflow_dispatch' || needs.contracts.result == 'success')
     needs: contracts
     runs-on: ubuntu-24.04
     timeout-minutes: 15

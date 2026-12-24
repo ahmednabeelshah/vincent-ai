@@ -22,10 +22,11 @@ class ExternalCodingWorkflowGateTests(unittest.TestCase):
     def test_live_claim_is_main_only_task_cost_scoped_and_supports_existing_push_activation(self):
         claim = self.source.split("  external-coding-claim:", 1)[1].split("\n  external-coding-propose:", 1)[0]
         self.assertIn("github.ref == 'refs/heads/main'", claim)
-        self.assertIn("github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'schedule'", claim)
+        self.assertIn("inputs.external_coding_only == true", claim)
+        self.assertIn("github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'", claim)
         self.assertNotIn("VINCENT_DATABRICKS_OWNER_AUTHORIZED", claim)
         self.assertNotIn("VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED", claim)
-        self.assertIn("needs.contracts.result == 'skipped'", claim)
+        self.assertIn("needs: [contracts]", claim)
         self.assertIn("contents: write", claim)
 
     def test_reuses_existing_five_minute_autonomous_controller_without_new_schedule(self):
@@ -35,13 +36,16 @@ class ExternalCodingWorkflowGateTests(unittest.TestCase):
         self.assertIn("secrets: inherit", external)
         self.assertIn("github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'", external)
         self.assertIn("workflow_call:", self.source)
+        self.assertIn("external_coding_only: true", self.controller)
         self.assertNotIn("\n  schedule:", self.source)
         self.assertNotIn("vincent-databricks-completion-watcher.yml", self.controller)
 
     def test_reusable_coding_call_does_not_start_native_research_cycle(self):
+        self.assertIn("external_coding_only:", self.source)
+        claim = self.source.split("  external-coding-claim:", 1)[1].split("\n  external-coding-propose:", 1)[0]
+        self.assertIn("inputs.external_coding_only == true", claim)
         cycle = self.source.split("\n  cycle:", 1)[1]
-        self.assertIn("needs.contracts.result == 'success'", cycle)
-        self.assertNotIn("github.event_name == 'workflow_call'", cycle)
+        self.assertIn("inputs.external_coding_only != true", cycle)
 
     def test_proposal_runs_after_dispatch_with_skipped_contracts(self):
         proposal = self.source.split("  external-coding-propose:", 1)[1].split("\n  external-coding-test:", 1)[0]
