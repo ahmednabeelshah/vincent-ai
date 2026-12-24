@@ -147,6 +147,8 @@ class CheckpointSyncV11Contracts(unittest.TestCase):
         headers = [{k.lower(): v for k, v in r.header_items()} for r in file_puts]
         self.assertEqual(headers[0].get("if-none-match"), "*")
         self.assertEqual(headers[1].get("if-match"), '"old-etag"')
+        self.assertEqual(headers[0].get("content-length"), str(len(b"payload")))
+        self.assertEqual(headers[1].get("content-length"), str(len(b"pointer")))
         self.assertTrue(all("/api/3.0/fs/files/" in r.full_url for r in file_puts))
 
 
