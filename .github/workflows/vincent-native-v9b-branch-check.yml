@@ -64,6 +64,8 @@ jobs:
           probe_tree = ast.parse(probe)
           assert "NATIVE_RESTORE_OK" in probe
           assert "phase_hook" in Path("bridge/native_recovery.py").read_text()
+          bundle_source = Path("bridge/private_v9b_bundle.py").read_text()
+          assert r"r'model-\d+\.safetensors'" in bundle_source
           assert "private_v9b_bundle.unpack" not in probe
           restore_fast = next(n for n in ast.walk(ast.parse(source))
                               if isinstance(n, ast.FunctionDef) and n.name == "_restore_fast")
