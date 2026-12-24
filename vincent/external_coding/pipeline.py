@@ -373,7 +373,7 @@ class ExternalCodingPipeline:
         verdict=str(value.get("verdict","")).upper() if isinstance(value,Mapping) else ""
         return verdict if verdict in ("PASS","FAIL") else "INCONCLUSIVE"
     def propose(self, *, task_id,task,context,base_sha,editable_paths,fingerprint,
-                prior_patch="",test_feedback="",cycle_seconds=540.0, static_validate=None, regenerate_malformed=False, function_replacement=None):
+                prior_patch="",test_feedback="",cycle_seconds=540.0, static_validate=None, regenerate_malformed=False, function_replacement=None, structured_replacement=None):
         if not task.strip(): raise ValueError("Task cannot be empty")
         assert_public_text(task,"task"); assert_public_text(context,"repository context")
         if test_feedback: assert_public_text(test_feedback,"test feedback")
@@ -400,7 +400,11 @@ class ExternalCodingPipeline:
         prompt=("Return one complete unified git diff only. Do not execute code, edit tests, workflows, credentials, "
                 "checkpoints, model weights, native research state, or files outside this allowlist. Do not invent tests.\n"
                 f"Task:\n{task}\nAnalysis:\n{analysis.text}\nAllowlist:\n{json.dumps(allowed)}\nContext:\n{context}")
-        if function_replacement is not None:
+        if structured_replacement is not None:
+            from .structured import instruction
+            output_contract = instruction(structured_replacement["scopes"])
+            prompt = output_contract + "\nTask:" + prompt.split("\nTask:", 1)[1]
+        elif function_replacement is not None:
             if len(allowed) != 1 or function_replacement["path"] != allowed[0]:
                 raise CodingEngineError("Scoped function replacement requires exactly one authorized path")
             output_contract = ("Return only the complete Python function " + function_replacement["function"] +
@@ -424,6 +428,7 @@ class ExternalCodingPipeline:
             "PATCH_DIFF_HEADER_MISSING", "PATCH_DIFF_HEADER_INVALID",
             "PATCH_HUNK_BODY_INVALID", "PATCH_HUNK_HEADER_INVALID", "PATCH_HUNK_MISSING",
             "PATCH_FUNCTION_FORMAT_INVALID", "PATCH_FUNCTION_SCOPE_INVALID",
+            "PATCH_STRUCTURED_FORMAT_INVALID", "PATCH_STRUCTURED_SCOPE_INVALID",
         })
         failed_raw_digests = set()
         def parse_response(response, stage):
@@ -431,8 +436,12 @@ class ExternalCodingPipeline:
                 raw_hash = hashlib.sha256(response.text.encode("utf-8")).hexdigest()
                 self.patch_sha256 = raw_hash
                 try:
-                    patch_text = (scoped_function_diff(response.text, **function_replacement)
-                                  if function_replacement is not None else extract_unified_diff(response.text))
+                    if structured_replacement is not None:
+                        from .structured import construct
+                        patch_text = construct(response.text, **structured_replacement)
+                    else:
+                        patch_text = (scoped_function_diff(response.text, **function_replacement)
+                                      if function_replacement is not None else extract_unified_diff(response.text))
                     patch_text, corrections = normalize_unified_diff_hunks(patch_text)
                     self.patch_format_corrections += corrections
                     self.patch_sha256 = hashlib.sha256(patch_text.encode("utf-8")).hexdigest()
@@ -478,7 +487,7 @@ class ExternalCodingPipeline:
                 try:
                     static_validate(patch, allowed)
                 except CodingEngineError as exc:
-                    if function_replacement is not None and str(exc).startswith("Security validation rejected"):
+                    if (function_replacement is not None or structured_replacement is not None) and str(exc).startswith("Security validation rejected"):
                         exc.code = "SECURITY_VALIDATION"
                         self.failure_stage = "static_validation"
                         raise

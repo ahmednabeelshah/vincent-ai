@@ -61,7 +61,7 @@ jobs:
       - run: |
           python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
           python3 -m venv /tmp/vincent-public
-          /tmp/vincent-public/bin/pip install --disable-pip-version-check numpy==2.2.6 torch==2.11.0+cpu --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+          /tmp/vincent-public/bin/pip install --disable-pip-version-check numpy==2.2.6 pytest==8.4.2 torch==2.11.0+cpu --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_evolution.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_feedback.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_autonomy.py' -v
@@ -70,6 +70,7 @@ jobs:
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_workflow.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_standing.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_function_protocol.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_dynamic.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_continuation.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_h003_budget.py' -v
   external-coding-offline-output:
@@ -179,6 +180,7 @@ jobs:
         run: |
           python3 -m unittest discover -s tests -p test_external_coding_isolation.py -v
           python3 -m unittest discover -s tests -p test_external_coding_function_protocol.py -v
+          python3 -m unittest discover -s tests -p test_external_coding_dynamic.py -v
           PYTHONPATH=tests:. python3 -m unittest test_external_coding_engine.ComprehensiveRepairRegression.test_cpu_failure_then_successful_correction_same_authorization -v
   external-coding-offline-receipt:
     if: always() && github.event_name == 'pull_request'
@@ -571,7 +573,7 @@ jobs:
         run: |
           python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
           python3 -m venv /tmp/vincent-frontier
-          /tmp/vincent-frontier/bin/pip install --disable-pip-version-check numpy==2.2.6 torch==2.11.0+cpu --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+          /tmp/vincent-frontier/bin/pip install --disable-pip-version-check numpy==2.2.6 pytest==8.4.2 torch==2.11.0+cpu --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
           mkdir -p ckpt_frontier
       - name: Run bounded frontier autonomous research cycle (GitHub CPU only)
         if: steps.legacy_gate.outputs.state != 'OWNER_PAUSED' && steps.legacy_gate.outputs.state != 'EVIDENCE_HOLD'

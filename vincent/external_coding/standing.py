@@ -19,19 +19,9 @@ from .client import CodingEngineError
 POLICY_FILE = "owner-policy.json"
 POLICY_ID = "vincent-external-research-20261224-v1"
 VALIDATION_TASK = "benchmark-logsumexp-positive-infinity-002"
-CATALOG = (
-    ("metrics-lcs-memory-v1", 100, "metrics_lcs_memory.py",
-     "Research hypothesis: exact LCS can use auxiliary memory proportional to the shorter input. "
-     "Optimize only _lcs in vincent/benchmarks/metrics.py. Maintain symmetric exact LCS and all public interfaces. "
-     "The independent contract checks exhaustive small-input parity and a bounded peak allocation on asymmetric inputs. "
-     "Do not change metrics semantics, tests, infrastructure or other files."),
-    ("metrics-pass-at-k-precision-v1", 90, "metrics_pass_at_k_precision.py",
-     "Research hypothesis: pass_at_k can preserve very small nonzero probabilities without cancellation. "
-     "Fix only pass_at_k in vincent/benchmarks/metrics.py; retain edge cases, validation and finite accuracy. "
-     "The independent contract checks exact combinatorics and rare success probabilities. "
-     "Do not change other metrics, tests, infrastructure or files."),
-)
-POLICY_KEYS = {x[0] for x in CATALOG}
+from . import discovery
+
+# The policy authorizes a research namespace, not a finite topic list.
 HOLD_CODES = {
     "BILLING_REQUIRED", "AUTH_OR_PERMISSION", "MODEL_NOT_FOUND",
     "TRANSPORT_ERROR", "HTTP_PROVIDER_ERROR", "CORRUPTED_ARTIFACT",
@@ -49,7 +39,7 @@ def read_policy(state: Path) -> dict | None:
 
 
 def validate_policy(p: dict) -> dict:
-    if (not isinstance(p, dict) or p.get("schema_version") != 1
+    if (not isinstance(p, dict) or p.get("schema_version") != 2
             or p.get("policy_id") != POLICY_ID
             or type(p.get("enabled")) is not bool
             or p.get("owner_authorized") is not True
@@ -57,8 +47,7 @@ def validate_policy(p: dict) -> dict:
             or p.get("cost_risk_accepted") is not True
             or not isinstance(p.get("validation_task_id"), str)
             or not re.fullmatch(r"benchmark-logsumexp-positive-infinity-\d{3,6}", p["validation_task_id"])
-            or not isinstance(p.get("allowed_opportunities"), list)
-            or not all(isinstance(x, str) and x in POLICY_KEYS for x in p["allowed_opportunities"])):
+            or p.get("discovery_scope") != "public-research-python"):
         raise CodingEngineError("Invalid standing owner policy; no standing inference allowed")
     return p
 
@@ -127,70 +116,52 @@ def standing_status(state: Path, queue: dict, journal: dict, policy: dict) -> st
     return "ACTIVE" if live_verified(state, queue, journal, policy) else "PENDING_LIVE_VALIDATION"
 
 
-def validate_standing_task(task: dict, policy: dict) -> None:
-    auth = task.get("owner_authorization", {})
-    found = next((row for row in CATALOG if row[0] == task.get("opportunity_id")), None)
-    if found is None or found[0] not in policy["allowed_opportunities"]:
-        raise CodingEngineError("Standing task is not in the approved catalog")
-    expected = task_template(found, task["logical_base_sha"], task["opportunity_evidence"], policy)
-    # Mutable run state is not an authorization field.
-    for key, value in expected.items():
-        if key not in {"status", "owner_authorized_live_cycles_started"} and task.get(key) != value:
-            raise CodingEngineError("Standing task differs from its immutable approved template")
-    if auth.get("standing_policy_sha256") != policy_digest(policy):
-        raise CodingEngineError("Standing task authorization policy changed")
-
-
-def task_template(row, base: str, evidence: str, policy: dict) -> dict:
-    opportunity, priority, contract, hypothesis = row
-    if not re.fullmatch(r"[a-f0-9]{40}", base) or not re.fullmatch(r"[a-f0-9]{64}", evidence):
+def task_template(spec: dict, base: str, evidence: str, policy: dict) -> dict:
+    allowed = discovery.validate_spec(spec)
+    if not re.fullmatch(r"[a-f0-9]{40}", base) or evidence != discovery.digest(spec):
         raise CodingEngineError("Invalid research evidence or source identity")
-    task_id = "auto-" + opportunity
-    target = "vincent/benchmarks/metrics.py"
+    task_id = "auto-research-" + evidence[:32]
+    scope = ", ".join(d["path"] + ":" + (d["name"] or "module") for d in spec["scopes"])
     return {
-        "task_id": task_id, "opportunity_id": opportunity, "opportunity_evidence": evidence,
-        "priority": priority, "status": "QUEUED", "target_branch": "main",
-        "logical_base_sha": base, "task": hypothesis + " Follow the trusted engine complete-function output protocol.",
-        "context_paths": [target, "tests/candidate_contracts/" + contract],
-        "editable_paths": [target],
-        "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests/candidate_contracts",
-                         "-p", contract, "-v"],
-        "test_timeout_seconds": 120, "test_ram_mb": 4096,
+        "task_id": task_id, "opportunity_id": evidence, "opportunity_evidence": evidence,
+        "experiment_spec": spec, "status": "QUEUED", "target_branch": "main",
+        "logical_base_sha": base,
+        "task": ("Independently inspect this evidence-selected research scope: " + scope +
+                 ". Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, "
+                 "including expected effect and failure cases. Implement a bounded improvement. "
+                 "Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate "
+                 "measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. "
+                 "Do not claim capabilities beyond measured evidence."),
+        "context_paths": sorted(allowed + [spec["test"]]), "editable_paths": allowed,
+        "test_command": ["python3", "-m", "pytest", "-q", spec["test"]],
+        "test_timeout_seconds": 600, "test_ram_mb": 4096,
         "owner_authorized_live_cycles_started": 0,
         "owner_authorization": {"owner_authorized": True, "authorized_task_id": task_id,
             "billing_status": "UNVERIFIED", "cost_risk_accepted": True, "maximum_live_cycles": 1,
             "allow_cpu_self_correction": True, "standing_policy_id": POLICY_ID,
             "standing_policy_sha256": policy_digest(policy),
-            "source": "Durable owner authorization after verified genuine live validation"},
+            "source": "Durable owner authorization after verified genuine live validation"}
     }
 
 
+def validate_standing_task(task: dict, policy: dict) -> None:
+    expected = task_template(task.get("experiment_spec"), task["logical_base_sha"],
+                             task["opportunity_evidence"], policy)
+    for key, value in expected.items():
+        if key not in {"status", "owner_authorized_live_cycles_started"} and task.get(key) != value:
+            raise CodingEngineError("Standing task differs from immutable evidence-derived template")
+
+
 def discover(repo: Path, queue: dict, policy: dict) -> list[dict]:
-    """Detect an unmet immutable CPU contract; never regenerate an attempted opportunity."""
-    existing = {t.get("task_id") for t in queue["tasks"]}
     base = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
-    observations = []
-    for row in sorted(CATALOG, key=lambda x: -x[1]):
-        opportunity, _, contract, _ = row
-        if opportunity not in policy["allowed_opportunities"] or "auto-" + opportunity in existing:
-            continue
-        test = repo / "tests/candidate_contracts" / contract
-        source = repo / "vincent/benchmarks/metrics.py"
-        evidence = _digest(source.read_bytes() + b"\0" + test.read_bytes())
-        # Only trusted main is probed here. No candidate code and no secret environment.
-        p = subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s",
-                            "tests/candidate_contracts", "-p", contract, "-v"],
-                           cwd=repo, env={"PATH": "/usr/bin:/bin", "PYTHONDONTWRITEBYTECODE": "1"},
-                           capture_output=True, text=True, timeout=30)
-        if p.returncode == 1 and re.search(r"FAILED \(failures=\d+\)", p.stderr):
-            task = task_template(row, base, evidence, policy)
-            queue["tasks"].append(task)
-            observations.append({"opportunity_id": opportunity, "evidence": evidence, "status": "QUEUED"})
-            break
-        if p.returncode != 0:
-            raise CodingEngineError("Trusted opportunity probe failed unexpectedly; no inference admitted")
-        observations.append({"opportunity_id": opportunity, "evidence": evidence, "status": "BASELINE_PASS"})
-    return observations
+    ranked, stats = discovery.opportunities(repo, queue)
+    queue["discovery_inventory"] = stats
+    if not ranked:
+        return []
+    score, evidence, spec, _ = ranked[0]
+    task = task_template(spec, base, evidence, policy)
+    queue["tasks"].append(task)
+    return [{"opportunity_id": evidence, "score": score, "status": "QUEUED", **stats}]
 
 
 def refresh_guard(state: Path, expected: dict, task_id: str, run_id: str) -> None:
@@ -224,8 +195,8 @@ def dashboard(state: Path, queue: dict, journal: dict, policy: dict) -> str:
     for task in queue["tasks"]:
         lines.append("| " + str(task.get("task_id")) + " | " + str(task.get("status"))
                      + " | " + str(task.get("owner_authorized_live_cycles_started", "historical/unknown")) + " |")
-    lines += ["", "Persistent queue, journal and per-run receipts are the authoritative research memory.",
-              "Unmet immutable contracts are prioritized; attempted opportunities are not automatically repeated.",
+    lines += ["", "Discovery inventory: " + json.dumps(queue.get("discovery_inventory", {}), sort_keys=True), "", "Persistent queue, journal and per-run receipts are the authoritative research memory.",
+              "Dynamic source/test inventory is re-evaluated each eligible cycle; exact attempted evidence is not repeated.",
               "Scaling and native intelligence targets remain research hypotheses, not verified capabilities.", ""]
     return "\n".join(lines)
 
@@ -233,8 +204,7 @@ def dashboard(state: Path, queue: dict, journal: dict, policy: dict) -> str:
 def restricted_function(task: dict) -> str | None:
     if re.fullmatch(r"benchmark-logsumexp-positive-infinity-\d{3,6}", str(task.get("task_id", ""))):
         return "logsumexp"
-    return {"auto-metrics-lcs-memory-v1": "_lcs",
-            "auto-metrics-pass-at-k-precision-v1": "pass_at_k"}.get(task.get("task_id"))
+    return None
 
 
 def validate_function_scope(before: str, after: str, function: str) -> None:

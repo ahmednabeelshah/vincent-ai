@@ -434,7 +434,7 @@ def _load_task_context(repo: Path, task: dict, max_batch_tokens: int = 48000):
     batches = pack_context(chunks, max_tokens=max_batch_tokens)
     return batches, hashes
 
-def _static_candidate(repo: Path, patch: str, editable_paths: list[str], restricted_function=None) -> None:
+def _static_candidate(repo: Path, patch: str, editable_paths: list[str], restricted_function=None, scopes=None) -> None:
     """Apply only in a disposable local clone and parse, never import/execute."""
     from .pipeline import validate_patch
     changed = validate_patch(patch, editable_paths)
@@ -469,6 +469,10 @@ def _static_candidate(repo: Path, patch: str, editable_paths: list[str], restric
                 old = repo / relative
                 if restricted_function:
                     standing.validate_function_scope(old.read_text(encoding="utf-8"), source, restricted_function)
+                if scopes:
+                    from .structured import validate_scope
+                    validate_scope(old.read_text(encoding="utf-8"), source,
+                                   [scope for scope in scopes if scope["path"] == relative])
                 validate_python_interfaces(source, old.read_text(encoding="utf-8") if old.is_file() else None,
                                            relative, clone)
 
@@ -519,6 +523,11 @@ def command_propose(args) -> int:
     if not isinstance(editable, list):
         raise CodingEngineError("editable_paths must be a non-empty list")
     restricted = standing.restricted_function(task)
+    experiment = task.get("experiment_spec")
+    if experiment:
+        from .discovery import verify_sources
+        if verify_sources(repo, experiment) != editable:
+            raise CodingEngineError("Experiment source authorization changed")
     if restricted and editable != ["vincent/benchmarks/metrics.py"]:
         raise CodingEngineError("Scoped task must retain the approved pure metric file")
     _validate_test_command(test_command, repo)
@@ -555,11 +564,14 @@ def command_propose(args) -> int:
             prior_patch=prior_patch, test_feedback=feedback,
             cycle_seconds=max(30.0, cycle_deadline-time.monotonic()),
             static_validate=lambda patch, allowed: _static_candidate(
-                repo, patch, allowed, restricted),
+                repo, patch, allowed, restricted, experiment["scopes"] if experiment else None),
             regenerate_malformed=task.get("owner_authorization", {}).get("allow_cpu_self_correction") is True,
             function_replacement=({"path": editable[0], "function": restricted,
                                    "source": (repo / editable[0]).read_text(encoding="utf-8")}
                                   if restricted else None),
+            structured_replacement=({"scopes": experiment["scopes"],
+                                     "sources": {p: (repo / p).read_text(encoding="utf-8") for p in editable}}
+                                    if experiment else None),
         )
     previous_sha = str(task.get("last_patch_sha256", ""))
     prior_failures = set(task.get("failed_patch_sha256s", []))
@@ -644,8 +656,14 @@ def command_test(args) -> int:
         )
         if expected_fingerprint != candidate.get("fingerprint"):
             raise CodingEngineError("Task fingerprint no longer matches the candidate")
-        if standing.restricted_function(state_task):
-            _static_candidate(repo, patch, candidate["editable_paths"], standing.restricted_function(state_task))
+        experiment = state_task.get("experiment_spec")
+        if experiment:
+            from .discovery import verify_sources
+            if verify_sources(repo, experiment) != candidate["editable_paths"]:
+                raise CodingEngineError("Independent experiment changed")
+        if standing.restricted_function(state_task) or experiment:
+            _static_candidate(repo, patch, candidate["editable_paths"], standing.restricted_function(state_task),
+                              experiment["scopes"] if experiment else None)
         result = run_isolated_tests(
             repo, patch,
             editable_paths=candidate["editable_paths"],
@@ -654,6 +672,7 @@ def command_test(args) -> int:
             benchmark_command=state_task.get("benchmark_command"),
             timeout_seconds=min(600, max(60, int(candidate.get("test_timeout_seconds", 360)))),
             max_ram_mb=min(8192, max(512, int(candidate.get("test_ram_mb", 4096)))),
+            research_experiment=bool(experiment),
         )
         if sorted(result.get("changed_paths", [])) != sorted(candidate.get("changed_paths", [])):
             raise CodingEngineError("Test runner changed-path receipt differs from proposal")
@@ -782,6 +801,8 @@ def command_record(args) -> int:
         candidate, test_result, published = {}, {}, {}
         failure = {"code": "CORRUPTED_ARTIFACT", "stage": "receipt_validation"}
     now = int(time.time())
+    if test_result.get("research_experiment") is not None:
+        task["research_outcome"] = test_result["research_experiment"]
     attempted_base = candidate.get("base_sha") or failure.get("base_sha")
     if isinstance(attempted_base, str) and re.fullmatch(r"[a-f0-9]{40}", attempted_base):
         if task.get("logical_base_sha") and task["logical_base_sha"] != attempted_base:
@@ -868,7 +889,7 @@ def command_record(args) -> int:
         task["last_fingerprint"] = fingerprint
         task["failure_feedback"] = (
             "Test runner result:\n" + str(test_result.get("test", {})) +
-            "\nBenchmark result:\n" + str(test_result.get("benchmark", {}))
+            "\nBenchmark result:\n" + str(test_result.get("benchmark", {})) + "\nResearch experiment:\n" + str(test_result.get("research_experiment", {}))
         )[:12000]
         pending_dir = state / "pending"
         pending_dir.mkdir(parents=True, exist_ok=True)
@@ -951,6 +972,7 @@ def command_record(args) -> int:
         "validation_rule": failure.get("validation_rule"),
         "failure_diagnostics": failure_diagnostics,
         "test_passed": test_result.get("passed"), "candidate_branch": published.get("branch"),
+        "research_experiment": test_result.get("research_experiment"),
         "test_metrics": {
             "wall_seconds": (test_result.get("test") or {}).get("wall_seconds"),
             "os_isolation": (test_result.get("test") or {}).get("os_isolation"),
