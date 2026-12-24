@@ -99,7 +99,7 @@ jobs:
           fi
 
   external-coding-propose:
-    if: needs.external-coding-claim.outputs.claimed == 'true'
+    if: always() && needs.external-coding-claim.result == 'success' && needs.external-coding-claim.outputs.claimed == 'true'
     needs: [external-coding-claim]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
