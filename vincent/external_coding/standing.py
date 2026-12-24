@@ -154,7 +154,21 @@ def validate_standing_task(task: dict, policy: dict) -> None:
 
 def discover(repo: Path, queue: dict, policy: dict) -> list[dict]:
     base = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+    proposals = discovery.original_hypotheses(repo, queue)
+    queue["original_hypothesis_proposals"] = proposals
+    queue["acceptance_contract_requests"] = [
+        {
+            "hypothesis_id": proposal["hypothesis_id"],
+            "target_path": proposal["target_path"],
+            "scope": proposal["scope"],
+            "status": "AWAITING_INDEPENDENT_TEST_AUTHORING",
+            "requirements": proposal["contract_requirements"],
+        }
+        for proposal in proposals
+    ]
     ranked, stats = discovery.opportunities(repo, queue)
+    stats["source_only_original_hypotheses"] = len(proposals)
+    stats["acceptance_contract_requests_pending"] = len(queue["acceptance_contract_requests"])
     queue["discovery_inventory"] = stats
     if not ranked:
         return []
