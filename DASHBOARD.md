@@ -1,6 +1,6 @@
 # Vincent external research dashboard
 
-Standing mode: **PENDING_LIVE_VALIDATION**
+Standing mode: **PROVIDER_OR_SECURITY_HOLD**
 
 Billing: UNVERIFIED (owner accepts existing inference pricing uncertainty).
 No GPU, paid fallback, additional scheduler, checkpoint changes, or automatic candidate merges.
@@ -31,7 +31,7 @@ No GPU, paid fallback, additional scheduler, checkpoint changes, or automatic ca
 | auto-research-f90a02448bb6b4a638b6291ca31aee73 | PROVIDER_HOLD | 1 |
 | auto-research-89185d26b90c5c7822fe466877959bbb | REVIEW_HOLD | 1 |
 | auto-research-9ff38595189af65bd17999acb1688ad9 | HOLD_INCOMPLETE_RECEIPT | 1 |
-| auto-research-77d9e5bd319fc1c1aa1e7031acdffe8e | QUEUED | 0 |
+| auto-research-77d9e5bd319fc1c1aa1e7031acdffe8e | REVIEW_HOLD | 1 |
 
 Discovery inventory: {"modules_with_linked_tests": 59, "novel_experiments": 353, "public_modules_inspected": 109, "test_files_inspected": 48, "weaknesses_detected": 97}
 

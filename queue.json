@@ -2420,7 +2420,48 @@
         "test_sha256": "5950457c3524b9942abdb4324f86084e3db3beb2f10f99f497736dbb38335d20"
       },
       "generate_independent_acceptance_test": true,
+      "last_error_code": "SECURITY_VALIDATION",
+      "last_failure_diagnostics": {
+        "error_category": "ENGINE",
+        "model_usage": {
+          "by_model": {
+            "deepseek-v4.1-flash": {
+              "input_tokens": 34814,
+              "output_tokens": 14028,
+              "requests": 3
+            }
+          },
+          "by_stage": {
+            "acceptance_test": {
+              "input_tokens": 9774,
+              "output_tokens": 0,
+              "requests": 1
+            },
+            "analysis": {
+              "input_tokens": 12023,
+              "output_tokens": 9357,
+              "requests": 1
+            },
+            "generation": {
+              "input_tokens": 13017,
+              "output_tokens": 4671,
+              "requests": 1
+            }
+          },
+          "input_tokens": 34814,
+          "output_tokens": 14028,
+          "request_count": 3
+        },
+        "patch_format_corrections": 0,
+        "patch_sha256": "90e6e14aa451495d58f86192f1a7c352ace729557d5419eb4eeebfb2055d4836",
+        "stage": "static_validation"
+      },
       "logical_base_sha": "411578d9eb2245aec9bda9a9628f24f7e7951135",
+      "logical_cycle_usage": {
+        "input_tokens": 34814,
+        "output_tokens": 14028,
+        "request_count": 3
+      },
       "opportunity_evidence": "77d9e5bd319fc1c1aa1e7031acdffe8e25e1d5466368bf92c639c2a8902fb6ba",
       "opportunity_id": "77d9e5bd319fc1c1aa1e7031acdffe8e25e1d5466368bf92c639c2a8902fb6ba",
       "owner_authorization": {
@@ -2432,9 +2473,10 @@
         "owner_authorized": true,
         "source": "Explicit owner authorization 2026-12-24 for live DeepSeek V4.1 Flash validation"
       },
+      "owner_authorized_live_cycle_completed_at": 1798135654,
       "owner_authorized_live_cycle_started_at": 1798135421,
       "owner_authorized_live_cycles_started": 1,
-      "status": "QUEUED",
+      "status": "REVIEW_HOLD",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/datafactory/generators/checks.py:balance. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-77d9e5bd319fc1c1aa1e7031acdffe8e",
