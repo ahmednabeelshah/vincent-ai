@@ -105,6 +105,10 @@ def construct(text, sources, scopes, finish_reason="stop"):
     wrapped = re.fullmatch(r"```(?:python|py)?[ \t]*\n(.*?)\n```", value, flags=re.DOTALL | re.IGNORECASE)
     if wrapped:
         value = wrapped.group(1).strip()
+    elif finish_reason in ("stop", "end_turn") and len(scopes) == 1 and scopes[0]["kind"] != "module":
+        fences = re.findall(r"```(?:python|py)?[ \t]*\n(.*?)\n```", value, flags=re.DOTALL | re.IGNORECASE)
+        if len(fences) == 1 and fences[0].strip():
+            value = fences[0].strip()
     lines = value.splitlines()
     # A provider-final, complete single declaration does not need a redundant
     # invented filename/header. Its scope is already fixed by trusted admission.
@@ -117,6 +121,15 @@ def construct(text, sources, scopes, finish_reason="stop"):
         header = next(iter(headers))
         value = "\n".join([header, *lines, BLOCK_END, END])
         lines = value.splitlines()
+    elif (
+        finish_reason in ("stop", "end_turn")
+        and len(scopes) == 1
+        and scopes[0]["kind"] != "module"
+        and lines
+        and lines[-1] == BLOCK_END
+        and END not in lines
+    ):
+        lines = [*lines, END]
     if not lines or lines[-1] != END:
         raise _error("PATCH_TRUNCATED_RESPONSE", "Structured response end marker absent")
     edits = {}

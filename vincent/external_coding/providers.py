@@ -61,7 +61,7 @@ FALLBACK_PROVIDER_SPECS: dict[str, dict[str, Any]] = {
     "openrouter": {
         "env": "OPENROUTER_API_KEY",
         "base_url": "https://openrouter.ai/api/v1",
-        "model": "qwen/qwen3-coder:free",
+        "model": "openrouter/free",
         "context_window": 131_072,
         "max_output_tokens": 8_192,
         "verified_free": True,

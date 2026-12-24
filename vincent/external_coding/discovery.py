@@ -31,6 +31,8 @@ def inventory(repo):
         if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(repo.resolve()):
             continue
         is_test = relative.startswith("tests/") and (path.name.startswith("test_") or relative.startswith("tests/candidate_contracts/"))
+        if is_test and path.name.startswith("test_external_coding_"):
+            continue
         if not is_test:
             try:
                 validate_editable_paths([relative])
