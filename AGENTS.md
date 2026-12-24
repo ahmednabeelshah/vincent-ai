@@ -257,3 +257,16 @@ Use the existing external-only lane of the autonomous controller, with durable o
 ## Dynamic complementary research scope (owner, 2026-12-24)
 
 Standing scope is evidence-driven public policy-admissible research Python, not a fixed opportunity catalogue. Preserve all protected paths and immutable independent CPU gates. Exact source/test evidence identities prevent repeat inference from unrelated commits. Standing policy schema 2 remains gated on fresh genuine live validation; no generated test/authorization edits, checkpoint modifications, GPU, paid fallback, or auto-merge. See `docs/research_intelligence/DATABRICKS_DYNAMIC_DISCOVERY_20261224.md`.
+
+
+## Databricks shared checkpoint integration status (2026-12-24)
+
+- AntiGravity's native expansion, progressive unfreezing, exact optimizer/RNG restore, HMAC-bound scientific acceptance receipts and native controller remain authoritative. Do not replace or weaken these paths.
+- PR #87, branch `fix/databricks-volume-cas-v2-20261224`, proposes checkpoint protocol 2.0.0 on top of the latest native implementation. It adds a dedicated `DATABRICKS_CHECKPOINT_TOKEN`, Databricks Files API 3.0 ETag conditional writes, immutable incremental artifacts, lineage/hash validation, parent-generation ABA fencing, and fail-closed rollback.
+- The proposed Databricks adapter must never fall back to `DATABRICKS_TOKEN` (the separate inference credential). Credentials remain outside generated source and model prompts. Scope is pinned to one Unity Catalog Volume path.
+- The proposed protocol preserves the original 617.43M-coefficient checkpoint as read-only. The base is referenced once; later writes contain only changed/expanded tensors, optimizer/RNG state and manifests.
+- Do not claim the shared Databricks store is active: the connected credential reports `checkpoint_permission_in_token=false`; the checkpoint authorization probe reports `file_access_attempted=false`; no dedicated checkpoint token or file ACL has been verified. No genuine Databricks checkpoint read/write, cross-run reconstruction or cross-agent storage access has passed.
+- Keep the temporary V9B checkpoint access until its stated 2027-01-01 expiry. Do not revoke it before replacement access and cross-run restoration are independently verified.
+- PR #87 is draft and requires CI, independent review and a genuine scoped Databricks access test. Do not merge, promote, upload the immutable base, or enable live promotion while those gates are incomplete. Promotion remains disabled by default and requires the mandatory HMAC-signed acceptance receipt and signing key.
+- Preserve the existing controller and independent research workstreams. No second scheduler, paid compute, GPU, paid fallback, quota bypass, account upgrade or automatic production promotion is authorized.
+- See `docs/research_intelligence/DATABRICKS_CHECKPOINT_PROTOCOL_V2_20261224.md` and the latest dated section of `HANDOFF.md`.

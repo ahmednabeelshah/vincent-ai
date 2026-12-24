@@ -1,0 +1,67 @@
+# Databricks shared checkpoint protocol v2.0.0
+
+Date: 2026-12-24 IST  
+Status: Draft implementation in PR #87; not deployed or live-verified.
+
+## Purpose and ownership
+
+This protocol is a storage-integration layer around AntiGravity's existing native expansion, progressive-unfreezing and signed scientific-acceptance work. It must not replace the native controller or weaken its mandatory HMAC-bound `AcceptanceReceipt`. The shared Unity Catalog Volume is intended to hold one immutable base plus versioned incremental training state, with a single active pointer.
+
+## Object layout
+
+```text
+/Volumes/<catalog>/<schema>/<volume>/
+  active_pointer.json
+  versions/
+    <version>/
+      weights.pt       # only for the immutable original base
+      delta.pt         # changed and newly expanded tensors
+      optimizer.pt     # changed/persisted optimizer state
+      rng_state.pt     # continuation RNG state
+      manifest.json    # immutable lineage and integrity record
+      promoted.json    # non-authoritative audit receipt when promoted
+```
+
+The original 617.43M-coefficient checkpoint is a protected immutable reference. It is not uploaded or overwritten by this PR. Once the base exists in the Volume, new versions contain only deltas and state needed for exact continuation.
+
+## Conditional storage contract
+
+The adapter uses Databricks Files API 3.0 at `/api/3.0/fs/files`:
+
+- Immutable object creation is `PUT` with `If-None-Match: *`.
+- Active-pointer replacement is `PUT` with the exact ETag returned by the preceding `GET`, in `If-Match`.
+- A failed precondition (HTTP 412) is a hard concurrency conflict. Callers must re-read and reconcile; never retry with a stale or fabricated ETag.
+- Upload requests include `Content-Length`; storage ETags are read from the service response.
+- Files are addressed only below the configured `/Volumes/<catalog>/<schema>/<volume>` root.
+
+This is the documented conditional-write contract for Databricks Files API 3.0. The code's local HTTP server exercises the request contract, but it is not a substitute for a live Unity Catalog workspace test.
+
+## Credential boundary
+
+Production access requires a dedicated least-privilege `DATABRICKS_CHECKPOINT_TOKEN` with the required Volume read/write privileges. It is intentionally distinct from `DATABRICKS_TOKEN`, which may authorize inference. The checkpoint adapter fails closed if the dedicated token is missing; no fallback is allowed. Model-generated code never receives the credential. The configured host must be HTTPS and the Volume root is fixed at adapter construction.
+
+## Integrity, lineage and recovery
+
+- Base weights are create-only. Repeating initialization is accepted only for the same active base version and exact tensor hash.
+- Candidate versions are immutable and parent-linked. The manifest records model tensor inventories, expanded keys, optimizer/RNG hashes, architecture metadata, training step and protocol version.
+- Reconstruction checks each parent hash, delta hash, key inventory and reconstructed tensor hash. Training restoration checks optimizer and RNG payload digests.
+- A candidate records the active parent's generation at creation. Promotion requires its direct parent, parent hash, parent generation and current active pointer ETag all to match.
+- Active-pointer updates use service-side compare-and-swap. Concurrent contenders cannot both replace the same pointer. Monotonic generation counters prevent an old candidate from being re-promoted after rollback (ABA).
+- Interrupted immutable writes can resume only when the existing artifact is byte-identical or its tensor payload hash matches. A conflicting artifact fails closed.
+- Rollback remains disabled unless the live-promotion feature flag is explicitly enabled; rollback targets must be verified ancestors and the pointer generation increases.
+
+## Version compatibility and acceptance
+
+Protocol 2 reads legacy 1.1 manifests with an explicit legacy version default. Legacy candidates without a parent-generation fence cannot be promoted under v2; create a new child candidate from the verified active parent instead. Promotion still requires the current mandatory HMAC-signed acceptance receipt and signing key. This protocol does not independently authorize promotion and does not enable production promotion.
+
+## CI coverage
+
+`tests/test_checkpoint_sync_v2.py` adds 17 CPU contracts for immutable base behavior, exact fresh-adapter restoration, optimizer/RNG state, scalar/BF16/quantized hashing, interrupted writes, corruption rejection, HMAC receipt binding, competing candidates, ABA rollback and a local Files API 3.0 ETag HTTP fixture. The unified workflow also runs AntiGravity's `tests/test_native_expansion_and_sync.py`. These tests are not reported as passed until a fresh PR #87 CI run completes successfully.
+
+## Live verification state and blockers
+
+As of 2026-12-24, the connected Databricks identity reports checkpoint scope present but checkpoint file permission absent. The authorization diagnostic reports no file access attempted. No dedicated checkpoint token, Volume ACL confirmation, approved storage plan, genuine Databricks upload/download, cross-run restoration or cross-agent access was available. No temporary access was revoked.
+
+The one-shot external coding candidate was independently exercised via Databricks model serving and network-disabled CPU validation, but that is a separate task-level result, not checkpoint-store verification. Its provider billing status is unverified. No standing autonomous policy is activated.
+
+Before production use, obtain the scoped Volume ACL and dedicated token, then independently verify real GitHub-to-Volume writes, a separate execution's exact reconstruction, authorized cross-agent reads, conditional-write conflict behavior and rollback. Verify that the runner/compute path is genuinely free. Only then consider retiring temporary V9B checkpoint access.
