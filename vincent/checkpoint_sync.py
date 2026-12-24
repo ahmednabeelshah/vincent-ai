@@ -131,6 +131,7 @@ class DeltaCheckpointManifest:
     parent_optimizer_sha256: str = ""
     optimizer_sha256: str = ""
     optimizer_reconstructed_sha256: str = ""
+    parent_generation: int = -1
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), indent=2, sort_keys=True, allow_nan=False)
@@ -440,7 +441,15 @@ class IncrementalCheckpointSync:
             optimizer_sha256=_tensor_dict_sha256({}),
             optimizer_reconstructed_sha256=_tensor_dict_sha256({}),
         )
-        self._write_immutable(self._manifest_path(version), manifest.to_json().encode("utf-8"))
+        try:
+            self.adapter.create_bytes(self._manifest_path(version), manifest.to_json().encode("utf-8"))
+        except CheckpointConflictError:
+            existing = self.load_manifest(version)
+            if (existing.parent_version is not None
+                    or existing.reconstructed_sha256 != sha
+                    or existing.delta_sha256 != sha
+                    or existing.modified_keys != sorted(base_tensors)):
+                raise CheckpointConflictError("Existing immutable base manifest conflicts with requested base") from None
 
         active = self.get_active_version()
         if active.get("active_version") is None:
@@ -515,6 +524,13 @@ class IncrementalCheckpointSync:
         parent_sha = _tensor_dict_sha256(parent_state)
         parent_optimizer = self.reconstruct_optimizer_state(parent_version)
         parent_optimizer_sha = _tensor_dict_sha256(parent_optimizer)
+        active_parent = self.get_active_version()
+        parent_generation = (
+            int(active_parent.get("generation", 0))
+            if active_parent.get("active_version") == parent_version
+            and active_parent.get("sha256") == parent_sha
+            else -1
+        )
         delta_sha = _tensor_dict_sha256(delta_bundle)
         reconstructed = dict(parent_state)
         reconstructed.update(delta_bundle)
@@ -543,6 +559,7 @@ class IncrementalCheckpointSync:
             parent_optimizer_sha256=parent_optimizer_sha,
             optimizer_sha256=optimizer_sha,
             optimizer_reconstructed_sha256=reconstructed_optimizer_sha,
+            parent_generation=parent_generation,
         )
         self._write_immutable(self._manifest_path(version), manifest.to_json().encode("utf-8"))
         return self.load_manifest(version)
@@ -649,6 +666,8 @@ class IncrementalCheckpointSync:
         manifest = self.validate_candidate(candidate_version)
         if manifest.parent_version != expected_active_version or manifest.parent_sha256 != active.get("sha256"):
             raise CheckpointConflictError("Candidate is not a direct child of the current active checkpoint")
+        if manifest.parent_generation != int(active.get("generation", 0)):
+            raise CheckpointConflictError("Candidate was created against a stale active generation (ABA protection)")
         reconstructed_sha = _tensor_dict_sha256(self.reconstruct_checkpoint(candidate_version))
         if reconstructed_sha != manifest.reconstructed_sha256:
             raise CheckpointIntegrityError("Candidate changed between validation and promotion")
