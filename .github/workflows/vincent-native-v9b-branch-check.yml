@@ -86,6 +86,8 @@ jobs:
           assert all(len(n.args) == 3 and isinstance(n.args[2], ast.Name)
                      and n.args[2].id == "bridge_dir" for n in restore_call_sites)
           assert "graph_diagnostics" in source
+          assert '"native_graph_peer_inventory"' in source
+          assert '"native_graph_validation"' in source
           workflow = Path(".github/workflows/vincent-native-v9b-cpu.yml").read_text()
           assert "ubuntu-24.04" in workflow
           assert "workflow_run:" in workflow
