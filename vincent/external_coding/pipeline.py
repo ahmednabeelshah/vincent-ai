@@ -345,6 +345,8 @@ class ExternalCodingPipeline:
         self.patch_regeneration_rules=[]
         self.models={}
         self.usage={}
+        # Hashes and parser outcomes only; never persist raw model completions.
+        self.response_diagnostics=[]
     def _call(self, stage, role, messages, *, deadline):
         self.client.current_stage=stage
         try:
@@ -424,7 +426,7 @@ class ExternalCodingPipeline:
         # authorized, fresh full regeneration may repair malformed model output.
         # Never reconstruct missing hunk lines or feed malformed/raw output back.
         regenerable = frozenset({
-            "PATCH_TRUNCATED_RESPONSE", "PATCH_EMPTY", "PATCH_DIFF_MISSING",
+            "PATCH_TRUNCATED_RESPONSE", "PATCH_DIFF_MISSING",
             "PATCH_DIFF_HEADER_MISSING", "PATCH_DIFF_HEADER_INVALID",
             "PATCH_HUNK_BODY_INVALID", "PATCH_HUNK_HEADER_INVALID", "PATCH_HUNK_MISSING",
             "PATCH_FUNCTION_FORMAT_INVALID", "PATCH_FUNCTION_SCOPE_INVALID",
@@ -436,7 +438,23 @@ class ExternalCodingPipeline:
             while True:
                 raw_hash = hashlib.sha256(response.text.encode("utf-8")).hexdigest()
                 self.patch_sha256 = raw_hash
+                response_record = {
+                    "stage": stage,
+                    "model": str(response.model)[:100],
+                    "response_sha256": raw_hash,
+                    "response_chars": len(response.text),
+                    "finish_reason": str(getattr(response, "finish_reason", "unknown"))[:32],
+                }
                 try:
+                    if response.text.lstrip().startswith("VINCENT_NO_GO:"):
+                        response_record["parser_outcome"] = "MODEL_NO_GO"
+                        self.response_diagnostics.append(response_record)
+                        error = CodingEngineError("Model found no evidence-backed change; task closed without correction")
+                        error.code = "NO_VERIFIED_IMPROVEMENT"
+                        self.failure_stage = stage
+                        self.failure_category = "RESEARCH_OUTCOME"
+                        self.validation_rule = error.code
+                        raise error
                     if structured_replacement is not None:
                         from .structured import construct
                         patch_text = construct(response.text, **structured_replacement, finish_reason=response.finish_reason)
@@ -447,10 +465,18 @@ class ExternalCodingPipeline:
                     self.patch_format_corrections += corrections
                     self.patch_sha256 = hashlib.sha256(patch_text.encode("utf-8")).hexdigest()
                     paths = validate_patch(patch_text, allowed)
+                    response_record["parser_outcome"] = "PATCH_ACCEPTED"
+                    self.response_diagnostics.append(response_record)
                 except Exception as exc:
+                    if not self.response_diagnostics or self.response_diagnostics[-1] is not response_record:
+                        response_record["parser_outcome"] = getattr(exc, "rule_id", getattr(exc, "code", "PARSER_ERROR"))
+                        details = getattr(exc, "diagnostics", None)
+                        if isinstance(details, dict):
+                            response_record["parser_details"] = details
+                        self.response_diagnostics.append(response_record)
                     self.failure_stage = stage
                     self.failure_category = classify_error(exc, stage)
-                    self.validation_rule = getattr(exc, "rule_id", None)
+                    self.validation_rule = getattr(exc, "rule_id", None) or getattr(exc, "code", None)
                     if (not regenerate_malformed or self.validation_rule not in regenerable
                             or raw_hash in failed_raw_digests
                             or self.patch_regeneration_attempts >= 2
