@@ -243,3 +243,13 @@ against the unmodified dense step. Not a native model result.
   pre-registered before any run.
 - Flat actual parent parity rerun submitted (run 986995079637521); its result could not be read because the Databricks connector sign-in
   expired. Folded native candidate (commit beadf0d9) and chain job 6 wait for the owner to sign in again.
+
+
+## V9B native activation execution guard, 2026-12-24 IST
+
+- Real immutable checkpoint restoration and FP32 deterministic parity are verified by run 51524428048: six assets, 27 banks, 56 blocks, 617,426,443 semantic coefficients; 617,604,400 total state elements including 177,957 quantization-scale metadata elements; peak RSS 1,381,101,568 bytes; zero checkpoint writes; unchanged source inventory.
+- Do not confuse restoration/inference verification with completed native research. H-003/H-004/H-006 and three consecutive receipt-gated cycles remain incomplete until their own successful native stage receipts exist.
+- First integrated H-003 run 51525298870 reached the fixed 840-second command timeout (exit 124); no stage receipt or state advancement was published. This was evaluation throughput, not a restore/hash/graph failure.
+- PR #75 batches the unchanged 176-task H-003 panel through the engine's existing batch_greedy implementation at batch size 4, retaining 64-token generation, panel/hash/no-overlap checks, exact scoring and single-example parity checks. Its contract CI 51527769032 passed, including the new batch-size regression test.
+- A second pre-fix native run 51527259337 was already queued from the old main commit before PR #75. Do not treat it as evidence for the optimized implementation; do not reset stage state or bypass receipt gates.
+- Keep dashboard activation false until a successful native stage publishes its verified receipt. Keep checkpoint access ephemeral/read-only, ₹0, standard GitHub CPU only; do not change Claude, Databricks, checkpoint custody or repository visibility.
