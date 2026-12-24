@@ -59,7 +59,9 @@ jobs:
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_engine.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_workflow.py' -v
   external-coding-claim:
-    if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'schedule') && vars.VINCENT_DATABRICKS_OWNER_AUTHORIZED == 'true' && (vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'true' || vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'false') && needs.contracts.result == 'skipped'
+    # Owner consent is task-scoped in the protected state queue and revalidated by worker.claim.
+    # This permits an existing-controller push to start an explicitly authorized one-shot task without a mutable global owner bypass.
+    if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'schedule') && (vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'true' || vars.VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'false') && needs.contracts.result == 'skipped'
     needs: [contracts]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
