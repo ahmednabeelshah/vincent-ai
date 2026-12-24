@@ -21,7 +21,7 @@ on:
     - cron: '2-59/5 * * * *'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: vincent-public-controller-${{ github.ref }}
   cancel-in-progress: false
