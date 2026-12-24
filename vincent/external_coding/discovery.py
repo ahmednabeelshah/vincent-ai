@@ -9,8 +9,10 @@ from __future__ import annotations
 import ast
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
+import urllib.request
 
 from .client import CodingEngineError, assert_public_text, estimate_tokens, CONTEXT_WINDOWS, MODEL_REGISTRY
 from .pipeline import validate_editable_paths, validate_context_paths
@@ -262,6 +264,56 @@ def original_hypotheses(repo, queue):
     return sorted(proposals, key=lambda item: item["hypothesis_id"])
 
 
+def authenticate_acceptance_run(receipt: dict, *, repository: str, token: str) -> dict:
+    """Authenticate a receipt against GitHub's run and artifact APIs, not self-asserted JSON."""
+    provenance = receipt.get("provenance") if isinstance(receipt, dict) else None
+    required = {"run_id", "run_attempt", "head_sha", "workflow_path", "artifact_id", "artifact_name", "artifact_digest"}
+    if not isinstance(provenance, dict) or set(provenance) != required:
+        raise CodingEngineError("Acceptance receipt lacks authenticated GitHub provenance")
+    run_id = provenance["run_id"]
+    if (not isinstance(run_id, str) or not run_id.isdigit()
+            or type(provenance["run_attempt"]) is not int or provenance["run_attempt"] < 1
+            or not re.fullmatch(r"[a-f0-9]{40}", str(provenance["head_sha"]))
+            or not isinstance(provenance["workflow_path"], str)
+            or not provenance["workflow_path"].startswith(".github/workflows/")
+            or type(provenance["artifact_id"]) is not int
+            or not isinstance(provenance["artifact_name"], str)
+            or not re.fullmatch(r"sha256:[a-f0-9]{64}", str(provenance["artifact_digest"]))):
+        raise CodingEngineError("Acceptance receipt provenance fields are invalid")
+    if not token or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+        raise CodingEngineError("GitHub receipt authentication is unavailable")
+
+    def get_json(url):
+        request = urllib.request.Request(url, headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": "Bearer " + token,
+            "X-GitHub-Api-Version": "2022-11-28",
+        })
+        try:
+            with urllib.request.urlopen(request, timeout=15) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except Exception as exc:
+            raise CodingEngineError("GitHub acceptance provenance lookup failed") from None
+
+    run = get_json(f"https://api.github.com/repos/{repository}/actions/runs/{run_id}")
+    if (run.get("id") != int(run_id) or run.get("run_attempt") != provenance["run_attempt"]
+            or run.get("head_sha") != provenance["head_sha"] or run.get("conclusion") != "success"
+            or run.get("repository", {}).get("full_name") != repository
+            or str(run.get("path", "")).split("@", 1)[0] != provenance["workflow_path"]):
+        raise CodingEngineError("GitHub run does not authenticate this acceptance receipt")
+    artifacts = get_json(f"https://api.github.com/repos/{repository}/actions/runs/{run_id}/artifacts")
+    match = next((item for item in artifacts.get("artifacts", [])
+                  if item.get("id") == provenance["artifact_id"]), None)
+    if (not match or match.get("expired") is not False
+            or match.get("name") != provenance["artifact_name"]
+            or match.get("digest") != provenance["artifact_digest"]
+            or match.get("workflow_run", {}).get("id") != int(run_id)):
+        raise CodingEngineError("Acceptance artifact is not authenticated by the successful workflow run")
+    return {"run_id": run_id, "run_attempt": provenance["run_attempt"],
+            "head_sha": provenance["head_sha"], "artifact_id": provenance["artifact_id"],
+            "artifact_digest": provenance["artifact_digest"], "workflow_path": provenance["workflow_path"]}
+
+
 def validate_generated_contract(
     proposal: dict,
     contract: dict,
@@ -331,6 +383,14 @@ def validate_generated_contract(
         if not re.fullmatch(r"[a-f0-9]{64}", contract[field] or "") or digest(receipt) != contract[field]:
             raise CodingEngineError(f"Generated contract {field} does not match its receipt")
 
+    token = os.environ.get("GITHUB_TOKEN", "")
+    repository = os.environ.get("GITHUB_REPOSITORY", "")
+    authenticated = [authenticate_acceptance_run(receipt, repository=repository, token=token)
+                     for receipt in (review, baseline, mutation)]
+    run_ids = [item["run_id"] for item in authenticated]
+    artifact_ids = [item["artifact_id"] for item in authenticated]
+    if len(set(run_ids)) != 3 or len(set(artifact_ids)) != 3:
+        raise CodingEngineError("Review, baseline and mutation require distinct authenticated workflow artifacts")
     author = contract["author_model"]
     reviewer = review.get("model")
     if (not isinstance(author, str) or not isinstance(reviewer, str)
