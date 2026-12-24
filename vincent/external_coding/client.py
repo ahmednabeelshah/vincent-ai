@@ -2,7 +2,7 @@
 from __future__ import annotations
 import json, os, re, time, urllib.error, urllib.request
 from email.utils import parsedate_to_datetime
-from datetime import timezone
+from datetime import datetime, timezone
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
@@ -73,7 +73,7 @@ def _retry_metadata(headers, error_payload):
             millis = _retry_seconds(headers.get("Retry-After-Ms") or headers.get("retry-after-ms"))
             if millis is not None:
                 delay = millis / 1000.0
-        for name in ("X-RateLimit-Reset", "X-Rate-Limit-Reset", "X-Quota-Reset"):
+        for name in ("X-RateLimit-Reset", "X-Rate-Limit-Reset", "X-Quota-Reset", "RateLimit-Reset"):
             raw = headers.get(name)
             try:
                 value = float(str(raw).strip())
@@ -116,15 +116,20 @@ def _retry_metadata(headers, error_payload):
                 except (TypeError, ValueError):
                     try:
                         parsed = parsedate_to_datetime(str(raw))
+                    except (TypeError, ValueError, OverflowError):
+                        try:
+                            parsed = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+                        except (TypeError, ValueError, OverflowError):
+                            parsed = None
+                    if parsed is not None:
                         if parsed.tzinfo is None:
                             parsed = parsed.replace(tzinfo=timezone.utc)
                         reset_at = parsed.timestamp()
-                    except (TypeError, ValueError, OverflowError):
-                        reset_at = None
                 if reset_at is not None:
                     break
-    if delay is not None and reset_at is None:
-        reset_at = now + delay
+    if delay is not None:
+        retry_after_at = now + delay
+        reset_at = max(reset_at, retry_after_at) if reset_at is not None else retry_after_at
     return delay, reset_at
 
 def estimate_tokens(value: str) -> int:
