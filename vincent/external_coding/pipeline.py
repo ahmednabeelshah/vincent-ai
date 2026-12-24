@@ -72,10 +72,57 @@ def validate_editable_paths(paths: Sequence[str]) -> list[str]:
             raise CodingEngineError(f"Protected Vincent path cannot be edited: {path}")
     return result
 
+def _validate_unified_diff_hunks(patch: str) -> None:
+    """Reject truncated or internally inconsistent unified-diff hunks."""
+    hunk = None
+
+    def finish():
+        if hunk is None:
+            return
+        if hunk["old_seen"] != hunk["old_expected"] or hunk["new_seen"] != hunk["new_expected"]:
+            raise CodingEngineError("Unified diff hunk line counts do not match the patch body")
+
+    for line in patch.splitlines():
+        if line.startswith("diff --git "):
+            finish()
+            hunk = None
+            continue
+        if line.startswith("@@ "):
+            finish()
+            match = re.match(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: .*)?$", line)
+            if not match:
+                raise CodingEngineError("Malformed unified diff hunk header")
+            hunk = {
+                "old_expected": int(match.group(2) or 1),
+                "new_expected": int(match.group(4) or 1),
+                "old_seen": 0,
+                "new_seen": 0,
+            }
+            continue
+        if hunk is None:
+            continue
+        if line.startswith("\\ No newline at end of file"):
+            continue
+        if line.startswith(" "):
+            hunk["old_seen"] += 1
+            hunk["new_seen"] += 1
+        elif line.startswith("-"):
+            hunk["old_seen"] += 1
+        elif line.startswith("+"):
+            hunk["new_seen"] += 1
+        else:
+            raise CodingEngineError("Unexpected line inside unified diff hunk")
+        if (hunk["old_seen"] > hunk["old_expected"]
+                or hunk["new_seen"] > hunk["new_expected"]):
+            raise CodingEngineError("Unified diff hunk body exceeds declared line counts")
+    finish()
+
+
 def validate_patch(patch: str, editable_paths: Sequence[str]) -> list[str]:
     if not patch.strip(): raise CodingEngineError("Empty patch")
     if len(patch.encode("utf-8"))>2*1024*1024: raise CodingEngineError("Patch exceeds 2 MiB safety ceiling")
     assert_public_text(patch,field="generated patch")
+    _validate_unified_diff_hunks(patch)
     if "GIT binary patch" in patch or "Binary files " in patch: raise CodingEngineError("Binary patch rejected")
     if re.search(r"(?m)^(?:new file mode|old mode|deleted file mode|new mode) 120000$",patch):
         raise CodingEngineError("Symlink patch rejected")
