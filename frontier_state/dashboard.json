@@ -674,7 +674,7 @@
     "permanent_fingerprints": 49,
     "reclaimed_interrupted": 0,
     "replications_allowed": 13,
-    "semantic_duplicates_prevented": 2798
+    "semantic_duplicates_prevented": 2818
   },
   "experiments_completed": 39,
   "experiments_queued": 0,
@@ -766,11 +766,11 @@
   "resources": {
     "consecutive_meaningful_cycles": 13,
     "cpu_hours_consumed": 0.251411,
-    "cycles_completed": 152,
+    "cycles_completed": 153,
     "peak_ram_bytes": 875667456,
     "peak_ram_mib": 835.1,
-    "runner_cpu_model": "Intel(R) Xeon(R) 6975P-C",
-    "runner_mem_available_mib": 14613.2,
+    "runner_cpu_model": "Intel(R) Xeon(R) 6973P-C",
+    "runner_mem_available_mib": 14654.2,
     "runner_simd_flags": [
       "sse4_2",
       "avx2",
@@ -793,6 +793,6 @@
     "paid_compute": false
   },
   "status": "IDLE",
-  "updated_at_utc": "2026-12-24T13:01:03.463820+00:00",
-  "workflow_run_id": "51590197376"
+  "updated_at_utc": "2026-12-24T13:15:44.500817+00:00",
+  "workflow_run_id": "51592630365"
 }
