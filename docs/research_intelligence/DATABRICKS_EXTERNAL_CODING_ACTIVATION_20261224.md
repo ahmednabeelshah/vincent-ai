@@ -6,7 +6,7 @@ Target research branch: research/cpu-inference-fpoc-20261224
 
 ## Activation outcome
 
-The engine remains disabled. The GitHub Actions secret is present, but the supplied token is not accepted by the workspace/Gateway read-only probes. The zero-cost entitlement is not established. The owner-provided repository variable VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED remains false. No model inference request was made.
+The engine remains disabled. The regenerated GitHub token now passes the read-only Unity Gateway model discovery request. Workspace model discovery succeeded, but per-model query permission and zero-total-cost entitlement are not established. The owner-provided repository variable VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED remains false. No model inference request was made.
 
 ## Authentication receipts
 
@@ -69,3 +69,42 @@ These are synthetic CPU measurements, not actual-checkpoint or product-serving r
 2. Discover the actual workspace-visible model services and confirm per-model execute permissions.
 3. Obtain owner-confirmed zero-total-cost evidence. Keep the variable false until then.
 4. Only then move the staged task from PROVIDER_HOLD to QUEUED and execute one manually observed cycle. Do not merge this feature branch or enable recurring inference without separate owner approval.
+
+
+## 2026-12-24 token rotation verification addendum
+
+GitHub Actions run: https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51480243209
+
+The failed authentication job was re-run after the owner rotated the GitHub Actions secret. The rerun completed successfully:
+
+- `DATABRICKS_TOKEN_PRESENT=true`
+- `GET https://dbc-4f65fcb3-c7e8.cloud.databricks.com/ai-gateway/mlflow/v1/models` returned HTTP 200.
+- The read-only model discovery response contained 11 model identifiers:
+  - `system.ai.bge-large-en`
+  - `system.ai.gemma-3-12b`
+  - `system.ai.gpt-oss-120b`
+  - `system.ai.gpt-oss-20b`
+  - `system.ai.gte-large-en`
+  - `system.ai.llama-4-maverick`
+  - `system.ai.meta-llama-3-1-8b-instruct`
+  - `system.ai.meta-llama-3-3-70b-instruct`
+  - `system.ai.qwen3-embedding-0-6b`
+  - `system.ai.qwen3-next-80b-a3b-instruct`
+  - `system.ai.qwen35-122b-a10b`
+
+This proves the rotated credential can authenticate to this Gateway discovery route and return these identifiers. It does not prove each model service is enabled for this workspace, that the caller has `EXECUTE` plus catalog/schema usage privileges, or that any inference is free. Databricks documents that globally listed model assets are not proof of workspace availability; the Unity Gateway Models tab and service permissions remain authoritative. No per-model inference or permission test was attempted.
+
+The re-run was limited to the failed auth-probe job. The offline contracts job remained successful; downstream claim, cycle, proposal, test and publication jobs remained skipped. No external coding task was claimed and no candidate was produced.
+
+## ₹0 budget gate — unchanged
+
+Zero-cost entitlement is **not verified**. The current Databricks public pricing page lists nonzero pay-per-token DBU rates for models surfaced by this discovery response, including Qwen 3.5 122B, Llama 4 Maverick, GPT-OSS, Gemma and other models. Account-specific credits, grants, discounts or a contract could offset charges, but no billing evidence available through this probe establishes that they do. Unity Gateway Usage Tracking and Inference Tables can also be billable when enabled.
+
+Therefore:
+- Keep `VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED=false`.
+- Keep live inference disabled.
+- Keep queue task `fpoc-persist-compiled-artifacts-001` in `PROVIDER_HOLD`; do not claim it or run the external coding cycle.
+- Do not issue a test prompt, including a supposedly tiny or free test.
+- Continue only read-only checks and standard free GitHub CPU tests unless/until account billing evidence explicitly proves the exact intended route is ₹0.
+
+To clear the hold, the workspace/account owner must verify the exact service's destination type, model-specific access, any enabled paid Gateway features, and the effective billing treatment after credits/contract in the Databricks Usage Dashboard or billing records. Databricks documents the cost table and billing usage as the source for charge analysis; model catalogue visibility alone is insufficient.
