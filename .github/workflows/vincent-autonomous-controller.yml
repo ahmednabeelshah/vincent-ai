@@ -1,7 +1,7 @@
 name: Vincent autonomous research controller
 on:
   push:
-    branches: [research/unified-controller-20261217, research/unified-autonomy-v2-20261222, research/autonomy-v3-campaigns-20261222, research/autonomy-v4-model-coding-20261222, research/autonomy-v4-immediate-publish-20261222, main]
+    branches: [research/unified-controller-20261217, research/unified-autonomy-v2-20261222, research/autonomy-v3-campaigns-20261222, research/autonomy-v4-model-coding-20261222, research/autonomy-v4-immediate-publish-20261222, research/quota-aware-external-coding-20261224, main]
     paths:
       - '.github/workflows/vincent-autonomous-controller.yml'
       - '.github/vincent-research-queue.json'
