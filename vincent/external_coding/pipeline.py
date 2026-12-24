@@ -343,6 +343,7 @@ class ExternalCodingPipeline:
         self.patch_format_corrections=0
         self.patch_regeneration_attempts=0
         self.patch_regeneration_rules=[]
+        self.response_diagnostics=[]
         self.models={}
         self.usage={}
     def _call(self, stage, role, messages, *, deadline):
@@ -434,8 +435,27 @@ class ExternalCodingPipeline:
         failed_raw_digests = set()
         def parse_response(response, stage):
             while True:
-                raw_hash = hashlib.sha256(response.text.encode("utf-8")).hexdigest()
+                response_text = response.text or ""
+                raw_hash = hashlib.sha256(response_text.encode("utf-8")).hexdigest()
                 self.patch_sha256 = raw_hash
+                response_diagnostic = {
+                    "stage": stage,
+                    "model": response.model,
+                    "finish_reason": response.finish_reason,
+                    "response_sha256": raw_hash,
+                    "response_chars": len(response_text),
+                    "response_lines": len(response_text.splitlines()),
+                    "is_empty": not bool(response_text.strip()),
+                    "has_code_fence": response_text.count(chr(96)) >= 3,
+                    "has_unified_diff_header": bool(re.search(r"(?m)^diff --git ", response_text)),
+                    "has_structured_header": bool(re.search(r"(?m)^# VINCENT_EDIT ", response_text)),
+                    "has_structured_end": "# VINCENT_REPLACEMENTS_END" in response_text,
+                    "has_function_end": FUNCTION_END in response_text,
+                    "has_python_declaration": bool(re.search(
+                        r"(?m)^\\s*(?:async\\s+)?def\\s+|^\\s*class\\s+", response_text
+                    )),
+                }
+                self.response_diagnostics.append(response_diagnostic)
                 try:
                     if structured_replacement is not None:
                         from .structured import construct
@@ -447,10 +467,16 @@ class ExternalCodingPipeline:
                     self.patch_format_corrections += corrections
                     self.patch_sha256 = hashlib.sha256(patch_text.encode("utf-8")).hexdigest()
                     paths = validate_patch(patch_text, allowed)
+                    response_diagnostic["validation_rule"] = None
+                    response_diagnostic["patch_sha256"] = self.patch_sha256
+                    response_diagnostic["changed_paths"] = paths
                 except Exception as exc:
                     self.failure_stage = stage
                     self.failure_category = classify_error(exc, stage)
                     self.validation_rule = getattr(exc, "rule_id", None)
+                    response_diagnostic["validation_rule"] = self.validation_rule
+                    response_diagnostic["error_type"] = type(exc).__name__
+                    response_diagnostic["error_category"] = self.failure_category
                     if (not regenerate_malformed or self.validation_rule not in regenerable
                             or raw_hash in failed_raw_digests
                             or self.patch_regeneration_attempts >= 2
