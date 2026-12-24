@@ -94,8 +94,8 @@ def download(session, host, name, root, digest, size, *, free_verified=False, ch
     return size
 
 
-def restore_streamed(root, *, max_bytes=LIMIT):
-    """Reference architecture, exact dtype and strict inventory; map one shard at a time."""
+def restore_streamed(root, *, max_bytes=LIMIT, phase_hook=None):
+    """Restore the immutable native checkpoint with bounded, stage-visible memory."""
     import torch
     from safetensors import safe_open
     import copy
@@ -103,10 +103,19 @@ def restore_streamed(root, *, max_bytes=LIMIT):
     from vincent.neural_fusion.vincent_native.architecture import VincentNativeLM, CHECKPOINT_SCHEMA
     from vincent.neural_fusion.vincent_native.tokenizer import VincentNeutralTokenizer
     from vincent.neural_fusion.kimi_situ_expansion import branch_factory
+
+    def phase(name):
+        if phase_hook is not None:
+            phase_hook(name)
+
     root = Path(root)
+    phase('manifest_read')
     manifest = json.loads((root/'provenance_manifest.json').read_text())
+    phase('manifest_validation')
     if manifest['schema'] != CHECKPOINT_SCHEMA or manifest['source_backbone'] is not None:
         raise ValueError('Invalid expanded checkpoint')
+
+    phase('checkpoint_integrity')
     expected = {**manifest['shard_sha256'], 'config.json':manifest['config_sha256'], 'model.safetensors.index.json':manifest['index_sha256'], 'tokenizer.json':manifest['tokenizer_file_sha256']}
     total = 0
     for name, digest in expected.items():
@@ -116,17 +125,25 @@ def restore_streamed(root, *, max_bytes=LIMIT):
         total += p.stat().st_size
         if total > max_bytes or sha(p) != digest:
             raise ValueError('Checkpoint size/checksum mismatch')
-    config = json.loads((root/'config.json').read_text()); specs = config.pop('peer_expansion')
+
+    phase('config_read')
+    config = json.loads((root/'config.json').read_text())
+    specs = config.pop('peer_expansion')
     if any(s['kind'] in ('clamped_swiglu_expert','mamba2_ssm_block','mla_latent_block') for ss in specs.values() for s in ss):
         from vincent.fusion_research.quant_adapters import unified_branch_factory as branch_factory
-    # The model is freshly constructed for this restore, not an existing parent.
-    # Install the reviewed expansion in place: install_blocks() deep-copies the
-    # complete 617M graph, creating a large transient allocation before shard load.
+
+    # This model is newly constructed for this restore. Do not call install_blocks():
+    # that helper deep-copies the entire initialized parameter graph before weights load.
+    phase('model_construct')
     model = VincentNativeLM(config)
+
+    phase('peer_inventory')
     locations = {p.repo: (layer, i, p) for layer in model.layers
                  for i, p in enumerate(layer.peers)}
     if len(locations) != len(model.peer_ids) or set(specs) - set(locations):
         raise ValueError('Invalid peer inventory')
+
+    phase('expansion_install')
     for repo, blocks in specs.items():
         layer, index, peer = locations[repo]
         if not blocks:
@@ -141,33 +158,56 @@ def restore_streamed(root, *, max_bytes=LIMIT):
                     or spec['block_id'] in seen):
                 raise ValueError('Invalid peer expansion spec')
             seen.add(spec['block_id'])
+            phase('expansion_block_build')
             block = branch_factory(spec, model.d_model, use_int8=model.use_int8)
             reference = next(peer.parameters())
             new_blocks.append(block.to(device=reference.device, dtype=reference.dtype))
+        phase('expansion_bank_wrap')
         layer.peers[index] = PeerBlockBank(peer, new_blocks).to(next(peer.parameters()).device)
+
+    phase('expansion_config_bind')
     model.config['peer_expansion'] = copy.deepcopy(specs)
     if list(model.peer_ids) != manifest['peer_ids'] or len(model.peer_ids) != manifest['peer_count']:
         raise ValueError('Peer inventory mismatch')
+
+    phase('tensor_index_read')
     index = json.loads((root/'model.safetensors.index.json').read_text())['weight_map']
-    target = model.state_dict(); seen = set()
+    target = model.state_dict()
+    seen = set()
+    phase('tensor_inventory')
     if set(target) != set(index) or len(index) != manifest['tensor_count']:
         raise ValueError('Checkpoint tensor inventory mismatch')
+
+    phase('tensor_alias_check')
     pointers = [v.untyped_storage().data_ptr() for v in target.values() if v.numel()]
     if len(set(pointers)) != len(pointers):
         raise ValueError('Aliased state requires reference restore')
+
     with torch.no_grad():
         for name in manifest['shard_sha256']:
+            phase('tensor_shard_open')
             with safe_open(str(root/name), framework='pt', device='cpu') as shard:
                 for key in shard.keys():
                     if key in seen or index.get(key) != name:
                         raise ValueError('Shard/index mismatch')
+                    phase('tensor_materialize')
                     tensor = shard.get_tensor(key)
+                    phase('tensor_shape_dtype_check')
                     if tensor.shape != target[key].shape or tensor.dtype != target[key].dtype:
                         raise ValueError('Tensor shape/dtype mismatch')
-                    target[key].copy_(tensor); seen.add(key); del tensor
+                    phase('tensor_copy')
+                    target[key].copy_(tensor)
+                    seen.add(key)
+                    del tensor
+
+    phase('tensor_completeness')
     if seen != set(index) or any(sha(root/name) != digest for name,digest in expected.items()):
         raise ValueError('Incomplete or changed checkpoint')
-    return model, VincentNeutralTokenizer.load(root/'tokenizer.json'), manifest
+
+    phase('tokenizer_load')
+    tokenizer = VincentNeutralTokenizer.load(root/'tokenizer.json')
+    phase('restore_complete')
+    return model, tokenizer, manifest
 
 
 def head_step(model, ids, labels, optimizer, *, accumulation=1):
