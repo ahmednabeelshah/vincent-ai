@@ -16,15 +16,11 @@ The optional Databricks lane now persists retry eligibility instead of retrying 
 - No request loop sleeps or retries. No quota response triggers model fallback. Existing single-task lease, fingerprint deduplication, concurrency serialization, separate credential-free CPU test, and isolated candidate publication gates remain in place.
 - Existing role-based reasoning/coding model selection and model-not-found-only fallbacks remain unchanged. No new provider or model route is enabled.
 
-The cooldown state resumes when the external-coding claim stage is invoked after its retry deadline. The repository currently has no separate non-Claude 15-minute dispatcher for this lane. The only */15-minute workflow is the existing Databricks completion watcher owned by Claude; it was not edited or reused. Therefore this change does not claim that a recurring wake-up trigger has been activated.
+The cooldown state resumes when the external-coding claim stage is invoked after its retry deadline. It is now invoked through workflow_call by the existing five-minute vincent-autonomous-controller.yml schedule; no new scheduler or cron is created. The separate 15-minute Databricks completion watcher owned by Claude is not edited or reused. The reusable call skips the unified workflow's native cycle job and runs alongside the controller's independent scan.
 
 ## Zero-cost gate
 
-Live inference remains disabled. The workflow now requires both:
-- VINCENT_DATABRICKS_OWNER_AUTHORIZED == true
-- VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == true
-
-The second value is an owner attestation and must be backed by account-level evidence. It is not inferred from a Free Edition account label, model catalog visibility, endpoint discovery, or a successful read-only Gateway request.
+The workflow requires VINCENT_DATABRICKS_OWNER_AUTHORIZED == true and an explicitly configured VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED value (true or false); an unset value blocks. True is the owner's zero-cost attestation. False records unverified pricing and is accepted only when the exact queue task carries owner_authorized=true, an exact authorized_task_id, cost_risk_accepted=true and maximum_live_cycles=1. The owner explicitly accepted possible primary Databricks inference charges for one live test task; this is not a claim of zero cost or a standing cost waiver. The billing variable remains false.
 
 Databricks Free Edition is documented as a no-cost workspace subject to fair-use quotas, but that documentation does not promise that Foundation Model API inference tokens are free. Foundation Model APIs offer pay-per-token and provisioned-throughput modes. The published price table lists positive pay-per-token rates for the configured Qwen 3.5 122B, GPT-OSS and Llama model services. The API's quota guidance also distinguishes throttling from quota exhaustion; 429/RESOURCE_EXHAUSTED can take hours to recover and may have billing implications.
 
@@ -35,7 +31,7 @@ Official references reviewed:
 - https://docs.databricks.com/aws/en/machine-learning/foundation-model-apis/limits
 - https://www.databricks.com/product/pricing/foundation-model-serving
 
-No available repository or connector evidence proves that all configured model input/output tokens, inference SKUs, Gateway features, taxes or other charges are offset to ₹0. Keep VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED=false until an owner-visible billing/usage record establishes that exact coverage. The positive gate above means an unset or false value fails closed.
+No available repository or connector evidence proves that all configured model input/output tokens, inference SKUs, Gateway features, taxes or other charges are offset to ₹0. The current one-shot owner authorization explicitly accepts that uncertainty for the primary Databricks models only. No account upgrade, external paid fallback provider, or quota bypass is allowed. Future tasks require their own task-scoped owner authorization; the current task is limited to one logical cycle, including provider cooldown recovery.
 
 ## Controlled verification
 
@@ -47,12 +43,12 @@ Offline test coverage added for:
 - Resuming the same REPAIR_PENDING item only after its recorded reset while retaining patch and feedback.
 - A mocked model-backed proposal followed by the existing credential-free isolated CPU test, isolated candidate push, and human-review receipt.
 
-The end-to-end test uses synthetic fixtures and a mocked model pipeline. It consumes no Databricks inference tokens and is not evidence of live model permission, inference coverage or a live provider recovery. GitHub Actions run 51517728476 completed successfully on tested code head f08988ae1910a27cc01eea2976303555e609507e (workflow run 615, contracts job). The external-coding engine suite passed 47/47, workflow gate suite 5/5, and native research contract suites passed 31/31 (9 + 1 + 13 + 8), for 83 passing tests total. The full contracts job conclusion was success. On the research-branch push, the native research cycle and all external-coding jobs were skipped by their main/manual-dispatch guards. The test run did not invoke Databricks inference.
+The end-to-end test uses synthetic fixtures and a mocked model pipeline; it does not consume Databricks inference tokens. GitHub Actions run 51517728476 passed 83 tests on code head f08988ae1910a27cc01eea2976303555e609507e. The expanded one-shot authorization, cooldown inspection and existing-controller integration are undergoing fresh branch CI. The controller's push validation skips the external lane on feature branches; live claim remains main-only.
 
 ## Boundaries and activation decision
 
-No live Databricks inference, task claim, candidate, recurring dispatch, provider setting, native checkpoint, neural bank, Claude controller/watcher, native research workflow, production deployment, or paid resource was changed or invoked.
+No live Databricks inference has been invoked in this activation attempt yet. No provider settings, native checkpoints, neural banks, Claude controller/watcher or production deployment have been changed. The existing controller cadence is reused; no new scheduler was added.
 
-The existing GitHub CPU/native research path remains independent and unchanged. External coding remains optional and skipped unless the verified zero-cost gate and owner authorization both pass. A distinct non-Claude recurring dispatcher and one successful live, zero-cost, independently CPU-validated first cycle remain prerequisites for recurring activation. No schedule has been added or enabled in this change.
+The existing GitHub CPU/native research path remains independent and unchanged. External coding is an optional reusable job in the existing five-minute controller. The current queue authorizes only external-coding-cooldown-inspection-001 for one logical live cycle. After success or terminal failure, the task is held for human review; future tasks need their own owner authorization. No separate scheduler is added.
 
-Pre-merge safety note: main is unchanged and its current manual external-coding claim predicate still checks VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'false'. The true-only zero-cost predicate is in this unmerged draft PR only. Do not manually dispatch the main workflow while billing coverage is unverified. Review and merge the fail-closed guard correction before any future activation.
+Pre-merge safety: main remains unchanged until PR #69 is merged. Feature-branch CI runs offline contracts only; the live external claim is restricted to main and the existing controller schedule/manual dispatch. The queued task is stored on the persistent state branch and cannot be claimed from this feature branch.
