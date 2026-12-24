@@ -112,6 +112,7 @@ def main():
             "error_code": safe_error_code(exc),
             "diagnostic_id": diagnostic_id,
             "memory": executor._memory_diagnostics(),
+            "graph_diagnostics": getattr(executor, "_GRAPH_DIAGNOSTICS", None),
             "actual_model": False,
             "checkpoint_writes": 0,
             "model_or_data_published": False,
