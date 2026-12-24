@@ -182,17 +182,28 @@ class DatabricksClient:
             self.last_http_status = exc.code
             raw = exc.read(4096).decode("utf-8", "replace")
             try:
-                body=json.loads(raw); err=body.get("error",body)
-                code=str(err.get("code") or err.get("type") or "") if isinstance(err,Mapping) else ""
-                message=_safe_error(err.get("message",code) if isinstance(err,Mapping) else err)
-            except (ValueError,TypeError): code,message="",_safe_error(raw)
-            low=(code+" "+message).lower()
-            if exc.code==429 or "quota" in low or "rate_limit" in low:
-                raise QuotaExceededError(message,exc.code,"QUOTA_OR_RATE_LIMIT") from None
-            if exc.code in (401,403):
-                raise AuthenticationError(message,exc.code,"AUTH_OR_PERMISSION") from None
-            if exc.code==404: raise ModelUnavailableError(message,exc.code,"MODEL_NOT_FOUND") from None
-            raise ProviderError(message,exc.code,"HTTP_PROVIDER_ERROR") from None
+                body = json.loads(raw)
+                err = body.get("error", body)
+                code = str(err.get("code") or err.get("type") or "") if isinstance(err, Mapping) else ""
+                message = _safe_error(err.get("message", code) if isinstance(err, Mapping) else err)
+            except (ValueError, TypeError):
+                body, err, code, message = {}, {}, "", _safe_error(raw)
+            retry_after, retry_at = _retry_metadata(exc.headers, err)
+            low = (code + " " + message).lower()
+            if exc.code == 429 or "quota" in low or "rate_limit" in low or "resource_exhausted" in low:
+                raise QuotaExceededError(message, exc.code, "QUOTA_OR_RATE_LIMIT",
+                                         retry_after, retry_at) from None
+            if exc.code in (401, 403):
+                raise AuthenticationError(message, exc.code, "AUTH_OR_PERMISSION") from None
+            if exc.code == 404:
+                raise ModelUnavailableError(message, exc.code, "MODEL_NOT_FOUND") from None
+            # Only documented temporary-unavailable responses are automatically resumable.
+            # 504 and ambiguous transport failures are not retried automatically.
+            if exc.code == 503 or "temporarily_unavailable" in low:
+                raise TemporaryProviderUnavailableError(
+                    message, exc.code, "TEMPORARY_UNAVAILABLE", retry_after, retry_at
+                ) from None
+            raise ProviderError(message, exc.code, "HTTP_PROVIDER_ERROR") from None
         except (urllib.error.URLError,TimeoutError,OSError) as exc:
             self.last_http_status = None
             raise ProviderError(_safe_error(type(exc).__name__),code="TRANSPORT_ERROR") from None
