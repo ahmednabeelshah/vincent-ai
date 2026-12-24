@@ -548,6 +548,10 @@ def command_propose(args) -> int:
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     with DatabricksClient() as client:
+        if experiment or restricted:
+            route = standing.evidence_coding_route(_read_json(state / "queue.json"))
+            if route:
+                client.research_coding_model = route
         if policy:
             client.request_guard = lambda: standing.refresh_guard(
                 state, policy, task["task_id"], os.environ["GITHUB_RUN_ID"])
