@@ -1,5 +1,6 @@
 """Safe, stage-aware diagnostics for the Databricks coding lane."""
 from __future__ import annotations
+import json
 
 from .client import (
     AuthenticationError, ContextWindowError, EmptyModelResponse, ModelUnavailableError,
@@ -16,7 +17,7 @@ def classify_error(exc: BaseException, stage: str) -> str:
         return "AUTH_OR_PERMISSION"
     if isinstance(exc, ContextWindowError) or code in {"CONTEXT_OVERFLOW", "CYCLE_DEADLINE"}:
         return "CONTEXT"
-    if isinstance(exc, EmptyModelResponse) or code in {"MALFORMED_RESPONSE", "MISSING_CHOICE", "EMPTY_RESPONSE"}:
+    if isinstance(exc, EmptyModelResponse) or isinstance(exc, json.JSONDecodeError) or code in {"MALFORMED_RESPONSE", "MISSING_CHOICE", "EMPTY_RESPONSE"}:
         return "MODEL_RESPONSE"
     if isinstance(exc, ModelUnavailableError) or code == "MODEL_NOT_FOUND":
         return "MODEL_UNAVAILABLE"
