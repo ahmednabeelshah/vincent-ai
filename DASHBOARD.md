@@ -1,6 +1,6 @@
 # Vincent external research dashboard
 
-Standing mode: **PROVIDER_OR_SECURITY_HOLD**
+Standing mode: **PENDING_LIVE_VALIDATION**
 
 Billing: UNVERIFIED (owner accepts existing inference pricing uncertainty).
 No GPU, paid fallback, additional scheduler, checkpoint changes, or automatic candidate merges.
@@ -32,8 +32,9 @@ No GPU, paid fallback, additional scheduler, checkpoint changes, or automatic ca
 | auto-research-89185d26b90c5c7822fe466877959bbb | REVIEW_HOLD | 1 |
 | auto-research-9ff38595189af65bd17999acb1688ad9 | HOLD_INCOMPLETE_RECEIPT | 1 |
 | auto-research-77d9e5bd319fc1c1aa1e7031acdffe8e | REVIEW_HOLD | 1 |
+| auto-research-0adfb08c002ffce7db3c4882648151e4 | QUEUED | 0 |
 
-Discovery inventory: {"modules_with_linked_tests": 59, "novel_experiments": 353, "public_modules_inspected": 109, "test_files_inspected": 48, "weaknesses_detected": 97}
+Discovery inventory: {"modules_with_linked_tests": 59, "novel_experiments": 352, "public_modules_inspected": 109, "test_files_inspected": 48, "weaknesses_detected": 97}
 
 Persistent queue, journal and per-run receipts are the authoritative research memory.
 Dynamic source/test inventory is re-evaluated each eligible cycle; exact attempted evidence is not repeated.

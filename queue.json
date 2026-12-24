@@ -1,9 +1,9 @@
 {
   "discovery_inventory": {
-    "modules_with_linked_tests": 59,
-    "novel_experiments": 353,
     "public_modules_inspected": 109,
     "test_files_inspected": 48,
+    "modules_with_linked_tests": 59,
+    "novel_experiments": 352,
     "weaknesses_detected": 97
   },
   "schema_version": 1,
@@ -2519,6 +2519,60 @@
           "severity": 5
         }
       ]
+    },
+    {
+      "task_id": "auto-research-0adfb08c002ffce7db3c4882648151e4",
+      "opportunity_id": "0adfb08c002ffce7db3c4882648151e4b69dec9b275329fba492b8c4443af51c",
+      "opportunity_evidence": "0adfb08c002ffce7db3c4882648151e4b69dec9b275329fba492b8c4443af51c",
+      "experiment_spec": {
+        "scopes": [
+          {
+            "path": "vincent/datafactory/generators/langid.py",
+            "kind": "function",
+            "name": "detect",
+            "nodes": 309,
+            "loops": 6,
+            "branches": 7
+          }
+        ],
+        "files": {
+          "vincent/datafactory/generators/langid.py": "3161500d2b6ba8fd1c6c80363355931721d505dd5df7ad7c5ad140a87dee38d7"
+        },
+        "test": "tests/test_ws_data.py",
+        "test_sha256": "5950457c3524b9942abdb4324f86084e3db3beb2f10f99f497736dbb38335d20",
+        "experiment": "regression_or_efficiency"
+      },
+      "status": "QUEUED",
+      "target_branch": "main",
+      "logical_base_sha": "4adf81fdd7cec62b1021f3cdef30c0075b67586f",
+      "task": "Independently inspect this evidence-selected research scope: vincent/datafactory/generators/langid.py:detect. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
+      "context_paths": [
+        "tests/test_ws_data.py",
+        "vincent/datafactory/generators/langid.py"
+      ],
+      "editable_paths": [
+        "vincent/datafactory/generators/langid.py"
+      ],
+      "test_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_ws_data.py"
+      ],
+      "test_timeout_seconds": 600,
+      "test_ram_mb": 4096,
+      "owner_authorized_live_cycles_started": 0,
+      "owner_authorization": {
+        "owner_authorized": true,
+        "authorized_task_id": "auto-research-0adfb08c002ffce7db3c4882648151e4",
+        "billing_status": "VERIFIED_FREE",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "allow_cpu_self_correction": true,
+        "source": "Explicit owner authorization 2026-12-24 for live DeepSeek V4.1 Flash validation"
+      },
+      "generate_independent_acceptance_test": true
     }
   ]
 }
