@@ -105,6 +105,11 @@ class DynamicResearchTests(unittest.TestCase):
             "last_failure_diagnostics": {
                 "validation_rule": "PATCH_EMPTY",
                 "stage": "correction_validation",
+                "patch_regeneration_attempts": 2,
+                "patch_regeneration_rules": ["PATCH_TRUNCATED_RESPONSE", "PATCH_EMPTY"],
+                "request_count": 4,
+                "output_tokens": 7581,
+                "retry_eligible": False,
             },
             "experiment_spec": {"scopes": [{
                 "path": "vincent/engine.py", "kind": "class", "name": "Counter",
@@ -115,6 +120,11 @@ class DynamicResearchTests(unittest.TestCase):
         context = standing.failure_context(queue, method_specs[0])
         self.assertEqual(context[0]["error_code"], "PATCH_EMPTY")
         self.assertEqual(context[0]["scope_name"], "Counter")
+        self.assertEqual(context[0]["patch_regeneration_rules"], [
+            "PATCH_TRUNCATED_RESPONSE", "PATCH_EMPTY"
+        ])
+        self.assertEqual(context[0]["request_count"], 4)
+        self.assertFalse(context[0]["retry_eligible"])
         base = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
         evidence = discovery.digest(method_specs[0])
         revised = standing.task_template(method_specs[0], base, evidence, {}, context)
