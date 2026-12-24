@@ -393,7 +393,7 @@ class GroqFreeTierContracts(unittest.TestCase):
                 self.assertEqual(client._token, "test-key")
 
     def test_groq_continuation_preserves_full_output_and_usage(self):
-        from vincent.external_coding.groq_client import GroqClient
+        from vincent.external_coding.groq_client import GroqClient, GROQ_MODEL_REGISTRY
         replies = [
             {"choices":[{"message":{"content":"first"},"finish_reason":"length"}],
              "usage":{"prompt_tokens":13,"completion_tokens":17}},
