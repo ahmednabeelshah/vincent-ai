@@ -14,10 +14,17 @@ class ActualCPUValidationNotebookTests(unittest.TestCase):
         self.assertTrue(source.startswith("# Databricks notebook source\n"))
         compile(source, str(path), "exec")
         for required in (
-            "private_v9b_bundle import inventory",
+            "bridge/private_v9b_bundle.py",
+            "inventory = private_bundle.inventory",
             "restore_streamed",
             "verified_checkpoint",
             "PROMPT_COUNT = 50",
+            "ENGINE_COMMIT = \"957dec79aaf5c074a188f443831b72f6526f76b5\"",
+            "git fetch --depth=1 --filter=blob:none",
+            "ENGINE_PINS",
+            "enter(4)",
+            "617_426_443",
+            "617_604_400",
             'audit="all"',
             "fold_bridges=fold",
             "lvpa=lvpa",
@@ -42,7 +49,8 @@ class ActualCPUValidationNotebookTests(unittest.TestCase):
             "print(",
         ):
             self.assertNotIn(forbidden, source)
-        self.assertNotIn("generated_text", source[source.index("dbutils.notebook.exit"):])
+        self.assertEqual(source.count("dbutils.notebook.exit"), 2)
+        self.assertNotIn("generated_text", source[source.rindex("dbutils.notebook.exit"):])
         self.assertIn("29 registered datasets remain quarantined", source)
 
 

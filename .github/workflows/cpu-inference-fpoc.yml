@@ -55,6 +55,34 @@ jobs:
           /tmp/vincpu/bin/python -m pytest tests/test_cpu_actual_validation_notebook.py -q
           /tmp/vincpu/bin/python -m unittest experiments.v9b_r3.prototype.test_vfold_runtime_guard -v
           /tmp/vincpu/bin/python -m unittest experiments.v9b_r3.test_cpu_certificates -v
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ahmednabeelshah/vincent-ai
+          ref: 957dec79aaf5c074a188f443831b72f6526f76b5
+          path: v9b-engine
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Install pinned native-engine CPU dependencies
+        run: /tmp/vincpu/bin/pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r v9b-engine/experiments/v9b_next/requirements.lock
+      - name: Test bridge folding against the pinned native engine
+        run: |
+          mkdir -p v9b-engine/vincent/neural_fusion
+          cp vincent/neural_fusion/bridge_fold.py v9b-engine/vincent/neural_fusion/bridge_fold.py
+          PYTHONPATH="$GITHUB_WORKSPACE/v9b-engine:$GITHUB_WORKSPACE" /tmp/vincpu/bin/python - <<'PY'
+          import sys
+          import unittest
+          from experiments.v9b_engine.resources import enter
+          enter(4)
+          suite = unittest.defaultTestLoader.loadTestsFromName(
+              "experiments.v9b_r3.test_cpu_inference_acceleration"
+          )
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.wasSuccessful():
+              raise SystemExit(1)
+          import pytest
+          raise SystemExit(pytest.main(["tests/test_bridge_fold.py", "-q"]))
+          PY
       - name: Detect original prototype AVX-512 requirements
         id: isa
         shell: bash
