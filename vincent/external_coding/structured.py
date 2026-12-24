@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ast
 import difflib
+import hashlib
 import re
 
 from .pipeline import PatchValidationError, validate_editable_paths
@@ -140,7 +141,7 @@ def construct(text, sources, scopes, finish_reason="stop"):
         error = _error("PATCH_EMPTY", "No complete structured replacement")
         error.diagnostics = {
             "reason": "NO_EDIT_BLOCKS",
-            "response_sha256": __import__("hashlib").sha256(text.encode("utf-8")).hexdigest(),
+            "response_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
             "response_chars": len(text),
             "approved_headers": len(headers),
             "headers_present": sum(1 for header in headers if header in lines),
