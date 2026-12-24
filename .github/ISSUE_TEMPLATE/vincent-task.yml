@@ -1,0 +1,71 @@
+name: Vincent Agent Task
+description: Create one canonical, coordinator-managed agent assignment
+title: "[Vincent Task][AGENT] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use only for coordinator-approved work. Search Task-ID and semantic duplicates first. The ChatGPT coordinator owns verification and closure.
+  - type: input
+    id: task_id
+    attributes:
+      label: Immutable Task-ID
+      placeholder: VCT-YYYYMMDD-NNN
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Assigned agent
+      options:
+        - Claude
+        - Gemini
+        - Free ChatGPT
+        - Muse
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - P0
+        - P1
+        - P2
+        - P3
+    validations:
+      required: true
+  - type: input
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: "Use None or issue numbers, e.g. #20, #25."
+      placeholder: None
+    validations:
+      required: true
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective and scope
+      description: State measurable outcome, allowed work and out-of-scope actions.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Each criterion must be independently verifiable.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence required
+      description: Commits, PRs, files, exact test commands and actual outputs.
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: |
+        Keep the issue open until the ChatGPT coordinator independently verifies the evidence. Agents must not close their own tasks. Do not include credentials or sensitive data.
