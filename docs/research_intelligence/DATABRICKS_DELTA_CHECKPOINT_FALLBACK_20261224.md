@@ -1,0 +1,62 @@
+# Vincent Delta checkpoint pointer fallback
+
+Date: 2026-12-24 IST  
+Status: isolated implementation in PR; live workflow is branch-scoped; promotion remains disabled.
+
+## Dedicated storage and identity
+
+- Service principal: \`vincent-checkpoint-sync\`.
+- Volume: \`/Volumes/workspace/default/vincent_checkpoint_sync\`.
+- Required Volume grants already reported by owner: \`USE CATALOG\`, \`USE SCHEMA\`, \`READ VOLUME\`, \`WRITE VOLUME\`.
+- GitHub Actions secret: \`DATABRICKS_CHECKPOINT_CLIENT_SECRET\`.
+- GitHub Actions variables: \`DATABRICKS_CHECKPOINT_CLIENT_ID\`, \`DATABRICKS_CHECKPOINT_VOLUME\`, and the existing \`DATABRICKS_HOST\`.
+- OAuth uses workspace M2M client credentials at \`/oidc/v1/token\`, requesting only the \`files\` API scope. The client secret is never passed to generated code, written to artifacts, or logged. The inference credential is never read.
+- Files API 3.0 is not used. The adapter uses Files API 2.0 on the existing workspace host.
+
+## Storage protocol
+
+Immutable checkpoint payloads remain in the dedicated Volume under the existing protocol layout (\`versions/<version>/weights.pt\`, \`delta.pt\`, \`optimizer.pt\`, \`rng_state.pt\`, and \`manifest.json\`). Every upload uses Files API 2.0 \`PUT /api/2.0/fs/files/<absolute-volume-path>?overwrite=false\`. A collision is never overwritten; callers read back and verify the exact serialized or tensor hash.
+
+The active pointer is virtual to the existing \`CheckpointStorageAdapter\` interface and stored in a path-based, metadata-only Delta table rooted at:
+
+\`\`\`
+/Volumes/workspace/default/vincent_checkpoint_sync/_delta_pointer/
+  _delta_log/
+    00000000000000000000.json
+    00000000000000000001.json
+    ...
+\`\`\`
+
+This is deliberately not a registered Unity Catalog table and contains no data rows. The pointer JSON and its request hash are held in Delta \`metaData.configuration\` table properties. Each generation is an immutable Delta transaction-log commit containing a full metadata action and commitInfo. The Delta log's next version filename is the serialization point.
+
+The protocol uses Delta's normal versioned transaction log rather than a read-then-overwrite:
+1. Read the latest commit and derive an opaque expected token as SHA-256 of its exact bytes.
+2. Validate the expected token, active generation, and \`previous_version\` parent against the caller's pointer.
+3. Prepare the next Delta commit with generation + 1, pointer JSON, and deterministic request hash.
+4. Create the next numbered commit file with Files API 2.0 \`overwrite=false\`.
+5. If another writer created that version first, re-read the latest commit. Accept only an exact pointer payload match (idempotent retry); otherwise return a CAS conflict.
+6. Readers resolve only the latest committed Delta metadata and validate the pointer hash before reconstructing immutable manifest ancestry and payloads.
+
+No mutable pointer file, ETag, SQL warehouse, Spark job, Jobs API, scheduler, or compute is used. The Volume privileges already granted are sufficient for this path; no extra Delta table grants are requested. If a registered Unity Catalog table is later required, that is a separate design and requires an existing zero-cost SQL endpoint plus explicit table-level grants. Do not create or start a warehouse.
+
+## Controller integration
+
+\`checkpoint_storage_from_environment()\` selects the Delta Volume adapter only when all four required variables are present: \`DATABRICKS_HOST\`, \`DATABRICKS_CHECKPOINT_CLIENT_ID\`, \`DATABRICKS_CHECKPOINT_CLIENT_SECRET\`, and \`DATABRICKS_CHECKPOINT_VOLUME\`. Partial configuration fails closed instead of silently using local storage. With none present, existing local fixture behavior remains available for offline tests.
+
+The existing \`run_native_coordination_step\` uses this factory when no adapter is injected. Its \`live_promotion_enabled\` default remains false. The original 617.43M checkpoint is not uploaded, copied, or modified by this integration. Candidate creation and exact restoration do not authorize promotion. The existing HMAC-signed AntiGravity acceptance receipt and promotion gate remain mandatory.
+
+## Validation
+
+- Offline HTTP fixture tests cover M2M token exchange (scope \`files\`), immutable create-only writes, Delta-log concurrent writer fencing, incremental tensor reconstruction, optimizer state, RNG state, and a fresh adapter instance.
+- A narrowly branch-scoped GitHub Actions workflow runs the same contracts, then performs a small live synthetic checkpoint write/read against the dedicated Volume. It uses a unique \`verification/\` namespace and never touches the production pointer or original checkpoint.
+- The live workflow is intended to run twice: the first execution seeds a tiny synthetic base + delta; the next independent workflow execution restores it from the same Volume and verifies exact tensor/optimizer/RNG state. Each run also races two writers in its own unique namespace and expects one commit and one conflict.
+- This is not a full 617.43M checkpoint restore. It is a storage-protocol proof using small synthetic tensors. No model training, Databricks compute, SQL warehouse, CPU research job, GPU, or inference call is part of the probe.
+- The workflow emits a redacted execution receipt only. No OAuth token, secret, authorization header, or model checkpoint bytes are printed.
+
+## Explicit exclusions and remaining review
+
+- Claude's Volume and paths are not read, listed, mounted, or modified.
+- Existing native CPU and independent research workloads are not queried or submitted.
+- Live promotion, rollback, production pointer mutation, and original checkpoint upload remain disabled.
+- AntiGravity must independently confirm that a metadata-only Delta table and its \`metaData.configuration\` pointer property are compatible with the existing controller and acceptable under its checkpoint schema. If it requires a registered UC Delta table or row-based pointer, do not silently switch to SQL or provision compute.
+- Files API 2.0 supports create-only uploads but not conditional overwrite. The correctness of pointer concurrency therefore depends on the service's atomic \`overwrite=false\` create behavior for the same Delta commit path. The local fixture is not proof of remote behavior; the live two-writer test is mandatory before integration.

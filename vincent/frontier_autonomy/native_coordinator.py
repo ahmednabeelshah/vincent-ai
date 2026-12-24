@@ -17,11 +17,11 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 import torch
 import torch.nn as nn
 
+from vincent.delta_checkpoint_store import checkpoint_storage_from_environment
 from vincent.checkpoint_sync import (
     AcceptanceReceipt,
     CheckpointStorageAdapter,
     IncrementalCheckpointSync,
-    LocalFixtureStorageAdapter,
     capture_rng_state,
     restore_rng_state,
 )
@@ -156,7 +156,7 @@ def run_native_coordination_step(
     if "block.0.weight_q" not in model_tensors or "block.0.weight_scale" not in model_tensors:
         raise KeyError("model_tensors must contain verified 'block.0.weight_q' and 'block.0.weight_scale'")
 
-    storage = adapter or LocalFixtureStorageAdapter(work_dir / "checkpoint_sync_store")
+    storage = adapter or checkpoint_storage_from_environment(work_dir)
     sync = IncrementalCheckpointSync(storage, live_promotion_enabled=live_promotion_enabled)
 
     if sync.get_active_version().get("active_version") is None:
