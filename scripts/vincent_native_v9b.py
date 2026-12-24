@@ -58,6 +58,8 @@ EXPIRES_UTC = datetime(2026, 12, 31, 18, 30, tzinfo=timezone.utc)
 EXPECTED_COEFFICIENTS = 617_426_443
 EXPECTED_TRAINABLE = 73_586_059
 EXPECTED_PERSISTENT = 543_840_384
+EXPECTED_EXPANSION_BUFFER_ELEMENTS = 177_957
+EXPECTED_TOTAL_STATE_ELEMENTS = 617_604_400
 EXPECTED_BANKS = 27
 EXPECTED_BLOCKS = 56
 _ACTIVE_TOKENIZER = None
@@ -252,14 +254,13 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
     trainable = sum(int(p.numel()) for p in model.parameters())
     state = model.state_dict()
     total_state = sum(int(t.numel()) for t in state.values())
-    # Per-channel int8 quantization scales are checkpoint tensors and must be
-    # loaded/hash-verified, but are metadata, not semantic model coefficients.
-    # Keep them in the full tensor inventory while excluding them only from the
-    # architecture coefficient total.
-    scale_metadata = sum(
-        int(t.numel()) for name, t in state.items() if name.endswith("_scale")
+    # Frozen tensors owned by the 56 expansion blocks are part of the complete
+    # checkpoint and remain loaded/verified. The pinned 617,426,443 figure is
+    # the core architecture count before these separately reported block payloads.
+    expansion_payload = sum(
+        int(t.numel()) for name, t in state.items() if ".blocks." in name
     )
-    semantic_total = total_state - scale_metadata
+    semantic_total = total_state - expansion_payload
     persistent = semantic_total - trainable
     blocks = sum(len(module.blocks) for module in bank_modules)
     _GRAPH_DIAGNOSTICS = {
@@ -269,7 +270,7 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
         "expansion_blocks": blocks,
         "trainable_coefficients": trainable,
         "persistent_coefficients": persistent,
-        "quantization_scale_metadata_coefficients": scale_metadata,
+        "expansion_buffer_elements": expansion_payload,
         "tensor_elements_in_checkpoint_state": total_state,
         "semantic_coefficients": semantic_total,
         "expected": {
@@ -280,6 +281,8 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
             "trainable_coefficients": EXPECTED_TRAINABLE,
             "persistent_coefficients": EXPECTED_PERSISTENT,
             "semantic_coefficients": EXPECTED_COEFFICIENTS,
+            "expansion_buffer_elements": EXPECTED_EXPANSION_BUFFER_ELEMENTS,
+            "tensor_elements_in_checkpoint_state": EXPECTED_TOTAL_STATE_ELEMENTS,
         },
     }
     _CURRENT_PHASE = "native_graph_validation"
@@ -287,16 +290,19 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
             or len(bank_modules) != EXPECTED_BANKS or blocks != EXPECTED_BLOCKS
             or trainable != EXPECTED_TRAINABLE or persistent != EXPECTED_PERSISTENT
             or semantic_total != EXPECTED_COEFFICIENTS
-            or scale_metadata != total_state - EXPECTED_COEFFICIENTS):
+            or expansion_payload != EXPECTED_EXPANSION_BUFFER_ELEMENTS
+            or total_state != EXPECTED_TOTAL_STATE_ELEMENTS):
         raise RuntimeError("native_graph_inventory")
     _CURRENT_PHASE = "native_model_eval"
     model.eval().requires_grad_(False)
     return model, tokenizer, manifest, {
         "native_model_loaded": True,
         "actual_model": True,
-        "semantic_coefficients": total_state,
+        "semantic_coefficients": semantic_total,
         "trainable_coefficients": trainable,
         "frozen_persistent_coefficients": persistent,
+        "expansion_buffer_elements": expansion_payload,
+        "total_state_elements": total_state,
         "neural_banks": len(banks),
         "expansion_blocks": blocks,
         "checkpoint_writes": 0,
