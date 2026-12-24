@@ -3,6 +3,7 @@ import stat
 import struct
 import hashlib
 import json
+import multiprocessing
 from pathlib import Path
 
 import pytest
@@ -149,4 +150,39 @@ def test_safetensors_malformed_payload_is_rejected_after_valid_checksum(tmp_path
     )
     with pytest.raises(ArtifactIntegrityError, match="decoded or verified"):
         store.get(key)
+    store.close()
+
+
+def _publish_cache_worker(root, key, tensors, barrier, results):
+    store = CompiledArtifactStore(root)
+    barrier.wait(timeout=10)
+    try:
+        results.put(("published", store.put(key, tensors)))
+    except ArtifactIntegrityError:
+        results.put(("rejected", False))
+    finally:
+        store.close()
+
+
+def test_concurrent_publishers_never_replace_a_completed_artifact(tmp_path):
+    tensors = {"folded": torch.arange(4096, dtype=torch.float32).reshape(64, 64)}
+    key = generate_key(tensors, {"format": "bridge-fold-v1"})
+    ctx = multiprocessing.get_context("fork")
+    barrier, results = ctx.Barrier(2), ctx.Queue()
+    workers = [ctx.Process(target=_publish_cache_worker,
+                           args=(str(tmp_path / "cache"), key, tensors, barrier, results))
+               for _ in range(2)]
+    for process in workers:
+        process.start()
+    for process in workers:
+        process.join(15)
+    assert all(not process.is_alive() for process in workers)
+    assert [process.exitcode for process in workers] == [0, 0]
+    outcomes = [results.get(timeout=2) for _ in workers]
+    assert sum(kind == "published" for kind, _ in outcomes) == 1, outcomes
+    store = CompiledArtifactStore(tmp_path / "cache")
+    loaded = store.get(key, key_tensors=tensors, metadata={"format": "bridge-fold-v1"})
+    assert torch.equal(loaded["folded"], tensors["folded"])
+    assert len(list((tmp_path / "cache").glob("*.vca"))) == 1
+    assert list((tmp_path / "cache").glob("*.tmp")) == []
     store.close()
