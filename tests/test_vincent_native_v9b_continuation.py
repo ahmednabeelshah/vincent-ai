@@ -1,4 +1,6 @@
 import unittest
+from datetime import datetime, timezone
+from pathlib import Path
 
 from scripts.vincent_native_v9b_continuation import next_stage
 
@@ -13,6 +15,11 @@ class NativeContinuationTests(unittest.TestCase):
             "checkpoint_inventory_verified": True,
             "checkpoint_writes": 0,
             "model_or_data_published": False,
+            "release_id": 484448688,
+            "asset_count": 6,
+            "semantic_coefficients": 617_426_443,
+            "neural_banks": 27,
+            "expansion_blocks": 56,
         }
         receipt.update(changes)
         prior = [
@@ -24,6 +31,11 @@ class NativeContinuationTests(unittest.TestCase):
                 "checkpoint_inventory_verified": True,
                 "checkpoint_writes": 0,
                 "model_or_data_published": False,
+                "release_id": 484448688,
+                "asset_count": 6,
+                "semantic_coefficients": 617_426_443,
+                "neural_banks": 27,
+                "expansion_blocks": 56,
             }
         ] if index == 2 else []
         return {"stage_index": index, "last_parent_run_id": parent, "receipts": prior + [receipt]}
@@ -54,6 +66,38 @@ class NativeContinuationTests(unittest.TestCase):
     def test_mutation_or_publication_is_rejected(self):
         self.assertIsNone(next_stage(self.state(1, "H-003", checkpoint_writes=1), "51525093692"))
         self.assertIsNone(next_stage(self.state(1, "H-003", model_or_data_published=True), "51525093692"))
+
+    def test_complete_native_inventory_is_required(self):
+        for changes in (
+            {"release_id": 484448687},
+            {"asset_count": 5},
+            {"semantic_coefficients": 617_426_442},
+            {"neural_banks": 26},
+            {"expansion_blocks": 55},
+        ):
+            with self.subTest(changes=changes):
+                self.assertIsNone(
+                    next_stage(self.state(1, "H-003", **changes), "51525093692")
+                )
+
+    def test_expired_authorization_is_terminal(self):
+        self.assertIsNone(
+            next_stage(
+                self.state(1, "H-003"),
+                "51525093692",
+                now=datetime(2027, 1, 1, 0, 0, tzinfo=timezone.utc),
+            )
+        )
+
+    def test_existing_workflow_chains_only_verified_receipts(self):
+        workflow = Path(".github/workflows/vincent-native-v9b-cpu.yml").read_text()
+        self.assertIn("timeout-minutes: 35", workflow)
+        self.assertIn("1800s", workflow)
+        self.assertIn("Dispatch receipt-gated native continuation", workflow)
+        self.assertIn("if: success()", workflow)
+        self.assertIn(
+            "python3 scripts/vincent_native_v9b_continuation.py dispatch", workflow
+        )
 
     def test_malformed_parent_is_rejected(self):
         self.assertIsNone(next_stage(self.state(1, "H-003"), "not-a-run-id"))
