@@ -492,10 +492,11 @@ def command_propose(args) -> int:
     _validate_task_authorization(task)
     policy = standing.read_policy(state)
     if task.get("owner_authorization", {}).get("standing_policy_id"):
-        if not policy or standing.standing_status(state, _read_json(state / "queue.json"),
+        queue_snapshot = _read_json(state / "queue.json")
+        if not policy or standing.standing_status(state, queue_snapshot,
                                                   _read_json(state / "journal.json"), policy) != "ACTIVE":
             raise CodingEngineError("Standing authorization unavailable")
-        standing.validate_standing_task(task, policy)
+        standing.validate_standing_task(task, policy, queue_snapshot)
     if policy and not policy["enabled"]:
         error = CodingEngineError("Owner revoked external coding")
         error.code = "OWNER_REVOKED"
@@ -600,6 +601,7 @@ def command_propose(args) -> int:
             "correction_completed": pipeline.stage_status["correction"],
             "patch_regeneration_attempts": getattr(pipeline, "patch_regeneration_attempts", 0),
             "patch_regeneration_rules": getattr(pipeline, "patch_regeneration_rules", []),
+            "response_diagnostics": getattr(pipeline, "response_diagnostics", []),
         },
         "test_timeout_seconds": min(600, max(60, int(task.get("test_timeout_seconds", 360)))),
         "test_ram_mb": min(8192, max(512, int(task.get("test_ram_mb", 4096)))),
@@ -819,11 +821,20 @@ def command_record(args) -> int:
     if isinstance(correction_count, bool) or not isinstance(correction_count, int) or correction_count < 0:
         correction_count = 0
     failure_diagnostics = {
+        "run_id": args.run_id,
         "stage": failure.get("stage"),
         "error_category": failure.get("error_category"),
         "validation_rule": failure.get("validation_rule"),
         "patch_sha256": failure.get("patch_sha256"),
         "patch_format_corrections": correction_count,
+        "patch_regeneration_attempts": failure.get("patch_regeneration_attempts"),
+        "patch_regeneration_rules": failure.get("patch_regeneration_rules"),
+        "response_diagnostics": failure.get("response_diagnostics"),
+        "retry_eligible": failure.get("retry_eligible"),
+        "request_count": failure.get("request_count"),
+        "input_tokens": failure.get("input_tokens"),
+        "output_tokens": failure.get("output_tokens"),
+        "models": failure.get("models"),
         "model_usage": failure.get("model_usage") or summarize_model_usage(failure.get("requests", [])),
     }
     failure_diagnostics = {
@@ -969,6 +980,7 @@ def command_record(args) -> int:
             "correction_completed": failure.get("correction_completed", False),
             "patch_regeneration_attempts": failure.get("patch_regeneration_attempts", 0),
             "patch_regeneration_rules": failure.get("patch_regeneration_rules", []),
+            "response_diagnostics": failure.get("response_diagnostics", []),
         },
         "failure_code": failure.get("code"),
         "failure_stage": failure.get("stage"),
@@ -1052,6 +1064,7 @@ def main(argv=None) -> int:
                 "patch_format_corrections":pipeline.patch_format_corrections if pipeline else 0,
                 "patch_regeneration_attempts":getattr(pipeline, "patch_regeneration_attempts", 0),
                 "patch_regeneration_rules":getattr(pipeline, "patch_regeneration_rules", []),
+                "response_diagnostics":getattr(pipeline, "response_diagnostics", []),
                 "models":pipeline.models if pipeline else {},
                 "usage":pipeline.usage if pipeline else {},
                 "retry_after_seconds":getattr(exc, "retry_after_seconds", None),

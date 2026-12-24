@@ -16,15 +16,28 @@ def _error(code, message):
     return PatchValidationError(code, message)
 
 
+def _header(scope):
+    name = (
+        scope["class_name"] + "." + scope["name"]
+        if scope["kind"] == "method" else (scope["name"] or "-")
+    )
+    return "# VINCENT_EDIT " + scope["path"] + " " + scope["kind"] + " " + name
+
+
 def instruction(scopes):
     if len(scopes) == 1 and scopes[0]["kind"] != "module":
         scope = scopes[0]
+        name = (
+            scope["class_name"] + "." + scope["name"]
+            if scope["kind"] == "method" else scope["name"]
+        )
         return ("Return only the COMPLETE Python " + scope["kind"] + " source for " +
-                scope["path"] + ((" named " + scope["name"]) if scope["name"] else "") +
-                ". Preserve the exact original declaration and signatures. No prose or diff headers. "
-                "Plain Python or a single Python code fence is accepted; scope is assigned by the trusted engine. "
+                scope["path"] + ((" named " + name) if name else "") +
+                ". Preserve the exact original declaration and signatures. No prose or diff headers. " +
+                "For a method, return the complete method as an unindented function declaration; the trusted engine restores class indentation. " +
+                "Plain Python or a single Python code fence is accepted; scope is assigned by the trusted engine. " +
                 "No partial functions, omitted lines, imports outside allowed scope, or test edits.")
-    rows = ["# VINCENT_EDIT " + s["path"] + " " + s["kind"] + " " + (s["name"] or "-") for s in scopes]
+    rows = [_header(scope) for scope in scopes]
     return ("Return one or more exact approved edit blocks, no prose or diff headers. "
             "Each block begins with one approved header below, followed by the COMPLETE Python declaration "
             "or module source, followed by the separate literal line " + BLOCK_END +
@@ -34,11 +47,38 @@ def instruction(scopes):
 
 
 def _named(tree, scope):
-    cls = (ast.ClassDef,) if scope["kind"] == "class" else (ast.FunctionDef, ast.AsyncFunctionDef)
-    nodes = [n for n in tree.body if isinstance(n, cls) and n.name == scope["name"]]
+    if scope["kind"] == "method":
+        classes = [
+            n for n in tree.body
+            if isinstance(n, ast.ClassDef) and n.name == scope["class_name"]
+        ]
+        if len(classes) != 1:
+            raise _error("PATCH_STRUCTURED_DECLARATION_INVALID", "Approved method class missing or duplicated")
+        nodes = [
+            n for n in classes[0].body
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == scope["name"]
+        ]
+    else:
+        cls = (ast.ClassDef,) if scope["kind"] == "class" else (ast.FunctionDef, ast.AsyncFunctionDef)
+        nodes = [n for n in tree.body if isinstance(n, cls) and n.name == scope["name"]]
     if len(nodes) != 1:
         raise _error("PATCH_STRUCTURED_DECLARATION_INVALID", "Approved declaration missing or duplicated")
     return nodes[0]
+
+
+def _parse_method(source):
+    import textwrap
+
+    normalized = textwrap.dedent(source).strip("\n")
+    if not normalized:
+        raise _error("PATCH_STRUCTURED_FORMAT_INVALID", "Empty method replacement")
+    wrapped = "class _VincentMethodScope:\n" + textwrap.indent(normalized, "    ") + "\n"
+    tree = _parse(wrapped)
+    if (len(tree.body) != 1 or not isinstance(tree.body[0], ast.ClassDef)
+            or len(tree.body[0].body) != 1
+            or not isinstance(tree.body[0].body[0], (ast.FunctionDef, ast.AsyncFunctionDef))):
+        raise _error("PATCH_STRUCTURED_DECLARATION_INVALID", "Replacement must contain exactly one complete method")
+    return tree.body[0].body[0], normalized + "\n"
 
 
 def _signature(node):
@@ -98,7 +138,7 @@ def construct(text, sources, scopes, finish_reason="stop"):
     allowed = validate_editable_paths([s["path"] for s in scopes])
     if set(sources) != set(allowed):
         raise CodingEngineError("Structured source scope mismatch")
-    headers = {f'# VINCENT_EDIT {s["path"]} {s["kind"]} {s["name"] or "-"}': s for s in scopes}
+    headers = {_header(scope): scope for scope in scopes}
     if len(headers) != len(scopes):
         raise CodingEngineError("Duplicate approval scope")
     value = text.strip()
@@ -149,17 +189,33 @@ def construct(text, sources, scopes, finish_reason="stop"):
         tree = _parse(original)
         chunks = []
         for scope, source in chosen:
-            nt = _parse(source)
             if scope["kind"] == "module":
                 if len(chosen) != 1:
                     raise _error("PATCH_STRUCTURED_SCOPE_INVALID", "Overlapping module replacements")
+                _parse(source)
                 chunks.append((0, len(original.splitlines()), source)); continue
-            old = _named(tree, scope); new = _named(nt, scope)
-            if (len(nt.body) != 1 or _signature(old) != _signature(new)
-                    or new.lineno != 1 or new.end_lineno != len(source.splitlines())
+            old = _named(tree, scope)
+            if scope["kind"] == "method":
+                new, replacement_source = _parse_method(source)
+                expected_start = 2
+                expected_end = len(replacement_source.splitlines()) + 1
+                import textwrap
+                replacement_source = textwrap.indent(
+                    replacement_source.rstrip("\n"), " " * old.col_offset
+                ) + "\n"
+            else:
+                nt = _parse(source)
+                new = _named(nt, scope)
+                replacement_source = source
+                expected_start = 1
+                expected_end = len(source.splitlines())
+                if len(nt.body) != 1:
+                    raise _error("PATCH_STRUCTURED_DECLARATION_INVALID", "Replacement must contain exactly one declaration")
+            if (_signature(old) != _signature(new)
+                    or new.lineno != expected_start or new.end_lineno != expected_end
                     or old.decorator_list or new.decorator_list):
                 raise _error("PATCH_STRUCTURED_DECLARATION_INVALID", "Incomplete or altered declaration signature")
-            chunks.append((old.lineno-1, old.end_lineno, source))
+            chunks.append((old.lineno-1, old.end_lineno, replacement_source))
         output = original.splitlines(keepends=True)
         last = len(output)
         for start, end, source in sorted(chunks, reverse=True):

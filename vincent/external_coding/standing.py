@@ -116,22 +116,84 @@ def standing_status(state: Path, queue: dict, journal: dict, policy: dict) -> st
     return "ACTIVE" if live_verified(state, queue, journal, policy) else "PENDING_LIVE_VALIDATION"
 
 
-def task_template(spec: dict, base: str, evidence: str, policy: dict) -> dict:
+def failure_context(queue: dict, spec: dict) -> list[dict]:
+    """Summarize same-file failure evidence for a new, narrower hypothesis revision."""
+    paths = set((spec.get("files") or {}).keys())
+    rows = []
+    for prior in queue.get("tasks", []):
+        prior_paths = paths.intersection(prior.get("editable_paths") or [])
+        if not prior_paths or prior.get("status") not in ("REVIEW_HOLD", "HOLD_INCOMPLETE_RECEIPT"):
+            continue
+        diagnostics = prior.get("last_failure_diagnostics") or {}
+        code = diagnostics.get("validation_rule") or prior.get("last_error_code")
+        if not isinstance(code, str) or not code.startswith("PATCH_"):
+            continue
+        prior_scopes = (prior.get("experiment_spec") or {}).get("scopes") or []
+        for path in sorted(prior_paths):
+            for scope in prior_scopes:
+                if scope.get("path") != path:
+                    continue
+                rows.append({
+                    "task_id": prior.get("task_id", ""),
+                    "run_id": diagnostics.get("run_id", ""),
+                    "path": path,
+                    "scope_kind": scope.get("kind", ""),
+                    "scope_name": (
+                        scope.get("class_name", "") + "." + scope.get("name", "")
+                        if scope.get("kind") == "method" else scope.get("name") or "module"
+                    ),
+                    "error_code": code,
+                    "stage": diagnostics.get("stage", ""),
+                    "patch_regeneration_attempts": diagnostics.get("patch_regeneration_attempts", 0),
+                    "patch_regeneration_rules": diagnostics.get("patch_regeneration_rules", []),
+                    "response_diagnostics": diagnostics.get("response_diagnostics", []),
+                    "request_count": diagnostics.get("request_count", 0),
+                    "output_tokens": diagnostics.get("output_tokens", 0),
+                    "retry_eligible": diagnostics.get("retry_eligible", False),
+                })
+    return sorted(rows, key=lambda row: (row["path"], row["task_id"], row["scope_name"]))[-5:]
+
+
+def task_template(
+    spec: dict, base: str, evidence: str, policy: dict,
+    prior_failures: list[dict] | None = None,
+) -> dict:
     allowed = discovery.validate_spec(spec)
     if not re.fullmatch(r"[a-f0-9]{40}", base) or evidence != discovery.digest(spec):
         raise CodingEngineError("Invalid research evidence or source identity")
+    prior_failures = prior_failures or []
     task_id = "auto-research-" + evidence[:32]
-    scope = ", ".join(d["path"] + ":" + (d["name"] or "module") for d in spec["scopes"])
+    scope = ", ".join(
+        d["path"] + ":" + (
+            d["class_name"] + "." + d["name"] if d["kind"] == "method"
+            else (d["name"] or "module")
+        )
+        for d in spec["scopes"]
+    )
+    task_text = (
+        "Independently inspect this evidence-selected research scope: " + scope +
+        ". Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, "
+        "including expected effect and failure cases. Implement a bounded improvement. "
+        "Prefer the smallest complete function or class-method scope that can satisfy the immutable tests; "
+        "do not rewrite an entire class when a method-level edit is sufficient. "
+        "If no bounded complete edit is supportable, stop before generation rather than fabricate an empty patch. "
+        "Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate "
+        "measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. "
+        "Do not claim capabilities beyond measured evidence."
+    )
+    if prior_failures:
+        task_text += (
+            " Prior same-file failure evidence (for hypothesis revision, not replay): "
+            + json.dumps(prior_failures, sort_keys=True, separators=(",", ":"))
+            + ". Avoid repeating those failed declaration scopes. PATCH_EMPTY means the previous cycle "
+            "produced no complete replacement; its raw model text is unavailable, so do not infer a more "
+            "specific cause. Choose a distinct, smaller evidence-backed method/function scope."
+        )
     return {
         "task_id": task_id, "opportunity_id": evidence, "opportunity_evidence": evidence,
         "experiment_spec": spec, "status": "QUEUED", "target_branch": "main",
-        "logical_base_sha": base,
-        "task": ("Independently inspect this evidence-selected research scope: " + scope +
-                 ". Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, "
-                 "including expected effect and failure cases. Implement a bounded improvement. "
-                 "Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate "
-                 "measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. "
-                 "Do not claim capabilities beyond measured evidence."),
+        "logical_base_sha": base, "failure_context": prior_failures,
+        "task": task_text,
         "context_paths": sorted(allowed + [spec["test"]]), "editable_paths": allowed,
         "test_command": ["python3", "-m", "pytest", "-q", spec["test"]],
         "test_timeout_seconds": 600, "test_ram_mb": 4096,
@@ -144,9 +206,15 @@ def task_template(spec: dict, base: str, evidence: str, policy: dict) -> dict:
     }
 
 
-def validate_standing_task(task: dict, policy: dict) -> None:
-    expected = task_template(task.get("experiment_spec"), task["logical_base_sha"],
-                             task["opportunity_evidence"], policy)
+def validate_standing_task(task: dict, policy: dict, queue: dict | None = None) -> None:
+    context = (
+        failure_context(queue, task.get("experiment_spec", {}))
+        if queue is not None else task.get("failure_context", [])
+    )
+    expected = task_template(
+        task.get("experiment_spec"), task["logical_base_sha"],
+        task["opportunity_evidence"], policy, context,
+    )
     for key, value in expected.items():
         if key not in {"status", "owner_authorized_live_cycles_started"} and task.get(key) != value:
             raise CodingEngineError("Standing task differs from immutable evidence-derived template")
@@ -154,12 +222,26 @@ def validate_standing_task(task: dict, policy: dict) -> None:
 
 def discover(repo: Path, queue: dict, policy: dict) -> list[dict]:
     base = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+    proposals = discovery.original_hypotheses(repo, queue)
+    queue["original_hypothesis_proposals"] = proposals
+    queue["acceptance_contract_requests"] = [
+        {
+            "hypothesis_id": proposal["hypothesis_id"],
+            "target_path": proposal["target_path"],
+            "scope": proposal["scope"],
+            "status": "AWAITING_INDEPENDENT_TEST_AUTHORING",
+            "requirements": proposal["contract_requirements"],
+        }
+        for proposal in proposals
+    ]
     ranked, stats = discovery.opportunities(repo, queue)
+    stats["source_only_original_hypotheses"] = len(proposals)
+    stats["acceptance_contract_requests_pending"] = len(queue["acceptance_contract_requests"])
     queue["discovery_inventory"] = stats
     if not ranked:
         return []
     score, evidence, spec, _ = ranked[0]
-    task = task_template(spec, base, evidence, policy)
+    task = task_template(spec, base, evidence, policy, failure_context(queue, spec))
     queue["tasks"].append(task)
     return [{"opportunity_id": evidence, "score": score, "status": "QUEUED", **stats}]
 

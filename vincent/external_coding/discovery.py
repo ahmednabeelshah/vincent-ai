@@ -12,7 +12,7 @@ import json
 from pathlib import Path
 import subprocess
 
-from .client import CodingEngineError, assert_public_text, estimate_tokens, CONTEXT_WINDOWS
+from .client import CodingEngineError, assert_public_text, estimate_tokens, CONTEXT_WINDOWS, MODEL_REGISTRY
 from .pipeline import validate_editable_paths, validate_context_paths
 
 
@@ -67,15 +67,29 @@ def imports(tree):
 def declarations(record):
     tree = record["tree"]
     result = []
+
+    def add(node, kind, *, class_name=None):
+        size = sum(1 for _ in ast.walk(node))
+        if size <= 3:
+            return
+        loops = sum(isinstance(n, (ast.For, ast.While, ast.comprehension)) for n in ast.walk(node))
+        branches = sum(isinstance(n, (ast.If, ast.Try, ast.Match, ast.IfExp)) for n in ast.walk(node))
+        item = {"path": record["path"], "kind": kind, "name": node.name,
+                "nodes": size, "loops": loops, "branches": branches}
+        if class_name is not None:
+            item["class_name"] = class_name
+        result.append(item)
+
     for node in tree.body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and not node.decorator_list:
-            size = sum(1 for _ in ast.walk(node))
-            if size <= 3:
-                continue
-            loops = sum(isinstance(n, (ast.For, ast.While, ast.comprehension)) for n in ast.walk(node))
-            branches = sum(isinstance(n, (ast.If, ast.Try, ast.Match, ast.IfExp)) for n in ast.walk(node))
-            result.append({"path": record["path"], "kind": "class" if isinstance(node, ast.ClassDef) else "function",
-                           "name": node.name, "nodes": size, "loops": loops, "branches": branches})
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not node.decorator_list:
+            add(node, "function")
+        elif isinstance(node, ast.ClassDef) and not node.decorator_list:
+            add(node, "class")
+            # Method-level scopes avoid forcing a model to regenerate an entire
+            # large class when the trusted test evidence exercises one method.
+            for member in node.body:
+                if isinstance(member, (ast.FunctionDef, ast.AsyncFunctionDef)) and not member.decorator_list:
+                    add(member, "method", class_name=node.name)
     return result
 
 
@@ -113,8 +127,15 @@ def opportunities(repo, queue):
             # Prefer declarations explicitly exercised by trusted test source;
             # otherwise a module-level hypothesis is legitimate for its test suite.
             candidates = declaration_index[path]
-            mentioned = [d for d in candidates if d["name"] in test_symbols[test_path]]
-            candidates = mentioned or candidates
+            mentioned = [
+                d for d in candidates
+                if d["name"] in test_symbols[test_path]
+                or (d.get("kind") == "method" and d.get("class_name") in test_symbols[test_path])
+            ]
+            # When trusted tests exercise class methods, prefer the smallest
+            # independently replaceable method scopes over whole-class rewrites.
+            method_candidates = [d for d in mentioned if d.get("kind") == "method"]
+            candidates = method_candidates or mentioned or candidates
             if special and not mentioned:
                 continue
             # Modules and co-tested related symbols support cross-file studies.
@@ -162,6 +183,201 @@ def opportunities(repo, queue):
     return sorted(observations, key=lambda x: (-x[0], x[1])), stats
 
 
+
+def original_hypotheses(repo, queue):
+    """Discover source-only hypothesis seeds outside the linked-test catalog.
+
+    These are proposals, never runnable tasks. Admission remains blocked until a
+    generated acceptance contract is independently reviewed and baseline/mutation
+    validated through validate_generated_contract().
+    """
+    modules, tests = inventory(repo)
+    module_index = {p[:-3].replace("/", "."): p for p in modules if not p.endswith("/__init__.py")}
+    linked = set()
+    for test in tests.values():
+        for name in imports(test["tree"]):
+            if name in module_index:
+                linked.add(module_index[name])
+
+    accepted = {
+        item.get("hypothesis_id")
+        for item in queue.get("generated_contracts", [])
+        if item.get("status") == "VALIDATED"
+    }
+    proposals = []
+    for path, record in sorted(modules.items()):
+        if path in linked:
+            continue
+        for scope in declarations(record):
+            if not (scope["loops"] or scope["branches"] or scope["nodes"] >= 20):
+                continue
+            evidence = {
+                "path": path,
+                "source_sha256": record["sha256"],
+                "scope": scope,
+                "discovery_kind": "source_only_original_hypothesis",
+            }
+            hypothesis_id = digest(evidence)
+            if hypothesis_id in accepted:
+                continue
+            signals = []
+            if scope["loops"]:
+                signals.append(
+                    "Test whether repeated iteration work can be reduced without changing order, "
+                    "generator, empty-input, or edge-case semantics."
+                )
+            if scope["branches"]:
+                signals.append(
+                    "Test whether branch ordering or predicates contain redundant evaluation or "
+                    "inconsistent edge-case handling."
+                )
+            if not signals:
+                signals.append(
+                    "Test whether the high-complexity declaration can be simplified while preserving "
+                    "observable behavior, interfaces, and failure semantics."
+                )
+            proposals.append({
+                "hypothesis_id": hypothesis_id,
+                "target_path": path,
+                "scope": scope,
+                "source_sha256": record["sha256"],
+                "static_evidence": {
+                    "ast_nodes": scope["nodes"],
+                    "loop_nodes": scope["loops"],
+                    "branch_nodes": scope["branches"],
+                },
+                "hypothesis_seed": " ".join(signals),
+                "status": "REQUIRES_INDEPENDENT_ACCEPTANCE_CONTRACT",
+                "contract_requirements": {
+                    "test_author_role": "analysis",
+                    "test_reviewer_role": "verification",
+                    "candidate_coder_role": "coding",
+                    "reviewer_must_differ_from_author_and_coder": True,
+                    "baseline_expectation_must_be_declared": True,
+                    "mutation_suite_must_fail": True,
+                    "immutable_before_candidate_generation": True,
+                    "cpu_isolation": "docker-network-none-read-only",
+                },
+            })
+    return sorted(proposals, key=lambda item: item["hypothesis_id"])
+
+
+def validate_generated_contract(
+    proposal: dict,
+    contract: dict,
+    candidate_model: str,
+) -> dict:
+    """Validate a frozen test, independent model review, and CPU baseline/mutation receipts."""
+    required = {
+        "hypothesis_id", "test_path", "test_source", "test_sha256",
+        "author_model", "review_receipt", "review_receipt_sha256",
+        "baseline_expected", "baseline_receipt", "baseline_receipt_sha256",
+        "mutation_receipt", "mutation_receipt_sha256",
+        "immutable_before_candidate_generation",
+    }
+    if not isinstance(contract, dict) or set(contract) != required:
+        raise CodingEngineError("Generated acceptance contract receipt is incomplete")
+    if contract["hypothesis_id"] != proposal.get("hypothesis_id"):
+        raise CodingEngineError("Acceptance contract is not bound to the hypothesis evidence")
+    test_path = contract["test_path"]
+    if not isinstance(test_path, str) or not test_path.startswith("tests/generated_contracts/") or not test_path.endswith(".py"):
+        raise CodingEngineError("Generated contract must live under tests/generated_contracts/")
+    validate_context_paths([test_path])
+
+    source = contract["test_source"]
+    if not isinstance(source, str) or not source.strip():
+        raise CodingEngineError("Generated acceptance test source is empty")
+    assert_public_text(source, "generated acceptance contract")
+    tree = ast.parse(source)
+    if not any(
+        (isinstance(node, ast.FunctionDef) and node.name.startswith("test_"))
+        or (isinstance(node, ast.ClassDef) and node.name.startswith("Test"))
+        for node in tree.body
+    ) or not any(isinstance(node, ast.Assert) for node in ast.walk(tree)):
+        raise CodingEngineError("Generated contract must contain executable test assertions")
+
+    allowed_imports = {
+        "math", "itertools", "collections", "functools", "statistics", "typing",
+        "pytest", "unittest", "numpy", "torch", "vincent",
+    }
+    forbidden_calls = {"open", "eval", "exec", "compile", "__import__", "breakpoint"}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            roots = {alias.name.split(".")[0] for alias in node.names}
+            if not roots.issubset(allowed_imports):
+                raise CodingEngineError("Generated contract imports a non-allowlisted module")
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            if node.level or node.module.split(".")[0] not in allowed_imports:
+                raise CodingEngineError("Generated contract uses a non-allowlisted import")
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            if node.func.id in forbidden_calls:
+                raise CodingEngineError("Generated contract contains a forbidden dynamic or file operation")
+
+    import re
+    sha = hashlib.sha256(source.encode("utf-8")).hexdigest()
+    if not re.fullmatch(r"[a-f0-9]{64}", contract["test_sha256"] or "") or sha != contract["test_sha256"]:
+        raise CodingEngineError("Generated contract content digest mismatch")
+
+    review = contract["review_receipt"]
+    baseline = contract["baseline_receipt"]
+    mutation = contract["mutation_receipt"]
+    if not all(isinstance(item, dict) for item in (review, baseline, mutation)):
+        raise CodingEngineError("Generated contract receipts must be structured objects")
+    for field, receipt in (
+        ("review_receipt_sha256", review),
+        ("baseline_receipt_sha256", baseline),
+        ("mutation_receipt_sha256", mutation),
+    ):
+        if not re.fullmatch(r"[a-f0-9]{64}", contract[field] or "") or digest(receipt) != contract[field]:
+            raise CodingEngineError(f"Generated contract {field} does not match its receipt")
+
+    author = contract["author_model"]
+    reviewer = review.get("model")
+    if (not isinstance(author, str) or not isinstance(reviewer, str)
+            or reviewer != MODEL_REGISTRY["verification"]
+            or reviewer in (author, candidate_model)):
+        raise CodingEngineError("Acceptance test reviewer must use the independent verification model")
+    target_module = proposal["target_path"][:-3].replace("/", ".")
+    if target_module not in imports(tree):
+        raise CodingEngineError("Generated contract does not import its hypothesis target")
+    symbol = proposal.get("scope", {}).get("name")
+    used_symbols = ({node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+                    | {node.attr for node in ast.walk(tree) if isinstance(node, ast.Attribute)})
+    if not isinstance(symbol, str) or symbol not in used_symbols:
+        raise CodingEngineError("Generated contract does not exercise its hypothesis declaration")
+    if (review.get("verdict") != "PASS"
+            or review.get("hypothesis_id") != proposal.get("hypothesis_id")
+            or review.get("test_sha256") != sha):
+        raise CodingEngineError("Independent test review is not bound to the frozen contract")
+    for receipt in (baseline, mutation):
+        if (receipt.get("test_sha256") != sha
+                or receipt.get("hypothesis_id") != proposal.get("hypothesis_id")
+                or receipt.get("os_isolation") != "docker-network-none-read-only"
+                or not isinstance(receipt.get("run_id"), str) or not receipt["run_id"]):
+            raise CodingEngineError("Acceptance CPU receipt is not bound to the frozen isolated test")
+    if contract["baseline_expected"] not in ("PASS", "FAIL") or baseline.get("status") != contract["baseline_expected"]:
+        raise CodingEngineError("Baseline result does not match the declared hypothesis expectation")
+    if baseline["run_id"] == mutation["run_id"]:
+        raise CodingEngineError("Baseline and mutation evidence must come from distinct isolated runs")
+    if mutation.get("status") != "FAIL" or not mutation.get("mutation_id"):
+        raise CodingEngineError("Acceptance contract did not reject its mutation challenge")
+    if contract["immutable_before_candidate_generation"] is not True:
+        raise CodingEngineError("Acceptance contract was not frozen before candidate generation")
+    return {
+        "status": "VALIDATED",
+        "hypothesis_id": proposal["hypothesis_id"],
+        "test_path": test_path,
+        "test_sha256": sha,
+        "author_model": author,
+        "reviewer_model": reviewer,
+        "candidate_model": candidate_model,
+        "review_receipt_sha256": contract["review_receipt_sha256"],
+        "baseline_receipt_sha256": contract["baseline_receipt_sha256"],
+        "mutation_receipt_sha256": contract["mutation_receipt_sha256"],
+        "immutable_before_candidate_generation": True,
+    }
+
+
 def validate_spec(spec):
     if not isinstance(spec, dict) or set(spec) != {"scopes", "files", "test", "test_sha256", "experiment"}:
         raise CodingEngineError("Malformed independent experiment")
@@ -177,19 +393,29 @@ def validate_spec(spec):
     paths = []
     seen = set()
     for scope in spec["scopes"]:
-        if set(scope) != {"path", "kind", "name", "nodes", "loops", "branches"}:
+        if not isinstance(scope, dict):
             raise CodingEngineError("Invalid structured scope")
-        path, kind, name = scope["path"], scope["kind"], scope["name"]
-        if not path.startswith("vincent/") or not path.endswith(".py") or kind not in ("function", "class", "module"):
+        kind = scope.get("kind")
+        expected = {"path", "kind", "name", "nodes", "loops", "branches"}
+        if kind == "method":
+            expected.add("class_name")
+        if set(scope) != expected:
+            raise CodingEngineError("Invalid structured scope")
+        path, name = scope["path"], scope["name"]
+        if not path.startswith("vincent/") or not path.endswith(".py") or kind not in ("function", "class", "module", "method"):
             raise CodingEngineError("Nonresearch editable path or scope")
         if kind == "module":
             if name is not None:
                 raise CodingEngineError("Invalid module scope")
         elif not isinstance(name, str) or not name.isidentifier():
             raise CodingEngineError("Invalid named declaration")
-        if (path, name) in seen or any(not isinstance(scope[k], int) or scope[k] < 0 for k in ("nodes","loops","branches")):
+        class_name = scope.get("class_name")
+        if kind == "method" and (not isinstance(class_name, str) or not class_name.isidentifier()):
+            raise CodingEngineError("Invalid method class scope")
+        identity = (path, class_name, name) if kind == "method" else (path, None, name)
+        if identity in seen or any(not isinstance(scope[k], int) or scope[k] < 0 for k in ("nodes","loops","branches")):
             raise CodingEngineError("Duplicate or invalid scope")
-        seen.add((path, name)); paths.append(path)
+        seen.add(identity); paths.append(path)
     allowed = validate_editable_paths(paths)
     if set(spec["files"]) != set(allowed) or not all(re.fullmatch("[a-f0-9]{64}", h) for h in spec["files"].values()):
         raise CodingEngineError("Scope/source digest mismatch")

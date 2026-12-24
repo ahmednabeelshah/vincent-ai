@@ -526,3 +526,41 @@ Owner explicitly authorized one fresh genuine validation cycle and subsequently 
 ### Dynamic validation receipt and recovery (2026-12-24)
 
 PR #84 merged as `0ef8c2de`; CI `51551994709` all six offline jobs passed. Genuine controller run `51552431894`, task `benchmark-logsumexp-positive-infinity-003`, consumed one logical cycle (four HTTP requests, 23,625 tokens) but failed structurally before independent review/CPU/publication. Verified artifact `17752734213`; task REVIEW_HOLD with no active lease. Standing remains pending. Offline mitigation separates header/declaration errors, accepts complete provider-final single declarations with trusted scope mapping, and uses historical format evidence to select an existing same-gateway coding model for later authorized tasks. No additional inference permitted from this consumed cycle. Details in dynamic discovery documentation.
+
+
+## Autonomous activation and checkpoint synchronization continuation, 2026-12-24 IST
+
+### External coding standing policy
+- Task `benchmark-logsumexp-positive-infinity-004` completed genuine hosted inference, independent model review, immutable paired CPU validation, and isolated candidate publication. Receipt `receipts/51573343075.json` records the candidate branch and hashes; the candidate remains `AWAITING_HUMAN_REVIEW`, not merged or promoted.
+- The owner-authorized standing external-coding policy is enabled. The task-004 `live_verified` predicate was independently checked against the receipt, queue and journal. Owner revocation and one logical live cycle per task remain enforced.
+- Subsequent task `auto-research-b00f0561e4a5e52b8bc2f2971faedf6d` was claimed in run `51575756791` and failed at `PATCH_EMPTY` after one generation/correction cycle. Preserve it as `REVIEW_HOLD`; its cycle is consumed. The artifact has no raw model response, so do not invent a more specific cause or replay the task.
+- No scheduled controller run was observed on main for the checked commit. PR #90 adds event-driven continuation through the existing controller after successful unified-workflow completion, preserves the existing cron, sets `external_coding_only: true`, and skips native CPU scan. It is ready for review and requires owner merge before that event path becomes active. No second scheduler was added.
+- PR #91 adds source-only original-hypothesis proposals, an independent acceptance-contract receipt validator, method-level scopes, and failure-aware task revision from durable same-file failure evidence. It is not yet a complete contract-authoring workflow: source-only hypotheses remain unadmitted until a separately authored/reviewed contract and baseline/mutation receipts are produced. Latest PR CI is pending; verify the final run before merging.
+- No native research, Claude CPU run, `research-cpu-v1`, or existing controller state was modified.
+
+### Databricks checkpoint custody
+- PR #87 is the latest protocol v2.0 implementation from the existing checkpoint workstream. Its latest workflow run `51575942273` passed the v2 and native contract jobs. PR #92 is a focused follow-up for the Files API 3.0 regional hostname and idempotent directory creation. PR #89 was closed as superseded by #87 + #92; no checkpoint PR was merged automatically.
+- Files API 3.0 requires `/api/3.0/fs`, the workspace regional hostname (`<workspace-id>.storage.<region>.<databricks-domain>`), and `Content-Length` on uploads. Conditional writes use ETags with `If-None-Match: *` and `If-Match: <etag>`; a 412 is a hard conflict. Parent directories are created idempotently with `PUT /api/3.0/fs/directories...`.
+- Workspace preview: **Files API V3 with Large File Upload Support** (workspace admin, workspace Previews page). UC principal privileges on the dedicated volume: `USE_CATALOG`, `USE_SCHEMA`, `READ_VOLUME`, `WRITE_VOLUME`. Configure the regional endpoint as `DATABRICKS_FILES_API_HOST` and a separate protected `DATABRICKS_CHECKPOINT_TOKEN`; never reuse the inference token as a checkpoint credential.
+- The connected Databricks authorization diagnostic still reports checkpoint file permission absent. The authorized checkpoint permission tool was invoked; no file access was attempted. The exact dedicated Volume path and service-principal identity are not yet confirmed by AntiGravity. No incremental remote sync, remote concurrent-writer test, cross-run restore, or checkpoint promotion has been demonstrated.
+- Preserve the original checkpoint, the Claude-owned `controller_v1` ledger, `inflight.json`, cumulative chain states, and the active Claude CPU run. Do not wire the adapter into a live controller until the ACL, preview, path, identity and remote CAS behavior are independently verified.
+
+
+### Failure-recovery evidence update, 2026-12-24 11:50 UTC
+- Three subsequent auto-discovered tasks are now preserved as `REVIEW_HOLD`, each with its single authorized logical cycle consumed and `retry_eligible=false`:
+  - `auto-research-473ba8a2418e32705e11ae1ab3175e1d`, run `51575236162`, scope `Datalog` (2,524 AST nodes): 3 requests, 15,258 output tokens, one `PATCH_EMPTY` regeneration.
+  - `auto-research-b00f0561e4a5e52b8bc2f2971faedf6d`, run `51575756791`, scope `CompoundingEngine` (2,114 AST nodes): 3 requests, 7,581 output tokens, regeneration sequence `PATCH_TRUNCATED_RESPONSE` then `PATCH_EMPTY`.
+  - `auto-research-0c02db6fcc5234de48fdce75c2a924b4`, run `51578137994`, scope `check_consistency` (1,112 AST nodes): 4 requests, 12,318 output tokens, regeneration sequence `PATCH_TRUNCATED_RESPONSE` then `PATCH_EMPTY`.
+- All three failure artifacts record `generation_completed=true`, `correction_completed=true`, `review_completed=false`, and `patch_format_corrections=0`. Raw model responses were deliberately not retained, so the exact text-level cause remains unknown. Do not attribute the failures to a specific malformed format or repeat these tasks.
+- The queue and journal were enriched with exact run IDs, regeneration rules, retry eligibility and token/request counts from the immutable artifacts. Original receipt files and task statuses were not altered.
+- PR #91 now persists these fields and carries them into future task-revision prompts. Its method-level scope support gives class-level opportunities a smaller replacement unit; it does not yet decompose arbitrary large top-level functions or implement the separate test-authoring model stage.
+- The most recent scheduled controller run observed was `51547921894` at 08:41 UTC, before standing activation. No scheduled run has been observed after task-004 validation; subsequent runs `51575236162`, `51575756791`, and `51578137994` were `workflow_dispatch`. PR #90's event continuation is ready for owner merge; it is not active yet.
+
+
+### Shared checkpoint isolation boundary, 2026-12-24
+Claude's controller owner confirmed that its candidate Volume contains the `controller_v1` ledger, `inflight.json`, and cumulative chain states. Vincent shared synchronization must use a separate dedicated Unity Catalog Volume; do not share an active pointer, mount the Claude candidate Volume, or write those paths. The exact new Volume and service principal remain unconfirmed by AntiGravity.
+
+### Latest failure and response-shape diagnostic update, 2026-12-24 12:04 UTC
+- A fourth owner-dispatched task, `auto-research-613a2ac080df51deec56af9e6618905c`, failed with `PATCH_EMPTY` in run `51580513617` on scope `dpll` (603 AST nodes). It used GPT-OSS 120B for both reasoning and coding, made 3 completed requests, and produced 5,555 output tokens. Its one regeneration attempt was `PATCH_EMPTY`; retry eligibility is false. The queue and journal were enriched from the immutable artifact.
+- PR #91 now records privacy-safe response-shape diagnostics for future attempts: model, finish reason, response hash/length, code-fence/diff/structured-marker/Python-declaration flags, and parser rule. It never stores raw model text. The regression test proves an empty structured replacement is identified, corrected once, and logged without raw output.
+- Latest PR #91 workflow run `51580715142` passed, including 9 dynamic tests, actual sandbox boundary/correction tests, offline admission, isolation, publication and receipt gates. The source-only contract-authoring model stage remains a separate unfinished gate.
