@@ -44,6 +44,59 @@ class DynamicResearchTests(unittest.TestCase):
         (root/"vincent/alpha.py").write_text((root/"vincent/alpha.py").read_text()+"\n# new evidence\n")
         self.assertTrue(discovery.opportunities(root,attempted)[0])
 
+    def test_method_level_discovery_and_deterministic_replacement(self):
+        root = self.fixture()
+        source_path = root / "vincent/engine.py"
+        test_path = root / "tests/test_engine.py"
+        source = (
+            "class Counter:\\n"
+            "    def __init__(self):\\n"
+            "        self.value = 0\\n"
+            "    def add(self, value):\\n"
+            "        self.value += value\\n"
+            "    def total(self):\\n"
+            "        return self.value\\n"
+        )
+        test_source = (
+            "from vincent.engine import Counter\\n"
+            "def test_counter_methods():\\n"
+            "    counter = Counter()\\n"
+            "    counter.add(2)\\n"
+            "    assert counter.total() == 2\\n"
+        )
+        source_path.write_text(source)
+        test_path.write_text(test_source)
+        subprocess.run(["git", "add", "vincent/engine.py", "tests/test_engine.py"], cwd=root, check=True)
+        subprocess.run(["git", "-c", "user.name=CI", "-c", "user.email=ci@example.invalid",
+                        "commit", "-qm", "add method-level evidence"], cwd=root, check=True)
+
+        ranked, _ = discovery.opportunities(root, {"tasks": []})
+        method_specs = [
+            spec for _, _, spec, _ in ranked
+            if any(scope["kind"] == "method" and scope["class_name"] == "Counter"
+                   for scope in spec["scopes"])
+        ]
+        self.assertTrue(method_specs)
+        scope = next(scope for scope in method_specs[0]["scopes"] if scope["kind"] == "method")
+        self.assertEqual(scope["name"], "add")
+        self.assertEqual(scope["class_name"], "Counter")
+        self.assertIn("class_name", scope)
+        self.assertEqual(discovery.validate_spec(method_specs[0]), ["vincent/engine.py"])
+
+        replacement = "def add(self, value):\\n    self.value += int(value)\\n"
+        patch = structured.construct(
+            replacement, {"vincent/engine.py": source}, [scope], finish_reason="stop"
+        )
+        self.assertEqual(validate_patch(patch, ["vincent/engine.py"]), ["vincent/engine.py"])
+        self.assertIn("+        self.value += int(value)", patch)
+        with self.assertRaises(PatchValidationError):
+            structured.construct(
+                replacement,
+                {"vincent/engine.py": source},
+                [dict(scope, class_name="OtherClass")],
+                finish_reason="stop",
+            )
+
     def test_source_only_hypotheses_wait_for_independent_acceptance_contracts(self):
         root = self.fixture()
         gamma = root / "vincent/gamma.py"
