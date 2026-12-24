@@ -218,13 +218,25 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
     global _CURRENT_PHASE
     sys.path.insert(0, bridge_dir)
     import private_v9b_bundle
+    def _bundle_phase(name):
+        global _CURRENT_PHASE
+        _CURRENT_PHASE = "bundle_unpack:" + name
+
+    def _inventory_phase(name):
+        global _CURRENT_PHASE
+        _CURRENT_PHASE = "bundle_inventory:" + name
+
     _CURRENT_PHASE = "bundle_unpack"
-    result = private_v9b_bundle.unpack(bundle_dir, volume)
+    result = private_v9b_bundle.unpack(
+        bundle_dir, volume, phase_hook=_bundle_phase
+    )
     _CURRENT_PHASE = "bundle_unpack_receipt_verify"
     if result.get("private_import_verified") is not True:
         raise RuntimeError("bundle_inventory")
     _CURRENT_PHASE = "bundle_inventory_verify"
-    inventory = private_v9b_bundle.inventory(volume)
+    inventory = private_v9b_bundle.inventory(
+        volume, phase_hook=_inventory_phase
+    )
     checkpoint = os.path.join(volume, "native_sampled_recovery_v9b")
     from native_recovery import restore_streamed
     restore_started = time.perf_counter()
@@ -601,11 +613,27 @@ class _Int8AdamW:
         return changed
 
 def _restore_fast(checkpoint, engine_dir):
+    """Restore comparison models in place, without fast_restore's full state copy."""
+    from pathlib import Path
     sys.path.insert(0, engine_dir)
-    from experiments.v9b_engine.fit import load_student
-    from experiments.v9b_engine.checkpoint import sha
-    manifest_sha = sha(os.path.join(checkpoint, "provenance_manifest.json"))
-    return load_student(checkpoint, manifest_sha)
+    from experiments.v9b_engine.resources import ensure, require
+    from experiments.v9b_engine.checkpoint import sha, regular
+    from experiments.v9b_engine.train import graph
+    from native_recovery import restore_streamed
+
+    root = Path(checkpoint)
+    marker = root / "provenance_manifest.json"
+    require(not root.is_symlink() and root.is_dir(), "invalid checkpoint root")
+    regular(marker)
+    manifest_sha = sha(marker)
+    ensure()
+    model, tokenizer, manifest = restore_streamed(root)
+    graph(model)
+    require(
+        tokenizer.vocab_size == model.vocab_size and sha(marker) == manifest_sha,
+        "restore drift",
+    )
+    return model, tokenizer, manifest, {"in_place_restore": True}
 
 
 def _arm(kind, model, tokenizer, batches, heldout, prompts, expected, engine_dir):

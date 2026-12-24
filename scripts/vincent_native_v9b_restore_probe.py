@@ -46,22 +46,8 @@ def main():
     try:
         executor._CURRENT_PHASE = "release_download"
         release = executor.download_release(str(bundle))
-        executor._CURRENT_PHASE = "bundle_unpack"
-        unpacked = private_v9b_bundle.unpack(
-            str(bundle), str(volume),
-            phase_hook=lambda name: setattr(executor, "_CURRENT_PHASE", "bundle_unpack:" + name),
-        )
-        if unpacked.get("private_import_verified") is not True:
-            raise RuntimeError("bundle_verification_failed")
-        executor._CURRENT_PHASE = "bundle_inventory_verify"
-        original_inventory = private_v9b_bundle.inventory(
-            volume, phase_hook=lambda name: setattr(
-                executor, "_CURRENT_PHASE", "bundle_inventory:" + name
-            )
-        )
-
         executor._CURRENT_PHASE = "native_restore"
-        model, tokenizer, manifest, provenance, graph = executor.restore_private_model(
+        model, tokenizer, manifest, provenance, original_inventory = executor.restore_private_model(
             str(bundle), str(volume), bridge_dir
         )
         executor._CURRENT_PHASE = "native_restore:fp32_inference"
@@ -81,7 +67,12 @@ def main():
             raise RuntimeError("fp32_deterministic_parity")
         del logits_a, logits_b, ids
         executor._CURRENT_PHASE = "checkpoint_immutability_check"
-        if private_v9b_bundle.inventory(volume) != original_inventory:
+        after_inventory = private_v9b_bundle.inventory(
+            volume, phase_hook=lambda name: setattr(
+                executor, "_CURRENT_PHASE", "checkpoint_immutability_check:" + name
+            )
+        )
+        if after_inventory != original_inventory:
             raise RuntimeError("checkpoint_inventory_changed")
         expected = {
             "semantic_coefficients": executor.EXPECTED_COEFFICIENTS,
