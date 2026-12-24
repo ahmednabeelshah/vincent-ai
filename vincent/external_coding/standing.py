@@ -146,6 +146,7 @@ def failure_context(queue: dict, spec: dict) -> list[dict]:
                     "stage": diagnostics.get("stage", ""),
                     "patch_regeneration_attempts": diagnostics.get("patch_regeneration_attempts", 0),
                     "patch_regeneration_rules": diagnostics.get("patch_regeneration_rules", []),
+                    "response_diagnostics": diagnostics.get("response_diagnostics", []),
                     "request_count": diagnostics.get("request_count", 0),
                     "output_tokens": diagnostics.get("output_tokens", 0),
                     "retry_eligible": diagnostics.get("retry_eligible", False),
