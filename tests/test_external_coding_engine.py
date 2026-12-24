@@ -205,13 +205,13 @@ class PatchContextContracts(unittest.TestCase):
 
     def test_patch_rejects_truncated_or_overlong_hunk_bodies(self):
         malformed = (
-            "diff --git a/src/new.py b/src/new.py\\n"
-            "new file mode 100644\\n"
-            "--- /dev/null\\n"
-            "+++ b/src/new.py\\n"
-            "@@ -0,0 +1,1 @@\\n"
-            "+first\\n"
-            "+unaccounted trailing source\\n"
+            "diff --git a/src/new.py b/src/new.py\n"
+            "new file mode 100644\n"
+            "--- /dev/null\n"
+            "+++ b/src/new.py\n"
+            "@@ -0,0 +1,1 @@\n"
+            "+first\n"
+            "+unaccounted trailing source\n"
         )
         with self.assertRaisesRegex(CodingEngineError, "hunk"):
             validate_patch(malformed, ["src/new.py"])
