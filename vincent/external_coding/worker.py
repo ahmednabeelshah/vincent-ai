@@ -548,10 +548,12 @@ def command_propose(args) -> int:
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     with DatabricksClient() as client:
+        route = None
         if experiment or restricted:
             route = standing.evidence_coding_route(_read_json(state / "queue.json"))
             if route:
                 client.research_coding_model = route
+        args._coding_route = route or client.research_coding_model
         if policy:
             client.request_guard = lambda: standing.refresh_guard(
                 state, policy, task["task_id"], os.environ["GITHUB_RUN_ID"])
@@ -600,6 +602,11 @@ def command_propose(args) -> int:
             "correction_completed": pipeline.stage_status["correction"],
             "patch_regeneration_attempts": getattr(pipeline, "patch_regeneration_attempts", 0),
             "patch_regeneration_rules": getattr(pipeline, "patch_regeneration_rules", []),
+            "response_diagnostics": list(pipeline.response_diagnostics),
+            "coding_route": args._coding_route,
+            "routing_reason": ("two_distinct_patch_empty_tasks_on_previous_generation_model"
+                               if route == __import__("vincent.external_coding.client", fromlist=["MODEL_REGISTRY"]).MODEL_REGISTRY["debugging"]
+                               else "evidence_based_registry_default_or_prior_structural_failure"),
         },
         "test_timeout_seconds": min(600, max(60, int(task.get("test_timeout_seconds", 360)))),
         "test_ram_mb": min(8192, max(512, int(task.get("test_ram_mb", 4096)))),
@@ -1052,6 +1059,8 @@ def main(argv=None) -> int:
                 "patch_format_corrections":pipeline.patch_format_corrections if pipeline else 0,
                 "patch_regeneration_attempts":getattr(pipeline, "patch_regeneration_attempts", 0),
                 "patch_regeneration_rules":getattr(pipeline, "patch_regeneration_rules", []),
+                "response_diagnostics":list(pipeline.response_diagnostics) if pipeline else [],
+                "coding_route":getattr(args, "_coding_route", None),
                 "models":pipeline.models if pipeline else {},
                 "usage":pipeline.usage if pipeline else {},
                 "retry_after_seconds":getattr(exc, "retry_after_seconds", None),
