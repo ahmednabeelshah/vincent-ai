@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/vincent-databricks-completion-watcher.yml'
       - 'research/controller/databricks_completion_watcher.py'
+      - 'research/controller/watch.py'
       - 'research/controller/ACTIVE_RUN.json'
   schedule:
     - cron: '*/15 * * * *'
@@ -61,7 +62,7 @@ jobs:
             args+=(--probe-only)
           fi
           set +e
-          result=$(python research/controller/databricks_completion_watcher.py "${args[@]}")
+          result=$(python research/controller/watch.py "${args[@]}")
           poll_rc=$?
           set -e
           if [ -n "$result" ]; then
@@ -69,6 +70,7 @@ jobs:
           fi
           if [ "$poll_rc" -ne 0 ]; then
             echo "::error::Watcher poll failed; see the redacted status classification above."
+            echo "::error::Redacted classification: $result"
             exit "$poll_rc"
           fi
           status=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("status",""))' "$result")
