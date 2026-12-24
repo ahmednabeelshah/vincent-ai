@@ -60,3 +60,6 @@ The existing \`run_native_coordination_step\` uses this factory when no adapter 
 - Live promotion, rollback, production pointer mutation, and original checkpoint upload remain disabled.
 - AntiGravity must independently confirm that a metadata-only Delta table and its \`metaData.configuration\` pointer property are compatible with the existing controller and acceptable under its checkpoint schema. If it requires a registered UC Delta table or row-based pointer, do not silently switch to SQL or provision compute.
 - Files API 2.0 supports create-only uploads but not conditional overwrite. The correctness of pointer concurrency therefore depends on the service's atomic \`overwrite=false\` create behavior for the same Delta commit path. The local fixture is not proof of remote behavior; the live two-writer test is mandatory before integration.
+
+
+Implementation validation status: offline fixture corrections are committed; the guarded live probe is pending the next PR CI execution. No remote storage receipt is claimed yet.
