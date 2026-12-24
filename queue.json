@@ -11,7 +11,7 @@
         "vincent/neural_fusion/bridge_fold.py",
         "vincent/neural_fusion/compiled_artifact_store.py"
       ],
-      "last_error_code": "PATCH_VALIDATION",
+      "last_error_code": "PRIOR_CANDIDATE_REJECTED_REQUEUED",
       "owner_authorization": {
         "billing_claim": "This authorization is not evidence that Foundation Model API inference is free or included in Free Edition fair-use quotas.",
         "billing_status": "UNVERIFIED",
@@ -22,14 +22,19 @@
           "Preserve provider-native output limits and continuation; do not add artificial token caps",
           "No quota bypass"
         ],
-        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's ₹0 expenditure constraint.",
+        "scope": "One live end-to-end Databricks external-coding cycle for this exact task. The owner accepts the risk of unverified primary Databricks Foundation Model API inference pricing. No account upgrade, no paid fallback provider, no other task or second live coding cycle. A quota cooldown may resume this same logical cycle after provider reset.",
         "source": "Explicit owner authorization in ChatGPT conversation",
         "stop_conditions": [
-          "Any provider billing/charge indication",
-          "Quota exhaustion or rate-limit response",
-          "Authentication or permission failure",
-          "Any paid fallback, upgrade, or non-zero expenditure requirement"
-        ]
+          "Authentication or permission failure: persist PROVIDER_HOLD without retry.",
+          "RESOURCE_EXHAUSTED without provider reset: persist PROVIDER_HOLD without retry.",
+          "Provider-directed 429 reset or temporary 503: preserve this task and resume only after the reset or bounded cooldown.",
+          "Any request to upgrade the Databricks account or configure a non-Databricks paid fallback: stop.",
+          "After this single logical live cycle, preserve any candidate or failure for human review; do not automatically start another coding cycle."
+        ],
+        "owner_authorized": true,
+        "authorized_task_id": "fpoc-persist-compiled-artifacts-001",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1
       },
       "repair_diagnostics_version": 1,
       "repair_history": [
@@ -62,9 +67,9 @@
           "receipt_preserved": true
         }
       ],
-      "status": "REVIEW_HOLD",
+      "status": "QUEUED",
       "target_branch": "research/cpu-inference-fpoc-20261224",
-      "task": "Implement an opt-in, versioned persistent compiled-operator artifact cache for the existing non-mutating BridgeFolder inference compiler. Keep persistence disabled by default and require an explicit cache directory and explicit opt-in. Key artifacts by complete source weight/bridge digests, branch topology, dtype, shape, compiler format/version and relevant execution metadata. Use a non-pickle tensor format, atomic writes, integrity verification, safe path handling, and fail-closed cache invalidation. Do not write into the repository, checkpoint directories, state_dict, neural banks or optimizer state. Use synthetic random V9B-shaped fixtures only for tests and benchmarks. Never persist or transmit actual checkpoint-derived tensors without separate owner authorization. Preserve the unfolded reference path and current default decoder behavior. Candidate acceptance additionally requires the target branch's independent CPU FPOC benchmark receipt and human review.",
+      "task": "Implement an opt-in, versioned persistent compiled-operator artifact cache for the existing non-mutating BridgeFolder inference compiler. Keep persistence disabled by default and require an explicit cache directory and explicit opt-in. Key artifacts by complete source weight/bridge digests, branch topology, dtype, shape, compiler format/version and relevant execution metadata. Use a non-pickle tensor format, atomic writes, integrity verification, safe path handling, and fail-closed cache invalidation. Do not write into the repository, checkpoint directories, state_dict, neural banks or optimizer state. Use synthetic random V9B-shaped fixtures only for tests and benchmarks. Never persist or transmit actual checkpoint-derived tensors without separate owner authorization. Preserve the unfolded reference path and current default decoder behavior. Candidate acceptance additionally requires the target branch's independent CPU FPOC benchmark receipt and human review.\n\nPrior rejected candidate 51493577944 must not be repeated: independent CPU audit found a truncated unified-diff hunk, cache keys that omitted tensor contents, an incomplete artifact write/manifest path, and no BridgeFolder integration. Implement the complete behavior and regression tests, including the prior failure modes, before requesting independent CPU validation.",
       "task_id": "fpoc-persist-compiled-artifacts-001",
       "test_command": [
         "python3",
