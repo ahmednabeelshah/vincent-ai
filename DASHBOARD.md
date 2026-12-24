@@ -13,7 +13,10 @@ No GPU, paid fallback, additional scheduler, checkpoint changes, or automatic ca
 | bridge-fold-signature-memoization-002 | HOLD_INCOMPLETE_RECEIPT | 1 |
 | benchmark-logsumexp-positive-infinity-001 | REVIEW_HOLD | 1 |
 | benchmark-logsumexp-positive-infinity-002 | REVIEW_HOLD | 1 |
+| benchmark-logsumexp-positive-infinity-003 | QUEUED | 0 |
+
+Discovery inventory: {}
 
 Persistent queue, journal and per-run receipts are the authoritative research memory.
-Unmet immutable contracts are prioritized; attempted opportunities are not automatically repeated.
+Dynamic source/test inventory is re-evaluated each eligible cycle; exact attempted evidence is not repeated.
 Scaling and native intelligence targets remain research hypotheses, not verified capabilities.
