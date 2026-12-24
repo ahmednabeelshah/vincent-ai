@@ -1,7 +1,7 @@
 {
   "discovery_inventory": {
     "modules_with_linked_tests": 56,
-    "novel_experiments": 346,
+    "novel_experiments": 345,
     "public_modules_inspected": 100,
     "test_files_inspected": 51
   },
@@ -31,7 +31,7 @@
           "Preserve provider-native output limits and continuation; do not add artificial token caps",
           "No quota bypass"
         ],
-        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's ₹0 expenditure constraint.",
+        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's \u20b90 expenditure constraint.",
         "source": "Explicit owner authorization in ChatGPT conversation",
         "stop_conditions": [
           "Any provider billing/charge indication",
@@ -1084,6 +1084,7 @@
       "last_error_code": "PATCH_EMPTY",
       "last_failure_diagnostics": {
         "error_category": "PATCH_VALIDATION",
+        "input_tokens": 30527,
         "model_usage": {
           "by_model": {
             "system.ai.gpt-oss-120b": {
@@ -1113,23 +1114,22 @@
           "output_tokens": 5555,
           "request_count": 3
         },
+        "models": {
+          "coding": "system.ai.gpt-oss-120b",
+          "reasoning": "system.ai.gpt-oss-120b"
+        },
+        "output_tokens": 5555,
         "patch_format_corrections": 0,
-        "patch_sha256": "1b9fb7f9e52e93bbe0d0b0aec55464dc7c7334455c3d4b9f35a0d953cc741aeb",
-        "stage": "correction_validation",
-        "validation_rule": "PATCH_EMPTY",
-        "run_id": "51580513617",
         "patch_regeneration_attempts": 1,
         "patch_regeneration_rules": [
           "PATCH_EMPTY"
         ],
-        "retry_eligible": false,
+        "patch_sha256": "1b9fb7f9e52e93bbe0d0b0aec55464dc7c7334455c3d4b9f35a0d953cc741aeb",
         "request_count": 3,
-        "input_tokens": 30527,
-        "output_tokens": 5555,
-        "models": {
-          "coding": "system.ai.gpt-oss-120b",
-          "reasoning": "system.ai.gpt-oss-120b"
-        }
+        "retry_eligible": false,
+        "run_id": "51580513617",
+        "stage": "correction_validation",
+        "validation_rule": "PATCH_EMPTY"
       },
       "logical_base_sha": "e20c8c575381f78ebb18c0d2754f06e38c7dc782",
       "logical_cycle_usage": {
@@ -1163,6 +1163,62 @@
         "pytest",
         "-q",
         "tests/test_ws_knowledge.py"
+      ],
+      "test_ram_mb": 4096,
+      "test_timeout_seconds": 600
+    },
+    {
+      "context_paths": [
+        "tests/test_ws_improve.py",
+        "vincent/improve/resultsdb.py"
+      ],
+      "editable_paths": [
+        "vincent/improve/resultsdb.py"
+      ],
+      "experiment_spec": {
+        "experiment": "regression_or_efficiency",
+        "files": {
+          "vincent/improve/resultsdb.py": "9bf321398717effcabfcd1163cf0fe4d7d765388f0983bf761ece8965d7201a5"
+        },
+        "scopes": [
+          {
+            "branches": 23,
+            "kind": "class",
+            "loops": 9,
+            "name": "ResultsDB",
+            "nodes": 1651,
+            "path": "vincent/improve/resultsdb.py"
+          }
+        ],
+        "test": "tests/test_ws_improve.py",
+        "test_sha256": "f0f9d2ba0c5e803187e00cb2d67a67ff9c88dae70b7422aa5d3240a807980418"
+      },
+      "logical_base_sha": "e20c8c575381f78ebb18c0d2754f06e38c7dc782",
+      "opportunity_evidence": "fcaa332866703838f0b54b97d1c9760aa18ae0134c59c863ded6df51dd2dcc34",
+      "opportunity_id": "fcaa332866703838f0b54b97d1c9760aa18ae0134c59c863ded6df51dd2dcc34",
+      "owner_authorization": {
+        "allow_cpu_self_correction": true,
+        "authorized_task_id": "auto-research-fcaa332866703838f0b54b97d1c9760a",
+        "billing_status": "UNVERIFIED",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "owner_authorized": true,
+        "source": "Durable owner authorization after verified genuine live validation",
+        "standing_policy_id": "vincent-external-research-20261224-v1",
+        "standing_policy_sha256": "ef8c7e525d2c26371c5716f473b32dfccf64e8bf32f84d558f6c66726d903e6f"
+      },
+      "owner_authorized_live_cycle_started_at": 1798114524,
+      "owner_authorized_live_cycles_started": 1,
+      "status": "QUEUED",
+      "target_branch": "main",
+      "task": "Independently inspect this evidence-selected research scope: vincent/improve/resultsdb.py:ResultsDB. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
+      "task_id": "auto-research-fcaa332866703838f0b54b97d1c9760a",
+      "test_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_ws_improve.py"
       ],
       "test_ram_mb": 4096,
       "test_timeout_seconds": 600
