@@ -32,6 +32,7 @@ class FilesApiV3Handler(BaseHTTPRequestHandler):
     seen: list[dict[str, str | None]] = []
     expected_token = "scoped-checkpoint-token"
     directories: set[str] = set()
+    lock = threading.Lock()
 
     def log_message(self, *_args):
         return
@@ -91,16 +92,18 @@ class FilesApiV3Handler(BaseHTTPRequestHandler):
             return self._respond(200)
         key = self._key()
         data = self.rfile.read(int(self.headers.get("Content-Length", "0")))
-        current = type(self).files.get(key)
-        if self.headers.get("If-None-Match") == "*" and current is not None:
-            return self._respond(412)
-        if self.headers.get("If-Match") is not None:
-            if current is None or self.headers.get("If-Match") != self._etag(current):
+        with type(self).lock:
+            current = type(self).files.get(key)
+            if self.headers.get("If-None-Match") == "*" and current is not None:
                 return self._respond(412)
-        elif self.headers.get("If-None-Match") != "*":
-            return self._respond(428)
-        type(self).files[key] = data
-        self._respond(200, etag=self._etag(data))
+            if self.headers.get("If-Match") is not None:
+                if current is None or self.headers.get("If-Match") != self._etag(current):
+                    return self._respond(412)
+            elif self.headers.get("If-None-Match") != "*":
+                return self._respond(428)
+            type(self).files[key] = data
+            etag = self._etag(data)
+        self._respond(200, etag=etag)
 
 
 class RetryOnceAdapter(LocalFixtureStorageAdapter):
@@ -365,6 +368,7 @@ class DatabricksFilesApiV3Tests(unittest.TestCase):
         FilesApiV3Handler.files = {}
         FilesApiV3Handler.directories = set()
         FilesApiV3Handler.seen = []
+        FilesApiV3Handler.lock = threading.Lock()
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), FilesApiV3Handler)
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
@@ -380,6 +384,7 @@ class DatabricksFilesApiV3Tests(unittest.TestCase):
         FilesApiV3Handler.files = {}
         FilesApiV3Handler.directories = set()
         FilesApiV3Handler.seen = []
+        FilesApiV3Handler.lock = threading.Lock()
         self.adapter = DatabricksVolumeStorageAdapter(
             "/Volumes/main/default/vincent-checkpoints",
             regional_host=self.host,
@@ -418,6 +423,47 @@ class DatabricksFilesApiV3Tests(unittest.TestCase):
         self.assertIn(
             "/Volumes/main/default/vincent-checkpoints/versions/v0",
             FilesApiV3Handler.directories,
+        )
+
+    def test_http_etag_cas_allows_only_one_concurrent_writer(self):
+        self.adapter.write_immutable_bytes("active_pointer.json", b"generation-0")
+        _, etag = self.adapter.read_with_etag("active_pointer.json")
+        barrier = threading.Barrier(2)
+        results = []
+        results_lock = threading.Lock()
+
+        def write(payload):
+            barrier.wait(timeout=5)
+            try:
+                self.adapter.compare_and_swap_bytes("active_pointer.json", etag, payload)
+                result = "success"
+            except CASConflictError:
+                result = "412-conflict"
+            with results_lock:
+                results.append((payload, result))
+
+        threads = [
+            threading.Thread(target=write, args=(payload,))
+            for payload in (b"writer-a", b"writer-b")
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=10)
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(sorted(result for _, result in results), ["412-conflict", "success"])
+        winner = next(payload for payload, result in results if result == "success")
+        self.assertEqual(
+            FilesApiV3Handler.files[
+                "/Volumes/main/default/vincent-checkpoints/active_pointer.json"
+            ],
+            winner,
+        )
+        self.assertEqual(
+            sum(1 for row in FilesApiV3Handler.seen
+                if row["path"].endswith("/active_pointer.json")
+                and row["method"] == "PUT" and row["if_match"] == etag),
+            2,
         )
 
     def test_adapter_never_falls_back_to_inference_token(self):
