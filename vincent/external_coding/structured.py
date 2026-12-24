@@ -24,13 +24,17 @@ def instruction(scopes):
                 scope["path"] + ((" named " + scope["name"]) if scope["name"] else "") +
                 ". Preserve the exact original declaration and signatures. No prose or diff headers. "
                 "Plain Python or a single Python code fence is accepted; scope is assigned by the trusted engine. "
-                "No partial functions, omitted lines, imports outside allowed scope, or test edits.")
+                "No partial functions, omitted lines, imports outside allowed scope, or test edits. "
+                "If no safe evidence-backed semantic change is justified, return exactly "
+                "'VINCENT_NO_GO: <reason>' instead of unchanged source.")
     rows = ["# VINCENT_EDIT " + s["path"] + " " + s["kind"] + " " + (s["name"] or "-") for s in scopes]
     return ("Return one or more exact approved edit blocks, no prose or diff headers. "
             "Each block begins with one approved header below, followed by the COMPLETE Python declaration "
             "or module source, followed by the separate literal line " + BLOCK_END +
             ". End the entire response with the separate literal line " + END +
-            ". Preserve public signatures, do not omit lines, and never change independent tests. "
+            ". If no safe evidence-backed semantic change is justified, return exactly "
+            "'VINCENT_NO_GO: <reason>' instead of unchanged source. "
+            "Preserve public signatures, do not omit lines, and never change independent tests. "
             "Approved headers:\n" + "\n".join(rows))
 
 
