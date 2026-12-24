@@ -708,6 +708,28 @@ class OwnerAuthorizationAndOneShotContracts(unittest.TestCase):
             self.assertEqual(saved["status"], "PROVIDER_HOLD")
             self.assertIsNone(json.loads((state / "journal.json").read_text())["active"])
 
+    def test_non_finite_cooldown_deadline_fails_closed(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            task = {
+                "task_id": "invalid-cooldown-001", "status": "PROVIDER_COOLDOWN",
+                "next_attempt_at": "NaN", "provider_resume_status": "QUEUED",
+                "owner_authorization": owner_authorization("invalid-cooldown-001"),
+                "owner_authorized_live_cycles_started": 1,
+            }
+            (state / "queue.json").write_text(json.dumps({"schema_version": 1, "tasks": [task]}))
+            (state / "journal.json").write_text(json.dumps({"schema_version": 1, "entries": {}, "active": None}))
+            with redirect_stdout(StringIO()):
+                command_claim(SimpleNamespace(state_dir=str(state), run_id="invalid-run", lease_seconds=900))
+            saved = json.loads((state / "queue.json").read_text())["tasks"][0]
+            self.assertEqual(saved["status"], "PROVIDER_HOLD")
+            self.assertEqual(saved["last_error_code"], "INVALID_PROVIDER_RETRY_DEADLINE")
+            self.assertIsNone(json.loads((state / "journal.json").read_text())["active"])
+
+
     def test_one_shot_cpu_failure_is_preserved_for_review_not_reclaimed(self):
         from contextlib import redirect_stdout
         from io import StringIO
