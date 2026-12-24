@@ -61,6 +61,12 @@ class NativeContinuationTests(unittest.TestCase):
                     self.state(2, "H-004", **changes), "51525093692"
                 ))
 
+    def test_later_stage_cannot_bypass_an_earlier_drifted_stage(self):
+        state = self.state(2, "H-004")
+        state["receipts"][0]["status"] = "BASELINE_DRIFT"
+        state["receipts"][0]["exact_correct"] = 0
+        self.assertIsNone(next_stage(state, "51525093692"))
+
     def test_h006_is_terminal(self):
         self.assertIsNone(next_stage(self.state(3, "H-006"), "51525093692"))
 
