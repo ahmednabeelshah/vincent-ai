@@ -1,7 +1,7 @@
 {
   "authorization_expires_ist": "2027-01-01T00:00:00+05:30",
   "checkpoint_mutated": false,
-  "last_parent_run_id": "51552631918",
+  "last_parent_run_id": "51615202611",
   "receipts": [
     {
       "actual_model": true,
@@ -473,7 +473,58 @@
       "total_state_elements": 617604400,
       "trainable_coefficients": 73586059,
       "wall_seconds_this_run": 1121.2741
+    },
+    {
+      "actual_model": true,
+      "asset_count": 6,
+      "asset_sha256_verified": true,
+      "baseline_cpu_seconds_mean": 65.7429,
+      "baseline_exact_correct_mean": 0,
+      "baseline_heldout_ce_mean": 1.673022,
+      "bundle_files_verified": 16,
+      "candidate_cpu_seconds": 68.2399,
+      "candidate_exact_correct_mean": 0,
+      "candidate_heldout_ce_mean": 1.897291,
+      "checkpoint_inventory_verified": true,
+      "checkpoint_writes": 0,
+      "ci95_pp": [
+        0.0,
+        0.0
+      ],
+      "cpu_seconds": 6328.3364,
+      "elapsed_seconds": 1621.1009,
+      "expansion_blocks": 56,
+      "finite": true,
+      "frozen_persistent_coefficients": 543840384,
+      "hypothesis": "H-004",
+      "id": "NAT-H-004-NATIVE",
+      "mean_delta_pp": 0.0,
+      "model_or_data_published": false,
+      "native_model_loaded": true,
+      "neural_banks": 27,
+      "optimizer_state_ratio_vs_fp32_adam": 0.5,
+      "paired_seed_deltas_pp": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "paired_test_count_per_seed": 12,
+      "parent_run_id": "51615202611",
+      "peak_rss_bytes": 2663100416,
+      "process_peak_rss_bytes": 2663100416,
+      "quantization_scale_metadata_coefficients": 177957,
+      "release_id": 484448688,
+      "restore_seconds": 2.1603,
+      "retention_ce_delta_mean": 0.224269,
+      "retention_ratio": 1.133959,
+      "seed_count": 3,
+      "seeds": 3,
+      "semantic_coefficients": 617426443,
+      "stage": "H-004",
+      "status": "INCONCLUSIVE",
+      "total_state_elements": 617604400,
+      "trainable_coefficients": 73586059
     }
   ],
-  "stage_index": 1
+  "stage_index": 2
 }
