@@ -255,6 +255,15 @@ jobs:
           persist-credentials: false
           lfs: false
           submodules: false
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: vincent-external-coding-cpu-${{ runner.os }}-torch211-np226-pytest842-safetensors062
+      - name: Install pinned CPU-only test dependencies
+        run: |
+          python3 -m venv /tmp/vincent-coding-test
+          /tmp/vincent-coding-test/bin/pip install --disable-pip-version-check numpy==2.2.6 pytest==8.4.2 safetensors==0.6.2 torch==2.11.0+cpu --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+          echo "/tmp/vincent-coding-test/bin" >> "$GITHUB_PATH"
       - uses: actions/download-artifact@v4
         with:
           name: vincent-external-candidate-${{ github.run_id }}
