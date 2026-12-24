@@ -26,6 +26,7 @@ from torch.nn import functional as F
 
 from . import benchmarks as B
 from . import cpu_engine as CE
+from . import cpu_inference as CI
 from . import safety
 
 T_CRIT_DF4 = 2.776445
@@ -639,6 +640,41 @@ def execute_hypothesis(
     """
     safety.assert_cpu_only_public_env()
     t_wall = time.perf_counter()
+
+    # Deterministic synthetic CPU inference admission in the existing persistent frontier queue.
+    if hyp["tier"] == "tier4_cpu_inference":
+        params = hyp.get("params") or {}
+        bench = CI.run_cpu_inference_benchmark(
+            hw=hw,
+            seed=int((hyp.get("seeds") or [160024])[0]),
+            sequence_length=int(params.get("sequence_length", 24)),
+            repeats=int(params.get("repeats", 3)),
+        )
+        checks = dict(bench["checks"])
+        if not checks["synthetic_logit_parity"]:
+            status = "REJECTED"
+        elif checks["folded_speedup_ge_1_25x"] and checks["break_even_le_256_tokens"] and checks["cross_bank_cse_exercised"]:
+            status = "ACCEPTED"
+        else:
+            status = "INCONCLUSIVE"
+        return {
+            "id": hyp["id"],
+            "track": hyp["track"],
+            "tier": hyp["tier"],
+            "mechanism": hyp["mechanism"],
+            "status": status,
+            "actual_model": False,
+            "scope": "PUBLIC_SYNTHETIC_CPU_ONLY",
+            "mean_delta_pp": 0.0,
+            "retention_ratio": 1.0,
+            "checks": checks,
+            "cpu_inference": bench,
+            "cpu_s": bench["cpu_s"],
+            "wall_s": round(time.perf_counter() - t_wall, 3),
+            "peak_rss_bytes": CE.peak_rss_bytes(),
+            "resumed_seeds": 0,
+            "completed_seeds": 1,
+        }
 
     # Special Tier 4: Full 617.4M semantic-topology CPU feasibility & optimization benchmark.
     if hyp["tier"] == "tier4_617m_cpu":

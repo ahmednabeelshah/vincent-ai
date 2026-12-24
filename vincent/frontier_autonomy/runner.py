@@ -32,8 +32,9 @@ def _load_or_init(store) -> tuple[Dict[str, Any], Dict[str, Any]]:
     registry = store.read_json("registry.json") or dedup.new_registry()
     memory = store.read_json("memory.json") or H.new_memory()
     dedup.seed_historical_entries(registry)
-    if not memory.get("hypotheses"):
-        for hyp in H.seed_frontier_hypotheses():
+    # Idempotently admit new seed hypotheses into an already-populated persistent queue.
+    for hyp in H.seed_frontier_hypotheses():
+        if hyp["id"] not in memory.get("hypotheses", {}):
             H.enqueue_if_unique(memory, registry, hyp)
     H.diagnose_weaknesses(memory)
     return registry, memory

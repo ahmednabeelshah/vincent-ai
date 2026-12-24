@@ -10,6 +10,7 @@ from pathlib import Path
 
 from vincent.frontier_autonomy import dedup, hypotheses, literature, runner, safety, self_repair
 from vincent.frontier_autonomy import benchmarks as B
+from vincent.frontier_autonomy import cpu_inference as CI
 from vincent.frontier_autonomy import dashboard as D
 from vincent.frontier_autonomy.store import LocalStateStore
 
@@ -111,6 +112,35 @@ class FrontierAutonomyContractsTest(unittest.TestCase):
         rep_chk = dedup.check_duplicate(reg, rep, now=1090.0)
         self.assertTrue(rep_chk["allowed"])
         self.assertEqual(reg["counters"]["replications_allowed"], 1)
+
+    def test_cpu_inference_fpo_admission_is_synthetic_and_exact(self) -> None:
+        result = CI.run_cpu_inference_benchmark(sequence_length=8, repeats=1, seed=7)
+        self.assertFalse(result["actual_model"])
+        self.assertEqual(result["scope"], "PUBLIC_SYNTHETIC_CPU_ONLY")
+        self.assertEqual(result["peers"], 27)
+        self.assertEqual(result["expansion_blocks"], 56)
+        self.assertEqual(result["greedy_equal_positions"], result["greedy_positions"])
+        self.assertLessEqual(result["max_abs_logit_error"], 2e-4)
+        self.assertGreater(result["cse_hits"], 0)
+        self.assertAlmostEqual(result["lvpa_theoretical_total_kv_cache_reduction"], 0.25)
+
+    def test_missing_cpu_inference_hypothesis_is_added_to_existing_queue(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            store = LocalStateStore(Path(tmp))
+            reg = dedup.new_registry()
+            dedup.seed_historical_entries(reg)
+            memory = hypotheses.new_memory()
+            first = hypotheses.seed_frontier_hypotheses()[0]
+            hypotheses.enqueue_if_unique(memory, reg, first)
+            store.write_json("registry.json", reg, message="test registry")
+            store.write_json("memory.json", memory, message="test memory")
+            _, updated = runner._load_or_init(store)
+            self.assertIn("H-016-CPU-INFERENCE-FPOC", updated["hypotheses"])
+            self.assertIn("H-016-CPU-INFERENCE-FPOC", updated["queue"])
+            store.write_json("registry.json", reg, message="test updated registry")
+            store.write_json("memory.json", updated, message="test updated memory")
+            _, repeated = runner._load_or_init(store)
+            self.assertEqual(repeated["queue"].count("H-016-CPU-INFERENCE-FPOC"), 1)
 
     def test_hypotheses_unique_followups_and_no_stall(self) -> None:
         reg = dedup.new_registry()

@@ -33,4 +33,5 @@ FRONTIER_TRACKS = (
     "nonstandard_training",
     "efficiency_cpu",
     "scientific_discovery",
+    "cpu_inference",
 )
