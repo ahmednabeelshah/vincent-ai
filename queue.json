@@ -1,9 +1,9 @@
 {
   "discovery_inventory": {
-    "modules_with_linked_tests": 59,
-    "novel_experiments": 352,
     "public_modules_inspected": 109,
     "test_files_inspected": 48,
+    "modules_with_linked_tests": 59,
+    "novel_experiments": 351,
     "weaknesses_detected": 97
   },
   "schema_version": 1,
@@ -2587,6 +2587,69 @@
       ],
       "test_ram_mb": 4096,
       "test_timeout_seconds": 600
+    },
+    {
+      "task_id": "auto-research-e6e024d3789ed814c09fa02716a25b73",
+      "opportunity_id": "e6e024d3789ed814c09fa02716a25b73f5d9ccf8c71f1302afd24ab869369581",
+      "opportunity_evidence": "e6e024d3789ed814c09fa02716a25b73f5d9ccf8c71f1302afd24ab869369581",
+      "experiment_spec": {
+        "scopes": [
+          {
+            "path": "vincent/research/autoarch/pareto.py",
+            "kind": "function",
+            "name": "nondominated_sort",
+            "nodes": 201,
+            "loops": 7,
+            "branches": 2
+          }
+        ],
+        "files": {
+          "vincent/research/autoarch/pareto.py": "1b3d696fc556f49594d767737c2d46bb480ee9d070abc3fdd6d675d30d66f20f"
+        },
+        "test": "tests/test_ws_autoarch.py",
+        "test_sha256": "13cec323dd1cbeaacb08a2eb2ecd9de7d7c4f17476190ce7fb98f69e7ef7693e",
+        "experiment": "regression_or_efficiency"
+      },
+      "status": "QUEUED",
+      "target_branch": "main",
+      "logical_base_sha": "e8d406a21bba397e87a75abb8bc72fc1ecc735f2",
+      "task": "Independently inspect this evidence-selected research scope: vincent/research/autoarch/pareto.py:nondominated_sort. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
+      "context_paths": [
+        "tests/test_ws_autoarch.py",
+        "vincent/research/autoarch/pareto.py"
+      ],
+      "editable_paths": [
+        "vincent/research/autoarch/pareto.py"
+      ],
+      "test_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_ws_autoarch.py"
+      ],
+      "test_timeout_seconds": 600,
+      "test_ram_mb": 4096,
+      "owner_authorized_live_cycles_started": 0,
+      "owner_authorization": {
+        "owner_authorized": true,
+        "authorized_task_id": "auto-research-e6e024d3789ed814c09fa02716a25b73",
+        "billing_status": "VERIFIED_FREE",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "allow_cpu_self_correction": true,
+        "source": "Explicit owner authorization 2026-12-24 for live DeepSeek V4.1 Flash validation"
+      },
+      "generate_independent_acceptance_test": true,
+      "weakness_findings": [
+        {
+          "kind": "nested_loop",
+          "path": "vincent/research/autoarch/pareto.py",
+          "line": 15,
+          "severity": 6,
+          "detail": "nondominated_sort contains nested loop depth 3"
+        }
+      ]
     }
   ]
 }
