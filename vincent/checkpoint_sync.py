@@ -287,15 +287,20 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
         ):
             raise ValueError("Expected /Volumes/<catalog>/<schema>/<volume>")
         self.volume_base_path = volume_base_path
-        self.host = (host or os.environ.get("DATABRICKS_HOST", "")).rstrip("/")
+        # Files API 3.0 must use the workspace's regional storage hostname,
+        # not the ordinary workspace hostname used by other Databricks APIs.
+        self.host = (host or os.environ.get("DATABRICKS_FILES_API_HOST", "")).rstrip("/")
         self.token = token or os.environ.get("DATABRICKS_TOKEN", "")
         self.timeout_sec = timeout_sec
         parsed = urlsplit(self.host)
         if self.host and (
             parsed.scheme != "https" or not parsed.netloc or parsed.username
             or parsed.password or parsed.path not in ("", "/")
+            or ".storage." not in parsed.netloc
         ):
-            raise ValueError("DATABRICKS_HOST must be an HTTPS workspace origin")
+            raise ValueError(
+                "Files API 3.0 requires the regional hostname via DATABRICKS_FILES_API_HOST"
+            )
 
     def _require_auth(self) -> None:
         if not self.host or not self.token:
