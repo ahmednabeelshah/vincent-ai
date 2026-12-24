@@ -33,6 +33,7 @@ The adapter uses Databricks Files API 3.0 at `/api/3.0/fs/files`:
 - A failed precondition (HTTP 412) is a hard concurrency conflict. Callers must re-read and reconcile; never retry with a stale or fabricated ETag.
 - Upload requests include `Content-Length`; storage ETags are read from the service response.
 - The adapter creates the parent directory with idempotent `PUT /api/3.0/fs/directories...` before uploading a nested immutable artifact. Databricks documents this operation as creating missing parent directories and succeeding when the directory already exists.
+- Files API 3.0 conditional operations remain a Beta feature in this workspace context. A workspace admin must enable **Files API V3 with Large File Upload Support** from the workspace **Previews** page before the adapter can use ETag conditional writes.
 - Files are addressed only below the configured `/Volumes/<catalog>/<schema>/<volume>` root.
 
 This is the documented conditional-write contract for Databricks Files API 3.0. The code's local HTTP server exercises the request contract, but it is not a substitute for a live Unity Catalog workspace test.
