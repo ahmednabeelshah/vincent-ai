@@ -540,7 +540,9 @@ def command_record(args) -> int:
                                 "patch_sha256": candidate.get("patch_sha256"), "updated_at": now}
     elif failure:
         code = str(failure.get("code", "ENGINE_FAILURE"))
-        if code in ("QUOTA_OR_RATE_LIMIT", "TEMPORARY_UNAVAILABLE"):
+        retry_eligible = (code == "TEMPORARY_UNAVAILABLE" or
+                          (code == "QUOTA_OR_RATE_LIMIT" and failure.get("retry_eligible") is True))
+        if retry_eligible:
             resume = task.get("provider_resume_status", task.get("status", "QUEUED"))
             if resume not in ("QUEUED", "REPAIR_PENDING"):
                 resume = "QUEUED"
@@ -639,6 +641,7 @@ def main(argv=None) -> int:
                 "output_tokens":sum(x["output_tokens"] for x in requests),
                 "retry_after_seconds":getattr(exc, "retry_after_seconds", None),
                 "retry_at_epoch":getattr(exc, "retry_at_epoch", None),
+                "retry_eligible":bool(getattr(exc, "retry_eligible", False)),
                 "generation_completed":bool(pipeline and pipeline.stage_status["generation"]),
                 "review_completed":bool(pipeline and pipeline.stage_status["review"]),
                 "correction_completed":bool(pipeline and pipeline.stage_status["correction"]),
