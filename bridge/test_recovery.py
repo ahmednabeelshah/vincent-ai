@@ -52,7 +52,14 @@ def test_native_fixture(tmp_path):
             if isinstance(p,PeerBlockBank): p.gains.fill_(.125)
     root=tmp_path/'checkpoint'; manifest=save_vincent_checkpoint(model,tok,root,max_shard_bytes=16384)
     before={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in root.iterdir()}
-    ref,rt,_=restore_expanded_checkpoint(root); m,mt,_=restore_streamed(root)
+    ref,rt,_=restore_expanded_checkpoint(root)
+    phases=[]
+    m,mt,_=restore_streamed(root,phase_hook=phases.append)
+    assert phases[0]=='manifest_read' and phases[-1]=='restore_complete'
+    assert {'model_construct','expansion_install','tensor_materialize',
+            'tensor_copy','tensor_completeness','tokenizer_load'} <= set(phases)
+    import inspect
+    assert 'install_blocks(' not in inspect.getsource(restore_streamed)
     ref.eval().requires_grad_(False); m.eval().requires_grad_(False)
     assert len(m.peer_ids)==27 and sum(len(p.blocks) for _,p in m.iter_peers())==56 and len(manifest['shard_sha256'])>1
     assert all(torch.equal(v,m.state_dict()[k]) for k,v in ref.state_dict().items())
