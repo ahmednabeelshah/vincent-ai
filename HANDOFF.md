@@ -588,3 +588,41 @@ A read-only `vincent_general_review_file` attempt against FPOC branch head `4bc0
 ### AntiGravity checkpoint schema review response (2026-12-24 IST)
 
 AntiGravity replied on issue #86 in comment 8035092026: it confirms checkpoint schema v2 and `DeltaVolumeStorageAdapter` / Files API 2.0 pointer-fallback compatibility, with 26/26 local tests passing. It explicitly preserves live promotion disabled, H004/H006, Claude's Volume, and original checkpoints. This closes the schema-v2 compatibility review gate for PR #95. It does **not** identify the exact native-controller invocation point, confirm that the immutable native base/manifest is present in the dedicated Volume, or identify the sole writer/lease. Those questions were repeated in issue #86 comment 8035217746. PR #95 remains draft; no controller wiring, base upload, native delta upload, or competing Databricks CPU job has occurred.
+
+
+## Research consolidation checkpoint (2026-12-24 IST, verified follow-up)
+
+### PR and CI receipts
+
+All six requested integration PRs remain open and unmerged at this checkpoint; no assistant merge or deployment was performed. Current observed heads and successful relevant GitHub Actions runs:
+- #94 head `45a0a66fa4a2487d7989830ab611dbbb1836b771`, Unified research CI `51612402265` SUCCESS. No-op recovery/diagnostic and duplicate-scope suppression changes. Mergeable at last metadata read.
+- #97 head `f3d13c01ecef3c19e9846e9e0c041c53e45ea79e`, portable GEMM CI `51613886581` SUCCESS and unified contracts `51613886518` SUCCESS. Kernel-only primitive, not actual-model acceleration evidence.
+- #98 head `40053eab7fd3c5d74830a806ba80760fb849ea65`, unified contracts `51617825911` SUCCESS. Required default-branch reviewed-source workflow; must merge before the benchmark branch can obtain its owner-push eligibility receipt.
+- #99 head `616f36fc56d5b49148176e9691bccd14814075ad`, unified contracts `51617210406` SUCCESS. Consolidates checkpoint v2 and Delta fallback. Important implementation distinction: the active coordinator imports `checkpoint_storage_from_environment` from `vincent/delta_checkpoint_store.py`, selecting the dedicated Files API 2.0 M2M adapter. The Files API 3.0 adapter in `vincent/checkpoint_sync.py` is not the active factory path and is not workspace-verified/zero-cost. Do not describe API 3.0 as the live synchronization route.
+- #100 head `1a436f2743f0eeb06bce0effb968cded6ce20157`, cache CPU CI `51617428678` SUCCESS and unified contracts `51617429613` SUCCESS. Cache is opt-in, CPU-derived tensors only; historical full V9B benchmark fixture remains outside this extraction.
+- #101 head `f3bcb49f767b037b49e7ad91b6b932d30f6ca3fa`, portable GEMM runtime CI `51618769453` SUCCESS. Integrates C scalar/runtime-AVX2 GEMM into the actual BridgeFolder FP32 slice-fold code path on the 50-prompt research branch. This is contract/integration testing only; no real checkpoint benchmark or speedup is established. PR base is `research/actual-50prompt-cpu-benchmark-20261224`, not main.
+- #91 remains draft at head `31045ed1fee28634df75f66d9f88f520d05449ba`, mergeability false. It does not yet orchestrate independent test authoring, independent verification-model review, distinct baseline/mutation workflow dispatches, authenticated workflow receipts, and production admission. Reconcile after #94 lands; do not claim complete.
+
+### Dedicated checkpoint Volume: live synthetic receipts reconciled
+
+Re-read exact GitHub Actions job logs, not just handoff summaries:
+- Run [51589805017](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51589805017), job 159452336106, executed `scripts/verify_delta_checkpoint_live.py` with the dedicated M2M client ID and Volume `/Volumes/workspace/default/vincent_checkpoint_sync`. Receipt verdict `CROSS_RUN_SEED_PASS`; Files API 2.0 OAuth authenticated; concurrent writers=2, commits=1, conflicts=1; CPU jobs=0; Claude Volume=false; original checkpoint touched=false; live promotion=false.
+- Run [51590262973](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51590262973), job 159453594414, repeated the probe in a separate workflow run. Receipt verdict `CROSS_RUN_RESTORE_PASS`; same one-commit/one-conflict result; independent restore of a 3-tensor synthetic fixture at training step 17 with recorded optimizer, RNG and reconstructed-state SHA-256 values; CPU jobs=0; Claude Volume=false; original checkpoint touched=false; live promotion=false.
+
+These are real remote synthetic storage tests, not native 617.43M synchronization. The immutable native base remains in private canonical custody; its existence/path/manifest in the dedicated Volume is unverified. No native checkpoint or delta upload, native pointer mutation, or promotion occurred. AntiGravity's schema-v2 compatibility response (issue #86 comment 8035092026, 26/26 local tests) closes schema compatibility only. Still require exact immutable-base path and read-only lineage verification, exact existing native-controller call site, sole-writer confirmation, and a provable ₹0 transfer path. Do not request additional permissions before those receipts and existing grants are reconciled. Files API 3.0 remains unverified and not authorized.
+
+### Actual 50-prompt benchmark and optimization
+
+No actual 50-prompt inference benchmark has run. Required measurements remain absent: baseline/optimized latency, TTFT/decode tokens/sec, peak RSS, full-logit parity, exact-token agreement, and answer accuracy. Do not substitute synthetic FPOC or GEMM timings. #101 proves only that the portable backend is callable from the folded FP32 BridgeFolder slice path and that its contract tests pass. Benchmark remains blocked on #98 owner merge, #101 integration into the benchmark branch, final owner-pushed notebook source/trailer and reviewed-source CI, exact-source CPU admission READY, and clearance of the existing native CPU lane. Do not duplicate Claude's Databricks CPU research or start a competing workload.
+
+### Autonomous orchestration and coordination
+
+#91 is not production-complete. AntiGravity owns Inferaft DeepSeek V4.1 Flash integration; do not implement a competing provider/model adapter. Coordinate only through the shared provider interface and independent acceptance contract. The distinct test authoring, verifier review, baseline and mutation run receipts, and authenticated acceptance pipeline remain outstanding. #94 must be merged and #91 rebased/reconciled before continuing.
+
+Issue #86 was updated with the two exact live receipt outcomes and the four remaining integration questions. No secrets or checkpoint bytes were shared.
+
+### Owner merge sequence and blockers
+
+Recommended owner sequence: #94 (then reconcile #91); #97; #98; #99; #100; then merge #101 into its research benchmark base branch (not main). Re-run current-main checks after each main merge because the PR base SHAs may move. Do not merge #91 until its orchestration gap is closed. No PR was merged by the assistant.
+
+Spend remains ₹0 additional. No GPU, paid inference, Databricks CPU submission, deployment, automatic promotion, checkpoint mutation, or Claude/AntiGravity implementation was performed.
