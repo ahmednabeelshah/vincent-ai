@@ -910,3 +910,24 @@ class IncrementalCheckpointSync:
         ).encode("utf-8")
         self.adapter.compare_and_swap_bytes(self.ACTIVE_POINTER, active.get("etag"), pointer)
         return self.get_active_version()
+
+def create_configured_storage_adapter(fallback_dir: Path) -> CheckpointStorageAdapter:
+    """Select only a complete dedicated remote boundary; never reuse inference credentials.
+
+    Files API 3.0 is selected only with its regional host, dedicated checkpoint
+    token and explicitly scoped Volume path. Otherwise the separately configured
+    Delta M2M adapter is selected; an incomplete remote configuration fails closed.
+    """
+    regional_host = os.environ.get("DATABRICKS_FILES_API_HOST", "").strip()
+    checkpoint_token = os.environ.get("DATABRICKS_CHECKPOINT_TOKEN", "").strip()
+    volume_path = os.environ.get("VINCENT_CHECKPOINT_VOLUME_PATH", "").strip()
+    if regional_host or checkpoint_token or volume_path:
+        if not (regional_host and checkpoint_token and volume_path):
+            raise RuntimeError("Incomplete Files API 3.0 checkpoint configuration; refusing fallback")
+        return DatabricksVolumeStorageAdapter(
+            volume_base_path=volume_path,
+            regional_host=regional_host,
+            token=checkpoint_token,
+        )
+    from vincent.delta_checkpoint_store import checkpoint_storage_from_environment
+    return checkpoint_storage_from_environment(fallback_dir)
