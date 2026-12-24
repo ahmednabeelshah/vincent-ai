@@ -381,10 +381,54 @@ def _guard(logits, atol, rtol):
     return (margin <= tol) | ~finite, margin, tol
 
 
+
+def load_portable_gemm(library_path):
+    """Load the pinned C FP32 GEMM as an optional BridgeFolder compile backend."""
+    import ctypes
+    from pathlib import Path
+
+    library = ctypes.CDLL(str(Path(library_path).resolve()))
+    function = library.vf_gemm_f32
+    float_pointer = ctypes.POINTER(ctypes.c_float)
+    function.argtypes = [
+        float_pointer, float_pointer, float_pointer,
+        ctypes.c_size_t, ctypes.c_size_t, ctypes.c_size_t,
+    ]
+    function.restype = ctypes.c_int
+    backend_fn = library.vf_gemm_backend
+    backend_fn.restype = ctypes.c_char_p
+    backend = backend_fn().decode("ascii")
+
+    def gemm(left, right):
+        if (left.device.type != "cpu" or right.device.type != "cpu"
+                or left.dtype != torch.float32 or right.dtype != torch.float32
+                or left.ndim != 2 or right.ndim != 2
+                or not left.is_contiguous() or not right.is_contiguous()):
+            raise ValueError("portable GEMM requires contiguous CPU FP32 matrices")
+        m, k = left.shape
+        k2, n = right.shape
+        if k != k2:
+            raise ValueError("portable GEMM inner dimensions differ")
+        output = torch.empty((m, n), dtype=torch.float32, device="cpu")
+        rc = function(
+            ctypes.cast(left.data_ptr(), float_pointer),
+            ctypes.cast(right.data_ptr(), float_pointer),
+            ctypes.cast(output.data_ptr(), float_pointer),
+            m, n, k,
+        )
+        if rc != 0:
+            raise RuntimeError(f"portable GEMM failed with status {rc}")
+        return output
+
+    gemm.backend = backend
+    gemm.library = library
+    return gemm
+
+
 @torch.inference_mode()
 def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, progress_check=None,
                        decode_rows=None, prefill_rows=8, atol=1e-3, rtol=1e-4, audit=None,
-                       report=None, fold_bridges=False, lvpa=False):
+                       report=None, fold_bridges=False, lvpa=False, portable_gemm=None):
     """Token-exact accelerated batch_greedy. Same arguments, same return value.
 
     decode_rows: prompts decoded together (rounded down to whole reference groups;
@@ -395,6 +439,8 @@ def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, 
     from vincent.neural_fusion.paired_checkpoint_eval import batch_greedy
     if report is None:
         report = {}
+    if portable_gemm is not None and not fold_bridges:
+        raise ValueError("portable_gemm requires fold_bridges=True")
     if not 1 <= batch_size <= 8 or not 1 <= max_new_tokens <= 128:
         raise ValueError("Generation bounds")
     if atol < 0 or rtol < 0 or (atol == 0 and rtol == 0):
@@ -418,7 +464,7 @@ def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, 
     if fold_bridges:
         try:
             from vincent.neural_fusion.bridge_fold import BridgeFolder
-            operator_compiler = BridgeFolder(model, install=False)
+            operator_compiler = BridgeFolder(model, install=False, gemm_backend=portable_gemm)
             fold_info = operator_compiler.prepare()
             if not fold_info["folded_branches"]:
                 raise NotImplementedError("No compatible frozen bridge operators were found")

@@ -14,6 +14,7 @@ text, credentials, or model tensors are written to GitHub or the checkpoint volu
 """
 import hashlib
 import json
+import os
 import resource
 import subprocess
 import sys
@@ -22,6 +23,8 @@ import time
 from pathlib import Path
 
 PINS = {
+    "experiments/v9b_r3/prototype/vfold_gemm.c": "a7561a45ff6c9f3b7b5971296250c18c225d8723",
+    "experiments/v9b_r3/prototype/vfold_gemm.h": "ed46334eed93a91320a1ef53e51994453cc95346",
     "bridge/private_v9b_bundle.py": "2a8632fdd55208c8a86c74d3fdd5b7c4f7a4c4d4",
     "experiments/v9b_engine/__init__.py": "ed8f22ce85dc472bfda368b9174912d0a16035f7",
     "experiments/v9b_engine/resources.py": "e7d6cb7f1cc3de06b197536e09b62715bf686f8b",
@@ -79,9 +82,9 @@ PINS = {
     "vincent/neural_fusion/vincent_native/pilot_acceptance.py": "be13bb014f809e19b7207417ab9de294204292bc",
     "vincent/neural_fusion/vincent_native/tokenizer.py": "5ec874f16d40e32a61a50b8f7fbd28362657ff77",
     "vincent/neural_fusion/vincent_native/training_and_datasets.py": "8b0cb14f381dbc2622b0b372868e293f32e4dd8f",
-    "experiments/v9b_r3/cpu_inference_acceleration.py": "60bdf9f184341020a01b914a906567680d712446",
-    "vincent/neural_fusion/bridge_fold.py": "31abcb219ea42337705b305b4242292e6d6ab404",
-    "experiments/v9b_r3/actual_checkpoint_fold_child.py": "7811718cfc71962ae39a1e537a3d6e3342894262"
+    "experiments/v9b_r3/cpu_inference_acceleration.py": "99bfa2f18d0b8d10a8456b8b900387818aba5422",
+    "vincent/neural_fusion/bridge_fold.py": "c52474b65dc1ade0792ac3e92f58c4912891551a",
+    "experiments/v9b_r3/actual_checkpoint_fold_child.py": "f413c6b04a2470336b8535dd1c60aa3108741917"
 }
 CONFIG = {
     "max_len": 140,
@@ -138,6 +141,19 @@ try:
         scratch = Path(temporary)
         (scratch / "config.json").write_text(json.dumps(CONFIG, sort_keys=True))
         deadline = time.monotonic() + CONFIG["max_seconds"]
+        gemm_library = scratch / "libvincent_vfold_gemm.so"
+        subprocess.run(
+            [
+                "cc", "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror",
+                "-fno-fast-math", "-fno-strict-aliasing", "-fPIC", "-shared",
+                str(root / "experiments/v9b_r3/prototype/vfold_gemm.c"),
+                "-o", str(gemm_library),
+            ],
+            cwd=root, check=True, timeout=30,
+            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+        )
+        os.environ["VINCENT_VFOLD_GEMM_LIBRARY"] = str(gemm_library)
+        metrics["portable_gemm_compiled"] = True
         metrics["stage"] = "PRIVATE_CPU_CHILD"
         completed = subprocess.run(
             [
