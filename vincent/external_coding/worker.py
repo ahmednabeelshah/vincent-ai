@@ -832,6 +832,8 @@ def command_record(args) -> int:
         "patch_sha256": failure.get("patch_sha256"),
         "patch_format_corrections": correction_count,
         "model_usage": failure.get("model_usage") or summarize_model_usage(failure.get("requests", [])),
+        "response_diagnostics": failure.get("response_diagnostics") or [],
+        "coding_route": failure.get("coding_route"),
     }
     failure_diagnostics = {
         key: value for key, value in failure_diagnostics.items()
