@@ -99,3 +99,10 @@ The existing frontier system's owner-managed 15-minute dispatcher invokes this s
 - Endpoint connectivity: not tested in this session. No model inference call was made.
 - Supplementary model workspace permissions: not verified.
 - No end-to-end coding cycle, candidate commit, or PR was produced.
+
+
+## Activation status, 2026-12-24
+
+The current activation receipt is in [DATABRICKS_EXTERNAL_CODING_ACTIVATION_20261224.md](DATABRICKS_EXTERNAL_CODING_ACTIVATION_20261224.md). GitHub Actions confirms the DATABRICKS_TOKEN secret is present, but a read-only GET to the configured Unity Gateway route returned HTTP 401. Workspace model-service discovery and model permissions therefore remain unverified. The external inference lane remains disabled; VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED remains false. No inference request was made.
+
+The engine now routes a queued task to an explicitly approved target branch, restricted to main or research/cpu-inference-fpoc-20261224. A synthetic CPU artifact-cache task is staged as PROVIDER_HOLD on research/vincent-external-coding-state and cannot be claimed. The offline contract suite passes 25/25 (run 51480070913). The independent synthetic CPU FPOC baseline is documented in the activation receipt; no actual checkpoint was accessed.
