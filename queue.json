@@ -25,7 +25,7 @@
           "Preserve provider-native output limits and continuation; do not add artificial token caps",
           "No quota bypass"
         ],
-        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's \u20b90 expenditure constraint.",
+        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's ₹0 expenditure constraint.",
         "source": "Explicit owner authorization in ChatGPT conversation",
         "stop_conditions": [
           "Any provider billing/charge indication",
@@ -88,7 +88,7 @@
       "editable_paths": [
         "vincent/external_coding/worker.py"
       ],
-      "last_error_code": "ENGINE_FAILURE",
+      "last_error_code": "PROTECTED_SELF_MODIFICATION_PATH",
       "owner_authorization": {
         "authorized_task_id": "external-coding-cooldown-inspection-001",
         "billing_status": "UNVERIFIED",
@@ -115,6 +115,19 @@
           "model_tokens": 0,
           "result": "ENGINE_FAILURE",
           "run_id": "51520396733"
+        },
+        {
+          "run_id": "51522581051",
+          "result": "ENGINE_FAILURE_BEFORE_INFERENCE",
+          "cause": "The task context_paths and editable_paths targeted vincent/external_coding/worker.py, which is denied by pipeline.PROTECTED (vincent/external_coding/). The worker rejected the task during public-context validation before DatabricksClient/request creation.",
+          "databricks_requests": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "token": "present_but_not_used",
+          "candidate_published": false,
+          "cpu_tests_run": false,
+          "authorization_cycle_started": 1,
+          "recovery_allowed": false
         }
       ],
       "status": "REVIEW_HOLD",
