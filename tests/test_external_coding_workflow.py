@@ -25,14 +25,14 @@ class ExternalCodingWorkflowGateTests(unittest.TestCase):
         self.assertIn("if: always() && needs.external-coding-claim.result == 'success' && needs.external-coding-claim.outputs.claimed == 'true'", proposal)
 
     def test_candidate_ready_output_is_verified_from_uploaded_artifact_files(self):
-        proposal = self.source.split("  external-coding-propose:", 1)[1].split("\\n  external-coding-test:", 1)[0]
+        proposal = self.source.split("  external-coding-propose:", 1)[1].split("\n  external-coding-test:", 1)[0]
         self.assertIn("id: candidate-ready", proposal)
         self.assertIn("steps.candidate-ready.outputs.candidate_ready", proposal)
         self.assertIn("steps.candidate-ready.outputs.base_sha", proposal)
         self.assertIn('metadata.get("status") == "AWAITING_ISOLATED_TEST"', proposal)
         self.assertIn('metadata.get("review_verdict") == "PASS"', proposal)
         self.assertIn('hashlib.sha256(patch).hexdigest() == metadata.get("patch_sha256")', proposal)
-        test_job = self.source.split("  external-coding-test:", 1)[1].split("\\n  external-coding-publish:", 1)[0]
+        test_job = self.source.split("  external-coding-test:", 1)[1].split("\n  external-coding-publish:", 1)[0]
         self.assertIn("needs.external-coding-propose.outputs.candidate_ready == 'true'", test_job)
 
     def test_proposal_test_and_publication_remain_separate_jobs(self):
