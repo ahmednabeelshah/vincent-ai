@@ -25,7 +25,7 @@
           "Preserve provider-native output limits and continuation; do not add artificial token caps",
           "No quota bypass"
         ],
-        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's ₹0 expenditure constraint.",
+        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's \u20b90 expenditure constraint.",
         "source": "Explicit owner authorization in ChatGPT conversation",
         "stop_conditions": [
           "Any provider billing/charge indication",
@@ -396,25 +396,7 @@
       "editable_paths": [
         "vincent/benchmarks/metrics.py"
       ],
-      "target_branch": "main",
-      "task": "Fix only vincent/benchmarks/metrics.py logsumexp(xs) so a positive infinity input returns positive infinity when no NaN is present, rather than NaN from infinity minus infinity; propagate NaN regardless of ordering; preserve stable finite computation, empty and all-negative-infinity results, generator support, the existing public function signature and TruthfulQA MC2 behavior on finite inputs. Do not edit other metrics, general benchmark behavior, tests, dependencies, checkpoints, workflows, or any other file. Return a minimal complete unified diff. Independent CPU gate is tests/candidate_contracts/metrics_logsumexp.py, which fails on the untouched baseline. No performance or benchmark improvement claim.",
-      "test_command": [
-        "python3",
-        "-m",
-        "unittest",
-        "discover",
-        "-s",
-        "tests/candidate_contracts",
-        "-p",
-        "metrics_logsumexp.py",
-        "-v"
-      ],
-      "test_ram_mb": 4096,
-      "test_timeout_seconds": 120,
-      "task_id": "benchmark-logsumexp-positive-infinity-002",
-      "status": "QUEUED",
       "logical_base_sha": "9eef69ba5b80b7a2fc8096b3f8c3da031654d22e",
-      "owner_authorized_live_cycles_started": 0,
       "owner_authorization": {
         "allow_cpu_self_correction": true,
         "authorized_task_id": "benchmark-logsumexp-positive-infinity-002",
@@ -433,7 +415,26 @@
           "Identical failure or two failed CPU correction attempts; hold",
           "After successful isolated candidate publication; await human review"
         ]
-      }
+      },
+      "owner_authorized_live_cycle_started_at": 1798101672,
+      "owner_authorized_live_cycles_started": 1,
+      "status": "QUEUED",
+      "target_branch": "main",
+      "task": "Fix only vincent/benchmarks/metrics.py logsumexp(xs) so a positive infinity input returns positive infinity when no NaN is present, rather than NaN from infinity minus infinity; propagate NaN regardless of ordering; preserve stable finite computation, empty and all-negative-infinity results, generator support, the existing public function signature and TruthfulQA MC2 behavior on finite inputs. Do not edit other metrics, general benchmark behavior, tests, dependencies, checkpoints, workflows, or any other file. Return a minimal complete unified diff. Independent CPU gate is tests/candidate_contracts/metrics_logsumexp.py, which fails on the untouched baseline. No performance or benchmark improvement claim.",
+      "task_id": "benchmark-logsumexp-positive-infinity-002",
+      "test_command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/candidate_contracts",
+        "-p",
+        "metrics_logsumexp.py",
+        "-v"
+      ],
+      "test_ram_mb": 4096,
+      "test_timeout_seconds": 120
     }
   ]
 }
