@@ -73,6 +73,7 @@ jobs:
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_dynamic.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_inferaft.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_automerge.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_recovery.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_continuation.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_h003_budget.py' -v
   external-coding-offline-output:
@@ -334,7 +335,14 @@ jobs:
           python3 -m vincent.external_coding.worker propose \
             --repo target --state-dir external-state \
             --task-id "$TASK_ID" --output-dir candidate \
-            --cycle-seconds 510 --failure-output candidate/failure.json
+            --cycle-seconds 450 --failure-output candidate/failure.json
+      - name: Flush quota ledger to candidate artifact even on cancellation
+        if: always()
+        run: |
+          mkdir -p candidate
+          if [ ! -f candidate/inferaft-quota.json ] && [ -f external-state/inferaft-quota.json ]; then
+            cp external-state/inferaft-quota.json candidate/inferaft-quota.json
+          fi
       - name: Verify candidate files and publish explicit test gate outputs
         id: candidate-ready
         if: always()

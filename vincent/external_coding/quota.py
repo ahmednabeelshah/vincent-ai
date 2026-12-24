@@ -27,6 +27,7 @@ INFERAFT_PERSONAL_RESERVE = 2_000_000
 DEFAULT_QUOTA_STATE_FILE = "inferaft-quota.json"
 DEFAULT_RESERVATION_TTL_SECONDS = 900
 MAX_RESERVATION_TTL_SECONDS = 3600
+DEFAULT_INTERRUPTED_RUN_UNCERTAIN_TOKENS = 50_000
 
 _INT_HEADER_NAMES = {
     "limit_tokens": (
@@ -674,6 +675,35 @@ class DailyTokenLedger:
             return None, True
 
         self._with_lock(op)
+
+    def record_uncertain_run(
+        self,
+        run_id: str,
+        tokens: int = DEFAULT_INTERRUPTED_RUN_UNCERTAIN_TOKENS,
+    ) -> dict[str, Any]:
+        """Idempotently charge conservative uncertain usage for an interrupted/cancelled run."""
+        rid = str(run_id or "").strip()[:100]
+        if not rid:
+            raise ValueError("run_id must be non-empty")
+        charge = max(1, int(tokens))
+
+        def op(state: dict[str, Any], now: float):
+            dirty = self._reclaim_expired(state, now)
+            run_usage = state.setdefault("run_usage", {})
+            if rid in run_usage:
+                return self._snapshot_unlocked(state), dirty
+            state["vincent_used_tokens"] += charge
+            state["expired_uncertain_tokens"] += charge
+            self._record_run_usage(
+                state,
+                rid,
+                used=charge,
+                uncertain=charge,
+                requests=0,
+            )
+            return self._snapshot_unlocked(state), True
+
+        return self._with_lock(op)
 
     def merge_snapshot(self, remote_state: Mapping[str, Any]) -> dict[str, Any]:
         """Conservatively merge an exported quota snapshot across independent/concurrent runs.

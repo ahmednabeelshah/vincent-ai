@@ -8,6 +8,7 @@ import json
 import math
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -274,11 +275,17 @@ def _command_claim_with_lock(args) -> int:
     queue = _read_json(queue_path, {"schema_version": 1, "tasks": []})
     if isinstance(current, dict):
         interrupted = next((item for item in queue.get("tasks", []) if item.get("task_id") == current.get("task_id")), None)
+        old_run = str(current.get("run_id", ""))
+        if re.fullmatch(r"[A-Za-z0-9._-]+", old_run) and (state / "inferaft-quota.json").is_file():
+            try:
+                from .quota import DailyTokenLedger
+                DailyTokenLedger(state).record_uncertain_run(old_run)
+            except (OSError, ValueError, TypeError, CodingEngineError):
+                pass
         if interrupted is not None:
             interrupted["status"] = "HOLD_INCOMPLETE_RECEIPT"
             interrupted["last_error_code"] = "INTERRUPTED_LEASE"
             interrupted["owner_authorized_live_cycle_completed_at"] = int(now)
-            old_run = str(current.get("run_id", ""))
             if re.fullmatch(r"[A-Za-z0-9._-]+", old_run):
                 receipt = state / "receipts" / f"{old_run}.json"
                 if not receipt.exists():
@@ -290,6 +297,29 @@ def _command_claim_with_lock(args) -> int:
             _write_json(queue_path, queue)
         journal["active"] = None
         _write_json(journal_path, journal)
+    # Bounded automatic recovery (at most once per task) for VERIFIED_FREE tasks
+    # interrupted by lease expiry or cancellation without producing a patch.
+    # Never retries security, billing, auth, or quota holds, and never replays a run_id.
+    recovered_any = False
+    for item in queue.get("tasks", []):
+        if not isinstance(item, dict):
+            continue
+        auth = item.get("owner_authorization") or {}
+        if (
+            auth.get("billing_status") == "VERIFIED_FREE"
+            and item.get("status") == "HOLD_INCOMPLETE_RECEIPT"
+            and item.get("last_error_code") in ("INTERRUPTED_LEASE", "CYCLE_TIMEOUT_CANCELLED", None)
+            and int(item.get("auto_recovery_attempts", 0) or 0) < 1
+            and not item.get("last_patch_sha256")
+            and int(item.get("owner_authorized_live_cycles_started", 0) or 0) <= 1
+        ):
+            item["status"] = "QUEUED"
+            item["auto_recovery_attempts"] = int(item.get("auto_recovery_attempts", 0) or 0) + 1
+            item["owner_authorized_live_cycles_started"] = 0
+            item.pop("owner_authorized_live_cycle_completed_at", None)
+            recovered_any = True
+    if recovered_any:
+        _write_json(queue_path, queue)
     if (state / "inferaft-quota.json").is_file() or os.environ.get("INFERAFT_API_KEY"):
         from .quota import DailyTokenLedger
         try:
@@ -605,6 +635,47 @@ def command_propose(args) -> int:
         pipeline = ExternalCodingPipeline(client)
         args._diagnostic_client = client
         args._diagnostic_pipeline = pipeline
+
+        def _flush_on_sigterm(_signum, _frame):
+            failure_out = getattr(args, "failure_output", None)
+            if failure_out:
+                try:
+                    fp = Path(failure_out)
+                    fp.parent.mkdir(parents=True, exist_ok=True)
+                    reqs = list(getattr(client, "request_diagnostics", []))
+                    _write_json(fp, {
+                        "status": "FAILED",
+                        "code": "CYCLE_TIMEOUT_CANCELLED",
+                        "base_sha": getattr(args, "_proposal_base_sha", None),
+                        "stage": getattr(client, "current_stage", "worker"),
+                        "error_category": "TIMEOUT",
+                        "requests": reqs,
+                        "request_count": len(reqs),
+                        "input_tokens": sum(int(x.get("input_tokens", 0) or 0) for x in reqs),
+                        "output_tokens": sum(int(x.get("output_tokens", 0) or 0) for x in reqs),
+                        "model_usage": summarize_model_usage(reqs),
+                        "primary_provider": getattr(client, "active_provider", None) or getattr(client, "provider_name", None),
+                        "fallback_events": list(getattr(client, "fallback_events", [])),
+                        "quota_snapshot": client.quota_snapshot() if hasattr(client, "quota_snapshot") else None,
+                    })
+                except Exception:
+                    pass
+            try:
+                qsrc = state / "inferaft-quota.json"
+                if qsrc.is_file():
+                    output_dir.mkdir(parents=True, exist_ok=True)
+                    (output_dir / "inferaft-quota.json").write_text(qsrc.read_text(encoding="utf-8"), encoding="utf-8")
+            except OSError:
+                pass
+            raise SystemExit(143)
+
+        prev_sigterm = None
+        if hasattr(signal, "SIGTERM"):
+            try:
+                prev_sigterm = signal.signal(signal.SIGTERM, _flush_on_sigterm)
+            except (ValueError, OSError):
+                prev_sigterm = None
+
         # Preserve exact public source text across batches. Native model window
         # admission may fail closed; lossy summaries must not replace source used
         # to generate and independently review a patch.
@@ -617,7 +688,12 @@ def command_propose(args) -> int:
             )
         if task.get("generate_independent_acceptance_test") is True and hasattr(client, "complete_role"):
             # Generate acceptance test BEFORE proposing any patch so the test is
-            # strictly blind to the candidate implementation.
+            # strictly blind to the candidate implementation. Use primary provider
+            # directly so an optional test timeout never burns a fallback call.
+            acc_client = client
+            providers = getattr(client, "providers", None)
+            if isinstance(providers, list) and providers and hasattr(providers[0], "complete_role"):
+                acc_client = providers[0]
             try:
                 from .automerge import validate_acceptance_test_source
                 acc_prompt = (
@@ -631,12 +707,15 @@ def command_propose(args) -> int:
                     f"Weakness hints: {json.dumps(weakness_findings[:10], sort_keys=True)}\n"
                     f"Unmodified source context:\n{context[:28000]}"
                 )
+                acc_client.current_stage = "acceptance_test"
                 client.current_stage = "acceptance_test"
-                acc_resp = client.complete_role(
+                if policy and hasattr(acc_client, "request_guard"):
+                    acc_client.request_guard = client.request_guard
+                acc_resp = acc_client.complete_role(
                     "verification",
                     [{"role": "system", "content": "Output only valid, safe Python pytest code. No prose or fences."},
                      {"role": "user", "content": acc_prompt}],
-                    deadline=min(cycle_started + 90.0, max(cycle_started + 15.0, cycle_deadline - 270.0)),
+                    deadline=min(cycle_started + 120.0, max(cycle_started + 15.0, cycle_deadline - 240.0)),
                 )
                 raw_acc = str(acc_resp.text or "").strip()
                 raw_acc = re.sub(r"^```(?:python)?\s*", "", raw_acc)
@@ -648,21 +727,34 @@ def command_propose(args) -> int:
                 # Non-fatal: missing/invalid independent test simply prevents auto-merge.
                 acceptance_test_source = ""
                 acceptance_test_sha256 = None
-        candidate = pipeline.propose(
-            task_id=str(task["task_id"]), task=task_prompt, context=context,
-            base_sha=base_sha, editable_paths=editable, fingerprint=fingerprint,
-            prior_patch=prior_patch, test_feedback=feedback,
-            cycle_seconds=max(30.0, cycle_deadline-time.monotonic()),
-            static_validate=lambda patch, allowed: _static_candidate(
-                repo, patch, allowed, restricted, experiment["scopes"] if experiment else None),
-            regenerate_malformed=task.get("owner_authorization", {}).get("allow_cpu_self_correction") is True,
-            function_replacement=({"path": editable[0], "function": restricted,
-                                   "source": (repo / editable[0]).read_text(encoding="utf-8")}
-                                  if restricted else None),
-            structured_replacement=({"scopes": experiment["scopes"],
-                                     "sources": {p: (repo / p).read_text(encoding="utf-8") for p in editable}}
-                                    if experiment else None),
-        )
+            finally:
+                if acc_client is not client and hasattr(client, "_sync_from"):
+                    try:
+                        client._sync_from(acc_client)
+                    except Exception:
+                        pass
+        try:
+            candidate = pipeline.propose(
+                task_id=str(task["task_id"]), task=task_prompt, context=context,
+                base_sha=base_sha, editable_paths=editable, fingerprint=fingerprint,
+                prior_patch=prior_patch, test_feedback=feedback,
+                cycle_seconds=max(30.0, cycle_deadline-time.monotonic()),
+                static_validate=lambda patch, allowed: _static_candidate(
+                    repo, patch, allowed, restricted, experiment["scopes"] if experiment else None),
+                regenerate_malformed=task.get("owner_authorization", {}).get("allow_cpu_self_correction") is True,
+                function_replacement=({"path": editable[0], "function": restricted,
+                                       "source": (repo / editable[0]).read_text(encoding="utf-8")}
+                                      if restricted else None),
+                structured_replacement=({"scopes": experiment["scopes"],
+                                         "sources": {p: (repo / p).read_text(encoding="utf-8") for p in editable}}
+                                        if experiment else None),
+            )
+        finally:
+            if prev_sigterm is not None:
+                try:
+                    signal.signal(signal.SIGTERM, prev_sigterm)
+                except (ValueError, OSError):
+                    pass
     previous_sha = str(task.get("last_patch_sha256", ""))
     prior_failures = set(task.get("failed_patch_sha256s", []))
     if candidate.patch_sha256 in prior_failures or (previous_sha and previous_sha == candidate.patch_sha256):
@@ -1130,6 +1222,7 @@ def command_record(args) -> int:
     # Conservatively merge exported daily quota snapshot into durable state dir.
     # Fail closed if the exported snapshot or local ledger is corrupted.
     quota_merge_error = None
+    quota_merged = False
     if args.candidate_dir:
         exported_quota = Path(args.candidate_dir) / "inferaft-quota.json"
         if exported_quota.is_file():
@@ -1137,6 +1230,7 @@ def command_record(args) -> int:
                 from .quota import DailyTokenLedger
                 snap = json.loads(exported_quota.read_text(encoding="utf-8"))
                 DailyTokenLedger(state).merge_snapshot(snap)
+                quota_merged = True
             except (OSError, ValueError, TypeError, CodingEngineError):
                 quota_merge_error = "QUOTA_STATE_UNAVAILABLE"
                 task["status"] = "PROVIDER_HOLD"
@@ -1149,6 +1243,20 @@ def command_record(args) -> int:
                 }
                 _write_json(queue_path, queue)
                 _write_json(journal_path, journal)
+    if (
+        not quota_merged
+        and not quota_merge_error
+        and (state / "inferaft-quota.json").is_file()
+        and (
+            task.get("status") == "HOLD_INCOMPLETE_RECEIPT"
+            or failure.get("code") in ("INTERRUPTED_LEASE", "CYCLE_TIMEOUT_CANCELLED")
+        )
+    ):
+        try:
+            from .quota import DailyTokenLedger
+            DailyTokenLedger(state).record_uncertain_run(args.run_id)
+        except (OSError, ValueError, TypeError, CodingEngineError):
+            quota_merge_error = "QUOTA_STATE_UNAVAILABLE"
     auto_merge = _read_json(Path(args.auto_merge_result)) if getattr(args, "auto_merge_result", None) and Path(args.auto_merge_result).is_file() else {}
     if not quota_merge_error and auto_merge.get("status") == "AUTO_MERGED":
         task["status"] = "AUTO_MERGED"
