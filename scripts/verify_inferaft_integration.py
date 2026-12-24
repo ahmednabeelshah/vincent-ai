@@ -297,9 +297,11 @@ def _run_isolated_e2e_task(work_dir: Path) -> dict:
                 "candidate_passed": test_res.get("passed"),
                 "os_isolation": test_res.get("test", {}).get("os_isolation"),
             }
+        publish_repo = work_dir / "publish-repo"
+        _git(work_dir, "clone", "-q", str(remote), str(publish_repo))
         command_commit(
             SimpleNamespace(
-                repo=str(repo),
+                repo=str(publish_repo),
                 candidate_dir=str(cand_dir),
                 test_result=str(test_dir / "test-result.json"),
                 output=str(pub_file),
