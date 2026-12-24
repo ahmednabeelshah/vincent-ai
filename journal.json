@@ -1,10 +1,5 @@
 {
-  "active": {
-    "claimed_at": 1798115426.932385,
-    "expires_at": 1798119026.932385,
-    "run_id": "51585354700",
-    "task_id": "auto-research-3f9b59e4dc22613f580f14e4e19a408e"
-  },
+  "active": null,
   "entries": {
     "0b7c95bf4d91552b124341eecb3bcb85b496273d9647ffde12469f10ecafde44": {
       "error_code": "PATCH_VALIDATION",
@@ -142,6 +137,57 @@
       "status": "REVIEW_HOLD",
       "task_id": "auto-research-0c02db6fcc5234de48fdce75c2a924b4",
       "updated_at": 1798112848
+    },
+    "auto-research-3f9b59e4dc22613f580f14e4e19a408e": {
+      "error_code": "ENGINE_FAILURE",
+      "failure_diagnostics": {
+        "error_category": "REVIEW",
+        "model_usage": {
+          "by_model": {
+            "system.ai.gpt-oss-120b": {
+              "input_tokens": 21829,
+              "output_tokens": 6517,
+              "requests": 3
+            },
+            "system.ai.llama-4-maverick": {
+              "input_tokens": 6537,
+              "output_tokens": 693,
+              "requests": 1
+            }
+          },
+          "by_stage": {
+            "analysis": {
+              "input_tokens": 5438,
+              "output_tokens": 2937,
+              "requests": 1
+            },
+            "correction": {
+              "input_tokens": 8244,
+              "output_tokens": 1764,
+              "requests": 1
+            },
+            "generation": {
+              "input_tokens": 8147,
+              "output_tokens": 1816,
+              "requests": 1
+            },
+            "review": {
+              "input_tokens": 6537,
+              "output_tokens": 693,
+              "requests": 1
+            }
+          },
+          "input_tokens": 28366,
+          "output_tokens": 7210,
+          "request_count": 4
+        },
+        "patch_format_corrections": 0,
+        "patch_sha256": "95fdce8c4fc2979af374a9d4d3e470eb2ff8c52a43637f53736c7a5f04e109d1",
+        "stage": "review_verdict"
+      },
+      "status": "REVIEW_HOLD",
+      "task_id": "auto-research-3f9b59e4dc22613f580f14e4e19a408e",
+      "updated_at": 1798115489
     },
     "auto-research-473ba8a2418e32705e11ae1ab3175e1d": {
       "error_code": "PATCH_EMPTY",

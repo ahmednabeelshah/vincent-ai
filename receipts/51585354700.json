@@ -1,0 +1,180 @@
+{
+  "candidate_branch": null,
+  "error_category": "REVIEW",
+  "execution_diagnostics": {
+    "correction_completed": true,
+    "generation_completed": true,
+    "input_tokens": 28366,
+    "model_usage": {
+      "by_model": {
+        "system.ai.gpt-oss-120b": {
+          "input_tokens": 21829,
+          "output_tokens": 6517,
+          "requests": 3
+        },
+        "system.ai.llama-4-maverick": {
+          "input_tokens": 6537,
+          "output_tokens": 693,
+          "requests": 1
+        }
+      },
+      "by_stage": {
+        "analysis": {
+          "input_tokens": 5438,
+          "output_tokens": 2937,
+          "requests": 1
+        },
+        "correction": {
+          "input_tokens": 8244,
+          "output_tokens": 1764,
+          "requests": 1
+        },
+        "generation": {
+          "input_tokens": 8147,
+          "output_tokens": 1816,
+          "requests": 1
+        },
+        "review": {
+          "input_tokens": 6537,
+          "output_tokens": 693,
+          "requests": 1
+        }
+      },
+      "input_tokens": 28366,
+      "output_tokens": 7210,
+      "request_count": 4
+    },
+    "output_tokens": 7210,
+    "patch_regeneration_attempts": 1,
+    "patch_regeneration_rules": [
+      "PATCH_EMPTY"
+    ],
+    "request_count": 4,
+    "requests": [
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 5438,
+        "model": "system.ai.gpt-oss-120b",
+        "output_tokens": 2937,
+        "stage": "analysis"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 8147,
+        "model": "system.ai.gpt-oss-120b",
+        "output_tokens": 1816,
+        "stage": "generation"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 8244,
+        "model": "system.ai.gpt-oss-120b",
+        "output_tokens": 1764,
+        "stage": "correction"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 6537,
+        "model": "system.ai.llama-4-maverick",
+        "output_tokens": 693,
+        "stage": "review"
+      }
+    ],
+    "review_completed": true
+  },
+  "failure_code": "ENGINE_FAILURE",
+  "failure_diagnostics": {
+    "error_category": "REVIEW",
+    "model_usage": {
+      "by_model": {
+        "system.ai.gpt-oss-120b": {
+          "input_tokens": 21829,
+          "output_tokens": 6517,
+          "requests": 3
+        },
+        "system.ai.llama-4-maverick": {
+          "input_tokens": 6537,
+          "output_tokens": 693,
+          "requests": 1
+        }
+      },
+      "by_stage": {
+        "analysis": {
+          "input_tokens": 5438,
+          "output_tokens": 2937,
+          "requests": 1
+        },
+        "correction": {
+          "input_tokens": 8244,
+          "output_tokens": 1764,
+          "requests": 1
+        },
+        "generation": {
+          "input_tokens": 8147,
+          "output_tokens": 1816,
+          "requests": 1
+        },
+        "review": {
+          "input_tokens": 6537,
+          "output_tokens": 693,
+          "requests": 1
+        }
+      },
+      "input_tokens": 28366,
+      "output_tokens": 7210,
+      "request_count": 4
+    },
+    "patch_format_corrections": 0,
+    "patch_sha256": "95fdce8c4fc2979af374a9d4d3e470eb2ff8c52a43637f53736c7a5f04e109d1",
+    "stage": "review_verdict"
+  },
+  "failure_stage": "review_verdict",
+  "fingerprint": "",
+  "models": {
+    "coding": "system.ai.gpt-oss-120b",
+    "reasoning": "system.ai.gpt-oss-120b",
+    "verification": "system.ai.llama-4-maverick"
+  },
+  "patch_sha256": "95fdce8c4fc2979af374a9d4d3e470eb2ff8c52a43637f53736c7a5f04e109d1",
+  "research_experiment": null,
+  "run_id": "51585354700",
+  "status": "REVIEW_HOLD",
+  "task_id": "auto-research-3f9b59e4dc22613f580f14e4e19a408e",
+  "test_metrics": {
+    "benchmark_baseline_throughput_per_second": null,
+    "benchmark_candidate_throughput_per_second": null,
+    "benchmark_throughput_change_percent": null,
+    "cpu_seconds": null,
+    "os_isolation": null,
+    "peak_child_rss_bytes": null,
+    "wall_seconds": null
+  },
+  "test_passed": null,
+  "updated_at": 1798115489,
+  "usage": {
+    "coding": {
+      "completion_tokens": 3580,
+      "prompt_tokens": 16391,
+      "requests": 2
+    },
+    "reasoning": {
+      "completion_tokens": 2937,
+      "prompt_tokens": 5438,
+      "requests": 1
+    },
+    "verification": {
+      "completion_tokens": 693,
+      "prompt_tokens": 6537,
+      "requests": 1
+    }
+  },
+  "validation_rule": null
+}
