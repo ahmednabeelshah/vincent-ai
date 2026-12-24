@@ -135,6 +135,7 @@ def failure_context(queue: dict, spec: dict) -> list[dict]:
                     continue
                 rows.append({
                     "task_id": prior.get("task_id", ""),
+                    "run_id": diagnostics.get("run_id", ""),
                     "path": path,
                     "scope_kind": scope.get("kind", ""),
                     "scope_name": (
