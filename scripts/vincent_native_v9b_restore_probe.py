@@ -47,11 +47,18 @@ def main():
         executor._CURRENT_PHASE = "release_download"
         release = executor.download_release(str(bundle))
         executor._CURRENT_PHASE = "bundle_unpack"
-        unpacked = private_v9b_bundle.unpack(str(bundle), str(volume))
+        unpacked = private_v9b_bundle.unpack(
+            str(bundle), str(volume),
+            phase_hook=lambda name: setattr(executor, "_CURRENT_PHASE", "bundle_unpack:" + name),
+        )
         if unpacked.get("private_import_verified") is not True:
             raise RuntimeError("bundle_verification_failed")
         executor._CURRENT_PHASE = "bundle_inventory_verify"
-        original_inventory = private_v9b_bundle.inventory(volume)
+        original_inventory = private_v9b_bundle.inventory(
+            volume, phase_hook=lambda name: setattr(
+                executor, "_CURRENT_PHASE", "bundle_inventory:" + name
+            )
+        )
 
         executor._CURRENT_PHASE = "native_restore"
         model, tokenizer, manifest, provenance, graph = executor.restore_private_model(
