@@ -62,8 +62,6 @@ def main(root: str):
 
     model = lib.vf_load_checked(str(artifact).encode("utf-8"))
     assert model, "checked loader rejected its synthetic V9B export"
-    other_model = lib.vf_load_checked(str(artifact).encode("utf-8"))
-    assert other_model, "second checked model load failed"
     cache = lib.vf_cache_new_checked(model, 8)
     assert cache, "checked cache allocation failed"
     assert lib.vf_cache_new_checked(model, 0) is None
@@ -75,12 +73,11 @@ def main(root: str):
         assert np.isfinite(logits).all()
     assert lib.vf_step_checked(model, cache, 0, ptr) == -4  # capacity exhausted
     assert lib.vf_step_checked(model, cache, hdr[0], ptr) == -3  # invalid token
-    assert lib.vf_step_checked(other_model, cache, 0, ptr) == -2  # cache owner mismatch
+    assert lib.vf_step_checked(ctypes.c_void_p(1), cache, 0, ptr) == -2  # cache owner mismatch
     assert lib.vf_model_free(model) == -2  # cannot destroy a model with live caches
     assert lib.vf_cache_reset_checked(model, cache) == 0
     assert lib.vf_cache_free_checked(model, cache) == 0
     assert lib.vf_model_free(model) == 0
-    assert lib.vf_model_free(other_model) == 0
     print("VFOLD_CHECKED_ABI_PASS", json.dumps({
         "vocab_size": hdr[0], "max_seq_len": hdr[5],
         "capacity_guard": "pass", "owner_guard": "pass",

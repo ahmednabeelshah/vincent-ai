@@ -271,11 +271,30 @@ VFoldGuardedCache *vf_cache_new_checked(Model *m, int capacity) {
     pthread_mutex_lock(&vf_guard_lock);
     VFoldModelRecord *record = vf_find_model(m);
     if (!record) { pthread_mutex_unlock(&vf_guard_lock); return NULL; }
-    Cache *inner = vf_cache_new(m);
+    Cache *inner = (Cache *)calloc(1, sizeof(*inner));
     if (!inner) { pthread_mutex_unlock(&vf_guard_lock); return NULL; }
+    size_t floats = 0, bytes = 0;
+    if (vf_checked_mul((size_t)m->maxseq, D, &floats) != 0 ||
+        vf_checked_mul(floats, sizeof(float), &bytes) != 0) {
+        free(inner);
+        pthread_mutex_unlock(&vf_guard_lock);
+        return NULL;
+    }
+    for (int li = 0; li < m->nl; li++) {
+        if (posix_memalign((void **)&inner->k[li], 64, bytes) != 0 ||
+            posix_memalign((void **)&inner->v[li], 64, bytes) != 0) {
+            for (int j = 0; j <= li; j++) { free(inner->k[j]); free(inner->v[j]); }
+            free(inner);
+            pthread_mutex_unlock(&vf_guard_lock);
+            return NULL;
+        }
+        memset(inner->k[li], 0, bytes);
+        memset(inner->v[li], 0, bytes);
+    }
     VFoldGuardedCache *guard = (VFoldGuardedCache *)calloc(1, sizeof(*guard));
     if (!guard) {
-        vf_cache_free(m, inner);
+        for (int li = 0; li < m->nl; li++) { free(inner->k[li]); free(inner->v[li]); }
+        free(inner);
         pthread_mutex_unlock(&vf_guard_lock);
         return NULL;
     }
