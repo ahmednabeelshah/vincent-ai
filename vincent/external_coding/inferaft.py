@@ -305,7 +305,7 @@ class SafeToolExecutor:
             return json.dumps({"error": "TOOL_EXECUTION_FAILED"})
 
 
-def parse_sse_stream(lines: Iterable[bytes | str]) -> dict[str, Any]:
+def parse_sse_stream(lines: Iterable[bytes | str], *, deadline: float | None = None) -> dict[str, Any]:
     """Parse OpenAI-compatible Server-Sent Events into a standard chat completion dict."""
     content_parts: list[str] = []
     reasoning_present = False
@@ -315,6 +315,8 @@ def parse_sse_stream(lines: Iterable[bytes | str]) -> dict[str, Any]:
     model = ""
 
     for raw in lines:
+        if deadline is not None and time.monotonic() >= deadline:
+            raise ProviderError("Cycle continuation deadline reached during stream", code="CYCLE_DEADLINE")
         line = raw.decode("utf-8", "replace") if isinstance(raw, (bytes, bytearray)) else str(raw)
         line = line.strip()
         if not line or line.startswith(":"):
@@ -497,7 +499,7 @@ class InferaftClient:
                 if stream:
                     content_type = str(getattr(resp, "headers", {}).get("Content-Type", "")).lower()
                     if "text/event-stream" in content_type or not content_type:
-                        data = parse_sse_stream(resp)
+                        data = parse_sse_stream(resp, deadline=time.monotonic() + max(1.0, timeout))
                     else:
                         data = json.loads(resp.read().decode("utf-8"))
                 else:

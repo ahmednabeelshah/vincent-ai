@@ -636,7 +636,7 @@ def command_propose(args) -> int:
                     "verification",
                     [{"role": "system", "content": "Output only valid, safe Python pytest code. No prose or fences."},
                      {"role": "user", "content": acc_prompt}],
-                    deadline=max(cycle_started + 30.0, cycle_deadline - 180.0),
+                    deadline=min(cycle_started + 90.0, max(cycle_started + 15.0, cycle_deadline - 270.0)),
                 )
                 raw_acc = str(acc_resp.text or "").strip()
                 raw_acc = re.sub(r"^```(?:python)?\s*", "", raw_acc)

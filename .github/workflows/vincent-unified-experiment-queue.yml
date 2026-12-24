@@ -279,7 +279,7 @@ jobs:
     if: always() && needs.external-coding-claim.result == 'success' && needs.external-coding-claim.outputs.claimed == 'true'
     needs: [external-coding-claim]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
     outputs:
