@@ -36,7 +36,7 @@ The adapter uses Databricks Files API 3.0 at `/api/3.0/fs/files`:
 - Before a nested immutable upload, the adapter creates its parent with idempotent `PUT /api/3.0/fs/directories/Volumes/<catalog>/<schema>/<volume>/<parent>/`.
 - Files are addressed only below the configured `/Volumes/<catalog>/<schema>/<volume>` root.
 
-This is the documented conditional-write contract for Databricks Files API 3.0. The code's local HTTP server exercises the request contract, but it is not a substitute for a live Unity Catalog workspace test.
+This is the documented conditional-write contract for Databricks Files API 3.0. The code's local HTTP server exercises the request contract, but it is not a substitute for a live Unity Catalog workspace test. A live adapter must use a separate dedicated Volume for Vincent shared synchronization, not the candidate Volume used by Claude. Claude's `controller_v1` ledger, `inflight.json`, and cumulative chain states are explicitly excluded and must never share the active pointer.
 
 Files API 3.0 is Beta as of 2026-12-24. A workspace admin must enable the **Files API V3 with Large File Upload Support** preview from the workspace **Previews** page if it is not already enabled.
 
