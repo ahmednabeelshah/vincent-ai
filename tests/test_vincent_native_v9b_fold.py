@@ -202,12 +202,13 @@ class NativeFoldStageTests(unittest.TestCase):
             "total_variation_mean": 1e-5,
         }
         baseline = {"tested": 50, "exact": 7}
-        self.assertTrue(_candidate_gate(candidate, baseline, speedup=1.5))
-        self.assertFalse(_candidate_gate(candidate, baseline, speedup=1.49))
-        self.assertFalse(_candidate_gate(dict(candidate, greedy_token_agreement=0.98), baseline, speedup=2.0))
-        self.assertFalse(_candidate_gate(dict(candidate, accuracy={"tested": 50, "exact": 6}), baseline, speedup=2.0))
-        self.assertFalse(_candidate_gate(dict(candidate, relative_l2_logit_error=1e-2), baseline, speedup=2.0))
-        self.assertFalse(_candidate_gate(dict(candidate, max_absolute_logit_error=float("nan")), baseline, speedup=2.0))
+        self.assertTrue(_candidate_gate(candidate, baseline, speedup=1.5, existing_speedup=1.0))
+        self.assertFalse(_candidate_gate(candidate, baseline, speedup=1.49, existing_speedup=1.0))
+        self.assertFalse(_candidate_gate(dict(candidate, greedy_token_agreement=0.98), baseline, speedup=2.0, existing_speedup=1.2))
+        self.assertFalse(_candidate_gate(dict(candidate, accuracy={"tested": 50, "exact": 6}), baseline, speedup=2.0, existing_speedup=1.2))
+        self.assertFalse(_candidate_gate(dict(candidate, relative_l2_logit_error=1e-2), baseline, speedup=2.0, existing_speedup=1.2))
+        self.assertFalse(_candidate_gate(candidate, baseline, speedup=2.0, existing_speedup=0.99))
+        self.assertFalse(_candidate_gate(dict(candidate, max_absolute_logit_error=float("nan")), baseline, speedup=2.0, existing_speedup=1.2))
 
 
 if __name__ == "__main__":

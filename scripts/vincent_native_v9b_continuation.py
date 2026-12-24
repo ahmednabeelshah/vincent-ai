@@ -123,6 +123,8 @@ def _receipt_accepted(receipt: dict, expected_stage: str) -> bool:
             and receipt.get("fallback_count") == 0
             and isinstance(receipt.get("speedup_vs_unfolded_fp32"), (int, float))
             and receipt["speedup_vs_unfolded_fp32"] >= 1.5
+            and isinstance(receipt.get("speedup_vs_existing_engine"), (int, float))
+            and receipt["speedup_vs_existing_engine"] >= 1.0
             and receipt.get("selected_candidate") in ("bridge_fold_fp32", "bridge_fold_fp32_lvpa")
         )
     return (

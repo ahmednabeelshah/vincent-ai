@@ -469,7 +469,7 @@ def _aggregate_variant(chunks, key, *, baseline=False):
     }
 
 
-def _candidate_gate(candidate, baseline_accuracy, *, speedup):
+def _candidate_gate(candidate, baseline_accuracy, *, speedup, existing_speedup):
     accuracy = candidate.get("accuracy", {})
     finite_metrics = (
         "max_absolute_logit_error", "max_relative_logit_error", "relative_l2_logit_error",
@@ -493,6 +493,8 @@ def _candidate_gate(candidate, baseline_accuracy, *, speedup):
         and candidate.get("total_variation_mean") <= 1e-3
         and speedup is not None
         and speedup >= 1.5
+        and existing_speedup is not None
+        and existing_speedup >= 1.0
     )
 
 
@@ -755,19 +757,35 @@ def run_h007(
             unfolded["effective_runtime_seconds"] /
             max(lvpa_result["effective_runtime_seconds"] + compile_total, 1e-9)
         )
-        folded_ok = _candidate_gate(folded, baseline["accuracy"], speedup=folded_speedup)
-        lvpa_ok = _candidate_gate(lvpa_result, baseline["accuracy"], speedup=lvpa_speedup)
+        folded_existing_speedup = baseline["wall_seconds"] / max(
+            folded["effective_runtime_seconds"] + compile_total, 1e-9
+        )
+        lvpa_existing_speedup = baseline["wall_seconds"] / max(
+            lvpa_result["effective_runtime_seconds"] + compile_total, 1e-9
+        )
+        folded_ok = _candidate_gate(
+            folded, baseline["accuracy"], speedup=folded_speedup,
+            existing_speedup=folded_existing_speedup,
+        )
+        lvpa_ok = _candidate_gate(
+            lvpa_result, baseline["accuracy"], speedup=lvpa_speedup,
+            existing_speedup=lvpa_existing_speedup,
+        )
         candidates = []
         if folded_ok:
             candidates.append(("bridge_fold_fp32", folded_speedup))
         if lvpa_ok:
             candidates.append(("bridge_fold_fp32_lvpa", lvpa_speedup))
         candidates.sort(key=lambda item: item[1], reverse=True)
-        status = "ACCEPTED" if candidates else "REJECTED"
         selected_candidate = candidates[0][0] if candidates else None
         selected_metrics = lvpa_result if selected_candidate == "bridge_fold_fp32_lvpa" else folded
         model_after = _state_digest(model)
-        require(model_after == state_before, "H-007 model state changed")
+        model_unchanged = model_after == state_before
+        if not model_unchanged:
+            candidates = []
+            selected_candidate = None
+            selected_metrics = {}
+        status = "ACCEPTED" if candidates else ("REJECTED_MODEL_MUTATION" if not model_unchanged else "REJECTED")
         final_result = {
             "id": "NAT-H007-CPU-FOLD",
             "hypothesis": "H-007-ACTUAL-617M-FP32-FOLD",
@@ -806,10 +824,7 @@ def run_h007(
             ),
             "speedup_vs_unfolded_fp32": round(candidates[0][1] if candidates else folded_speedup, 6),
             "speedup_vs_existing_engine": round(
-                baseline["wall_seconds"] / max(
-                    (lvpa_result if selected_candidate == "bridge_fold_fp32_lvpa" else folded)["effective_runtime_seconds"] + compile_total,
-                    1e-9,
-                ), 6
+                lvpa_existing_speedup if selected_candidate == "bridge_fold_fp32_lvpa" else folded_existing_speedup, 6
             ),
             "estimated_folded_operator_bytes": estimated_bytes,
             "folded_fp32_speedup_vs_unfolded": round(folded_speedup, 6),

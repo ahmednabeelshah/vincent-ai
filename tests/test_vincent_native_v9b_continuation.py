@@ -48,7 +48,8 @@ class NativeContinuationTests(unittest.TestCase):
                 total_variation_mean=1e-5,
                 fallback_count=0,
                 greedy_token_agreement=1.0, token_positions_agreement=1.0,
-                speedup_vs_unfolded_fp32=1.75, selected_candidate="bridge_fold_fp32",
+                speedup_vs_unfolded_fp32=1.75, speedup_vs_existing_engine=1.2,
+                selected_candidate="bridge_fold_fp32",
             )
         else:
             value.update(status="ACCEPTED", finite=True, seed_count=3)
@@ -130,6 +131,7 @@ class NativeContinuationTests(unittest.TestCase):
             {"greedy_token_agreement": 0.98},
             {"token_positions_agreement": 0.99},
             {"speedup_vs_unfolded_fp32": 1.49},
+            {"speedup_vs_existing_engine": 0.99},
             {"selected_candidate": None},
             {"max_absolute_logit_error": 1e-2},
             {"max_relative_logit_error": 1e-2},
