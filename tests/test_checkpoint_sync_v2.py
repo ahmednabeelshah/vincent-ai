@@ -512,3 +512,7 @@ class DatabricksFilesApiV3Tests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# Include the isolated Files API 2.0 / Delta pointer contracts in the main v2 CI lane.
+from test_delta_checkpoint_store import DeltaVolumeStorageAdapterTests  # noqa: F401
