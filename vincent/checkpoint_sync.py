@@ -382,6 +382,7 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
             headers={
                 "Authorization": f"Bearer {self.token}",
                 "Content-Type": "application/octet-stream",
+                "Content-Length": str(len(data)),
                 "If-None-Match": "*",
             },
             method="PUT",
@@ -430,6 +431,7 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
         headers = {
             "Authorization": f"Bearer {self.token}",
             "Content-Type": "application/octet-stream",
+            "Content-Length": str(len(data)),
         }
         if expected_etag is None:
             headers["If-None-Match"] = "*"
