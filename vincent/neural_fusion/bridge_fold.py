@@ -178,10 +178,10 @@ class BridgeFolder:
             else:
                 inputs, metadata = self._artifact_inputs(e)
                 artifact_key = generate_key(inputs, metadata)
-                cached = self.artifact_store.get(artifact_key)
+                cached = self.artifact_store.get(artifact_key, key_tensors=inputs, metadata=metadata)
                 if cached is None:
                     mats = self._fold(e)
-                    self.artifact_store.put(artifact_key, mats, metadata)
+                    self.artifact_store.put(artifact_key, mats, metadata, key_tensors=inputs)
                 else:
                     device = e.branch.in_bridge.weight.device
                     mats = {name: tensor.to(device=device).requires_grad_(
