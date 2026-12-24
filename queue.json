@@ -1,9 +1,9 @@
 {
   "discovery_inventory": {
-    "public_modules_inspected": 109,
-    "test_files_inspected": 48,
     "modules_with_linked_tests": 59,
     "novel_experiments": 352,
+    "public_modules_inspected": 109,
+    "test_files_inspected": 48,
     "weaknesses_detected": 97
   },
   "schema_version": 1,
@@ -2317,6 +2317,7 @@
       ]
     },
     {
+      "auto_recovery_attempts": 1,
       "context_paths": [
         "tests/test_ws_collab.py",
         "vincent/research/collab/correction.py"
@@ -2360,10 +2361,9 @@
         "owner_authorized": true,
         "source": "Explicit owner authorization 2026-12-24 for live DeepSeek V4.1 Flash validation"
       },
-      "owner_authorized_live_cycle_completed_at": 1798135295,
       "owner_authorized_live_cycle_started_at": 1798134665,
-      "owner_authorized_live_cycles_started": 1,
-      "status": "HOLD_INCOMPLETE_RECEIPT",
+      "owner_authorized_live_cycles_started": 0,
+      "status": "QUEUED",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/research/collab/correction.py:run_rounds. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-9ff38595189af65bd17999acb1688ad9",
@@ -2521,31 +2521,6 @@
       ]
     },
     {
-      "task_id": "auto-research-0adfb08c002ffce7db3c4882648151e4",
-      "opportunity_id": "0adfb08c002ffce7db3c4882648151e4b69dec9b275329fba492b8c4443af51c",
-      "opportunity_evidence": "0adfb08c002ffce7db3c4882648151e4b69dec9b275329fba492b8c4443af51c",
-      "experiment_spec": {
-        "scopes": [
-          {
-            "path": "vincent/datafactory/generators/langid.py",
-            "kind": "function",
-            "name": "detect",
-            "nodes": 309,
-            "loops": 6,
-            "branches": 7
-          }
-        ],
-        "files": {
-          "vincent/datafactory/generators/langid.py": "3161500d2b6ba8fd1c6c80363355931721d505dd5df7ad7c5ad140a87dee38d7"
-        },
-        "test": "tests/test_ws_data.py",
-        "test_sha256": "5950457c3524b9942abdb4324f86084e3db3beb2f10f99f497736dbb38335d20",
-        "experiment": "regression_or_efficiency"
-      },
-      "status": "QUEUED",
-      "target_branch": "main",
-      "logical_base_sha": "4adf81fdd7cec62b1021f3cdef30c0075b67586f",
-      "task": "Independently inspect this evidence-selected research scope: vincent/datafactory/generators/langid.py:detect. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "context_paths": [
         "tests/test_ws_data.py",
         "vincent/datafactory/generators/langid.py"
@@ -2553,6 +2528,43 @@
       "editable_paths": [
         "vincent/datafactory/generators/langid.py"
       ],
+      "experiment_spec": {
+        "experiment": "regression_or_efficiency",
+        "files": {
+          "vincent/datafactory/generators/langid.py": "3161500d2b6ba8fd1c6c80363355931721d505dd5df7ad7c5ad140a87dee38d7"
+        },
+        "scopes": [
+          {
+            "branches": 7,
+            "kind": "function",
+            "loops": 6,
+            "name": "detect",
+            "nodes": 309,
+            "path": "vincent/datafactory/generators/langid.py"
+          }
+        ],
+        "test": "tests/test_ws_data.py",
+        "test_sha256": "5950457c3524b9942abdb4324f86084e3db3beb2f10f99f497736dbb38335d20"
+      },
+      "generate_independent_acceptance_test": true,
+      "logical_base_sha": "4adf81fdd7cec62b1021f3cdef30c0075b67586f",
+      "opportunity_evidence": "0adfb08c002ffce7db3c4882648151e4b69dec9b275329fba492b8c4443af51c",
+      "opportunity_id": "0adfb08c002ffce7db3c4882648151e4b69dec9b275329fba492b8c4443af51c",
+      "owner_authorization": {
+        "allow_cpu_self_correction": true,
+        "authorized_task_id": "auto-research-0adfb08c002ffce7db3c4882648151e4",
+        "billing_status": "VERIFIED_FREE",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "owner_authorized": true,
+        "source": "Explicit owner authorization 2026-12-24 for live DeepSeek V4.1 Flash validation"
+      },
+      "owner_authorized_live_cycle_started_at": 1798136413,
+      "owner_authorized_live_cycles_started": 1,
+      "status": "QUEUED",
+      "target_branch": "main",
+      "task": "Independently inspect this evidence-selected research scope: vincent/datafactory/generators/langid.py:detect. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
+      "task_id": "auto-research-0adfb08c002ffce7db3c4882648151e4",
       "test_command": [
         "python3",
         "-m",
@@ -2560,19 +2572,8 @@
         "-q",
         "tests/test_ws_data.py"
       ],
-      "test_timeout_seconds": 600,
       "test_ram_mb": 4096,
-      "owner_authorized_live_cycles_started": 0,
-      "owner_authorization": {
-        "owner_authorized": true,
-        "authorized_task_id": "auto-research-0adfb08c002ffce7db3c4882648151e4",
-        "billing_status": "VERIFIED_FREE",
-        "cost_risk_accepted": true,
-        "maximum_live_cycles": 1,
-        "allow_cpu_self_correction": true,
-        "source": "Explicit owner authorization 2026-12-24 for live DeepSeek V4.1 Flash validation"
-      },
-      "generate_independent_acceptance_test": true
+      "test_timeout_seconds": 600
     }
   ]
 }
