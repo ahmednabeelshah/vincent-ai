@@ -44,10 +44,10 @@ class ExternalCodingWorkflowGateTests(unittest.TestCase):
         self.assertIn('workflow_run:', self.controller)
         self.assertIn('workflows: ["Vincent Unified continuous research"]', self.controller)
         self.assertIn('types: [completed]', self.controller)
-        external = self.controller.split("\\n  external-coding:", 1)[1]
+        external = self.controller.split("\n  external-coding:", 1)[1]
         self.assertIn("github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'", external)
         # workflow_run continuation must not execute the controller's native CPU scan.
-        scan = self.controller.split("\\n  scan:", 1)[1].split("\\n  external-coding:", 1)[0]
+        scan = self.controller.split("\n  scan:", 1)[1].split("\n  external-coding:", 1)[0]
         self.assertNotIn("github.event_name == 'workflow_run'", scan)
         self.assertIn("external_coding_only: true", external)
 
