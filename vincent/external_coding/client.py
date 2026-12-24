@@ -142,6 +142,13 @@ class DatabricksClient:
             requests+=1
             choices=data.get("choices")
             if not isinstance(choices,list) or not choices or not isinstance(choices[0],Mapping):
+                from .diagnostics import safe_request_record
+                usage=data.get("usage") if isinstance(data.get("usage"),Mapping) else {}
+                self.request_diagnostics.append(safe_request_record(
+                    stage=self.current_stage, model=model, http_status=self.last_http_status,
+                    input_tokens=int(usage.get("prompt_tokens") or input_tokens),
+                    output_tokens=int(usage.get("completion_tokens") or 0),
+                    completion_status="FAILED", error_category="MODEL_RESPONSE"))
                 raise ProviderError("Missing completion choice",code="MISSING_CHOICE")
             choice=choices[0]; message=choice.get("message") if isinstance(choice.get("message"),Mapping) else {}
             text=message.get("content")
@@ -166,6 +173,12 @@ class DatabricksClient:
                 continue
             # Reasoning-only metadata is never copied to messages, logs, or saved receipts.
             if message.get("reasoning_content") or message.get("reasoning") or message.get("analysis"):
+                from .diagnostics import safe_request_record
+                self.request_diagnostics.append(safe_request_record(
+                    stage=self.current_stage, model=model, http_status=self.last_http_status,
+                    input_tokens=int(usage.get("prompt_tokens") or input_tokens),
+                    output_tokens=int(usage.get("completion_tokens") or 0),
+                    completion_status="NO_FINAL_TEXT_CONTINUATION"))
                 conversation.extend([{"role":"assistant","content":""},
                     {"role":"user","content":"Return the final answer now. Do not provide hidden reasoning. Output only the requested artifact."}])
                 continue
