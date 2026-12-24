@@ -78,14 +78,14 @@ def main():
             "semantic_coefficients": executor.EXPECTED_COEFFICIENTS,
             "neural_banks": executor.EXPECTED_BANKS,
             "expansion_blocks": executor.EXPECTED_BLOCKS,
-            "expansion_buffer_elements": executor.EXPECTED_EXPANSION_BUFFER_ELEMENTS,
+            "quantization_scale_metadata_coefficients": executor.EXPECTED_QUANTIZATION_SCALE_METADATA,
             "total_state_elements": executor.EXPECTED_TOTAL_STATE_ELEMENTS,
         }
         observed = {
             "semantic_coefficients": provenance["semantic_coefficients"],
             "neural_banks": provenance["neural_banks"],
             "expansion_blocks": provenance["expansion_blocks"],
-            "expansion_buffer_elements": provenance["expansion_buffer_elements"],
+            "quantization_scale_metadata_coefficients": provenance["quantization_scale_metadata_coefficients"],
             "total_state_elements": provenance["total_state_elements"],
         }
         if observed != expected or manifest.get("tensor_count") <= 0:
