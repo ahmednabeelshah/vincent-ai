@@ -1,9 +1,9 @@
 {
   "discovery_inventory": {
-    "public_modules_inspected": 109,
-    "test_files_inspected": 48,
     "modules_with_linked_tests": 59,
     "novel_experiments": 354,
+    "public_modules_inspected": 109,
+    "test_files_inspected": 48,
     "weaknesses_detected": 97
   },
   "schema_version": 1,
@@ -2317,31 +2317,6 @@
       ]
     },
     {
-      "task_id": "auto-research-9ff38595189af65bd17999acb1688ad9",
-      "opportunity_id": "9ff38595189af65bd17999acb1688ad9dc844ef2428c73fb825d5ef4a3556990",
-      "opportunity_evidence": "9ff38595189af65bd17999acb1688ad9dc844ef2428c73fb825d5ef4a3556990",
-      "experiment_spec": {
-        "scopes": [
-          {
-            "path": "vincent/research/collab/correction.py",
-            "kind": "function",
-            "name": "run_rounds",
-            "nodes": 566,
-            "loops": 9,
-            "branches": 2
-          }
-        ],
-        "files": {
-          "vincent/research/collab/correction.py": "63c6b14b44369728651b9e5e24f0bd338a52972ac983f3be7bf4c4aae1e4aa15"
-        },
-        "test": "tests/test_ws_collab.py",
-        "test_sha256": "42e7efaf669d3cdcec670af0422f3db6fa6512a1c0401253ecd0fbac2e1d2490",
-        "experiment": "regression_or_efficiency"
-      },
-      "status": "QUEUED",
-      "target_branch": "main",
-      "logical_base_sha": "c30c3e6c6f63c74fd1b16780ed3dd65ef6a27ffe",
-      "task": "Independently inspect this evidence-selected research scope: vincent/research/collab/correction.py:run_rounds. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "context_paths": [
         "tests/test_ws_collab.py",
         "vincent/research/collab/correction.py"
@@ -2349,6 +2324,43 @@
       "editable_paths": [
         "vincent/research/collab/correction.py"
       ],
+      "experiment_spec": {
+        "experiment": "regression_or_efficiency",
+        "files": {
+          "vincent/research/collab/correction.py": "63c6b14b44369728651b9e5e24f0bd338a52972ac983f3be7bf4c4aae1e4aa15"
+        },
+        "scopes": [
+          {
+            "branches": 2,
+            "kind": "function",
+            "loops": 9,
+            "name": "run_rounds",
+            "nodes": 566,
+            "path": "vincent/research/collab/correction.py"
+          }
+        ],
+        "test": "tests/test_ws_collab.py",
+        "test_sha256": "42e7efaf669d3cdcec670af0422f3db6fa6512a1c0401253ecd0fbac2e1d2490"
+      },
+      "generate_independent_acceptance_test": true,
+      "logical_base_sha": "c30c3e6c6f63c74fd1b16780ed3dd65ef6a27ffe",
+      "opportunity_evidence": "9ff38595189af65bd17999acb1688ad9dc844ef2428c73fb825d5ef4a3556990",
+      "opportunity_id": "9ff38595189af65bd17999acb1688ad9dc844ef2428c73fb825d5ef4a3556990",
+      "owner_authorization": {
+        "allow_cpu_self_correction": true,
+        "authorized_task_id": "auto-research-9ff38595189af65bd17999acb1688ad9",
+        "billing_status": "VERIFIED_FREE",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "owner_authorized": true,
+        "source": "Explicit owner authorization 2026-12-24 for live DeepSeek V4.1 Flash validation"
+      },
+      "owner_authorized_live_cycle_started_at": 1798134665,
+      "owner_authorized_live_cycles_started": 1,
+      "status": "QUEUED",
+      "target_branch": "main",
+      "task": "Independently inspect this evidence-selected research scope: vincent/research/collab/correction.py:run_rounds. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
+      "task_id": "auto-research-9ff38595189af65bd17999acb1688ad9",
       "test_command": [
         "python3",
         "-m",
@@ -2356,33 +2368,22 @@
         "-q",
         "tests/test_ws_collab.py"
       ],
-      "test_timeout_seconds": 600,
       "test_ram_mb": 4096,
-      "owner_authorized_live_cycles_started": 0,
-      "owner_authorization": {
-        "owner_authorized": true,
-        "authorized_task_id": "auto-research-9ff38595189af65bd17999acb1688ad9",
-        "billing_status": "VERIFIED_FREE",
-        "cost_risk_accepted": true,
-        "maximum_live_cycles": 1,
-        "allow_cpu_self_correction": true,
-        "source": "Explicit owner authorization 2026-12-24 for live DeepSeek V4.1 Flash validation"
-      },
-      "generate_independent_acceptance_test": true,
+      "test_timeout_seconds": 600,
       "weakness_findings": [
         {
+          "detail": "accept contains nested loop depth 2",
           "kind": "nested_loop",
-          "path": "vincent/research/collab/correction.py",
           "line": 29,
-          "severity": 5,
-          "detail": "accept contains nested loop depth 2"
+          "path": "vincent/research/collab/correction.py",
+          "severity": 5
         },
         {
+          "detail": "run_rounds contains nested loop depth 2",
           "kind": "nested_loop",
-          "path": "vincent/research/collab/correction.py",
           "line": 60,
-          "severity": 5,
-          "detail": "run_rounds contains nested loop depth 2"
+          "path": "vincent/research/collab/correction.py",
+          "severity": 5
         }
       ]
     }
