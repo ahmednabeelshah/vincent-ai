@@ -12,7 +12,7 @@ No GPU, paid fallback, additional scheduler, checkpoint changes, or automatic ca
 | bridge-fold-signature-memoization-001 | REVIEW_HOLD | 0 |
 | bridge-fold-signature-memoization-002 | HOLD_INCOMPLETE_RECEIPT | 1 |
 | benchmark-logsumexp-positive-infinity-001 | REVIEW_HOLD | 1 |
-| benchmark-logsumexp-positive-infinity-002 | QUEUED | 0 |
+| benchmark-logsumexp-positive-infinity-002 | REVIEW_HOLD | 1 |
 
 Persistent queue, journal and per-run receipts are the authoritative research memory.
 Unmet immutable contracts are prioritized; attempted opportunities are not automatically repeated.

@@ -1,0 +1,165 @@
+{
+  "candidate_branch": null,
+  "error_category": "PATCH_VALIDATION",
+  "execution_diagnostics": {
+    "correction_completed": true,
+    "generation_completed": true,
+    "input_tokens": 15654,
+    "model_usage": {
+      "by_model": {
+        "system.ai.gpt-oss-120b": {
+          "input_tokens": 3447,
+          "output_tokens": 1171,
+          "requests": 1
+        },
+        "system.ai.qwen35-122b-a10b": {
+          "input_tokens": 12207,
+          "output_tokens": 10379,
+          "requests": 3
+        }
+      },
+      "by_stage": {
+        "analysis": {
+          "input_tokens": 3447,
+          "output_tokens": 1171,
+          "requests": 1
+        },
+        "correction": {
+          "input_tokens": 8178,
+          "output_tokens": 2492,
+          "requests": 2
+        },
+        "generation": {
+          "input_tokens": 4029,
+          "output_tokens": 7887,
+          "requests": 1
+        }
+      },
+      "input_tokens": 15654,
+      "output_tokens": 11550,
+      "request_count": 4
+    },
+    "output_tokens": 11550,
+    "patch_regeneration_attempts": 2,
+    "patch_regeneration_rules": [
+      "PATCH_DIFF_HEADER_MISSING",
+      "PATCH_DIFF_HEADER_MISSING"
+    ],
+    "request_count": 4,
+    "requests": [
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 3447,
+        "model": "system.ai.gpt-oss-120b",
+        "output_tokens": 1171,
+        "stage": "analysis"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 4029,
+        "model": "system.ai.qwen35-122b-a10b",
+        "output_tokens": 7887,
+        "stage": "generation"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 4089,
+        "model": "system.ai.qwen35-122b-a10b",
+        "output_tokens": 1396,
+        "stage": "correction"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 4089,
+        "model": "system.ai.qwen35-122b-a10b",
+        "output_tokens": 1096,
+        "stage": "correction"
+      }
+    ],
+    "review_completed": false
+  },
+  "failure_code": "PATCH_TRUNCATED_RESPONSE",
+  "failure_diagnostics": {
+    "error_category": "PATCH_VALIDATION",
+    "model_usage": {
+      "by_model": {
+        "system.ai.gpt-oss-120b": {
+          "input_tokens": 3447,
+          "output_tokens": 1171,
+          "requests": 1
+        },
+        "system.ai.qwen35-122b-a10b": {
+          "input_tokens": 12207,
+          "output_tokens": 10379,
+          "requests": 3
+        }
+      },
+      "by_stage": {
+        "analysis": {
+          "input_tokens": 3447,
+          "output_tokens": 1171,
+          "requests": 1
+        },
+        "correction": {
+          "input_tokens": 8178,
+          "output_tokens": 2492,
+          "requests": 2
+        },
+        "generation": {
+          "input_tokens": 4029,
+          "output_tokens": 7887,
+          "requests": 1
+        }
+      },
+      "input_tokens": 15654,
+      "output_tokens": 11550,
+      "request_count": 4
+    },
+    "patch_format_corrections": 2,
+    "patch_sha256": "4cd0802ea8435afce8da12d3d471da180be0ac806c74e4f4621313d3992cc4a4",
+    "stage": "correction_validation",
+    "validation_rule": "PATCH_TRUNCATED_RESPONSE"
+  },
+  "failure_stage": "correction_validation",
+  "fingerprint": "",
+  "models": {
+    "coding": "system.ai.qwen35-122b-a10b",
+    "reasoning": "system.ai.gpt-oss-120b"
+  },
+  "patch_sha256": "4cd0802ea8435afce8da12d3d471da180be0ac806c74e4f4621313d3992cc4a4",
+  "run_id": "51547691914",
+  "status": "REVIEW_HOLD",
+  "task_id": "benchmark-logsumexp-positive-infinity-002",
+  "test_metrics": {
+    "benchmark_baseline_throughput_per_second": null,
+    "benchmark_candidate_throughput_per_second": null,
+    "benchmark_throughput_change_percent": null,
+    "cpu_seconds": null,
+    "os_isolation": null,
+    "peak_child_rss_bytes": null,
+    "wall_seconds": null
+  },
+  "test_passed": null,
+  "updated_at": 1798101774,
+  "usage": {
+    "coding": {
+      "completion_tokens": 10379,
+      "prompt_tokens": 12207,
+      "requests": 3
+    },
+    "reasoning": {
+      "completion_tokens": 1171,
+      "prompt_tokens": 3447,
+      "requests": 1
+    }
+  },
+  "validation_rule": "PATCH_TRUNCATED_RESPONSE"
+}

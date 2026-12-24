@@ -1,10 +1,5 @@
 {
-  "active": {
-    "claimed_at": 1798101672.8216515,
-    "expires_at": 1798105272.8216515,
-    "run_id": "51547691914",
-    "task_id": "benchmark-logsumexp-positive-infinity-002"
-  },
+  "active": null,
   "entries": {
     "0b7c95bf4d91552b124341eecb3bcb85b496273d9647ffde12469f10ecafde44": {
       "error_code": "PATCH_VALIDATION",
@@ -87,6 +82,53 @@
       "status": "REVIEW_HOLD",
       "task_id": "benchmark-logsumexp-positive-infinity-001",
       "updated_at": 1798098611
+    },
+    "benchmark-logsumexp-positive-infinity-002": {
+      "error_code": "PATCH_TRUNCATED_RESPONSE",
+      "failure_diagnostics": {
+        "error_category": "PATCH_VALIDATION",
+        "model_usage": {
+          "by_model": {
+            "system.ai.gpt-oss-120b": {
+              "input_tokens": 3447,
+              "output_tokens": 1171,
+              "requests": 1
+            },
+            "system.ai.qwen35-122b-a10b": {
+              "input_tokens": 12207,
+              "output_tokens": 10379,
+              "requests": 3
+            }
+          },
+          "by_stage": {
+            "analysis": {
+              "input_tokens": 3447,
+              "output_tokens": 1171,
+              "requests": 1
+            },
+            "correction": {
+              "input_tokens": 8178,
+              "output_tokens": 2492,
+              "requests": 2
+            },
+            "generation": {
+              "input_tokens": 4029,
+              "output_tokens": 7887,
+              "requests": 1
+            }
+          },
+          "input_tokens": 15654,
+          "output_tokens": 11550,
+          "request_count": 4
+        },
+        "patch_format_corrections": 2,
+        "patch_sha256": "4cd0802ea8435afce8da12d3d471da180be0ac806c74e4f4621313d3992cc4a4",
+        "stage": "correction_validation",
+        "validation_rule": "PATCH_TRUNCATED_RESPONSE"
+      },
+      "status": "REVIEW_HOLD",
+      "task_id": "benchmark-logsumexp-positive-infinity-002",
+      "updated_at": 1798101774
     },
     "bridge-fold-signature-memoization-001": {
       "error_code": "ENGINE_FAILURE",
