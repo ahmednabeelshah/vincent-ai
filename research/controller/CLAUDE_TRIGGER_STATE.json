@@ -20,8 +20,10 @@
       "text": "Vincent Databricks research controller event: intervention_required.\nBatch/run key: 1_715219516282053\nBatch: 1\nDatabricks run ID: 715219516282053\nattention=1; work_remaining=1\nResult: research/controller/results/1_715219516282053.json\nRead main-branch AGENTS.md and HANDOFF.md for current global constraints. Then use the existing research branch research/cpu-bridge-folding-20261223 (do not merge it) and read that branch's HANDOFF.md, docs/research_intelligence/RESEARCH_CONTROLLER.md and exact controller sources. Independently validate this exact result, update the research registry and handoff on that research branch. Prepare/submit the next registered batch only when work_remaining=1, attention=0, exact source review and owner-push CI pass, Databricks CPU PREPARE is READY, and the exact submission remains authorized. Never resubmit this run, bypass a gate, mutate the parent checkpoint, use GPU/paid compute or invent results. If attention=1 or evidence is missing, diagnose and stop for owner action. Preserve the separate 15-minute frontier system.\nFuture-run monitoring is automatic on Databricks job 791539388474967, task key vincent, source branch research/cpu-bridge-folding-20261223. Any separately authorized next batch must use that same job, task key and source branch. The watcher discovers its run ID and task run ID automatically; do not edit ACTIVE_RUN.json."
     },
     "batch:2_422269984476165": {
+      "finished_at": 1798156177.0702517,
       "github_run_attempt": "1",
       "github_run_id": "51689067604",
+      "http_status": 200,
       "job_id": 802778021441688,
       "key": "batch:2_422269984476165",
       "kind": "batch_completed",
@@ -30,7 +32,7 @@
       "result_sha256": "fba48530742567334f67175075ec0343a9749b1fea3ad812b4b6e07775b42306",
       "source_branch": "research/cpu-bridge-folding-20261223",
       "source_commit": "05cbfd577de40e71091f135a6d874e49fbfd95e6",
-      "status": "dispatching",
+      "status": "unknown",
       "task_key": "vincent",
       "task_run_id": 1049938041238414,
       "text": "Vincent Databricks research controller event: batch_completed.\nBatch/run key: 2_422269984476165\nBatch: 2\nDatabricks run ID: 422269984476165\nattention=0; work_remaining=1\nResult: research/controller/results/2_422269984476165.json\nRead main-branch AGENTS.md and HANDOFF.md for current global constraints. Then use the existing research branch research/cpu-bridge-folding-20261223 (do not merge it) and read that branch's HANDOFF.md, docs/research_intelligence/RESEARCH_CONTROLLER.md and exact controller sources. Independently validate this exact result, update the research registry and handoff on that research branch. Prepare/submit the next registered batch only when work_remaining=1, attention=0, exact source review and owner-push CI pass, Databricks CPU PREPARE is READY, and the exact submission remains authorized. Never resubmit this run, bypass a gate, mutate the parent checkpoint, use GPU/paid compute or invent results. If attention=1 or evidence is missing, diagnose and stop for owner action. Preserve the separate 15-minute frontier system.\nFuture-run monitoring is automatic for task key vincent on source branch research/cpu-bridge-folding-20261223. The gateway creates a new job for each batch, so do not expect the previous job. After submitting, record `submitted RUN_ID --job-id JOB_ID` in the submission ledger: the watcher binds the run from it, so do not edit ACTIVE_RUN.json."
