@@ -73,3 +73,6 @@ Implementation validation status: live seed receipt is recorded below; the next 
 - A tiny synthetic base + incremental delta was written to `verification/cross-run`; a fresh adapter reconstructed 3 tensors, optimizer state, RNG state and training step 17 exactly. Reconstructed SHA-256: `c631e7e2049e063d59a2f4bc32bdfaf2148cee79d6f6d841f30c5b62b617f941`; optimizer SHA-256: `b2d1c65c25d0de06742b7c2df76b283b7437daaca8be58cfde238721cd0e0300`; RNG SHA-256: `0a60494e5393ad6912e64f366be72a1e8a8f9057515c21d8fc7606f0d9da2c63`.
 - The receipt confirms active version remains `v0`, live promotion is disabled, original checkpoint untouched, Claude Volume not accessed, and zero CPU jobs submitted. This is a live seed + fresh-adapter round-trip; a separate workflow-run restore is still pending.
 - Offline checkpoint contracts passed 22/22; native sync suite passed 3/3. Existing external-coding offline CI lanes also passed; native continuation admission was skipped, and no independent Databricks research job was submitted.
+
+
+Cross-run verification trigger: the next independent PR workflow execution must detect the existing v1 manifest and return `CROSS_RUN_RESTORE_PASS`; it must not rewrite or promote the fixture.
