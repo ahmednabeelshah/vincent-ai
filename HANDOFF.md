@@ -526,3 +526,72 @@ Owner explicitly authorized one fresh genuine validation cycle and subsequently 
 ### Dynamic validation receipt and recovery (2026-12-24)
 
 PR #84 merged as `0ef8c2de`; CI `51551994709` all six offline jobs passed. Genuine controller run `51552431894`, task `benchmark-logsumexp-positive-infinity-003`, consumed one logical cycle (four HTTP requests, 23,625 tokens) but failed structurally before independent review/CPU/publication. Verified artifact `17752734213`; task REVIEW_HOLD with no active lease. Standing remains pending. Offline mitigation separates header/declaration errors, accepts complete provider-final single declarations with trusted scope mapping, and uses historical format evidence to select an existing same-gateway coding model for later authorized tasks. No additional inference permitted from this consumed cycle. Details in dynamic discovery documentation.
+
+
+## Databricks shared checkpoint + external coding execution record (2026-12-24 IST)
+
+### Latest protected main and coordination
+
+- Latest observed main head during this implementation: `3d09ec68b2df83fba3f484e17073991aafd467cb`. Its only delta from `7ef5eacc08acafb3953804b1540bf7b3523aca24` reconciles an already-consumed Claude controller event. The latest checkpoint implementation itself is still from AntiGravity's mandatory signed-receipt commit `7ef5eacc08acafb3953804b1540bf7b3523aca24`.
+- AntiGravity owns `vincent/native_expansion.py`, `vincent/progressive_unfreeze.py`, the native coordinator/controller and scientific acceptance path. Preserve its signed `AcceptanceReceipt` and mandatory `promote_candidate(..., receipt, signing_key)` contract. Do not modify or bypass these gates.
+- PR #87 remains a draft on `fix/databricks-volume-cas-v2-20261224`. The rebased tree is based on the current main head above and retains the prior PR as a second parent for history. No merge, automatic promotion, production deployment or immutable-base upload was performed.
+- The old PR CI run `51572865627` passed its then-existing jobs but predates the additional v2 checkpoint test commands. It is not evidence for the new v2 tests. A fresh CI run against the rebased head is required.
+
+### PR #87 proposed checkpoint protocol 2.0.0
+
+- Source: `vincent/checkpoint_sync.py`; focused contracts: `tests/test_checkpoint_sync_v2.py`; CI also re-runs `tests/test_native_expansion_and_sync.py`.
+- Uses Databricks Files API 3.0 at `/api/3.0/fs/files/Volumes/<catalog>/<schema>/<volume>/...`. Immutable writes use `If-None-Match: *`; active-pointer updates use the actual server ETag in `If-Match`. HTTP 412 is treated as a concurrency conflict. Uploads include explicit `Content-Length`. The design follows the Databricks Files API 3.0 conditional-request contract.
+- Requires a dedicated, least-privilege `DATABRICKS_CHECKPOINT_TOKEN`. The adapter never falls back to `DATABRICKS_TOKEN`; it validates HTTPS workspace origin, an exact Unity Catalog Volume root, and normalized relative paths. No secret is embedded in source or model-generated patches.
+- Base weights are create-only and idempotent only for identical content. A different active base cannot be replaced. Incremental candidates persist only changed/expanded model tensors plus optimizer/RNG state and metadata; a manifest is the immutable lineage marker. Partial write retries succeed only when stored artifacts are byte-identical or their tensor payload hash is identical.
+- Reconstruction validates base/delta hashes, key inventories, parent hashes and training-state payload hashes. Parent active-pointer generation is persisted in each candidate. Promotion checks direct parent, parent SHA, parent generation and actual pointer ETag before compare-and-swap, preventing stale/ABA promotion. Rollback is disabled unless the live flag is explicitly enabled, checks the ancestor chain, restores training state, and increments pointer generation.
+- Tensor hashing supports BF16, scalar and quantized tensors without changing the existing signed HMAC receipt API. Legacy 1.1 manifests remain readable with protocol 1.1 defaults; their missing parent-generation field fails closed for promotion.
+- The new test file contains 17 CPU contracts for exact model/optimizer/RNG restoration from a fresh adapter, no full-base duplication, immutable/idempotent base, interruption recovery, corrupted artifacts, HMAC-bound receipt verification, competing candidate CAS, ABA rollback, path validation, local Files API 3.0 ETag behavior, upload length and inference-token isolation. These tests are added to the existing unified queue CI; do not treat them as passed until a fresh run succeeds.
+- Remaining limits: production Databricks endpoint, ACL, server ETag behavior and cross-agent credentials remain unverified. Large-delta/multipart behavior is not yet implemented or proven. Never upload the original 617.43M checkpoint in this PR.
+
+### Databricks access and standing-policy blockers
+
+- Latest connected capability diagnostics showed `checkpoint_scope_in_token=true` but `checkpoint_permission_in_token=false`; `vincent_general_checkpoint_authorize` returned `scope_verified=true`, `execute_scope_preserved=true`, and `file_access_attempted=false`. No unauthorized file-access probe was attempted.
+- No dedicated `DATABRICKS_CHECKPOINT_TOKEN`, Volume ACL confirmation, file read/write endpoint, or approved shared checkpoint storage plan is exposed by the current connector. No genuine Databricks checkpoint upload/download, separate GitHub-run restoration, or authorized cross-agent storage access is verified.
+- `vincent_general_approved_plans` returned an empty plan list. Databricks standing policy is not configured; the connection preflight lacks `reviewed`, `cpu_tests_passed`, `runner_acl_verified`, `free_compute_verified`, `legacy_launches_retired` and `inventory_scope_attested`. The CPU workload's metadata says `paid_compute=false`, but free-compute attestation is still absent. Do not submit it until the exact owner policy and free CPU runner are verified.
+- The old temporary V9B checkpoint permission expires 2027-01-01. Keep it in place until a replacement dedicated Volume ACL is live-tested end to end. Do not claim cross-agent access from GitHub visibility alone.
+- No standing continuous-research authorization was activated. The latest external-coding policy remains one task-scoped validation cycle, `billing_status=UNVERIFIED`, `cost_risk_accepted=true`; there is no verified zero-charge statement. Keep provider quotas, existing workload leases, no-paid-fallback and owner revocation controls intact.
+
+### Genuine Databricks external-coding validation receipt
+
+- Run: [51573343075](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51573343075); task: `benchmark-logsumexp-positive-infinity-004`; durable receipt: `receipts/51573343075.json` on `research/vincent-external-coding-state`.
+- Status: `AWAITING_HUMAN_REVIEW`. Candidate branch: `research/databricks-candidate-benchmark-logsumexp-positive-inf-9a665b39be`; candidate commit: `ee73b61f2b5fa55a7c139559a0fdbe02b712faac`; patch SHA-256: `88e65981938a16283e43e48c3e7707f1a9a385bd4a6c4424722db0921cb87d01`.
+- Model routing: reasoning and coding `system.ai.gpt-oss-120b`; independent verification `system.ai.llama-4-maverick`. All three requests completed HTTP 200. Usage recorded 10,735 input tokens and 2,260 output tokens, three requests total, no provider retries. No patch-regeneration or CPU self-correction attempt was needed for this new task (initial candidate was structurally valid); the previous task-003 correction budget was not replayed.
+- Independent CPU validation used an isolated Docker container with network disabled and a read-only mount. Baseline ran twice at 3 passed / 1 failed; candidate ran twice at 4 passed / 0 failed. Receipt verdict: `REPRODUCIBLE_REGRESSION_FIXED`; candidate test passed. This proves the task-specific code correction only, not the full Databricks checkpoint storage protocol.
+- Exactly one owner-authorized logical inference cycle was consumed. The task was not merged or promoted. Independent publication leaves it awaiting human review; no further inference cycle is authorized by this receipt.
+- Inference pricing/billing remains `UNVERIFIED`. The owner explicitly accepted this uncertainty for this single task. Do not represent the run as verified free, and do not activate standing inference until the billing and standing-policy gates are independently satisfied.
+
+### Owner-safe completion conditions
+
+1. Fresh PR #87 CI must pass, including all 17 v2 checkpoint contracts and AntiGravity's native expansion/receipt tests.
+2. Independent code review must verify Databricks Files API 3.0 behavior, mandatory Content-Length, server-provided ETag semantics, idempotent partial-write recovery and cross-process atomicity.
+3. The owner/Databricks administrator must provision a private, scoped Volume ACL and dedicated GitHub secret `DATABRICKS_CHECKPOINT_TOKEN`, with the secret unavailable to model-generated source. No token was available in this implementation session.
+4. A genuine free CPU GitHub run and a separate authorized runner/agent must independently read, restore, hash-check and submit isolated candidates against the same Volume pointer. Verify concurrency with real conditional writes. Do this before retiring temporary V9B access.
+5. Activate standing autonomy only after one live end-to-end validation, independent review, confirmed ₹0 compute/charge mode, valid provider quotas and complete owner standing-policy attestations. Keep HMAC receipt, acceptance gates and owner revocation.
+
+
+
+## Final PR #87 verification and rebased handoff (2026-12-24 IST)
+
+### Verified GitHub CI
+
+- PR #87: https://github.com/ahmednabeelshah/vincent-ai/pull/87 (draft; do not merge automatically).
+- Tested head before the latest non-overlapping rebase: `1de84b8fc01df43b53413a0d5f22ba3a7479b047`. Unified GitHub Actions run [51575942273](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51575942273) completed with conclusion `success`.
+- Contracts job `159405839010`: checkpoint v2 unit tests `Ran 17 tests`, `OK`; AntiGravity `tests/test_native_expansion_and_sync.py`: `3 passed`. The existing contract suites also passed (logs include 9, 13, 8, 78, 7, 10, 3, 6, 15 and 7-test runs, all `OK`).
+- Successful jobs included `external-coding-offline-isolation`, `contracts`, `external-coding-offline-output`, `external-coding-offline-admission`, `external-coding-offline-publish` and `external-coding-offline-receipt`. PR-mode live external-coding claim/propose/test/publish and native-continuation admission jobs were skipped. No model inference occurred in that PR workflow.
+- First v2 run `51575657719` failed a corruption test: PyTorch's tensor deserializer accepted trailing bytes, so checking reconstructed tensor hashes alone did not authenticate the serialized artifact bytes. Added manifest `base_blob_sha256` / `delta_blob_sha256` and check exact bytes before deserializing. Final CI `51575942273` passed all 17 v2 tests and 3 native tests.
+- Main subsequently advanced from `3d09ec68b2df83fba3f484e17073991aafd467cb` to `829425e075a80fc0715f66b4fda79c7cafd67564` with a non-overlapping controller-continuation admission fix. The feature branch is rebased onto that latest main head, preserving the previous PR branch as second parent. That final rebase changes only docs/history; rerun CI on its new head and recheck PR base/diff before merge.
+
+### What is verified and what is not
+
+- Verified by CI fixtures: local process-level candidate races have one winner; immutable writes reject changed collisions; exact serialized artifacts and reconstructed tensor state are hashed; HMAC receipt IDs/hashes/signatures are mandatory for promotion; rollback increments a monotonic generation and blocks ABA replay; local Files API-shaped requests use explicit Content-Length and ETag conditional headers; dedicated checkpoint token is not replaced by the inference token.
+- Not verified: no production Databricks workspace has accepted a checkpoint file read/write. Current checkpoint file permission remains absent, file-access probe reports `file_access_attempted=false`, and no dedicated `DATABRICKS_CHECKPOINT_TOKEN`/Volume ACL was provisioned. Local HTTP fixtures are not evidence of server ETag semantics, real cross-process Databricks races, data-transfer costs or cross-agent visibility.
+- The free Databricks CPU runner was not submitted. Its documented preflight requires a reviewed source bundle and successful owner-push `Vincent reviewed research CI`; the repository has no matching `notebooks/research/cpu_*.py` notebook/workflow receipt yet. Do not bypass it or add a scheduler merely to manufacture the proof.
+- `native_coordinator.run_native_coordination_step` accepts a storage adapter parameter, but currently defaults to `LocalFixtureStorageAdapter`; it does not automatically construct the Databricks adapter. Controller/environment injection plus shared agent discovery/retrieval/submission remains pending a scoped Volume secret/ACL and coordinated controller review. This is not yet permanent shared-state activation.
+- Original 617.43M checkpoint untouched. Temporary V9B access is still in place and must not be revoked before private replacement access plus separate-run and authorized cross-agent restoration pass.
+- One genuine model-serving coding cycle for task `benchmark-logsumexp-positive-infinity-004` completed in run `51573343075`, candidate commit `ee73b61f2b5fa55a7c139559a0fdbe02b712faac`, receipt status `AWAITING_HUMAN_REVIEW`; separate no-network CPU candidate tests passed 4/4 twice after baseline 3/4 twice. No task promotion or follow-on cycle.
+- Inference billing remains `UNVERIFIED`. The one-shot uncertainty authorization does not prove ₹0 spend and does not authorize standing continuous inference. No standing Databricks or external-coding policy was activated.
