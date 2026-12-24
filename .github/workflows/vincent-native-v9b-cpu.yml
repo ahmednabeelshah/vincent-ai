@@ -40,6 +40,17 @@ jobs:
           persist-credentials: false
           lfs: false
           submodules: false
+      - name: Bind reviewed CPU fold modules into the pinned native engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -L "$GITHUB_WORKSPACE/experiments/v9b_r3/cpu_inference_acceleration.py"
+          test ! -L "$GITHUB_WORKSPACE/vincent/neural_fusion/bridge_fold.py"
+          mkdir -p "$GITHUB_WORKSPACE/v9b-engine/experiments/v9b_r3" "$GITHUB_WORKSPACE/v9b-engine/vincent/neural_fusion"
+          cp "$GITHUB_WORKSPACE/experiments/v9b_r3/cpu_inference_acceleration.py" "$GITHUB_WORKSPACE/v9b-engine/experiments/v9b_r3/"
+          cp "$GITHUB_WORKSPACE/vincent/neural_fusion/bridge_fold.py" "$GITHUB_WORKSPACE/v9b-engine/vincent/neural_fusion/"
+          sha256sum "$GITHUB_WORKSPACE/v9b-engine/experiments/v9b_r3/cpu_inference_acceleration.py" \
+            "$GITHUB_WORKSPACE/v9b-engine/vincent/neural_fusion/bridge_fold.py"
       - name: Install pinned CPU runtime without caches
         shell: bash
         run: |

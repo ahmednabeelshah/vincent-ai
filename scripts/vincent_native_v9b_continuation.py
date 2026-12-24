@@ -16,8 +16,9 @@ STATE_PATH = "frontier_state/native_v9b_activation.json"
 PROGRESS_PATH = "frontier_state/native_v9b_progress.json"
 PROGRESS_SCHEMA = "vincent-native-v9b-progress-v1"
 HYP_PROGRESS_SCHEMA = "vincent-native-v9b-hyp-progress-v1"
+FOLD_PROGRESS_SCHEMA = "vincent-native-v9b-fold-progress-v1"
 MAX_RESUME_ATTEMPTS = 12
-STAGES = ("H-003", "H-004", "H-006")
+STAGES = ("H-003", "H-004", "H-006", "H-007")
 RELEASE_ID = 484448688
 ASSET_COUNT = 6
 SEMANTIC_COEFFICIENTS = 617_426_443
@@ -93,6 +94,17 @@ def _receipt_accepted(receipt: dict, expected_stage: str) -> bool:
             and receipt.get("exact_correct") == 12
             and receipt.get("historical_reference_exact") == 12
         )
+    if expected_stage == "H-007":
+        return (
+            receipt.get("status") == "ACCEPTED"
+            and receipt.get("tested") == 50
+            and receipt.get("finite") is True
+            and receipt.get("model_state_unchanged") is True
+            and receipt.get("greedy_token_agreement") == 1.0
+            and receipt.get("token_positions_agreement") == 1.0
+            and receipt.get("speedup_vs_unfolded_fp32", 0.0) >= 1.5
+            and receipt.get("selected_candidate") in ("bridge_fold_fp32", "bridge_fold_fp32_lvpa")
+        )
     return (
         receipt.get("status") == "ACCEPTED"
         and receipt.get("finite") is True
@@ -124,7 +136,7 @@ def next_stage(state: dict | None, parent_run_id: str, *, now: datetime | None =
     if not isinstance(state, dict) or not parent_run_id.isdigit():
         return None
     index = state.get("stage_index")
-    if type(index) is not int or index not in (1, 2):
+    if type(index) is not int or index not in (1, 2, 3):
         return None
     if str(state.get("last_parent_run_id", "")) != parent_run_id:
         return None
@@ -202,6 +214,51 @@ def resumable_hypothesis(
     return True
 
 
+def resumable_fold(progress: dict | None, parent_run_id: str, *, now: datetime | None = None) -> bool:
+    now = now or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        raise ValueError("continuation_clock_must_be_timezone_aware")
+    if now >= AUTHORIZATION_EXPIRES_UTC:
+        return False
+    if not isinstance(progress, dict) or not parent_run_id.isdigit():
+        return False
+    if progress.get("schema") != FOLD_PROGRESS_SCHEMA or progress.get("status") != "PARTIAL_PROGRESS_SAVED":
+        return False
+    if progress.get("stage") != "H-007" or progress.get("release_id") != RELEASE_ID:
+        return False
+    if progress.get("tested") != 50 or progress.get("chunk_size") != 5:
+        return False
+    if progress.get("checkpoint_writes") != 0 or progress.get("model_or_data_published") is not False:
+        return False
+    if str(progress.get("last_parent_run_id", "")) != parent_run_id:
+        return False
+    completed, cursor, attempts = (
+        progress.get("completed_count"), progress.get("resume_cursor"), progress.get("resume_attempts")
+    )
+    if type(completed) is not int or type(cursor) is not int or completed != cursor or not (0 <= completed < 50):
+        return False
+    if type(attempts) is not int or not (0 <= attempts < MAX_RESUME_ATTEMPTS):
+        return False
+    chunks = progress.get("chunks")
+    if not isinstance(chunks, list):
+        return False
+    total = 0
+    for chunk in chunks:
+        if not isinstance(chunk, dict) or chunk.get("start") != total:
+            return False
+        count = chunk.get("count")
+        if type(count) is not int or not (1 <= count <= 5):
+            return False
+        total += count
+    if total != completed:
+        return False
+    for key in ("panel_sha256", "script_sha256", "fold_source_sha256", "fold_driver_sha256"):
+        value = progress.get(key)
+        if not isinstance(value, str) or len(value) != 64 or any(c not in "0123456789abcdef" for c in value):
+            return False
+    return True
+
+
 def next_action(
     state: dict | None,
     progress: dict | None,
@@ -209,6 +266,15 @@ def next_action(
     *,
     now: datetime | None = None,
 ):
+    if isinstance(state, dict) and state.get("stage_index") == 3 and stage_chain_accepted(state, 3):
+        if isinstance(progress, dict) and progress.get("schema") == FOLD_PROGRESS_SCHEMA:
+            fold_parent = str(progress.get("last_parent_run_id", ""))
+            if (fold_parent.isdigit()
+                    and fold_parent != str(state.get("last_parent_run_id", ""))
+                    and resumable_fold(progress, fold_parent, now=now)):
+                return "H-007-RESUME"
+            if progress.get("status") == "PARTIAL_PROGRESS_SAVED":
+                return None
     stage = next_stage(state, parent_run_id, now=now)
     if stage is not None:
         return stage
@@ -254,7 +320,7 @@ def dispatch(token: str):
         prog_parent = str(progress.get("last_parent_run_id", ""))
         if prog_parent.isdigit():
             action = next_action(state, progress, prog_parent)
-            if action == "H-003-RESUME":
+            if action in ("H-003-RESUME", "H-007-RESUME"):
                 parent_run_id = prog_parent
     if action is None:
         print("NATIVE_SEQUENCE_COMPLETE_OR_NOT_VERIFIED")

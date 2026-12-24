@@ -1,0 +1,88 @@
+# Synthetic-only CI. Actual checkpoint access remains in the main-only native workflow.
+name: Vincent CPU fold H-007 contracts
+on:
+  push:
+    branches:
+      - research/native-cpu-fold-h007-mainline-20261224
+    paths:
+      - '.github/workflows/vincent-native-cpu-fold-contracts.yml'
+      - 'scripts/vincent_native_v9b.py'
+      - 'scripts/vincent_native_v9b_fold.py'
+      - 'scripts/vincent_native_v9b_continuation.py'
+      - 'vincent/neural_fusion/bridge_fold.py'
+      - 'experiments/v9b_r3/**'
+      - 'tests/test_bridge_fold.py'
+      - 'tests/test_vincent_native_v9b_continuation.py'
+      - 'tests/test_vincent_native_v9b_fold.py'
+permissions:
+  contents: read
+concurrency:
+  group: vincent-native-cpu-fold-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  CUDA_VISIBLE_DEVICES: ""
+  OPENBLAS_NUM_THREADS: "2"
+  OMP_NUM_THREADS: "2"
+jobs:
+  synthetic-validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ahmednabeelshah/vincent-ai
+          ref: 957dec79aaf5c074a188f443831b72f6526f76b5
+          path: v9b-engine
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Bind reviewed CPU folding modules into the pinned engine checkout
+        run: |
+          mkdir -p v9b-engine/experiments/v9b_r3 v9b-engine/vincent/neural_fusion
+          cp experiments/v9b_r3/cpu_inference_acceleration.py v9b-engine/experiments/v9b_r3/
+          cp experiments/v9b_r3/cpu_inference_bench.py v9b-engine/experiments/v9b_r3/
+          cp experiments/v9b_r3/test_cpu_inference_acceleration.py v9b-engine/experiments/v9b_r3/
+          cp vincent/neural_fusion/bridge_fold.py v9b-engine/vincent/neural_fusion/
+          sha256sum v9b-engine/experiments/v9b_r3/cpu_inference_acceleration.py \
+            v9b-engine/vincent/neural_fusion/bridge_fold.py
+      - name: Install pinned CPU-only test runtime
+        run: |
+          python3 -m venv /tmp/vincpu
+          /tmp/vincpu/bin/pip install --disable-pip-version-check --no-cache-dir \
+            numpy==2.2.6 pytest==8.4.2 safetensors==0.6.2 \
+            torch==2.11.0+cpu --index-url https://download.pytorch.org/whl/cpu \
+            --extra-index-url https://pypi.org/simple
+          /tmp/vincpu/bin/pip install --disable-pip-version-check --no-cache-dir requests==2.32.5
+      - name: Compile native runner and H-007 driver
+        run: |
+          PYTHONPATH="$GITHUB_WORKSPACE" /tmp/vincpu/bin/python -m py_compile \
+            scripts/vincent_native_v9b.py scripts/vincent_native_v9b_fold.py \
+            scripts/vincent_native_v9b_continuation.py
+      - name: Test bridge folding algebra and state immutability on synthetic fixtures
+        run: |
+          cd "$GITHUB_WORKSPACE/v9b-engine"
+          PYTHONPATH="$GITHUB_WORKSPACE:$GITHUB_WORKSPACE/scripts" \
+            /tmp/vincpu/bin/python -m pytest -q "$GITHUB_WORKSPACE/tests/test_bridge_fold.py"
+      - name: Test incremental decoder, FP32 folding, LVPA and external compiler reuse
+        run: |
+          cd "$GITHUB_WORKSPACE/v9b-engine"
+          PYTHONPATH="$GITHUB_WORKSPACE:$GITHUB_WORKSPACE/scripts" \
+            /tmp/vincpu/bin/python -m unittest -v \
+              experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_tokens_equal_reference_with_full_audit \
+              experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_folded_incremental_decode_matches_untouched_reference \
+              experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_exact_cross_bank_subexpression_sharing \
+              experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_lvpa_incremental_matches_reference_and_reduces_cache \
+              experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_lvpa_combines_with_non_mutating_bridge_folding \
+              experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_unverified_module_falls_back_to_reference \
+              experiments.v9b_r3.test_cpu_inference_acceleration.TestCPUInferenceAcceleration.test_external_compiler_can_be_reused_across_resumable_chunks
+      - name: Test native H-007 continuation and resumable source binding
+        run: |
+          PYTHONPATH="$GITHUB_WORKSPACE:$GITHUB_WORKSPACE/scripts" \
+            /tmp/vincpu/bin/python -m unittest -v \
+              tests.test_vincent_native_v9b_continuation \
+              tests.test_vincent_native_v9b_fold

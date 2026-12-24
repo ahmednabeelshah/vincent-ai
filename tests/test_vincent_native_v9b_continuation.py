@@ -3,11 +3,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from scripts.vincent_native_v9b_continuation import (
+    FOLD_PROGRESS_SCHEMA,
     MAX_RESUME_ATTEMPTS,
     PROGRESS_SCHEMA,
+    STAGES,
     next_action,
     next_stage,
+    resumable_fold,
     resumable_h003,
+    should_admit_native_continuation,
+    stage_chain_accepted,
 )
 
 
@@ -30,6 +35,12 @@ class NativeContinuationTests(unittest.TestCase):
         if stage == "H-003":
             value.update(status="BASELINE_MATCH", tested=176, exact_correct=12,
                          historical_reference_exact=12)
+        elif stage == "H-007":
+            value.update(
+                status="ACCEPTED", tested=50, finite=True, model_state_unchanged=True,
+                greedy_token_agreement=1.0, token_positions_agreement=1.0,
+                speedup_vs_unfolded_fp32=1.75, selected_candidate="bridge_fold_fp32",
+            )
         else:
             value.update(status="ACCEPTED", finite=True, seed_count=3)
         value.update(changes)
@@ -52,7 +63,13 @@ class NativeContinuationTests(unittest.TestCase):
         return value
 
     def state(self, index, stage, parent="51525093692", **changes):
-        prior = [self.receipt("H-003", str(int(parent) - 1))] if index == 2 else []
+        prior = []
+        if index >= 2:
+            prior.append(self.receipt("H-003", str(int(parent) - 1)))
+        if index >= 3:
+            prior.append(self.receipt("H-004", str(int(parent) - 2)))
+        if index >= 4:
+            prior.append(self.receipt("H-006", str(int(parent) - 3)))
         latest = self.receipt(stage, parent, **changes)
         return {"stage_index": index, "last_parent_run_id": parent,
                 "receipts": prior + [latest]}
@@ -89,8 +106,74 @@ class NativeContinuationTests(unittest.TestCase):
         state["receipts"][0]["exact_correct"] = 0
         self.assertIsNone(next_stage(state, "51525093692"))
 
-    def test_h006_is_terminal(self):
-        self.assertIsNone(next_stage(self.state(3, "H-006"), "51525093692"))
+    def test_h006_advances_to_h007_and_h007_is_terminal(self):
+        self.assertEqual(next_stage(self.state(3, "H-006"), "51525093692"), "H-007")
+        self.assertIsNone(next_stage(self.state(4, "H-007"), "51525093692"))
+
+    def test_h007_acceptance_requires_exact_parity_and_1_5x_speedup(self):
+        self.assertEqual(STAGES, ("H-003", "H-004", "H-006", "H-007"))
+        self.assertTrue(stage_chain_accepted(self.state(4, "H-007"), 4))
+        for changes in (
+            {"status": "REJECTED"},
+            {"tested": 49},
+            {"finite": False},
+            {"model_state_unchanged": False},
+            {"greedy_token_agreement": 0.98},
+            {"token_positions_agreement": 0.99},
+            {"speedup_vs_unfolded_fp32": 1.49},
+            {"selected_candidate": None},
+        ):
+            with self.subTest(changes=changes):
+                self.assertFalse(stage_chain_accepted(self.state(4, "H-007", **changes), 4))
+
+    def fold_progress(self, parent="51525093693", **changes):
+        digest = "a" * 64
+        value = {
+            "schema": FOLD_PROGRESS_SCHEMA,
+            "status": "PARTIAL_PROGRESS_SAVED",
+            "stage": "H-007",
+            "release_id": 484448688,
+            "tested": 50,
+            "chunk_size": 5,
+            "completed_count": 5,
+            "resume_cursor": 5,
+            "resume_attempts": 1,
+            "chunks": [{"start": 0, "count": 5}],
+            "panel_sha256": digest,
+            "script_sha256": digest,
+            "fold_source_sha256": digest,
+            "fold_driver_sha256": digest,
+            "last_parent_run_id": parent,
+            "checkpoint_writes": 0,
+            "model_or_data_published": False,
+        }
+        value.update(changes)
+        return value
+
+    def test_resumable_h007_is_source_bound_and_does_not_skip_prior_gates(self):
+        state = self.state(3, "H-006")
+        progress = self.fold_progress()
+        self.assertTrue(resumable_fold(progress, "51525093693"))
+        zero_progress = self.fold_progress(
+            completed_count=0, resume_cursor=0, chunks=[]
+        )
+        self.assertTrue(resumable_fold(zero_progress, "51525093693"))
+        self.assertEqual(next_action(state, progress, "51525093692"), "H-007-RESUME")
+        self.assertEqual(next_action(state, None, "51525093692"), "H-007")
+        for bad in (
+            {"completed_count": 50, "resume_cursor": 50},
+            {"resume_attempts": MAX_RESUME_ATTEMPTS},
+            {"checkpoint_writes": 1},
+            {"model_or_data_published": True},
+            {"last_parent_run_id": "999"},
+            {"fold_source_sha256": "bad"},
+            {"fold_driver_sha256": "bad"},
+            {"schema": "bad"},
+        ):
+            with self.subTest(bad=bad):
+                self.assertFalse(resumable_fold(self.fold_progress(**bad), "51525093693"))
+        expired = datetime(2027, 1, 1, 0, 0, tzinfo=timezone.utc)
+        self.assertFalse(resumable_fold(progress, "51525093693", now=expired))
 
     def test_no_receipt_or_stage_zero(self):
         self.assertIsNone(next_stage({"stage_index": 0, "receipts": []}, "51525093692"))
@@ -177,37 +260,28 @@ class NativeContinuationTests(unittest.TestCase):
         ))
 
 
+    def test_decoupled_native_continuation_ignores_external_coding_failure(self):
+        # Unrelated external-coding failures do not block native continuation.
+        self.assertTrue(
+            should_admit_native_continuation({
+                "cycle": "success",
+                "external-coding-propose": "failure",
+                "external-coding-publish": "failure",
+            })
+        )
+        # Native-specific failure or cancellation still fails closed.
+        self.assertFalse(
+            should_admit_native_continuation({
+                "cycle": "failure",
+                "external-coding-propose": "success",
+            })
+        )
+        self.assertFalse(
+            should_admit_native_continuation({
+                "cycle": "success",
+                "native-continuation-admission": "cancelled",
+            })
+        )
+
 if __name__ == "__main__":
     unittest.main()
-
-
-    def test_decoupled_native_continuation_ignores_external_coding_failure(self):
-        from scripts.vincent_native_v9b_continuation import should_admit_native_continuation
-
-        # Unrelated external-coding-propose failure does NOT block native continuation
-        self.assertTrue(
-            should_admit_native_continuation(
-                {
-                    "cycle": "success",
-                    "external-coding-propose": "failure",
-                    "external-coding-publish": "failure",
-                }
-            )
-        )
-        # Native-specific failure DOES fail closed
-        self.assertFalse(
-            should_admit_native_continuation(
-                {
-                    "cycle": "failure",
-                    "external-coding-propose": "success",
-                }
-            )
-        )
-        self.assertFalse(
-            should_admit_native_continuation(
-                {
-                    "cycle": "success",
-                    "native-continuation-admission": "cancelled",
-                }
-            )
-        )
