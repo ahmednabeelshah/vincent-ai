@@ -181,8 +181,8 @@ def construct(text, sources, scopes, finish_reason="stop"):
             output[start:end] = source.splitlines(keepends=True); last = start
         replacement = "".join(output)
         validate_scope(original, replacement, [s for s in scopes if s["path"] == path])
-        source_digests[path] = __import__("hashlib").sha256(original.encode("utf-8")).hexdigest()
-        replacement_digests[path] = __import__("hashlib").sha256(replacement.encode("utf-8")).hexdigest()
+        source_digests[path] = hashlib.sha256(original.encode("utf-8")).hexdigest()
+        replacement_digests[path] = hashlib.sha256(replacement.encode("utf-8")).hexdigest()
         diff = "".join(difflib.unified_diff(original.splitlines(keepends=True), output,
                                              fromfile="a/"+path, tofile="b/"+path))
         if diff:
@@ -191,7 +191,7 @@ def construct(text, sources, scopes, finish_reason="stop"):
         error = _error("PATCH_EMPTY", "Replacement is unchanged")
         error.diagnostics = {
             "reason": "UNCHANGED_REPLACEMENT",
-            "response_sha256": __import__("hashlib").sha256(text.encode("utf-8")).hexdigest(),
+            "response_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
             "response_chars": len(text),
             "approved_headers": len(headers),
             "headers_present": sum(1 for header in headers if header in lines),
