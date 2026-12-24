@@ -26,7 +26,7 @@ class ExternalCodingWorkflowGateTests(unittest.TestCase):
         self.assertIn("github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'", claim)
         self.assertNotIn("VINCENT_DATABRICKS_OWNER_AUTHORIZED", claim)
         self.assertNotIn("VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED", claim)
-        self.assertIn("needs.contracts.result == 'skipped'", claim)
+        self.assertIn("needs: [contracts]", claim)
         self.assertIn("contents: write", claim)
 
     def test_reuses_existing_five_minute_autonomous_controller_without_new_schedule(self):
