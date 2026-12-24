@@ -93,9 +93,12 @@ def _retry_metadata(headers, error_payload):
                 if key in payload:
                     raw = payload.get(key)
                     if isinstance(raw, Mapping):
-                        seconds = float(raw.get("seconds") or 0)
-                        nanos = float(raw.get("nanos") or 0)
-                        delay = max(0.0, seconds + nanos / 1000000000.0)
+                        try:
+                            seconds = float(raw.get("seconds") or 0)
+                            nanos = float(raw.get("nanos") or 0)
+                            delay = max(0.0, seconds + nanos / 1000000000.0)
+                        except (TypeError, ValueError, OverflowError):
+                            delay = None
                     else:
                         if isinstance(raw, str) and raw.strip().lower().endswith("s"):
                             raw = raw.strip()[:-1]
@@ -201,7 +204,8 @@ class DatabricksClient:
                 # warns that quota exhaustion may last hours. Known request-rate limits
                 # and provider-directed resets remain eligible for delayed recovery.
                 retry_eligible = (retry_after is not None or retry_at is not None
-                                  or "request_limit_exceeded" in low or "rate_limit" in low)
+                                  or "request_limit_exceeded" in low or "rate_limit" in low
+                                  or "rate limit" in low)
                 raise QuotaExceededError(message, exc.code, "QUOTA_OR_RATE_LIMIT",
                                          retry_after, retry_at, retry_eligible) from None
             if exc.code in (401, 403):
