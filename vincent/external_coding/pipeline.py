@@ -429,6 +429,7 @@ class ExternalCodingPipeline:
             "PATCH_HUNK_BODY_INVALID", "PATCH_HUNK_HEADER_INVALID", "PATCH_HUNK_MISSING",
             "PATCH_FUNCTION_FORMAT_INVALID", "PATCH_FUNCTION_SCOPE_INVALID",
             "PATCH_STRUCTURED_FORMAT_INVALID", "PATCH_STRUCTURED_SCOPE_INVALID",
+            "PATCH_STRUCTURED_HEADER_INVALID", "PATCH_STRUCTURED_DECLARATION_INVALID",
         })
         failed_raw_digests = set()
         def parse_response(response, stage):
@@ -438,7 +439,7 @@ class ExternalCodingPipeline:
                 try:
                     if structured_replacement is not None:
                         from .structured import construct
-                        patch_text = construct(response.text, **structured_replacement)
+                        patch_text = construct(response.text, **structured_replacement, finish_reason=response.finish_reason)
                     else:
                         patch_text = (scoped_function_diff(response.text, **function_replacement)
                                       if function_replacement is not None else extract_unified_diff(response.text))

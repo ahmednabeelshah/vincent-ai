@@ -17,6 +17,13 @@ def _error(code, message):
 
 
 def instruction(scopes):
+    if len(scopes) == 1 and scopes[0]["kind"] != "module":
+        scope = scopes[0]
+        return ("Return only the COMPLETE Python " + scope["kind"] + " source for " +
+                scope["path"] + ((" named " + scope["name"]) if scope["name"] else "") +
+                ". Preserve the exact original declaration and signatures. No prose or diff headers. "
+                "Plain Python or a single Python code fence is accepted; scope is assigned by the trusted engine. "
+                "No partial functions, omitted lines, imports outside allowed scope, or test edits.")
     rows = ["# VINCENT_EDIT " + s["path"] + " " + s["kind"] + " " + (s["name"] or "-") for s in scopes]
     return ("Return one or more exact approved edit blocks, no prose or diff headers. "
             "Each block begins with one approved header below, followed by the COMPLETE Python declaration "
@@ -30,7 +37,7 @@ def _named(tree, scope):
     cls = (ast.ClassDef,) if scope["kind"] == "class" else (ast.FunctionDef, ast.AsyncFunctionDef)
     nodes = [n for n in tree.body if isinstance(n, cls) and n.name == scope["name"]]
     if len(nodes) != 1:
-        raise _error("PATCH_STRUCTURED_SCOPE_INVALID", "Approved declaration missing or duplicated")
+        raise _error("PATCH_STRUCTURED_DECLARATION_INVALID", "Approved declaration missing or duplicated")
     return nodes[0]
 
 
@@ -85,7 +92,7 @@ def validate_scope(before, after, scopes):
         raise CodingEngineError("Patch changes outside trusted structured declaration scope")
 
 
-def construct(text, sources, scopes):
+def construct(text, sources, scopes, finish_reason="stop"):
     """Never reconstruct missing output. Exact block markers, complete AST and known paths."""
     assert_public_text(text, "structured replacements")
     allowed = validate_editable_paths([s["path"] for s in scopes])
@@ -95,9 +102,21 @@ def construct(text, sources, scopes):
     if len(headers) != len(scopes):
         raise CodingEngineError("Duplicate approval scope")
     value = text.strip()
-    if value.startswith("```python\n") and value.endswith("\n```"):
-        value = value[len("```python\n"):-len("\n```")].strip()
+    wrapped = re.fullmatch(r"```(?:python|py)?[ \t]*\n(.*?)\n```", value, flags=re.DOTALL | re.IGNORECASE)
+    if wrapped:
+        value = wrapped.group(1).strip()
     lines = value.splitlines()
+    # A provider-final, complete single declaration does not need a redundant
+    # invented filename/header. Its scope is already fixed by trusted admission.
+    # Do not repair/truncate incomplete source, or accept unmarked multi-file output.
+    if len(scopes) == 1 and scopes[0]["kind"] != "module" and not any(l.startswith("# VINCENT_EDIT") or l == END for l in lines):
+        if finish_reason not in ("stop", "end_turn"):
+            raise _error("PATCH_TRUNCATED_RESPONSE", "Provider did not complete single-source response")
+        if lines and lines[-1] == "# VINCENT_FUNCTION_END":
+            lines = lines[:-1]
+        header = next(iter(headers))
+        value = "\n".join([header, *lines, BLOCK_END, END])
+        lines = value.splitlines()
     if not lines or lines[-1] != END:
         raise _error("PATCH_TRUNCATED_RESPONSE", "Structured response end marker absent")
     edits = {}
@@ -105,7 +124,7 @@ def construct(text, sources, scopes):
     while i < len(lines)-1:
         header = lines[i]
         if header not in headers or header in edits:
-            raise _error("PATCH_STRUCTURED_SCOPE_INVALID", "Unknown or duplicate edit header")
+            raise _error("PATCH_STRUCTURED_HEADER_INVALID", "Unknown or duplicate edit header")
         i += 1; start = i
         while i < len(lines)-1 and lines[i] != BLOCK_END:
             if lines[i].startswith("# VINCENT_EDIT ") or lines[i] == END:
@@ -139,7 +158,7 @@ def construct(text, sources, scopes):
             if (len(nt.body) != 1 or _signature(old) != _signature(new)
                     or new.lineno != 1 or new.end_lineno != len(source.splitlines())
                     or old.decorator_list or new.decorator_list):
-                raise _error("PATCH_STRUCTURED_SCOPE_INVALID", "Incomplete or altered declaration signature")
+                raise _error("PATCH_STRUCTURED_DECLARATION_INVALID", "Incomplete or altered declaration signature")
             chunks.append((old.lineno-1, old.end_lineno, source))
         output = original.splitlines(keepends=True)
         last = len(output)

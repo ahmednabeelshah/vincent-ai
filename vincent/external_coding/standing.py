@@ -164,6 +164,26 @@ def discover(repo: Path, queue: dict, policy: dict) -> list[dict]:
     return [{"opportunity_id": evidence, "score": score, "status": "QUEUED", **stats}]
 
 
+def evidence_coding_route(queue: dict) -> str | None:
+    """Prefer an existing Databricks model with observed successful requests
+    when another model repeatedly failed deterministic output formatting."""
+    from .client import MODEL_REGISTRY
+    failures = {}
+    for task in queue.get("tasks", []):
+        details = task.get("last_failure_diagnostics") or {}
+        rule = details.get("validation_rule") or task.get("last_error_code") or ""
+        if not str(rule).startswith("PATCH_"):
+            continue
+        by_model = (details.get("model_usage") or {}).get("by_model", {})
+        for model in (MODEL_REGISTRY["coding"], MODEL_REGISTRY["reasoning"]):
+            # A reasoning request alone did not cause the generation-format failure.
+            requests = (by_model.get(model) or {}).get("requests", 0)
+            if isinstance(requests, int) and requests > 1:
+                failures[model] = failures.get(model, 0) + 1
+    primary, alternate = MODEL_REGISTRY["coding"], MODEL_REGISTRY["reasoning"]
+    return alternate if failures.get(primary, 0) > failures.get(alternate, 0) else None
+
+
 def refresh_guard(state: Path, expected: dict, task_id: str, run_id: str) -> None:
     """Refresh public state before each actual HTTP POST; fail closed on unavailable/revoked policy."""
     try:

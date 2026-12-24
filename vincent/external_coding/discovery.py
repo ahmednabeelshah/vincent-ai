@@ -147,9 +147,14 @@ def opportunities(repo, queue):
                     continue
                 prior_module = [t for t in queue.get("tasks", []) if path in t.get("editable_paths", [])]
                 failures = sum(t.get("status") in ("REVIEW_HOLD", "HOLD_INCOMPLETE_RECEIPT") for t in prior_module)
+                measured = sum((t.get("research_outcome") or {}).get("verdict") in
+                               ("NO_VERIFIED_IMPROVEMENT","INDEPENDENT_BASELINE_UNAVAILABLE")
+                               for t in prior_module)
+                # Failed experiment evidence lowers rank, including an independently
+                # unavailable baseline; unrelated source changes create new identities.
                 # Estimate complexity, confidence in test association, and historical
                 # outcomes; never mistake these heuristics for measured speedup.
-                score = (10000 if special else 0) + sum(d["loops"]*12+d["branches"]*3+min(d["nodes"], 1000)/20 for d in scope) - 20*failures
+                score = (40 if special else 0) + sum(d["loops"]*12+d["branches"]*3+min(d["nodes"], 1000)/20 for d in scope) - 20*failures - 15*measured - 5*len(prior_module)
                 observations.append((score, evidence, payload, context))
     stats = {"public_modules_inspected": len(modules), "test_files_inspected": len(tests),
              "modules_with_linked_tests": sum(bool(x) for x in tests_for.values()),

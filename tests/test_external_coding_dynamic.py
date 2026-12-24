@@ -77,6 +77,37 @@ class DynamicResearchTests(unittest.TestCase):
         if os.environ.get("VINCENT_REQUIRE_OS_SANDBOX")=="true":
             self.assertEqual(result["test"]["os_isolation"],"docker-network-none-read-only")
 
+    def test_single_provider_final_declaration_needs_no_model_path_header(self):
+        path="vincent/alpha.py"
+        scopes=[{"path":path,"kind":"function","name":"calc"}]
+        sources={path:"def calc(x):\n    return x-1\n"}
+        for output in ("def calc(x):\n    return x", "```python\ndef calc(x):\n    return x\n```",
+                       "```\ndef calc(x):\n    return x\n```"):
+            patch=structured.construct(output,sources,scopes,finish_reason="stop")
+            self.assertEqual(validate_patch(patch,[path]),[path])
+        for output,reason in (("def calc(x):\n    return", "length"),
+                              ("def calc(x,y):\n    return x", "stop"),
+                              ("def calc(x):\n    return (", "stop"),
+                              ("def other(x):\n    return x", "stop")):
+            with self.assertRaises(PatchValidationError):
+                structured.construct(output,sources,scopes,finish_reason=reason)
+
+    def test_historical_format_failures_select_existing_same_provider_route(self):
+        from vincent.external_coding.client import DatabricksClient, MODEL_REGISTRY
+        from unittest.mock import patch
+        queue={"tasks":[{"last_failure_diagnostics":{"validation_rule":"PATCH_STRUCTURED_SCOPE_INVALID",
+                "model_usage":{"by_model":{MODEL_REGISTRY["coding"]:{"requests":3},
+                                            MODEL_REGISTRY["reasoning"]:{"requests":1}}}}}]}
+        route=standing.evidence_coding_route(queue)
+        self.assertEqual(route,MODEL_REGISTRY["reasoning"])
+        client=DatabricksClient(token="offline")
+        client.research_coding_model=route
+        with patch.object(client,"complete",return_value=ModelResponse(route,"code")) as complete:
+            client.complete_role("coding",[])
+            self.assertEqual(complete.call_args.args[0],route)
+            client.complete_role("verification",[])
+            self.assertEqual(complete.call_args.args[0],MODEL_REGISTRY["verification"])
+
     def test_no_verified_gain_or_missing_test_count_rejected(self):
         def r(t,summary="2 passed",code=0):
             return {"wall_seconds":t,"stdout_tail":summary,"stderr_tail":"","passed":code==0,"returncode":code}

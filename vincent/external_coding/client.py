@@ -177,6 +177,7 @@ class DatabricksClient:
         self.current_stage = "initialization"
         self.last_http_status = None
         self.request_guard = None
+        self.research_coding_model = None
     def __enter__(self):
         if not self._token: raise ConfigurationError("DATABRICKS_TOKEN is not configured")
         return self
@@ -321,6 +322,14 @@ class DatabricksClient:
             raise EmptyModelResponse("Provider returned no final text")
     def complete_role(self, role, messages, *, deadline=None):
         if role not in MODEL_REGISTRY: raise ConfigurationError("Unknown model role")
+        # A prior confirmed format failure can route structured coding to a
+        # different already-admitted model on the SAME Databricks gateway.
+        # No alternate provider, model upgrade, quota bypass or paid fallback.
+        if role == "coding" and self.research_coding_model is not None:
+            if self.research_coding_model not in MODEL_REGISTRY.values():
+                raise ConfigurationError("Unapproved research coding route")
+            return self.complete(self.research_coding_model, messages, deadline=deadline)
+
         for index, model in enumerate((MODEL_REGISTRY[role],)+FALLBACKS[role]):
             try: return self.complete(model,messages,deadline=deadline)
             except ModelUnavailableError:
