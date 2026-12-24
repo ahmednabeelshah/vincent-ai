@@ -18,8 +18,11 @@ Writing: never use an em dash.
 
 ## Autonomous Native Expansion and Shared Checkpoint Protocol (2026-12-24 IST)
 
-- `vincent/native_expansion.py`, `vincent/progressive_unfreeze.py`, `vincent/checkpoint_sync.py`, and `vincent/frontier_autonomy/native_coordinator.py` implement autonomous 617.43M weight expansion, reversible INT8 <-> FP32 progressive unfreezing, and incremental delta checkpoint synchronization (protocol `1.0.0`: `CANDIDATE` -> `PROMOTED` / `ROLLED_BACK` via atomic CAS).
-- Remaining Databricks integration requirements for ChatGPT: Unity Catalog Volume (`/Volumes/<catalog>/<schema>/vincent_checkpoints`) with `READ_VOLUME`, `WRITE_VOLUME`, `USE_CATALOG`, `USE_SCHEMA`, plus `DATABRICKS_HOST` and OAuth M2M (`DATABRICKS_CLIENT_ID` + `DATABRICKS_CLIENT_SECRET`) or scoped `DATABRICKS_TOKEN` in protected environments only.
+- `vincent/native_expansion.py`, `vincent/progressive_unfreeze.py`, `vincent/checkpoint_sync.py`, and `vincent/frontier_autonomy/native_coordinator.py` implement native model expansion, reversible INT8 <-> FP32 progressive unfreezing, and incremental delta checkpoint synchronization. Checkpoint protocol v2.0.0 is under review in PR #87; the regional Files API follow-up is rebased in PR #93. Neither is merged or live-verified.
+- Files API 3.0 uses `/api/3.0/fs` and the workspace regional storage hostname. Configure `DATABRICKS_FILES_API_HOST` (for example, `<workspace-id>.storage.<region>.<databricks-domain>`); do not reuse ordinary `DATABRICKS_HOST` for checkpoint API calls.
+- Keep the checkpoint credential separate as protected `DATABRICKS_CHECKPOINT_TOKEN`; never fall back to `DATABRICKS_TOKEN`. Databricks documents the regional endpoint as accepting the same user/service-principal OAuth access tokens as the workspace URL.
+- Before remote access, a workspace admin must enable **Files API V3 with Large File Upload Support** in workspace **Previews** if it is not already enabled. The service principal must have `USE_CATALOG` on the parent catalog, `USE_SCHEMA` on the parent schema, and `READ_VOLUME` plus `WRITE_VOLUME` on the exact dedicated Volume.
+- Confirm the exact Volume path and service-principal identity with the owner/AntiGravity. No live file read/write, cross-run restore, or checkpoint promotion is authorized until preview state, ACLs, endpoint and token are independently verified. Preserve Claude-owned paths and original checkpoints.
 
 
 
