@@ -1,4 +1,5 @@
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 from scripts.vincent_native_v9b_continuation import next_stage
@@ -87,6 +88,15 @@ class NativeContinuationTests(unittest.TestCase):
         self.assertIn("if: success()", workflow)
         self.assertIn(
             "python3 scripts/vincent_native_v9b_continuation.py dispatch", workflow
+        )
+
+    def test_expired_authorization_is_terminal(self):
+        self.assertIsNone(
+            next_stage(
+                self.state(1, "H-003"),
+                "51525093692",
+                now=datetime(2027, 1, 1, 0, 0, tzinfo=timezone.utc),
+            )
         )
 
     def test_malformed_parent_is_rejected(self):
