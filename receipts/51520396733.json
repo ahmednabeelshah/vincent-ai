@@ -1,0 +1,20 @@
+{
+  "candidate_branch": null,
+  "fingerprint": "",
+  "models": {},
+  "patch_sha256": null,
+  "run_id": "51520396733",
+  "status": "REVIEW_HOLD",
+  "task_id": "external-coding-cooldown-inspection-001",
+  "test_metrics": {
+    "benchmark_baseline_throughput_per_second": null,
+    "benchmark_candidate_throughput_per_second": null,
+    "benchmark_throughput_change_percent": null,
+    "cpu_seconds": null,
+    "peak_child_rss_bytes": null,
+    "wall_seconds": null
+  },
+  "test_passed": null,
+  "updated_at": 1798091142,
+  "usage": {}
+}
