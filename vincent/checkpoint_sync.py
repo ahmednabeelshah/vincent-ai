@@ -404,6 +404,8 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
                 return response.status, response.read(), response.headers.get("ETag")
         except urllib.error.HTTPError as exc:
             if exc.code == 404:
+                if conditional and "If-Match" in conditional:
+                    raise CASConflictError("Databricks CAS target disappeared before conditional write (HTTP 404)") from None
                 raise FileNotFoundError(_safe_rel_path(rel_path)) from None
             if exc.code == 412:
                 raise CASConflictError("Databricks rejected a stale conditional write (HTTP 412)") from None
