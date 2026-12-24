@@ -67,15 +67,29 @@ def imports(tree):
 def declarations(record):
     tree = record["tree"]
     result = []
+
+    def add(node, kind, *, class_name=None):
+        size = sum(1 for _ in ast.walk(node))
+        if size <= 3:
+            return
+        loops = sum(isinstance(n, (ast.For, ast.While, ast.comprehension)) for n in ast.walk(node))
+        branches = sum(isinstance(n, (ast.If, ast.Try, ast.Match, ast.IfExp)) for n in ast.walk(node))
+        item = {"path": record["path"], "kind": kind, "name": node.name,
+                "nodes": size, "loops": loops, "branches": branches}
+        if class_name is not None:
+            item["class_name"] = class_name
+        result.append(item)
+
     for node in tree.body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and not node.decorator_list:
-            size = sum(1 for _ in ast.walk(node))
-            if size <= 3:
-                continue
-            loops = sum(isinstance(n, (ast.For, ast.While, ast.comprehension)) for n in ast.walk(node))
-            branches = sum(isinstance(n, (ast.If, ast.Try, ast.Match, ast.IfExp)) for n in ast.walk(node))
-            result.append({"path": record["path"], "kind": "class" if isinstance(node, ast.ClassDef) else "function",
-                           "name": node.name, "nodes": size, "loops": loops, "branches": branches})
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not node.decorator_list:
+            add(node, "function")
+        elif isinstance(node, ast.ClassDef) and not node.decorator_list:
+            add(node, "class")
+            # Method-level scopes avoid forcing a model to regenerate an entire
+            # large class when the trusted test evidence exercises one method.
+            for member in node.body:
+                if isinstance(member, (ast.FunctionDef, ast.AsyncFunctionDef)) and not member.decorator_list:
+                    add(member, "method", class_name=node.name)
     return result
 
 
@@ -113,8 +127,15 @@ def opportunities(repo, queue):
             # Prefer declarations explicitly exercised by trusted test source;
             # otherwise a module-level hypothesis is legitimate for its test suite.
             candidates = declaration_index[path]
-            mentioned = [d for d in candidates if d["name"] in test_symbols[test_path]]
-            candidates = mentioned or candidates
+            mentioned = [
+                d for d in candidates
+                if d["name"] in test_symbols[test_path]
+                or (d.get("kind") == "method" and d.get("class_name") in test_symbols[test_path])
+            ]
+            # When trusted tests exercise class methods, prefer the smallest
+            # independently replaceable method scopes over whole-class rewrites.
+            method_candidates = [d for d in mentioned if d.get("kind") == "method"]
+            candidates = method_candidates or mentioned or candidates
             if special and not mentioned:
                 continue
             # Modules and co-tested related symbols support cross-file studies.
@@ -372,19 +393,29 @@ def validate_spec(spec):
     paths = []
     seen = set()
     for scope in spec["scopes"]:
-        if set(scope) != {"path", "kind", "name", "nodes", "loops", "branches"}:
+        if not isinstance(scope, dict):
             raise CodingEngineError("Invalid structured scope")
-        path, kind, name = scope["path"], scope["kind"], scope["name"]
-        if not path.startswith("vincent/") or not path.endswith(".py") or kind not in ("function", "class", "module"):
+        kind = scope.get("kind")
+        expected = {"path", "kind", "name", "nodes", "loops", "branches"}
+        if kind == "method":
+            expected.add("class_name")
+        if set(scope) != expected:
+            raise CodingEngineError("Invalid structured scope")
+        path, name = scope["path"], scope["name"]
+        if not path.startswith("vincent/") or not path.endswith(".py") or kind not in ("function", "class", "module", "method"):
             raise CodingEngineError("Nonresearch editable path or scope")
         if kind == "module":
             if name is not None:
                 raise CodingEngineError("Invalid module scope")
         elif not isinstance(name, str) or not name.isidentifier():
             raise CodingEngineError("Invalid named declaration")
-        if (path, name) in seen or any(not isinstance(scope[k], int) or scope[k] < 0 for k in ("nodes","loops","branches")):
+        class_name = scope.get("class_name")
+        if kind == "method" and (not isinstance(class_name, str) or not class_name.isidentifier()):
+            raise CodingEngineError("Invalid method class scope")
+        identity = (path, class_name, name) if kind == "method" else (path, None, name)
+        if identity in seen or any(not isinstance(scope[k], int) or scope[k] < 0 for k in ("nodes","loops","branches")):
             raise CodingEngineError("Duplicate or invalid scope")
-        seen.add((path, name)); paths.append(path)
+        seen.add(identity); paths.append(path)
     allowed = validate_editable_paths(paths)
     if set(spec["files"]) != set(allowed) or not all(re.fullmatch("[a-f0-9]{64}", h) for h in spec["files"].values()):
         raise CodingEngineError("Scope/source digest mismatch")
