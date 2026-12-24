@@ -63,3 +63,22 @@ def test_resumes_from_files_after_an_outage(tmp_path):
     assert N.main([str(tmp_path), "next"], now=10**6)["action"] == "check_run"    # days later, a fresh process
     N.main([str(tmp_path), "settle", "failed"], now=10**6)
     assert N.main([str(tmp_path), "next"], now=10**6 + 1)["batch"] == 3
+
+
+def test_a_notebook_hold_is_a_failure_even_when_the_run_succeeds():
+    ok = dict(life="TERMINATED", result="SUCCESS")
+    assert go([RUN], status="RESEARCH_CONTROLLER_CPU_V1_HOLD_ValueError", **ok) == "settle_failed"
+    assert go([RUN], status="RESEARCH_CONTROLLER_CPU_V1_HOLD_HALTED", **ok) == "collect"   # metrics exist, ingest flags it
+    assert go([RUN], status="RESEARCH_CONTROLLER_CPU_V1_COMPLETE", **ok) == "collect"
+
+
+def test_releasing_a_refused_slot_is_not_a_failure(tmp_path):
+    (tmp_path / "STATE.json").write_text('{"latest": "1_7", "attention": 0, "work_remaining": 1}')
+    for _ in range(4):                                                      # another workload holds the slot, repeatedly
+        N.main([str(tmp_path), "reserve", "2", "b"], now=0)
+        N.main([str(tmp_path), "release"], now=1)
+    assert N.main([str(tmp_path), "next"], now=2)["action"] == "generate"
+    N.main([str(tmp_path), "reserve", "2", "b"], now=3)
+    N.main([str(tmp_path), "submitted", "9"], now=4)
+    with pytest.raises(SystemExit):
+        N.main([str(tmp_path), "release"], now=5)                           # a submitted run is never dropped

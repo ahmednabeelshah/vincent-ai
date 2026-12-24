@@ -17,17 +17,19 @@ Never ask the owner for ids or approval. No GPU, no paid compute, one Databricks
 Clone this public branch, run `python3 -m scripts.controller_next research/controller next`, do the one action, push what changed, and
 repeat until the action is wait, cooldown, halt, needs_research or needs_reasoning.
 
-- `check_run`: `vincent_general_run_status(run_id)`, then `next --life <life> --result <result>` (add `--quota` if `quota_signal` or
-  `provider_quota_denied`).
+- `check_run`: `vincent_general_run_status(run_id)`, then `next --life <life> --result <result> --status <report status>` (add `--quota`
+  if `quota_signal` or `provider_quota_denied`). A run that succeeded with a `_HOLD` report did no research and counts as failed.
 - `collect`: push the run_status JSON (or its report) unchanged to `research/controller/results/<batch>_<run_id>.json`, then
   `settle collected`. GitHub Actions writes `REPORT.md` and `STATE.json`.
 - `settle_failed` / `settle_quota`: `settle failed|quota`. `wait_ingest`: stop; the next run continues.
 - `generate`: `python3 experiments/controller/make_controller_notebook.py <batch>`; push the notebook byte for byte with the printed
   `Vincent-Review:` line. Actions writes `CI_RECEIPT.json`.
-- `submit`: `reserve <batch> <commit>`; `vincent_general_review_file(commit, path, [])`; `vincent_general_cpu_prepare(commit, path,
-  ci_run, digest)` must say READY; `vincent_general_execute_job("research-cpu-v1", timeout_seconds 0, request_id = first 32 hex of
-  digest, {action: submit, commit, path, ci_run, digest})`; `submitted <run_id>`. The gateway rejects a second submission of the
-  same source, and HOLD_ACTIVE_RUN means another workstream has the slot: push nothing further and stop.
+- `submit`: `vincent_general_review_file(commit, path, [])`; `vincent_general_cpu_prepare(commit, path, ci_run, digest)`. Any `HOLD`
+  or `DENIED` here means stop and change nothing (`HOLD_HISTORY`: that source already ran, so reconcile). On READY: `reserve <batch>
+  <commit>` and push `SUBMISSIONS.json`; `vincent_general_execute_job("research-cpu-v1", timeout_seconds 0, request_id = first 32 hex
+  of digest, {action: submit, commit, path, ci_run, digest})`; `submitted <run_id>` and push. If the submit answers `HOLD_READINESS`,
+  `HOLD_LEASE`, `HOLD_ACTIVE_RUN` or `HOLD_RESERVATION` with no run id, another workload has the slot: `release` and push. Any other
+  answer may have created a run: keep the reservation and let `reconcile` settle it.
 - `reconcile`: compare `vincent_general_registered_runs` with `SUBMISSIONS.json`; record the run id or `settle failed`.
 
 Limits: a submit lease lasts 1 hour, a quota failure waits 6 hours, 3 failures in a row halt. A failed, void or inconclusive
