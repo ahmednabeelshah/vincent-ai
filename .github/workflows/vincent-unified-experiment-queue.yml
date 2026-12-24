@@ -106,8 +106,8 @@ jobs:
     permissions:
       contents: read
     outputs:
-      candidate_ready: ${{ steps.propose.outputs.candidate_ready }}
-      base_sha: ${{ steps.propose.outputs.base_sha }}
+      candidate_ready: ${{ steps.candidate-ready.outputs.candidate_ready }}
+      base_sha: ${{ steps.candidate-ready.outputs.base_sha }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -155,6 +155,43 @@ jobs:
             --repo target --state-dir external-state \
             --task-id "$TASK_ID" --output-dir candidate \
             --cycle-seconds 510 --failure-output candidate/failure.json
+      - name: Verify candidate files and publish explicit test gate outputs
+        id: candidate-ready
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          metadata_path = Path("candidate/candidate.json")
+          patch_path = Path("candidate/candidate.patch")
+          ready = False
+          base_sha = ""
+          if metadata_path.is_file() and patch_path.is_file():
+              try:
+                  metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+                  patch = patch_path.read_bytes()
+                  ready = (
+                      metadata.get("status") == "AWAITING_ISOLATED_TEST"
+                      and metadata.get("review_verdict") == "PASS"
+                      and bool(metadata.get("task_id"))
+                      and bool(metadata.get("fingerprint"))
+                      and bool(metadata.get("base_sha"))
+                      and bool(metadata.get("changed_paths"))
+                      and hashlib.sha256(patch).hexdigest() == metadata.get("patch_sha256")
+                  )
+                  if ready:
+                      base_sha = metadata["base_sha"]
+              except (OSError, ValueError, TypeError):
+                  ready = False
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"candidate_ready={str(ready).lower()}\\n")
+              output.write(f"base_sha={base_sha}\\n")
+          if not ready:
+              print("No complete reviewed candidate artifact; isolated CPU test remains gated.")
+          PY
       - name: Upload sanitized candidate artifact (no prompt or reasoning transcript)
         if: always()
         uses: actions/upload-artifact@v4
