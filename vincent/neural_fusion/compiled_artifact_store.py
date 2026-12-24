@@ -58,7 +58,9 @@ class CompiledArtifactStore:
                 raise ArtifactIntegrityError("artifact payload contains an invalid tensor entry")
         return tensors
 
-    def get(self, key: str):
+    def get(self, key: str, *, key_tensors: Mapping[str, torch.Tensor] | None = None, metadata: Mapping | None = None):
+        if key_tensors is not None and generate_key(key_tensors, metadata) != key:
+            raise ValueError("requested key does not match source tensor contents and metadata")
         path = self._path(key)
         if not path.exists():
             return None
@@ -83,8 +85,6 @@ class CompiledArtifactStore:
                 raise ArtifactIntegrityError("compiled artifact payload checksum mismatch")
             tensors = torch.load(io.BytesIO(payload), map_location="cpu", weights_only=True)
             self._validate_payload(tensors)
-            if generate_key(tensors, header.get("metadata", {})) != key:
-                raise ArtifactIntegrityError("compiled artifact tensor-content key mismatch")
             actual = {n: {"dtype": str(t.dtype), "shape": list(t.shape)} for n, t in sorted(tensors.items())}
             if actual != header.get("tensors"):
                 raise ArtifactIntegrityError("compiled artifact tensor manifest mismatch")
@@ -94,13 +94,13 @@ class CompiledArtifactStore:
         except Exception as exc:
             raise ArtifactIntegrityError("compiled artifact could not be decoded or verified") from exc
 
-    def put(self, key: str, tensors: Mapping[str, torch.Tensor], metadata: Mapping | None = None) -> bool:
+    def put(self, key: str, tensors: Mapping[str, torch.Tensor], metadata: Mapping | None = None, *, key_tensors: Mapping[str, torch.Tensor] | None = None) -> bool:
         path = self._path(key)
         clean = {n: t.detach().to(device="cpu").contiguous() for n, t in tensors.items()}
         self._validate_payload(clean)
         meta = dict(metadata or {})
-        if generate_key(clean, meta) != key:
-            raise ValueError("cache key does not match tensor contents and metadata")
+        if generate_key(key_tensors if key_tensors is not None else clean, meta) != key:
+            raise ValueError("cache key does not match source tensor contents and metadata")
         buffer = io.BytesIO()
         torch.save(clean, buffer)
         payload = buffer.getvalue()
