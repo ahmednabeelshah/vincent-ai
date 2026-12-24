@@ -43,6 +43,66 @@ class DynamicResearchTests(unittest.TestCase):
         (root/"vincent/alpha.py").write_text((root/"vincent/alpha.py").read_text()+"\n# new evidence\n")
         self.assertTrue(discovery.opportunities(root,attempted)[0])
 
+    def test_empty_structured_replacement_has_precise_noop_diagnostics_and_no_retry(self):
+        source = "class C:\\n    def value(self):\\n        return 1\\n"
+        scope = [{"path": "vincent/c.py", "kind": "class", "name": "C",
+                  "nodes": 6, "loops": 0, "branches": 0}]
+        with self.assertRaises(PatchValidationError) as caught:
+            structured.construct(source.rstrip(), {"vincent/c.py": source}, scope)
+        self.assertEqual(caught.exception.code, "PATCH_EMPTY")
+        self.assertEqual(caught.exception.diagnostics["reason"], "UNCHANGED_REPLACEMENT")
+        self.assertEqual(caught.exception.diagnostics["unchanged_paths"], ["vincent/c.py"])
+        self.assertEqual(
+            caught.exception.diagnostics["source_sha256"]["vincent/c.py"],
+            caught.exception.diagnostics["replacement_sha256"]["vincent/c.py"],
+        )
+        self.assertNotIn("response_text", caught.exception.diagnostics)
+
+        roles = []
+        class Client:
+            def complete_role(self, role, messages, deadline=None):
+                roles.append(role)
+                text = "One bounded hypothesis." if role == "reasoning" else source.rstrip()
+                return ModelResponse("system.ai.qwen3-next-80b-a3b-instruct", text, 1, 1, 1)
+
+        pipe = ExternalCodingPipeline(Client())
+        with self.assertRaises(PatchValidationError) as failed:
+            pipe.propose(
+                task_id="no-op-fixture", task="Make one evidence-backed improvement",
+                context=source, base_sha="c" * 40, editable_paths=["vincent/c.py"],
+                fingerprint="d" * 64, regenerate_malformed=True,
+                structured_replacement={"sources": {"vincent/c.py": source}, "scopes": scope},
+            )
+        self.assertEqual(failed.exception.code, "PATCH_EMPTY")
+        self.assertEqual(roles, ["reasoning", "coding"])
+        self.assertEqual(pipe.patch_regeneration_attempts, 0)
+        self.assertEqual(pipe.response_diagnostics[0]["parser_outcome"], "PATCH_EMPTY")
+        self.assertEqual(pipe.response_diagnostics[0]["parser_details"]["reason"], "UNCHANGED_REPLACEMENT")
+        self.assertNotIn("response_text", pipe.response_diagnostics[0])
+
+    def test_model_no_go_is_terminal_without_correction(self):
+        roles = []
+        class Client:
+            def complete_role(self, role, messages, deadline=None):
+                roles.append(role)
+                text = "Hypothesis: one specific measurable behavior." if role == "reasoning" else "VINCENT_NO_GO: no safe behavior change is supported by the linked contract."
+                return ModelResponse("system.ai.qwen3-next-80b-a3b-instruct", text, 1, 1, 1)
+        pipe = ExternalCodingPipeline(Client())
+        with self.assertRaises(CodingEngineError) as caught:
+            pipe.propose(
+                task_id="no-go-fixture", task="Research bounded improvement",
+                context="public source", base_sha="c" * 40,
+                editable_paths=["vincent/c.py"], fingerprint="e" * 64,
+                structured_replacement={"sources": {"vincent/c.py": "class C:\\n    pass\\n"},
+                                         "scopes": [{"path":"vincent/c.py","kind":"class","name":"C",
+                                                     "nodes":4,"loops":0,"branches":0}]},
+                regenerate_malformed=True,
+            )
+        self.assertEqual(caught.exception.code, "NO_VERIFIED_IMPROVEMENT")
+        self.assertEqual(roles, ["reasoning", "coding"])
+        self.assertEqual(pipe.patch_regeneration_attempts, 0)
+        self.assertEqual(pipe.response_diagnostics[0]["parser_outcome"], "MODEL_NO_GO")
+
     def test_multi_file_class_function_module_and_independent_cpu_gate(self):
         root = self.fixture()
         a,b="vincent/alpha.py","vincent/beta.py"
