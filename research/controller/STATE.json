@@ -1,8 +1,8 @@
 {
-  "attention": 1,
+  "attention": 0,
   "fold_verdict": 6,
   "halted": 0,
-  "latest": "1_715219516282053",
+  "latest": "2_422269984476165",
   "noise_verdict": 1,
   "work_remaining": 1
 }
