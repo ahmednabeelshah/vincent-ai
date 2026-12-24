@@ -645,16 +645,18 @@ class IncrementalCheckpointSync:
         candidate_version: str,
         expected_active_version: str,
         promoter: str,
-        receipt: Optional[AcceptanceReceipt] = None,
-        signing_key: Optional[bytes] = None,
+        receipt: AcceptanceReceipt,
+        signing_key: bytes,
     ) -> DeltaCheckpointManifest:
-        """Transactional CAS promotion gated by acceptance, authority, and live flag."""
+        """Transactional CAS promotion gated by mandatory signed receipt, authority, and live flag."""
         if not self.live_promotion_enabled:
             raise UnauthorizedPromotionError(
                 "Live checkpoint promotion is disabled pending independent verification"
             )
         if promoter not in ALLOWED_PROMOTERS:
             raise UnauthorizedPromotionError(f"Unauthorized promoter: {promoter}")
+        if receipt is None or not signing_key:
+            raise UnauthorizedPromotionError("Mandatory acceptance receipt and signing key required")
 
         manifest = self.load_manifest(candidate_version)
         if manifest.parent_version != expected_active_version:

@@ -151,7 +151,6 @@ def run_native_coordination_step(
     adapter: Optional[CheckpointStorageAdapter] = None,
     resume_from_version: Optional[str] = None,
     live_promotion_enabled: bool = False,
-    signing_key: Optional[bytes] = None,
 ) -> Dict[str, Any]:
     """Execute native model forward/backward/optimizer + held-out eval + delta sync."""
     if "block.0.weight_q" not in model_tensors or "block.0.weight_scale" not in model_tensors:
@@ -187,12 +186,15 @@ def run_native_coordination_step(
     bank = exp_mgr.add_expansion_bank(bottleneck_dim=max(8, hidden_dim // 4), reason="measured_step")
     wrapper = NativeExpandableModelWrapper(base_model, param, [bank])
 
+    # Restore any previously persisted base_model / expansion_bank weights
+    wrapper_state = wrapper.state_dict()
+    for k, v in base_state.items():
+        if k in wrapper_state and wrapper_state[k].shape == v.shape:
+            wrapper_state[k].copy_(v)
+
     optimizer = torch.optim.AdamW(wrapper.parameters(), lr=1e-3)
     if restored["optimizer_state"] is not None:
-        try:
-            optimizer.load_state_dict(restored["optimizer_state"])
-        except Exception:
-            pass
+        optimizer.load_state_dict(restored["optimizer_state"])
 
     pre_eval = evaluate_heldout_and_retention(wrapper, heldout_batches, retention_batches)
 
@@ -236,6 +238,14 @@ def run_native_coordination_step(
 
     next_patch = int(active_ver.split(".")[-1]) + 1
     cand_ver = f"v0.0.{next_patch}"
+    modified_tensors: Dict[str, torch.Tensor] = {
+        "block.0.weight_q": q_new,
+        "block.0.weight_scale": s_new,
+    }
+    for name, p in wrapper.base_model.named_parameters():
+        if p.requires_grad:
+            modified_tensors[f"base_model.{name}"] = p.detach().cpu().clone()
+
     expanded_tensors = {
         f"expansion_bank.{bank.bank_id}.{k}": v.detach().cpu().clone()
         for k, v in bank.state_dict().items()
@@ -246,7 +256,7 @@ def run_native_coordination_step(
     manifest = sync.save_delta_checkpoint(
         version=cand_ver,
         parent_version=active_ver,
-        modified_tensors={"block.0.weight_q": q_new, "block.0.weight_scale": s_new},
+        modified_tensors=modified_tensors,
         expanded_tensors=expanded_tensors,
         optimizer_state=optimizer.state_dict(),
         rng_state=capture_rng_state(),
@@ -264,19 +274,6 @@ def run_native_coordination_step(
         },
     )
 
-    receipt_obj = None
-    if accepted and signing_key is not None:
-        receipt_obj = AcceptanceReceipt.create(
-            receipt_id=receipt_id,
-            candidate_version=cand_ver,
-            candidate_reconstructed_sha256=manifest.reconstructed_sha256,
-            parent_version=active_ver,
-            parent_sha256=manifest.parent_sha256,
-            heldout_gain_pp=heldout_gain_pp,
-            retention_ce_delta=retention_ce_delta,
-            signing_key=signing_key,
-        )
-
     return {
         "decision": decision.action,
         "parity_passed": parity.passed,
@@ -286,6 +283,5 @@ def run_native_coordination_step(
         "heldout_gain_pp": heldout_gain_pp,
         "retention_ce_delta": retention_ce_delta,
         "grad_norm": grad_norm,
-        "receipt": receipt_obj,
         "live_promotion_enabled": live_promotion_enabled,
     }

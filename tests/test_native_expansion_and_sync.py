@@ -83,7 +83,10 @@ def test_authorization_and_stale_parent_rejection(tmp_path):
         acceptance_receipt_id="rcpt-2",
     )
     with pytest.raises(CASConflictError, match="Stale-parent"):
-        sync.promote_candidate("v0.0.2", expected_active_version="v0.0.1", promoter="frontier-coordinator")
+        sync.promote_candidate(
+            "v0.0.2", expected_active_version="v0.0.1", promoter="frontier-coordinator",
+            receipt=rcpt1, signing_key=key,
+        )
 
 
 def test_corrupted_manifest_and_cycle_guards(tmp_path):
@@ -121,7 +124,6 @@ def test_native_model_forward_backward_and_resume(tmp_path):
         heldout_batches=heldout_batches,
         retention_batches=retention_batches,
         live_promotion_enabled=False,
-        signing_key=b"key",
     )
     assert res1["parity_passed"] is True
     assert res1["grad_norm"] > 0.0
@@ -139,7 +141,6 @@ def test_native_model_forward_backward_and_resume(tmp_path):
         retention_batches=retention_batches,
         resume_from_version="v0.0.1",
         live_promotion_enabled=False,
-        signing_key=b"key",
     )
     assert res2["training_step"] == 2
     assert res2["candidate_version"] == "v0.0.2"
