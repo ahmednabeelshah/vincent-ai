@@ -1,9 +1,11 @@
 name: Vincent native V9B executor contracts
 on:
   push:
-    branches: [research/native-v9b-bundle-phases-20261224]
+    branches: [research/native-v9b-inplace-restore-20261224]
     paths:
       - 'scripts/vincent_native_v9b.py'
+      - 'bridge/native_recovery.py'
+      - 'bridge/test_recovery.py'
       - '.github/workflows/vincent-native-v9b-cpu.yml'
       - '.github/workflows/vincent-native-v9b-branch-check.yml'
 permissions:
@@ -32,14 +34,6 @@ jobs:
           repository: ahmednabeelshah/vincent-ai
           ref: 957dec79aaf5c074a188f443831b72f6526f76b5
           path: v9b-engine
-          persist-credentials: false
-          lfs: false
-          submodules: false
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          repository: ahmednabeelshah/vincent-ai
-          ref: a678eb175d2fc31075ca190d53d858fcde3146e8
-          path: v9b-bridge
           persist-credentials: false
           lfs: false
           submodules: false
@@ -93,7 +87,7 @@ jobs:
       - name: Run CPU engine and native restore regression tests
         shell: bash
         env:
-          PYTHONPATH: "${{ github.workspace }}/v9b-engine:${{ github.workspace }}/v9b-bridge/bridge"
+          PYTHONPATH: "${{ github.workspace }}/v9b-engine:${{ github.workspace }}/bridge"
           VINCENT_ENGINE_DIR: "${{ github.workspace }}/v9b-engine"
         run: |
           cd "$GITHUB_WORKSPACE/v9b-engine"
@@ -110,5 +104,5 @@ jobs:
           if not result.wasSuccessful():
               raise SystemExit(1)
           raise SystemExit(pytest.main(["-q", "-p", "no:cacheprovider",
-                                       "../v9b-bridge/bridge/test_recovery.py"]))
+                                       "../bridge/test_recovery.py"]))
           PY
