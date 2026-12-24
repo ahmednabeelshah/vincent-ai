@@ -181,6 +181,7 @@ jobs:
           python3 -m unittest discover -s tests -p test_external_coding_isolation.py -v
           python3 -m unittest discover -s tests -p test_external_coding_function_protocol.py -v
           python3 -m unittest discover -s tests -p test_external_coding_dynamic.py -v
+          python3 -m unittest discover -s tests -p test_checkpoint_sync.py -v
           PYTHONPATH=tests:. python3 -m unittest test_external_coding_engine.ComprehensiveRepairRegression.test_cpu_failure_then_successful_correction_same_authorization -v
   external-coding-offline-receipt:
     if: always() && github.event_name == 'pull_request'
