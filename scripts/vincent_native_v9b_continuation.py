@@ -68,6 +68,10 @@ def _receipt_integrity_ok(receipt: dict) -> bool:
 
 
 def _receipt_accepted(receipt: dict, expected_stage: str) -> bool:
+    if not isinstance(receipt, dict):
+        return False
+    if not str(receipt.get("parent_run_id", "")).isdigit():
+        return False
     if receipt.get("stage") != expected_stage or not _receipt_integrity_ok(receipt):
         return False
     if expected_stage == "H-003":
@@ -92,6 +96,8 @@ def stage_chain_accepted(state: dict, completed_count: int | None = None) -> boo
     if type(index) is not int or index < 1 or index > len(STAGES):
         return False
     if not isinstance(receipts, list) or len(receipts) < index:
+        return False
+    if not all(isinstance(r, dict) for r in receipts):
         return False
     chain = receipts[-index:]
     return all(_receipt_accepted(item, STAGES[i]) for i, item in enumerate(chain))

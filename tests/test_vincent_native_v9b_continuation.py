@@ -110,6 +110,11 @@ class NativeContinuationTests(unittest.TestCase):
     def test_malformed_parent_is_rejected(self):
         self.assertIsNone(next_stage(self.state(1, "H-003"), "not-a-run-id"))
 
+    def test_malformed_history_entries_are_rejected(self):
+        self.assertIsNone(next_stage({"stage_index": True, "last_parent_run_id": "51525093692", "receipts": [self.receipt("H-003")]}, "51525093692"))
+        self.assertIsNone(next_stage({"stage_index": 1, "last_parent_run_id": "51525093692", "receipts": ["bad-entry"]}, "51525093692"))
+        self.assertIsNone(next_stage(self.state(1, "H-003", parent="bad-parent"), "51525093692"))
+
 
 if __name__ == "__main__":
     unittest.main()
