@@ -71,12 +71,24 @@ def _tensor_dict_sha256(tensors: Dict[str, torch.Tensor]) -> str:
         t = tensors[key].detach().cpu().contiguous()
         h.update(str(t.dtype).encode("utf-8"))
         h.update(str(tuple(t.shape)).encode("utf-8"))
-        h.update(t.numpy().tobytes())
+        h.update(t.reshape(-1).view(torch.uint8).numpy().tobytes())
     return h.hexdigest()
 
 
 def _bytes_sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def _clean_relative_path(rel_path: str) -> str:
+    """Validate an untrusted storage key as a strict relative POSIX path."""
+    if not isinstance(rel_path, str) or not rel_path or "\x00" in rel_path or "\\" in rel_path:
+        raise ValueError("Checkpoint path must be a non-empty relative POSIX path")
+    if rel_path.startswith("/"):
+        raise ValueError("Absolute checkpoint paths are not allowed")
+    parts = rel_path.split("/")
+    if any(part in ("", ".", "..") for part in parts):
+        raise ValueError("Unsafe checkpoint path")
+    return "/".join(parts)
 
 
 def _serialize_obj(obj: Any) -> bytes:
@@ -178,11 +190,9 @@ class LocalFixtureStorageAdapter(CheckpointStorageAdapter):
         self.root.mkdir(parents=True, exist_ok=True)
 
     def _resolve(self, rel_path: str) -> Path:
-        clean = rel_path.lstrip("/")
-        if ".." in Path(clean).parts:
-            raise ValueError(f"Path traversal rejected: {rel_path}")
+        clean = _clean_relative_path(rel_path)
         target = (self.root / clean).resolve()
-        if not str(target).startswith(str(self.root) + os.sep) and target != self.root:
+        if target != self.root and self.root not in target.parents:
             raise ValueError(f"Path traversal rejected: {rel_path}")
         return target
 
@@ -206,6 +216,11 @@ class LocalFixtureStorageAdapter(CheckpointStorageAdapter):
                 fh.flush()
                 os.fsync(fh.fileno())
             os.replace(tmp, target)
+            dir_fd = os.open(str(target.parent), os.O_RDONLY)
+            try:
+                os.fsync(dir_fd)
+            finally:
+                os.close(dir_fd)
         finally:
             if tmp.exists():
                 tmp.unlink(missing_ok=True)
@@ -248,7 +263,11 @@ class LocalFixtureStorageAdapter(CheckpointStorageAdapter):
 
 
 class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
-    """REST adapter for Databricks Unity Catalog Volumes (/api/2.0/fs/files)."""
+    """Unity Catalog Volume adapter using Files API 3.0 conditional ETags.
+
+    Files API 3.0 conditional requests are a workspace-admin-enabled beta.
+    The caller must have USE_CATALOG, USE_SCHEMA, READ_VOLUME and WRITE_VOLUME.
+    """
 
     def __init__(
         self,
@@ -257,40 +276,103 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
         token: Optional[str] = None,
         timeout_sec: int = 30,
     ) -> None:
-        self.volume_base_path = volume_base_path.rstrip("/")
+        from urllib.parse import urlsplit
+
+        if not re.fullmatch(
+            r"/Volumes/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+",
+            volume_base_path or "",
+        ):
+            raise ValueError("Expected /Volumes/<catalog>/<schema>/<volume>")
+        self.volume_base_path = volume_base_path
         self.host = (host or os.environ.get("DATABRICKS_HOST", "")).rstrip("/")
         self.token = token or os.environ.get("DATABRICKS_TOKEN", "")
         self.timeout_sec = timeout_sec
+        parsed = urlsplit(self.host)
+        if self.host and (
+            parsed.scheme != "https" or not parsed.netloc or parsed.username
+            or parsed.password or parsed.path not in ("", "/")
+        ):
+            raise ValueError("DATABRICKS_HOST must be an HTTPS workspace origin")
 
     def _require_auth(self) -> None:
         if not self.host or not self.token:
-            raise RuntimeError(
-                "Missing Databricks credentials (DATABRICKS_HOST / DATABRICKS_TOKEN)"
-            )
+            raise RuntimeError("Missing Databricks credentials (DATABRICKS_HOST / DATABRICKS_TOKEN)")
+
+    def _encoded_path(self, rel_path: str) -> str:
+        from urllib.parse import quote
+
+        clean = _clean_relative_path(rel_path)
+        return "/".join(quote(part, safe="") for part in clean.split("/"))
 
     def _url(self, rel_path: str) -> str:
-        clean = rel_path.lstrip("/")
-        if ".." in Path(clean).parts:
-            raise ValueError(f"Path traversal rejected: {rel_path}")
-        return f"{self.host}/api/2.0/fs/files{self.volume_base_path}/{clean}"
+        return (
+            f"{self.host}/api/3.0/fs/files{self.volume_base_path}/"
+            f"{self._encoded_path(rel_path)}"
+        )
 
-    def read_bytes(self, rel_path: str) -> bytes:
+    def _directory_url(self, rel_path: str) -> str:
+        return (
+            f"{self.host}/api/3.0/fs/directories{self.volume_base_path}/"
+            f"{self._encoded_path(rel_path)}"
+        )
+
+    def _request(
+        self,
+        method: str,
+        url: str,
+        data: Optional[bytes] = None,
+        headers: Optional[Dict[str, str]] = None,
+    ):
         import urllib.request
 
         self._require_auth()
-        req = urllib.request.Request(
-            self._url(rel_path),
-            headers={"Authorization": f"Bearer {self.token}"},
-            method="GET",
-        )
-        with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
-            return resp.read()
+        request_headers = {"Authorization": f"Bearer {self.token}"}
+        request_headers.update(headers or {})
+        req = urllib.request.Request(url, data=data, headers=request_headers, method=method)
+        with urllib.request.urlopen(req, timeout=self.timeout_sec) as response:
+            return response.status, response.read(), response.headers
+
+    def _ensure_parent_directories(self, rel_path: str) -> None:
+        import urllib.error
+        import urllib.request
+
+        parts = _clean_relative_path(rel_path).split("/")[:-1]
+        current = ""
+        for part in parts:
+            current = f"{current}/{part}" if current else part
+            url = self._directory_url(current)
+            req = urllib.request.Request(
+                url, headers={"Authorization": f"Bearer {self.token}"}, method="HEAD"
+            )
+            self._require_auth()
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout_sec):
+                    continue
+            except urllib.error.HTTPError as exc:
+                if exc.code != 404:
+                    raise
+            create = urllib.request.Request(
+                url, headers={"Authorization": f"Bearer {self.token}"}, method="PUT"
+            )
+            try:
+                with urllib.request.urlopen(create, timeout=self.timeout_sec):
+                    pass
+            except urllib.error.HTTPError as exc:
+                # A concurrent creator may win; all other errors remain fatal.
+                if exc.code not in (409, 412):
+                    raise
+
+    def read_bytes(self, rel_path: str) -> bytes:
+        data, etag = self.read_with_etag(rel_path)
+        if data is None:
+            raise FileNotFoundError(rel_path)
+        return data
 
     def write_immutable_bytes(self, rel_path: str, data: bytes) -> None:
         import urllib.error
         import urllib.request
 
-        self._require_auth()
+        self._ensure_parent_directories(rel_path)
         req = urllib.request.Request(
             self._url(rel_path),
             data=data,
@@ -301,10 +383,11 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
             },
             method="PUT",
         )
+        self._require_auth()
         try:
             with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
                 if resp.status not in (200, 201, 204):
-                    raise RuntimeError(f"Databricks volume PUT failed: HTTP {resp.status}")
+                    raise RuntimeError(f"Databricks immutable upload failed: HTTP {resp.status}")
         except urllib.error.HTTPError as exc:
             if exc.code in (409, 412):
                 raise ImmutableVersionError(f"Immutable artifact exists: {rel_path}") from exc
@@ -323,7 +406,11 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
         try:
             with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
                 data = resp.read()
-                etag = resp.headers.get("ETag") or _bytes_sha256(data)
+                etag = resp.headers.get("ETag")
+                if not etag:
+                    raise CheckpointSyncError(
+                        "Files API 3.0 response omitted ETag; refusing unsafe CAS"
+                    )
                 return data, etag
         except urllib.error.HTTPError as exc:
             if exc.code == 404:
@@ -336,7 +423,7 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
         import urllib.error
         import urllib.request
 
-        self._require_auth()
+        self._ensure_parent_directories(rel_path)
         headers = {
             "Authorization": f"Bearer {self.token}",
             "Content-Type": "application/octet-stream",
@@ -345,18 +432,21 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
             headers["If-None-Match"] = "*"
         else:
             headers["If-Match"] = expected_etag
-
         req = urllib.request.Request(
-            self._url(rel_path),
-            data=data,
-            headers=headers,
-            method="PUT",
+            self._url(rel_path), data=data, headers=headers, method="PUT"
         )
+        self._require_auth()
         try:
             with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
-                return resp.headers.get("ETag") or _bytes_sha256(data)
+                etag = resp.headers.get("ETag")
+                if etag:
+                    return etag
+            _, etag = self.read_with_etag(rel_path)
+            if not etag:
+                raise CheckpointSyncError("CAS write succeeded but no ETag was returned")
+            return etag
         except urllib.error.HTTPError as exc:
-            if exc.code in (409, 412):
+            if exc.code in (404, 409, 412):
                 raise CASConflictError(f"Databricks CAS conflict on {rel_path}") from exc
             raise
 
@@ -468,9 +558,14 @@ class IncrementalCheckpointSync:
         parent_sha = _tensor_dict_sha256(parent_state)
 
         expanded = expanded_tensors or {}
+        overlap = set(modified_tensors) & set(expanded)
+        if overlap:
+            raise ValueError(f"Modified and expanded tensor keys overlap: {sorted(overlap)}")
         delta_bundle: Dict[str, torch.Tensor] = {}
         delta_bundle.update(modified_tensors)
         delta_bundle.update(expanded)
+        if not delta_bundle:
+            raise ValueError("An empty checkpoint delta cannot be saved")
         delta_sha = _tensor_dict_sha256(delta_bundle)
 
         reconstructed = dict(parent_state)
@@ -525,7 +620,10 @@ class IncrementalCheckpointSync:
     def load_manifest(self, version: str) -> DeltaCheckpointManifest:
         _validate_version(version)
         raw = self.adapter.read_bytes(f"versions/{version}/manifest.json").decode("utf-8")
-        return DeltaCheckpointManifest.from_json(raw)
+        manifest = DeltaCheckpointManifest.from_json(raw)
+        if manifest.version != version:
+            raise CorruptedManifestError("Manifest version does not match its storage path")
+        return manifest
 
     def reconstruct_checkpoint(self, version: str) -> Dict[str, torch.Tensor]:
         _validate_version(version)
@@ -544,21 +642,30 @@ class IncrementalCheckpointSync:
         state: Dict[str, torch.Tensor] = {}
         for m in chain:
             if m.parent_version is None:
+                if m.parent_sha256:
+                    raise CorruptedManifestError(f"Base checkpoint has parent digest at {m.version}")
                 state = _deserialize_obj(
                     self.adapter.read_bytes(f"versions/{m.version}/weights.pt")
                 )
+                actual_sha = _tensor_dict_sha256(state)
+                if actual_sha != m.delta_sha256 or actual_sha != m.reconstructed_sha256:
+                    raise CheckpointSyncError(f"Base checkpoint integrity mismatch at {m.version}")
             else:
+                parent_sha = _tensor_dict_sha256(state)
+                if parent_sha != m.parent_sha256:
+                    raise CheckpointSyncError(f"Parent digest mismatch at {m.version}")
                 delta = _deserialize_obj(
                     self.adapter.read_bytes(f"versions/{m.version}/delta.pt")
                 )
+                if _tensor_dict_sha256(delta) != m.delta_sha256:
+                    raise CheckpointSyncError(f"Delta digest mismatch at {m.version}")
                 state.update(delta)
-
-            actual_sha = _tensor_dict_sha256(state)
-            if actual_sha != m.reconstructed_sha256:
-                raise CheckpointSyncError(
-                    f"Integrity hash mismatch at {m.version}: "
-                    f"expected {m.reconstructed_sha256}, got {actual_sha}"
-                )
+                actual_sha = _tensor_dict_sha256(state)
+                if actual_sha != m.reconstructed_sha256:
+                    raise CheckpointSyncError(
+                        f"Integrity hash mismatch at {m.version}: "
+                        f"expected {m.reconstructed_sha256}, got {actual_sha}"
+                    )
         return state
 
     def restore_training_state(self, version: str) -> Dict[str, Any]:
@@ -611,6 +718,10 @@ class IncrementalCheckpointSync:
             raise CASConflictError(
                 f"Expected active {expected_active_version}, found {active.get('active_version')}"
             )
+        if manifest.parent_version != expected_active_version:
+            raise UnauthorizedPromotionError("Candidate parent does not match active generation")
+        if manifest.parent_sha256 != active.get("sha256"):
+            raise UnauthorizedPromotionError("Candidate parent digest does not match active pointer")
 
         self.reconstruct_checkpoint(candidate_version)
         pointer = json.dumps(
