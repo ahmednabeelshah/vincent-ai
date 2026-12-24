@@ -2212,23 +2212,20 @@
         "test_sha256": "3f5f4ea368c47b7c77ee0fa9862201de7d5ea5975851e63f896fbba5be1b2965"
       },
       "generate_independent_acceptance_test": true,
-      "last_error_code": "OWNER_AUTHORIZATION_REQUIRED",
       "logical_base_sha": "18679d44f348e23bbb14d3b0e7ad6934f6bb4bfd",
       "opportunity_evidence": "89185d26b90c5c7822fe466877959bbbf664981005226afe25399f1d100109e1",
       "opportunity_id": "89185d26b90c5c7822fe466877959bbbf664981005226afe25399f1d100109e1",
       "owner_authorization": {
-        "allow_cpu_self_correction": true,
+        "owner_authorized": true,
         "authorized_task_id": "auto-research-89185d26b90c5c7822fe466877959bbb",
         "billing_status": "VERIFIED_FREE",
         "cost_risk_accepted": true,
         "maximum_live_cycles": 1,
-        "owner_authorized": true,
-        "source": "Durable owner authorization after verified genuine live validation",
-        "standing_policy_id": "vincent-external-research-20261224-v2-deepseek",
-        "standing_policy_sha256": "44cf45397c47bb92c5195c800f6f702bbf218af28944e00b1ad9c4fb0608aeea"
+        "allow_cpu_self_correction": true,
+        "source": "Explicit owner authorization 2026-12-24 for live DeepSeek V4.1 Flash validation"
       },
       "owner_authorized_live_cycles_started": 0,
-      "status": "PROVIDER_HOLD",
+      "status": "QUEUED",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/reasoning/reward.py:RewardModel. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-89185d26b90c5c7822fe466877959bbb",
