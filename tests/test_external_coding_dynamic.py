@@ -48,11 +48,11 @@ class DynamicResearchTests(unittest.TestCase):
         root = self.fixture()
         gamma = root / "vincent/gamma.py"
         gamma.write_text(
-            "def sum_values(values):\\n"
-            "    total = 0\\n"
-            "    for value in values:\\n"
-            "        total += value\\n"
-            "    return total\\n"
+            "def sum_values(values):\n"
+            "    total = 0\n"
+            "    for value in values:\n"
+            "        total += value\n"
+            "    return total\n"
         )
         subprocess.run(["git", "add", "vincent/gamma.py"], cwd=root, check=True)
         subprocess.run(["git", "-c", "user.name=CI", "-c", "user.email=ci@example.invalid",
@@ -76,9 +76,9 @@ class DynamicResearchTests(unittest.TestCase):
                          "AWAITING_INDEPENDENT_TEST_AUTHORING")
 
         test_source = (
-            "from vincent.gamma import sum_values\\n"
-            "def test_sum_values():\\n"
-            "    assert sum_values([1, 2, 3]) == 6\\n"
+            "from vincent.gamma import sum_values\n"
+            "def test_sum_values():\n"
+            "    assert sum_values([1, 2, 3]) == 6\n"
         )
         test_sha = hashlib.sha256(test_source.encode("utf-8")).hexdigest()
         review = {"model": "system.ai.llama-4-maverick", "verdict": "PASS",
