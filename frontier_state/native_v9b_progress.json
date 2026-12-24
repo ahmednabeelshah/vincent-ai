@@ -124,11 +124,128 @@
       "sum_generated_tokens": 88,
       "top_output_hash_count": 8,
       "total": 16
+    },
+    {
+      "contains_answer_casefold_count": 16,
+      "contains_answer_label_count": 16,
+      "contains_digit_count": 16,
+      "distinct_output_hashes": 1,
+      "empty_count": 0,
+      "exact_correct": 0,
+      "hit_max_tokens_count": 0,
+      "max_generated_tokens": 5,
+      "mean_generated_tokens": 5.0,
+      "min_generated_tokens": 5,
+      "non_ascii_count": 0,
+      "output_hash_counts": {
+        "4abcd9ff32eb9607": 16
+      },
+      "parsed_count": 16,
+      "per_family": {
+        "add": {
+          "contains_answer_label": 8,
+          "exact_correct": 0,
+          "parsed": 8,
+          "predicted_0": 0,
+          "predicted_1": 8,
+          "tested": 8
+        },
+        "subtract": {
+          "contains_answer_label": 8,
+          "exact_correct": 0,
+          "parsed": 8,
+          "predicted_0": 0,
+          "predicted_1": 8,
+          "tested": 8
+        }
+      },
+      "per_panel": {
+        "post_checkpoint_paraphrases": {
+          "contains_answer_label": 16,
+          "exact_correct": 0,
+          "max_len": 5,
+          "mean_len": 5.0,
+          "min_len": 5,
+          "parsed": 16,
+          "stopped_early": 16,
+          "sum_len": 80,
+          "tested": 16
+        }
+      },
+      "predicted_0_count": 0,
+      "predicted_1_count": 16,
+      "predicted_negative_count": 0,
+      "predicted_other_count": 0,
+      "replacement_char_count": 0,
+      "stopped_end_count": 16,
+      "stopped_eos_count": 0,
+      "sum_generated_tokens": 80,
+      "top_output_hash_count": 16,
+      "total": 16
+    },
+    {
+      "contains_answer_casefold_count": 16,
+      "contains_answer_label_count": 16,
+      "contains_digit_count": 16,
+      "distinct_output_hashes": 2,
+      "empty_count": 0,
+      "exact_correct": 0,
+      "hit_max_tokens_count": 0,
+      "max_generated_tokens": 6,
+      "mean_generated_tokens": 5.5,
+      "min_generated_tokens": 5,
+      "non_ascii_count": 0,
+      "output_hash_counts": {
+        "9655b62f6d479c74": 8,
+        "fcfb9d991177141f": 8
+      },
+      "parsed_count": 16,
+      "per_family": {
+        "margin": {
+          "contains_answer_label": 8,
+          "exact_correct": 0,
+          "parsed": 8,
+          "predicted_0": 0,
+          "predicted_1": 0,
+          "tested": 8
+        },
+        "pnl": {
+          "contains_answer_label": 8,
+          "exact_correct": 0,
+          "parsed": 8,
+          "predicted_0": 0,
+          "predicted_1": 0,
+          "tested": 8
+        }
+      },
+      "per_panel": {
+        "structured_72": {
+          "contains_answer_label": 16,
+          "exact_correct": 0,
+          "max_len": 6,
+          "mean_len": 5.5,
+          "min_len": 5,
+          "parsed": 16,
+          "stopped_early": 16,
+          "sum_len": 88,
+          "tested": 16
+        }
+      },
+      "predicted_0_count": 0,
+      "predicted_1_count": 0,
+      "predicted_negative_count": 8,
+      "predicted_other_count": 8,
+      "replacement_char_count": 0,
+      "stopped_end_count": 16,
+      "stopped_eos_count": 0,
+      "sum_generated_tokens": 88,
+      "top_output_hash_count": 8,
+      "total": 16
     }
   ],
-  "completed_count": 32,
-  "cpu_seconds_accumulated": 312.0423,
-  "inference_seconds_accumulated": 84.7441,
+  "completed_count": 64,
+  "cpu_seconds_accumulated": 749.4897,
+  "inference_seconds_accumulated": 211.4501,
   "last_parent_run_id": "51552631918",
   "matched_restore_comparison": {
     "config_hash_match": true,
@@ -220,11 +337,11 @@
   },
   "model_or_data_published": false,
   "panel_sha256": "99a721b9441baa50dd880fc54cacaaeb18b968a3fa87053931467e31e60b91ec",
-  "parity_checks_completed": 1,
+  "parity_checks_completed": 2,
   "peak_rss_bytes": 2379452416,
   "release_id": 484448688,
   "resume_attempts": 0,
-  "resume_cursor": 2,
+  "resume_cursor": 4,
   "schema": "vincent-native-v9b-progress-v1",
   "script_sha256": "f610bcddce61e196dea6e3ca8edaadf72458210d7e74c55f8562967d4be15668",
   "stage": "H-003",
