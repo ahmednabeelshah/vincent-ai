@@ -470,6 +470,9 @@ class ExternalCodingPipeline:
                     response_diagnostic["validation_rule"] = None
                     response_diagnostic["patch_sha256"] = self.patch_sha256
                     response_diagnostic["changed_paths"] = paths
+                    self.validation_rule = None
+                    self.failure_stage = None
+                    self.failure_category = None
                 except Exception as exc:
                     self.failure_stage = stage
                     self.failure_category = classify_error(exc, stage)
