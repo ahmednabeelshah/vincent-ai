@@ -290,6 +290,14 @@ def _command_claim_with_lock(args) -> int:
             _write_json(queue_path, queue)
         journal["active"] = None
         _write_json(journal_path, journal)
+    if (state / "inferaft-quota.json").is_file() or os.environ.get("INFERAFT_API_KEY"):
+        from .quota import DailyTokenLedger
+        try:
+            DailyTokenLedger(state).ensure_safe_to_claim(min_tokens=1024)
+        except CodingEngineError as exc:
+            print(json.dumps({"claimed": False, "reason": getattr(exc, "code", "QUOTA_STATE_UNAVAILABLE")}))
+            _emit_output(claimed=False, task_id="", target_branch="")
+            return 0
     policy = standing.read_policy(state)
     if policy:
         status = standing.standing_status(state, queue, journal, policy)
@@ -569,10 +577,9 @@ def command_propose(args) -> int:
     from .providers import build_default_coding_client
     use_router = bool(
         os.environ.get("INFERAFT_API_KEY")
-        or os.environ.get("GEMINI_API_KEY")
-        or os.environ.get("GROQ_API_KEY")
         or os.environ.get("OPENROUTER_API_KEY")
         or os.environ.get("VINCENT_CODING_PROVIDER_ORDER")
+        or os.environ.get("VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED", "").lower() == "true"
     )
     client_obj = (
         build_default_coding_client(
@@ -580,10 +587,13 @@ def command_propose(args) -> int:
             databricks_cls=DatabricksClient,
             run_id=os.environ.get("GITHUB_RUN_ID", ""),
             task_id=str(task["task_id"]),
+            require_verified_free=True,
         )
         if use_router
         else DatabricksClient()
     )
+    acceptance_test_source = ""
+    acceptance_test_sha256 = None
     with client_obj as client:
         if experiment or restricted:
             route = standing.evidence_coding_route(_read_json(state / "queue.json"))
@@ -599,8 +609,47 @@ def command_propose(args) -> int:
         # admission may fail closed; lossy summaries must not replace source used
         # to generate and independently review a patch.
         context = "\n\n".join(batches)
+        weakness_findings = task.get("weakness_findings") or []
+        task_prompt = str(task["task"])
+        if weakness_findings:
+            task_prompt += "\nDiscovered AST weakness findings (prioritize real defects):\n" + json.dumps(
+                weakness_findings[:10], sort_keys=True
+            )
+        if task.get("generate_independent_acceptance_test") is True and hasattr(client, "complete_role"):
+            # Generate acceptance test BEFORE proposing any patch so the test is
+            # strictly blind to the candidate implementation.
+            try:
+                from .automerge import validate_acceptance_test_source
+                acc_prompt = (
+                    "Write ONE standalone Python pytest test file (no markdown fences, raw Python only) "
+                    "that verifies a REAL correctness defect, unhandled edge case, or concrete weakness "
+                    "in the target module below. The test MUST import from the target module, define "
+                    "at least one test_* function, use only standard library + pytest + target module "
+                    "(NO network, subprocess, open(), file writes, eval, exec), and MUST FAIL on the "
+                    "current unmodified code only if a genuine defect exists, passing once properly fixed.\n"
+                    f"Target editable paths: {editable}\n"
+                    f"Weakness hints: {json.dumps(weakness_findings[:10], sort_keys=True)}\n"
+                    f"Unmodified source context:\n{context[:28000]}"
+                )
+                client.current_stage = "acceptance_test"
+                acc_resp = client.complete_role(
+                    "verification",
+                    [{"role": "system", "content": "Output only valid, safe Python pytest code. No prose or fences."},
+                     {"role": "user", "content": acc_prompt}],
+                    deadline=max(cycle_started + 30.0, cycle_deadline - 180.0),
+                )
+                raw_acc = str(acc_resp.text or "").strip()
+                raw_acc = re.sub(r"^```(?:python)?\s*", "", raw_acc)
+                raw_acc = re.sub(r"\s*```$", "", raw_acc).strip()
+                if raw_acc:
+                    acceptance_test_sha256 = validate_acceptance_test_source(raw_acc, editable)
+                    acceptance_test_source = raw_acc + "\n"
+            except Exception:
+                # Non-fatal: missing/invalid independent test simply prevents auto-merge.
+                acceptance_test_source = ""
+                acceptance_test_sha256 = None
         candidate = pipeline.propose(
-            task_id=str(task["task_id"]), task=str(task["task"]), context=context,
+            task_id=str(task["task_id"]), task=task_prompt, context=context,
             base_sha=base_sha, editable_paths=editable, fingerprint=fingerprint,
             prior_patch=prior_patch, test_feedback=feedback,
             cycle_seconds=max(30.0, cycle_deadline-time.monotonic()),
@@ -619,6 +668,8 @@ def command_propose(args) -> int:
     if candidate.patch_sha256 in prior_failures or (previous_sha and previous_sha == candidate.patch_sha256):
         raise CodingEngineError("Identical patch to the last failed attempt; duplicate retry held")
     (output_dir / "candidate.patch").write_text(candidate.patch, encoding="utf-8")
+    if acceptance_test_source and acceptance_test_sha256:
+        (output_dir / "acceptance_test.py").write_text(acceptance_test_source, encoding="utf-8")
     quota_snap = client.quota_snapshot() if hasattr(client, "quota_snapshot") else None
     quota_file = state / "inferaft-quota.json"
     if quota_file.is_file():
@@ -634,6 +685,8 @@ def command_propose(args) -> int:
         "primary_provider": getattr(client, "active_provider", None) or getattr(client, "provider_name", "databricks"),
         "fallback_events": list(getattr(client, "fallback_events", [])),
         "quota_snapshot": quota_snap,
+        "acceptance_test_sha256": acceptance_test_sha256,
+        "acceptance_test_blind": bool(acceptance_test_sha256),
         "execution_diagnostics": {
             "requests": list(client.request_diagnostics),
             "request_count": len(client.request_diagnostics),
@@ -654,6 +707,7 @@ def command_propose(args) -> int:
     print(json.dumps({"status": candidate.status, "task_id": task["task_id"],
                       "patch_sha256": candidate.patch_sha256, "changed_paths": candidate.changed_paths,
                       "provider": metadata["primary_provider"],
+                      "acceptance_test_blind": bool(acceptance_test_sha256),
                       "models": candidate.models, "usage": candidate.usage}, sort_keys=True))
     return 0
 
@@ -726,6 +780,66 @@ def command_test(args) -> int:
         )
         if sorted(result.get("changed_paths", [])) != sorted(candidate.get("changed_paths", [])):
             raise CodingEngineError("Test runner changed-path receipt differs from proposal")
+        # Run blind independent acceptance test (when present) against unmodified
+        # baseline and patched candidate in disposable OS-isolated clones.
+        acc_path = candidate_dir / "acceptance_test.py"
+        if acc_path.is_file() and candidate.get("acceptance_test_blind") is True:
+            from .automerge import validate_acceptance_test_source
+            from .sandbox import _run_command
+            acc_src = acc_path.read_text(encoding="utf-8")
+            acc_sha = validate_acceptance_test_source(acc_src, candidate["editable_paths"])
+            if acc_sha != candidate.get("acceptance_test_sha256"):
+                raise CodingEngineError("Independent acceptance test checksum mismatch")
+            acc_timeout = min(120, max(30, int(candidate.get("test_timeout_seconds", 120)) // 3))
+            acc_ram = min(8192, max(512, int(candidate.get("test_ram_mb", 4096))))
+            def _run_acc(apply_patch: bool) -> dict:
+                with tempfile.TemporaryDirectory(prefix="vincent-acc-") as tmp:
+                    clone = Path(tmp) / "checkout"
+                    proc = subprocess.run(["git", "clone", "--shared", "--no-checkout", str(repo), str(clone)],
+                                          capture_output=True, text=True, check=False)
+                    if proc.returncode:
+                        raise CodingEngineError("Acceptance test checkout failed")
+                    _git(clone, "checkout", "--detach", candidate["base_sha"])
+                    if apply_patch:
+                        ap = subprocess.run(["git", "apply", "-"], cwd=clone, input=patch,
+                                            text=True, capture_output=True, check=False)
+                        if ap.returncode:
+                            raise CodingEngineError("Acceptance test candidate patch apply failed")
+                    test_target = clone / "tests" / "_vincent_independent_acceptance.py"
+                    test_target.parent.mkdir(parents=True, exist_ok=True)
+                    test_target.write_text(acc_src, encoding="utf-8")
+                    return _run_command(
+                        [sys.executable, "-m", "pytest", "-q", "tests/_vincent_independent_acceptance.py"],
+                        clone, timeout_seconds=acc_timeout, max_ram_mb=acc_ram,
+                    )
+            base_acc = _run_acc(False)
+            cand_acc = _run_acc(True)
+            acc_receipt = {
+                "acceptance_test_sha256": acc_sha,
+                "blind_to_candidate": True,
+                "baseline_passed": bool(base_acc.get("passed")),
+                "baseline_returncode": base_acc.get("returncode"),
+                "baseline_wall_seconds": base_acc.get("wall_seconds"),
+                "candidate_passed": bool(cand_acc.get("passed")),
+                "candidate_returncode": cand_acc.get("returncode"),
+                "candidate_wall_seconds": cand_acc.get("wall_seconds"),
+                "os_isolation": cand_acc.get("os_isolation"),
+            }
+            result["acceptance_test_receipt"] = acc_receipt
+            # If the existing regression suite stayed green and the blind
+            # acceptance test proves baseline FAIL -> candidate PASS, accept.
+            if (
+                not result.get("passed")
+                and (result.get("test") or {}).get("passed") is True
+                and (result.get("benchmark") is None or (result.get("benchmark") or {}).get("passed") is True)
+                and acc_receipt["baseline_passed"] is False
+                and isinstance(acc_receipt["baseline_returncode"], int)
+                and acc_receipt["baseline_returncode"] not in (0, -1, -9)
+                and acc_receipt["candidate_passed"] is True
+                and acc_receipt["candidate_returncode"] == 0
+                and acc_receipt["os_isolation"] == base_acc.get("os_isolation")
+            ):
+                result["passed"] = True
     except Exception as exc:
         result = {
             "passed": False,
@@ -1014,6 +1128,8 @@ def command_record(args) -> int:
     if candidate.get("quota_snapshot") or failure.get("quota_snapshot"):
         exec_diag["quota_snapshot"] = candidate.get("quota_snapshot") or failure.get("quota_snapshot")
     # Conservatively merge exported daily quota snapshot into durable state dir.
+    # Fail closed if the exported snapshot or local ledger is corrupted.
+    quota_merge_error = None
     if args.candidate_dir:
         exported_quota = Path(args.candidate_dir) / "inferaft-quota.json"
         if exported_quota.is_file():
@@ -1022,7 +1138,45 @@ def command_record(args) -> int:
                 snap = json.loads(exported_quota.read_text(encoding="utf-8"))
                 DailyTokenLedger(state).merge_snapshot(snap)
             except (OSError, ValueError, TypeError, CodingEngineError):
-                pass
+                quota_merge_error = "QUOTA_STATE_UNAVAILABLE"
+                task["status"] = "PROVIDER_HOLD"
+                task["last_error_code"] = quota_merge_error
+                entries[fingerprint or task_id] = {
+                    "status": "PROVIDER_HOLD",
+                    "task_id": task_id,
+                    "error_code": quota_merge_error,
+                    "updated_at": now,
+                }
+                _write_json(queue_path, queue)
+                _write_json(journal_path, journal)
+    auto_merge = _read_json(Path(args.auto_merge_result)) if getattr(args, "auto_merge_result", None) and Path(args.auto_merge_result).is_file() else {}
+    if not quota_merge_error and auto_merge.get("status") == "AUTO_MERGED":
+        task["status"] = "AUTO_MERGED"
+        task["auto_merge_commit"] = auto_merge.get("merge_commit")
+        task["auto_merge_parent_sha"] = auto_merge.get("parent_sha")
+        task["auto_merge_evidence"] = auto_merge.get("improvement_evidence")
+        if fingerprint in entries:
+            entries[fingerprint]["status"] = "AUTO_MERGED"
+            entries[fingerprint]["merge_commit"] = auto_merge.get("merge_commit")
+            entries[fingerprint]["parent_sha"] = auto_merge.get("parent_sha")
+            entries[fingerprint]["improvement_evidence"] = auto_merge.get("improvement_evidence")
+        history = journal.setdefault("auto_merge_history", [])
+        history.append({
+            "task_id": task_id,
+            "run_id": args.run_id,
+            "merge_commit": auto_merge.get("merge_commit"),
+            "parent_sha": auto_merge.get("parent_sha"),
+            "candidate_commit": auto_merge.get("candidate_commit"),
+            "patch_sha256": auto_merge.get("patch_sha256"),
+            "changed_paths": auto_merge.get("changed_paths", []),
+            "test_command": task.get("test_command"),
+            "improvement_evidence": auto_merge.get("improvement_evidence"),
+            "post_merge_verified": False,
+            "rolled_back": False,
+            "merged_at": now,
+        })
+        _write_json(queue_path, queue)
+        _write_json(journal_path, journal)
     _write_json(receipt_dir / f"{args.run_id}.json", {
         "run_id": args.run_id, "task_id": task_id, "status": task.get("status"),
         "fingerprint": fingerprint,
@@ -1030,16 +1184,19 @@ def command_record(args) -> int:
         "primary_provider": candidate.get("primary_provider") or failure.get("primary_provider"),
         "fallback_events": candidate.get("fallback_events") or failure.get("fallback_events", []),
         "quota_snapshot": candidate.get("quota_snapshot") or failure.get("quota_snapshot"),
+        "quota_merge_error": quota_merge_error,
+        "auto_merge": auto_merge or None,
         "models": candidate.get("models", {}) or failure.get("models", {}),
         "usage": candidate.get("usage", {}) or failure.get("usage", {}),
         "execution_diagnostics": exec_diag,
-        "failure_code": failure.get("code"),
+        "failure_code": quota_merge_error or failure.get("code"),
         "failure_stage": failure.get("stage"),
         "error_category": failure.get("error_category"),
         "validation_rule": failure.get("validation_rule"),
         "failure_diagnostics": failure_diagnostics,
         "test_passed": test_result.get("passed"), "candidate_branch": published.get("branch"),
         "research_experiment": test_result.get("research_experiment"),
+        "acceptance_test_receipt": test_result.get("acceptance_test_receipt"),
         "test_metrics": {
             "wall_seconds": (test_result.get("test") or {}).get("wall_seconds"),
             "os_isolation": (test_result.get("test") or {}).get("os_isolation"),
@@ -1054,7 +1211,101 @@ def command_record(args) -> int:
     policy = standing.read_policy(state)
     if policy:
         (state / "DASHBOARD.md").write_text(standing.dashboard(state, queue, journal, policy))
+    if quota_merge_error:
+        print(json.dumps({"task_id": task_id, "status": "PROVIDER_HOLD", "code": quota_merge_error, "state_written": True}))
+        return 1
     print(json.dumps({"task_id": task_id, "status": task.get("status"), "state_written": True}))
+    return 0
+
+def command_automerge(args) -> int:
+    from .automerge import attempt_auto_merge
+    from .quota import DailyTokenLedger
+    state = Path(args.state_dir)
+    repo = Path(args.repo).resolve()
+    candidate_dir = Path(args.candidate_dir)
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    candidate = _read_json(candidate_dir / "candidate.json") if (candidate_dir / "candidate.json").is_file() else {}
+    test_result = _read_json(Path(args.test_result)) if Path(args.test_result).is_file() else {}
+    published = _read_json(Path(args.published)) if Path(args.published).is_file() else {}
+    patch_file = candidate_dir / "candidate.patch"
+    patch_text = patch_file.read_text(encoding="utf-8") if patch_file.is_file() else None
+    policy = standing.read_policy(state)
+    journal = _read_json(state / "journal.json", {"entries": {}})
+    blocked = list(journal.get("blocked_patches") or [])
+    quota_snap = candidate.get("quota_snapshot")
+    if (state / "inferaft-quota.json").is_file():
+        try:
+            quota_snap = DailyTokenLedger(state).snapshot()
+        except CodingEngineError as exc:
+            quota_snap = {"error_code": getattr(exc, "code", "QUOTA_STATE_UNAVAILABLE"), "billing_blocked": False}
+    result = attempt_auto_merge(
+        repo,
+        candidate,
+        test_result,
+        published,
+        policy,
+        quota_snap,
+        target_branch=_validate_target_branch(candidate.get("target_branch", "main")),
+        patch_text=patch_text,
+        blocked_patches=blocked,
+        require_os_isolation=(os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("VINCENT_REQUIRE_OS_SANDBOX") == "true"),
+        push=not bool(getattr(args, "no_push", False)),
+    )
+    _write_json(out, result)
+    print(json.dumps(result, sort_keys=True))
+    return 0
+
+def command_monitor(args) -> int:
+    from .automerge import rollback_commit
+    from .sandbox import _run_command, _validate_test_command
+    state = Path(args.state_dir)
+    repo = Path(args.repo).resolve()
+    journal_path = state / "journal.json"
+    journal = _read_json(journal_path, {"schema_version": 1, "entries": {}, "active": None})
+    history = journal.get("auto_merge_history") or []
+    pending = [h for h in history if isinstance(h, dict) and not h.get("post_merge_verified") and not h.get("rolled_back")]
+    if not pending:
+        print(json.dumps({"status": "NO_PENDING_VERIFICATION", "checked": 0}))
+        return 0
+    item = pending[-1]
+    merge_commit = str(item.get("merge_commit") or "")
+    test_cmd = item.get("test_command")
+    if not isinstance(test_cmd, list) or not test_cmd:
+        item["post_merge_verified"] = True
+        _write_json(journal_path, journal)
+        print(json.dumps({"status": "SKIPPED_NO_TEST_CMD", "merge_commit": merge_commit}))
+        return 0
+    run_res = _run_command(_validate_test_command(test_cmd, repo), repo, timeout_seconds=180, max_ram_mb=4096)
+    if run_res.get("passed") is True:
+        item["post_merge_verified"] = True
+        item["verified_at"] = int(time.time())
+        _write_json(journal_path, journal)
+        print(json.dumps({"status": "POST_MERGE_VERIFIED", "merge_commit": merge_commit}))
+        return 0
+    rb = rollback_commit(
+        repo,
+        merge_commit,
+        reason=f"Post-merge regression test failed (rc={run_res.get('returncode')})",
+        push=not bool(getattr(args, "no_push", False)),
+    )
+    if rb.get("status") == "AUTO_ROLLED_BACK":
+        item["rolled_back"] = True
+        item["revert_commit"] = rb.get("revert_commit")
+        item["rollback_reason"] = rb.get("reason")
+        blocked = journal.setdefault("blocked_patches", [])
+        if item.get("patch_sha256") and item["patch_sha256"] not in blocked:
+            blocked.append(item["patch_sha256"])
+        queue_path = state / "queue.json"
+        queue = _read_json(queue_path, {"schema_version": 1, "tasks": []})
+        for t in queue.get("tasks", []):
+            if t.get("task_id") == item.get("task_id"):
+                t["status"] = "AUTO_ROLLED_BACK"
+                t["revert_commit"] = rb.get("revert_commit")
+                t["last_error_code"] = "POST_MERGE_REGRESSION"
+        _write_json(queue_path, queue)
+        _write_json(journal_path, journal)
+    print(json.dumps(rb, sort_keys=True))
     return 0
 
 def command_quota_status(args) -> int:
@@ -1087,9 +1338,15 @@ def main(argv=None) -> int:
     p.add_argument("--candidate-dir",required=True); p.add_argument("--output-dir",required=True); p.set_defaults(func=command_test)
     p=sub.add_parser("commit"); p.add_argument("--repo",default="."); p.add_argument("--candidate-dir",required=True)
     p.add_argument("--test-result",required=True); p.add_argument("--output",required=True); p.set_defaults(func=command_commit)
+    p=sub.add_parser("automerge"); p.add_argument("--repo",default="."); p.add_argument("--state-dir",required=True)
+    p.add_argument("--candidate-dir",required=True); p.add_argument("--test-result",required=True)
+    p.add_argument("--published",required=True); p.add_argument("--output",required=True)
+    p.add_argument("--no-push",action="store_true"); p.set_defaults(func=command_automerge)
+    p=sub.add_parser("monitor"); p.add_argument("--repo",default="."); p.add_argument("--state-dir",required=True)
+    p.add_argument("--no-push",action="store_true"); p.set_defaults(func=command_monitor)
     p=sub.add_parser("record"); p.add_argument("--state-dir",required=True); p.add_argument("--task-id",required=True)
     p.add_argument("--run-id",required=True); p.add_argument("--candidate-dir"); p.add_argument("--test-result")
-    p.add_argument("--published"); p.add_argument("--failure"); p.set_defaults(func=command_record)
+    p.add_argument("--published"); p.add_argument("--auto-merge-result"); p.add_argument("--failure"); p.set_defaults(func=command_record)
     p=sub.add_parser("failure"); p.add_argument("--output",required=True); p.add_argument("--code",default="ENGINE_FAILURE")
     p.add_argument("--message",default=""); p.set_defaults(func=command_failure)
     args=parser.parse_args(argv)

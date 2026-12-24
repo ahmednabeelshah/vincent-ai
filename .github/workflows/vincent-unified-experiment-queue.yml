@@ -72,6 +72,7 @@ jobs:
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_function_protocol.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_dynamic.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_inferaft.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_automerge.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_continuation.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_h003_budget.py' -v
   external-coding-offline-output:
@@ -306,33 +307,27 @@ jobs:
           persist-credentials: false
           lfs: false
           submodules: false
-      - name: Check authorized provider secret presence without revealing values
+      - name: Check verified-free provider secret presence without revealing values
         id: databricks-auth
         env:
           INFERAFT_API_KEY: ${{ secrets.INFERAFT_API_KEY }}
-          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
           mkdir -p candidate
-          if [ -n "$INFERAFT_API_KEY" ] || [ -n "$DATABRICKS_TOKEN" ] || [ -n "$GEMINI_API_KEY" ] || [ -n "$GROQ_API_KEY" ] || [ -n "$OPENROUTER_API_KEY" ]; then
+          if [ -n "$INFERAFT_API_KEY" ] || [ -n "$OPENROUTER_API_KEY" ]; then
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Record missing credential as a hold
         if: steps.databricks-auth.outputs.available != 'true'
-        run: python3 -m vincent.external_coding.worker failure --output candidate/failure.json --code AUTH_OR_PERMISSION --message "No authorized external coding provider secret is configured"
+        run: python3 -m vincent.external_coding.worker failure --output candidate/failure.json --code AUTH_OR_PERMISSION --message "No verified-free external coding provider secret is configured"
       - name: Run Inferaft-primary reasoning, coding and independent review
         id: propose
         if: steps.databricks-auth.outputs.available == 'true'
         env:
           TASK_ID: ${{ needs.external-coding-claim.outputs.task_id }}
           INFERAFT_API_KEY: ${{ secrets.INFERAFT_API_KEY }}
-          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GITHUB_RUN_ID: ${{ github.run_id }}
         run: |
@@ -506,6 +501,22 @@ jobs:
           else
             printf '{"status":"NOT_PUBLISHED"}\n' > published.json
           fi
+      - name: Auto-merge verified low-risk improvement to main when all gates pass
+        id: automerge
+        if: always()
+        continue-on-error: true
+        env:
+          VINCENT_REQUIRE_OS_SANDBOX: "true"
+        run: |
+          if [ -f published.json ] && python3 -c "import json; raise SystemExit(0 if json.load(open('published.json')).get('status') == 'TESTED_CANDIDATE_PUSHED' else 1)"; then
+            python3 -m vincent.external_coding.worker automerge --repo target --state-dir external-state --candidate-dir candidate --test-result test-results/test-result.json --published published.json --output auto-merge.json
+          else
+            printf '{"status":"NOT_ELIGIBLE","reasons":["CANDIDATE_NOT_PUBLISHED"]}\n' > auto-merge.json
+          fi
+      - name: Monitor auto-merge commits on main and roll back regressions
+        if: always()
+        continue-on-error: true
+        run: python3 -m vincent.external_coding.worker monitor --repo target --state-dir external-state
       - name: Persist result, failure feedback and lease release on separate state branch
         if: always()
         env:
@@ -520,7 +531,7 @@ jobs:
           python3 -m vincent.external_coding.worker record \
             --state-dir external-state --task-id "$TASK_ID" --run-id "$GITHUB_RUN_ID" \
             --candidate-dir candidate --test-result test-results/test-result.json \
-            --published published.json --failure candidate/failure.json
+            --published published.json --auto-merge-result auto-merge.json --failure candidate/failure.json
           git -C external-state config user.name "Vincent External Coding Engine"
           git -C external-state config user.email "vincent-ai@users.noreply.github.com"
           git -C external-state add queue.json journal.json receipts

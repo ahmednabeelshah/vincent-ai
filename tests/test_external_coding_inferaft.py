@@ -502,7 +502,7 @@ class FallbackRouterAndStandingTests(unittest.TestCase):
                 environ={"INFERAFT_API_KEY": "ik", "DATABRICKS_TOKEN": "dk", "OPENROUTER_API_KEY": "ok"},
             )
             names = [getattr(p, "provider_name", "databricks") for p in router.providers]
-            self.assertEqual(names, ["inferaft", "databricks", "openrouter"])
+            self.assertEqual(names, ["inferaft", "openrouter"])
 
     def test_standing_live_verified_accepts_inferaft_model(self):
         with tempfile.TemporaryDirectory() as tmp:
