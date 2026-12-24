@@ -226,6 +226,19 @@ def next_action(
     return None
 
 
+def should_admit_native_continuation(parent_jobs: dict[str, str]) -> bool:
+    """Admit native continuation even if unrelated external-coding-* jobs failed.
+
+    Fails closed if native-specific jobs (cycle, native-continuation-admission)
+    failed or were cancelled.
+    """
+    for native_job in ("cycle", "native-continuation-admission"):
+        conclusion = parent_jobs.get(native_job)
+        if conclusion in ("failure", "cancelled", "timed_out"):
+            return False
+    return parent_jobs.get("cycle") == "success" or parent_jobs.get("native-continuation-admission") == "success"
+
+
 def admit(token: str, parent_run_id: str) -> bool:
     return next_action(read_state(token), read_progress(token), parent_run_id) is not None
 

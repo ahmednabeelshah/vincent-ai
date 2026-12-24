@@ -179,3 +179,35 @@ class NativeContinuationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_decoupled_native_continuation_ignores_external_coding_failure(self):
+        from scripts.vincent_native_v9b_continuation import should_admit_native_continuation
+
+        # Unrelated external-coding-propose failure does NOT block native continuation
+        self.assertTrue(
+            should_admit_native_continuation(
+                {
+                    "cycle": "success",
+                    "external-coding-propose": "failure",
+                    "external-coding-publish": "failure",
+                }
+            )
+        )
+        # Native-specific failure DOES fail closed
+        self.assertFalse(
+            should_admit_native_continuation(
+                {
+                    "cycle": "failure",
+                    "external-coding-propose": "success",
+                }
+            )
+        )
+        self.assertFalse(
+            should_admit_native_continuation(
+                {
+                    "cycle": "success",
+                    "native-continuation-admission": "cancelled",
+                }
+            )
+        )
