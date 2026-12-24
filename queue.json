@@ -1910,7 +1910,54 @@
         "test": "tests/test_ws_routing.py",
         "test_sha256": "9fbe8e09a4dca7638efec93a19a424735702bba34c4b5a1689f471c10e0d2491"
       },
+      "last_error_code": "PATCH_EMPTY",
+      "last_failure_diagnostics": {
+        "error_category": "PATCH_VALIDATION",
+        "model_usage": {
+          "by_model": {
+            "system.ai.gpt-oss-120b": {
+              "input_tokens": 8685,
+              "output_tokens": 2896,
+              "requests": 1
+            },
+            "system.ai.qwen35-122b-a10b": {
+              "input_tokens": 23443,
+              "output_tokens": 7356,
+              "requests": 2
+            }
+          },
+          "by_stage": {
+            "analysis": {
+              "input_tokens": 8685,
+              "output_tokens": 2896,
+              "requests": 1
+            },
+            "correction": {
+              "input_tokens": 11771,
+              "output_tokens": 1065,
+              "requests": 1
+            },
+            "generation": {
+              "input_tokens": 11672,
+              "output_tokens": 6291,
+              "requests": 1
+            }
+          },
+          "input_tokens": 32128,
+          "output_tokens": 10252,
+          "request_count": 3
+        },
+        "patch_format_corrections": 0,
+        "patch_sha256": "2bba4e271792b24cc29d44c6f588ece444b2277998258100b1e454f3faff3e89",
+        "stage": "correction_validation",
+        "validation_rule": "PATCH_EMPTY"
+      },
       "logical_base_sha": "9fe74f5c3e5b8613b62b11b5e5c10fcc6d9bdd4b",
+      "logical_cycle_usage": {
+        "input_tokens": 32128,
+        "output_tokens": 10252,
+        "request_count": 3
+      },
       "opportunity_evidence": "2cbeba9ff15b6d7e2499fb3add0b0d3a5d19cf0105c1d314fb55ef67f7ac3503",
       "opportunity_id": "2cbeba9ff15b6d7e2499fb3add0b0d3a5d19cf0105c1d314fb55ef67f7ac3503",
       "owner_authorization": {
@@ -1924,9 +1971,10 @@
         "standing_policy_id": "vincent-external-research-20261224-v1",
         "standing_policy_sha256": "ef8c7e525d2c26371c5716f473b32dfccf64e8bf32f84d558f6c66726d903e6f"
       },
+      "owner_authorized_live_cycle_completed_at": 1798120951,
       "owner_authorized_live_cycle_started_at": 1798120835,
       "owner_authorized_live_cycles_started": 1,
-      "status": "QUEUED",
+      "status": "REVIEW_HOLD",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/routing/routers.py:CharTfidf. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-2cbeba9ff15b6d7e2499fb3add0b0d3a",
