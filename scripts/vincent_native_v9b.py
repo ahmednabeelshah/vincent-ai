@@ -54,6 +54,9 @@ ASSET_IDS = {
 }
 STATE_BRANCH = "research/vincent-frontier-autonomy-state"
 STATE_PATH = "frontier_state/native_v9b_activation.json"
+PROGRESS_PATH = "frontier_state/native_v9b_progress.json"
+SOFT_DEADLINE_SECONDS = 1440.0
+H003_CHUNK_SIZE = 16
 EXPIRES_UTC = datetime(2026, 12, 31, 18, 30, tzinfo=timezone.utc)
 EXPECTED_COEFFICIENTS = 617_426_443
 EXPECTED_TRAINABLE = 73_586_059
@@ -381,7 +384,425 @@ def _native_optimizer_profile(model):
     }
 
 
-def _selective_bank_probe(model, tokenizer, tasks, baseline_outputs):
+def _script_sha256(bridge_dir):
+    from pathlib import Path
+    here = Path(__file__).resolve()
+    paths = [
+        here,
+        here.with_name("vincent_native_v9b_diagnostics.py"),
+        Path(bridge_dir) / "native_recovery.py",
+    ]
+    h = hashlib.sha256()
+    for p in paths:
+        h.update(p.name.encode("utf-8"))
+        h.update(b"\0")
+        h.update(p.read_bytes())
+        h.update(b"\0")
+    return h.hexdigest()
+
+
+def _tensor_digest_tuple(tensor):
+    t = tensor.detach().contiguous().cpu()
+    is_finite = True
+    if t.is_floating_point():
+        is_finite = bool(torch.isfinite(t).all().item())
+    raw = t.view(torch.uint8) if t.dtype == torch.bfloat16 else t
+    sha = hashlib.sha256(memoryview(raw.numpy()).cast("B")).hexdigest() if t.numel() else hashlib.sha256(b"").hexdigest()
+    return (tuple(int(x) for x in t.shape), str(t.dtype), is_finite, sha)
+
+
+def _verify_shards_against_model(checkpoint_dir, model):
+    from pathlib import Path
+    from safetensors import safe_open
+    root = Path(checkpoint_dir)
+    manifest = json.loads((root / "provenance_manifest.json").read_text(encoding="utf-8"))
+    state = model.state_dict()
+    total = 0
+    exact = 0
+    shape_or_dtype_mismatch = 0
+    value_mismatch = 0
+    with torch.no_grad():
+        for name in manifest["shard_sha256"]:
+            with safe_open(str(root / name), framework="pt", device="cpu") as shard:
+                for key in shard.keys():
+                    total += 1
+                    tensor = shard.get_tensor(key)
+                    dst = state.get(key)
+                    if dst is None or tensor.shape != dst.shape or tensor.dtype != dst.dtype:
+                        shape_or_dtype_mismatch += 1
+                    elif torch.equal(tensor, dst):
+                        exact += 1
+                    else:
+                        value_mismatch += 1
+                    del tensor
+    return {
+        "shard_tensor_count": total,
+        "shard_bytes_exact_match_count": exact,
+        "shard_shape_or_dtype_mismatch_count": shape_or_dtype_mismatch,
+        "shard_value_mismatch_count": value_mismatch,
+        "shard_all_exact": (
+            total > 0 and exact == total and shape_or_dtype_mismatch == 0 and value_mismatch == 0
+        ),
+    }
+
+
+def _tokenizer_metadata_summary(tokenizer, prompts):
+    from vincent_native_v9b_diagnostics import canonical_hash
+    special_hash = canonical_hash(sorted(tokenizer.special_to_id.items()))
+    merges = getattr(tokenizer, "merges", None)
+    merges_count = len(merges) if merges is not None else None
+    merges_hash = canonical_hash(merges) if merges is not None else None
+    sample = "ANSWER: 1"
+    sample_roundtrip = tokenizer.decode(tokenizer.encode(sample), skip_special_tokens=True) == sample
+    prefix_ok = 0
+    for p in prompts:
+        rendered = tokenizer.render_chat([{"role": "user", "content": p}], add_generation_prompt=True)
+        enc = tokenizer.encode(rendered)
+        dec = tokenizer.decode(enc, skip_special_tokens=False)
+        if dec == rendered and len(enc) > 0:
+            prefix_ok += 1
+    return {
+        "vocab_size": int(tokenizer.vocab_size),
+        "special_count": len(tokenizer.special_to_id),
+        "special_sha256": special_hash,
+        "merges_count": merges_count,
+        "merges_sha256": merges_hash,
+        "eos_token_id": int(tokenizer.eos_token_id),
+        "pad_token_id": int(tokenizer.pad_token_id),
+        "end_token_id": int(tokenizer.special_to_id["<|vincent_end|>"]),
+        "answer_roundtrip_ok": bool(sample_roundtrip),
+        "chat_prefix_roundtrip_ok": prefix_ok,
+        "chat_prefix_roundtrip_total": len(prompts),
+        "summary_sha256": canonical_hash({
+            "vocab_size": int(tokenizer.vocab_size),
+            "special_sha256": special_hash,
+            "merges_sha256": merges_hash,
+            "eos": int(tokenizer.eos_token_id),
+            "pad": int(tokenizer.pad_token_id),
+            "end": int(tokenizer.special_to_id["<|vincent_end|>"]),
+        }),
+    }
+
+
+def _top1_token_category(tokenizer, token_id):
+    tid = int(token_id)
+    if tid in tokenizer.id_to_special:
+        return "special"
+    b = tokenizer.id_to_bytes.get(tid)
+    if b is not None:
+        return "byte" if len(b) == 1 else "merge"
+    return "unknown"
+
+
+@torch.inference_mode()
+def _capture_model_snapshot(model, tokenizer, prompts, expected_values, numeric_answer_fn):
+    from vincent_native_v9b_diagnostics import canonical_hash
+    model.eval()
+    state = model.state_dict()
+    sorted_keys = sorted(state.keys())
+    state_digests = [_tensor_digest_tuple(state[k]) for k in sorted_keys]
+    rope_digests = []
+    for layer in model.layers:
+        attn = layer.attn
+        rope_digests.append(_tensor_digest_tuple(attn.rope_cos))
+        rope_digests.append(_tensor_digest_tuple(attn.rope_sin))
+    config_sha = canonical_hash(model.config)
+    top_k_per_layer = [int(layer.top_k) for layer in model.layers]
+    param_dtypes = sorted({str(p.dtype) for p in model.parameters()})
+    buffer_dtypes = sorted({str(b.dtype) for b in model.buffers()})
+    tok_summary = _tokenizer_metadata_summary(tokenizer, prompts)
+    stop_eos_id = int(tokenizer.eos_token_id)
+    stop_end_id = int(tokenizer.special_to_id["<|vincent_end|>"])
+    ans_ids = tokenizer.encode("ANSWER:")
+    ans_first_id = int(ans_ids[0]) if ans_ids else None
+
+    prompt_records = []
+    raw_first_logits = []
+    raw_gen_ids = []
+    top1_categories = {}
+    ans_probs = []
+    all_logits_finite = True
+    logits_min = None
+    logits_max = None
+    logits_means = []
+    logits_stds = []
+    eos_or_end_top1 = 0
+    for prompt, expected in zip(prompts, expected_values):
+        rendered = tokenizer.render_chat([{"role": "user", "content": prompt}], add_generation_prompt=True)
+        ids = tokenizer.encode(rendered)
+        x = torch.tensor([ids], dtype=torch.long, device="cpu")
+        logits = model(x)["logits"][0, -1, :].detach().cpu()
+        lf = logits.float()
+        fin = bool(torch.isfinite(lf).all().item())
+        all_logits_finite = all_logits_finite and fin
+        l_min = float(lf.min().item())
+        l_max = float(lf.max().item())
+        logits_min = l_min if logits_min is None else min(logits_min, l_min)
+        logits_max = l_max if logits_max is None else max(logits_max, l_max)
+        logits_means.append(float(lf.mean().item()))
+        logits_stds.append(float(lf.std(unbiased=False).item()))
+        top1_id = int(lf.argmax().item())
+        cat = _top1_token_category(tokenizer, top1_id)
+        top1_categories[cat] = top1_categories.get(cat, 0) + 1
+        if top1_id in (stop_eos_id, stop_end_id):
+            eos_or_end_top1 += 1
+        if fin and ans_first_id is not None and 0 <= ans_first_id < lf.numel():
+            probs = torch.softmax(lf, dim=-1)
+            ans_probs.append(float(probs[ans_first_id].item()))
+        raw_first_logits.append(lf)
+        gen = model.generate(tokenizer, prompt, max_new_tokens=64, temperature=0.0)
+        gids = list(gen["generated_ids"])
+        gtext = str(gen["generated_text"])
+        raw_gen_ids.append(gids)
+        from vincent_native_v9b_diagnostics import parse_expected
+        pred = numeric_answer_fn(gtext)
+        exp = parse_expected(expected)
+        prompt_records.append({
+            "prompt_tokens_sha256": canonical_hash(ids)[:16],
+            "prompt_len": len(ids),
+            "logits_dtype": str(logits.dtype),
+            "logits_finite": fin,
+            "logits_sha256": _tensor_digest_tuple(lf)[3][:16],
+            "generated_ids_sha256": canonical_hash(gids)[:16],
+            "generated_len": len(gids),
+            "stopped_eos": bool(gids and gids[-1] == stop_eos_id),
+            "stopped_end": bool(gids and gids[-1] == stop_end_id),
+            "contains_answer_prefix": "ANSWER:" in gtext,
+            "parsed": pred is not None,
+            "exact": bool(pred is not None and exp is not None and pred == exp),
+        })
+
+    return {
+        "config_sha256": config_sha,
+        "top_k_per_layer": top_k_per_layer,
+        "eval_mode": not model.training,
+        "param_dtypes": param_dtypes,
+        "buffer_dtypes": buffer_dtypes,
+        "device": str(next(model.parameters()).device),
+        "state_digests": state_digests,
+        "rope_digests": rope_digests,
+        "rope_sha256": canonical_hash(rope_digests),
+        "tokenizer": tok_summary,
+        "prompt_records": prompt_records,
+        "logits_summary": {
+            "all_finite": all_logits_finite,
+            "dtype": prompt_records[0]["logits_dtype"] if prompt_records else None,
+            "min": round(logits_min, 6) if logits_min is not None else None,
+            "max": round(logits_max, 6) if logits_max is not None else None,
+            "mean": round(statistics.mean(logits_means), 6) if logits_means else None,
+            "std": round(statistics.mean(logits_stds), 6) if logits_stds else None,
+            "top1_categories": top1_categories,
+            "eos_or_end_is_top1_count": eos_or_end_top1,
+            "answer_prefix_first_tok_prob_mean": round(statistics.mean(ans_probs), 6) if ans_probs else None,
+            "answer_prefix_first_tok_prob_max": round(max(ans_probs), 6) if ans_probs else None,
+        },
+        "raw_first_logits": raw_first_logits,
+        "raw_gen_ids": raw_gen_ids,
+    }
+
+
+def _run_matched_restore_comparison(
+    checkpoint_dir,
+    bridge_dir,
+    model,
+    tokenizer,
+    ref_prompts,
+    ref_expected,
+    numeric_answer_fn,
+    release_callback=None,
+):
+    import gc
+    from pathlib import Path
+    from vincent_native_v9b_diagnostics import compare_state_digests
+    from vincent.neural_fusion.expanded_fusion import restore_expanded_checkpoint
+    sys.path.insert(0, bridge_dir)
+    from native_recovery import restore_streamed
+
+    started = time.perf_counter()
+    shard_audit = _verify_shards_against_model(checkpoint_dir, model)
+    streamed_snap = _capture_model_snapshot(
+        model, tokenizer, ref_prompts, ref_expected, numeric_answer_fn
+    )
+    streamed_raw_logits = streamed_snap.pop("raw_first_logits")
+    streamed_raw_gen_ids = streamed_snap.pop("raw_gen_ids")
+    streamed_state = streamed_snap.pop("state_digests")
+    streamed_rope = streamed_snap.pop("rope_digests")
+
+    # Free streamed model across caller frames before calling restore_expanded_checkpoint
+    # (which deep-copies the graph) so both models never share the 4 GiB RLIMIT_AS ceiling.
+    del model, tokenizer
+    if release_callback is not None:
+        release_callback()
+    gc.collect()
+
+    expanded_status = "OK"
+    expanded_compare = {}
+    expanded_logits_summary = None
+    expanded_parsed = None
+    expanded_exact = None
+    expanded_nonempty = None
+    expanded_has_answer = None
+    expanded_mem = None
+    expanded_tok_match = None
+    expanded_cfg_match = None
+    expanded_topk_match = None
+    expanded_rope_match = None
+    prompt_token_matches = None
+    logits_exact_matches = None
+    logits_max_abs_diff = None
+    logits_mean_abs_diff = None
+    gen_ids_exact_matches = None
+    first_diff_step_min = None
+
+    try:
+        model_ref, tok_ref, _ = restore_expanded_checkpoint(Path(checkpoint_dir))
+        model_ref.eval().requires_grad_(False)
+        exp_snap = _capture_model_snapshot(
+            model_ref, tok_ref, ref_prompts, ref_expected, numeric_answer_fn
+        )
+        exp_raw_logits = exp_snap.pop("raw_first_logits")
+        exp_raw_gen_ids = exp_snap.pop("raw_gen_ids")
+        exp_state = exp_snap.pop("state_digests")
+        exp_rope = exp_snap.pop("rope_digests")
+        del model_ref, tok_ref
+        gc.collect()
+
+        expanded_compare = compare_state_digests(streamed_state, exp_state)
+        expanded_cfg_match = streamed_snap["config_sha256"] == exp_snap["config_sha256"]
+        expanded_tok_match = (
+            streamed_snap["tokenizer"]["summary_sha256"]
+            == exp_snap["tokenizer"]["summary_sha256"]
+        )
+        expanded_topk_match = streamed_snap["top_k_per_layer"] == exp_snap["top_k_per_layer"]
+        expanded_rope_match = streamed_rope == exp_rope
+        expanded_logits_summary = exp_snap["logits_summary"]
+        expanded_parsed = sum(int(r["parsed"]) for r in exp_snap["prompt_records"])
+        expanded_exact = sum(int(r["exact"]) for r in exp_snap["prompt_records"])
+        expanded_nonempty = sum(int(r["generated_len"] > 0) for r in exp_snap["prompt_records"])
+        expanded_has_answer = sum(
+            int(r["contains_answer_prefix"]) for r in exp_snap["prompt_records"]
+        )
+        prompt_token_matches = sum(
+            int(a["prompt_tokens_sha256"] == b["prompt_tokens_sha256"])
+            for a, b in zip(streamed_snap["prompt_records"], exp_snap["prompt_records"])
+        )
+        diffs_max = []
+        diffs_mean = []
+        logits_exact_matches = 0
+        for ls, le in zip(streamed_raw_logits, exp_raw_logits):
+            if ls.shape == le.shape:
+                if torch.equal(ls, le):
+                    logits_exact_matches += 1
+                    diffs_max.append(0.0)
+                    diffs_mean.append(0.0)
+                else:
+                    d = (ls - le).abs()
+                    diffs_max.append(float(d.max().item()))
+                    diffs_mean.append(float(d.mean().item()))
+        logits_max_abs_diff = round(max(diffs_max), 8) if diffs_max else None
+        logits_mean_abs_diff = round(statistics.mean(diffs_mean), 8) if diffs_mean else None
+        gen_ids_exact_matches = 0
+        diff_steps = []
+        for gs, ge in zip(streamed_raw_gen_ids, exp_raw_gen_ids):
+            if gs == ge:
+                gen_ids_exact_matches += 1
+            else:
+                step = next(
+                    (i for i, (a, b) in enumerate(zip(gs, ge)) if a != b),
+                    min(len(gs), len(ge)),
+                )
+                diff_steps.append(step)
+        first_diff_step_min = min(diff_steps) if diff_steps else None
+        del exp_raw_logits, exp_raw_gen_ids, exp_state, exp_rope
+    except Exception as exc:
+        expanded_status = f"{type(exc).__name__}:{_safe_error_code(exc)}"
+        expanded_mem = _memory_diagnostics()
+        gc.collect()
+
+    del streamed_raw_logits, streamed_state, streamed_rope
+    reloaded_model, reloaded_tok, _ = restore_streamed(checkpoint_dir, phase_hook=_restore_phase)
+    reloaded_model.eval().requires_grad_(False)
+    report = {
+        "prompts": len(ref_prompts),
+        "expanded_restore_status": expanded_status,
+        "expanded_restore_memory": expanded_mem,
+        "shard_audit": shard_audit,
+        **expanded_compare,
+        "config_hash_match": expanded_cfg_match,
+        "tokenizer_hash_match": expanded_tok_match,
+        "top_k_match": expanded_topk_match,
+        "rope_exact_match": expanded_rope_match,
+        "prompt_token_hash_matches": prompt_token_matches,
+        "logits_exact_matches": logits_exact_matches,
+        "logits_max_abs_diff": logits_max_abs_diff,
+        "logits_mean_abs_diff": logits_mean_abs_diff,
+        "generated_ids_exact_matches": gen_ids_exact_matches,
+        "first_diff_step_min": first_diff_step_min,
+        "streamed_nonempty_count": sum(
+            int(r["generated_len"] > 0) for r in streamed_snap["prompt_records"]
+        ),
+        "streamed_parsed_count": sum(int(r["parsed"]) for r in streamed_snap["prompt_records"]),
+        "streamed_exact_count": sum(int(r["exact"]) for r in streamed_snap["prompt_records"]),
+        "streamed_contains_answer_prefix_count": sum(
+            int(r["contains_answer_prefix"]) for r in streamed_snap["prompt_records"]
+        ),
+        "expanded_nonempty_count": expanded_nonempty,
+        "expanded_parsed_count": expanded_parsed,
+        "expanded_exact_count": expanded_exact,
+        "expanded_contains_answer_prefix_count": expanded_has_answer,
+        "streamed_logits_summary": streamed_snap["logits_summary"],
+        "expanded_logits_summary": expanded_logits_summary,
+        "streamed_top_k_per_layer": streamed_snap["top_k_per_layer"],
+        "tokenizer_answer_roundtrip_ok": streamed_snap["tokenizer"]["answer_roundtrip_ok"],
+        "tokenizer_chat_prefix_roundtrip_ok": streamed_snap["tokenizer"]["chat_prefix_roundtrip_ok"],
+        "tokenizer_chat_prefix_roundtrip_total": streamed_snap["tokenizer"]["chat_prefix_roundtrip_total"],
+        "runtime": {
+            "torch_version": str(torch.__version__),
+            "deterministic_algorithms": bool(torch.are_deterministic_algorithms_enabled()),
+            "num_threads": int(torch.get_num_threads()),
+            "param_dtypes": streamed_snap["param_dtypes"],
+            "buffer_dtypes": streamed_snap["buffer_dtypes"],
+            "device": streamed_snap["device"],
+        },
+        "elapsed_seconds": round(time.perf_counter() - started, 4),
+    }
+    return reloaded_model, reloaded_tok, report, streamed_raw_gen_ids
+
+
+def _select_adaptive_batch_size(
+    model, tokenizer, tasks, ref_indices, batch_greedy_fn, cached_ref_ids=None
+):
+    from vincent_native_v9b_diagnostics import (
+        choose_initial_batch_size,
+        candidate_batch_sizes,
+    )
+    mem = _memory_diagnostics()
+    initial = choose_initial_batch_size(mem.get("address_limit_bytes"), mem.get("virtual_bytes"), max_batch=4)
+    candidates = candidate_batch_sizes(initial)
+    ref_prompts = [tasks[i]["prompt"] for i in ref_indices]
+    if cached_ref_ids is None:
+        cached_ref_ids = [
+            model.generate(tokenizer, p, max_new_tokens=64, temperature=0.0)["generated_ids"]
+            for p in ref_prompts
+        ]
+    fallbacks = []
+    for bs in candidates:
+        if bs == 1:
+            return 1, fallbacks, 0, cached_ref_ids
+        try:
+            batched = batch_greedy_fn(model, tokenizer, ref_prompts, batch_size=bs, max_new_tokens=64)
+            matches = all(
+                b["generated_ids"] == r for b, r in zip(batched, cached_ref_ids)
+            )
+            if matches:
+                return bs, fallbacks, len(ref_indices), cached_ref_ids
+            fallbacks.append({"batch_size": bs, "reason": "PARITY_MISMATCH"})
+        except Exception as exc:
+            fallbacks.append({"batch_size": bs, "reason": _safe_error_code(exc)})
+    return 1, fallbacks, 0, cached_ref_ids
+
+
+def _selective_bank_probe(model, tokenizer, tasks, baseline_outputs, batch_size=1):
     """Temporarily test top-1 expert routing; always restore original route width."""
     import torch
     from vincent.neural_fusion.paired_checkpoint_eval import batch_greedy
@@ -396,32 +817,43 @@ def _selective_bank_probe(model, tokenizer, tasks, baseline_outputs):
     original = [int(layer.top_k) for layer in layers]
     if not layers or any(k != 9 for k in original):
         raise RuntimeError("native_route_inventory")
-    baseline_start = time.perf_counter()
-    baseline = batch_greedy(model, tokenizer, prompts, batch_size=1, max_new_tokens=64)
-    baseline_seconds = time.perf_counter() - baseline_start
+    probe_bs = max(1, min(int(batch_size), 4))
+    try:
+        baseline_start = time.perf_counter()
+        baseline = batch_greedy(model, tokenizer, prompts, batch_size=probe_bs, max_new_tokens=64)
+        baseline_seconds = time.perf_counter() - baseline_start
+    except Exception:
+        probe_bs = 1
+        baseline_start = time.perf_counter()
+        baseline = batch_greedy(model, tokenizer, prompts, batch_size=1, max_new_tokens=64)
+        baseline_seconds = time.perf_counter() - baseline_start
     try:
         for layer in layers:
             layer.top_k = 1
         sparse_start = time.perf_counter()
-        sparse = batch_greedy(model, tokenizer, prompts, batch_size=1, max_new_tokens=64)
+        sparse = batch_greedy(model, tokenizer, prompts, batch_size=probe_bs, max_new_tokens=64)
         sparse_seconds = time.perf_counter() - sparse_start
     finally:
         for layer, width in zip(layers, original):
             layer.top_k = width
     if [int(layer.top_k) for layer in layers] != original:
         raise RuntimeError("native_route_restore")
+    from vincent_native_v9b_diagnostics import parse_expected
     baseline_exact = sum(
         int(numeric_answer(row["generated_text"]) is not None
-            and numeric_answer(row["generated_text"]) == numeric_answer(str(truth)))
+            and parse_expected(truth) is not None
+            and numeric_answer(row["generated_text"]) == parse_expected(truth))
         for row, truth in zip(baseline, truths)
     )
     sparse_exact = sum(
         int(numeric_answer(row["generated_text"]) is not None
-            and numeric_answer(row["generated_text"]) == numeric_answer(str(truth)))
+            and parse_expected(truth) is not None
+            and numeric_answer(row["generated_text"]) == parse_expected(truth))
         for row, truth in zip(sparse, truths)
     )
     return {
         "selective_route": "top_k_1_of_9",
+        "route_batch_size": probe_bs,
         "route_prompts": len(prompts),
         "route_baseline_exact": baseline_exact,
         "route_selective_exact": sparse_exact,
@@ -435,14 +867,53 @@ def _selective_bank_probe(model, tokenizer, tasks, baseline_outputs):
     }
 
 
-def run_h003(model, tokenizer, volume, provenance):
+def _get_json_file(session, token, path):
+    response = session.get(
+        _contents_url(path),
+        params={"ref": STATE_BRANCH},
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=(15, 60),
+    )
+    if response.status_code == 404:
+        return None, None
+    response.raise_for_status()
+    entry = response.json()
+    return json.loads(base64.b64decode(entry["content"]).decode("utf-8")), entry["sha"]
+
+
+def run_h003(
+    model,
+    tokenizer,
+    volume,
+    provenance,
+    *,
+    bridge_dir=None,
+    state_session=None,
+    token=None,
+    parent_run_id="",
+    script_sha256="",
+    soft_deadline_wall=None,
+    release_callback=None,
+):
     from vincent.neural_fusion.vincent_native.training_and_datasets import (
         load_verified_trading_corpus, load_pinned_validation
     )
     from vincent.neural_fusion.paired_checkpoint_eval import build_panels, batch_greedy
     from vincent.neural_fusion.vincent_native.pilot_acceptance import numeric_answer
+    from vincent_native_v9b_diagnostics import (
+        build_chunk_plan,
+        compact_diagnostics_for_receipt,
+        finalize_progress_state,
+        merge_chunk_diagnostics,
+        new_progress_state,
+        record_chunk_progress,
+        select_representative_indices,
+        summarize_output_diagnostics,
+        validate_progress,
+    )
 
     root = os.path.join(volume, "native_unification_inputs_v2")
+    checkpoint_dir = os.path.join(volume, "native_sampled_recovery_v9b")
     train_rows, _ = load_verified_trading_corpus(os.path.join(root, "corpus"))
     validation_rows, _ = load_pinned_validation(os.path.join(root, "validation"))
     from local_access import PANEL
@@ -450,54 +921,228 @@ def run_h003(model, tokenizer, volume, provenance):
     if (len(tasks) != 176 or evidence.get("exact_prompt_overlap") != 0
             or evidence.get("task_sha256") != PANEL):
         raise RuntimeError("native_eval_panel")
+
     restore_started = time.perf_counter()
-    # Matched comparison between restored native model and original reference restore_expanded_checkpoint.
-    ref_prompts = [next(r["prompt"] for r in tasks if r["panel"] == p) for p in sorted({r["panel"] for r in tasks})[:4]]
-    streamed_ids = [model.generate(tokenizer, p, max_new_tokens=16, temperature=0.0)["generated_ids"] for p in ref_prompts]
+    cpu_started = time.process_time()
+    ref_indices = select_representative_indices(tasks)
+    ref_prompts = [tasks[i]["prompt"] for i in ref_indices]
+    ref_expected = [tasks[i]["expected"] for i in ref_indices]
+    stop_eos_id = int(tokenizer.eos_token_id)
+    stop_end_id = int(tokenizer.special_to_id["<|vincent_end|>"])
+
+    progress = None
+    progress_sha = None
+    if state_session is not None and token and script_sha256:
+        loaded, progress_sha = _get_json_file(state_session, token, PROGRESS_PATH)
+        if validate_progress(
+            loaded,
+            release_id=RELEASE_ID,
+            panel_sha256=PANEL,
+            script_sha256=script_sha256,
+            total_tasks=len(tasks),
+        ):
+            progress = loaded
+    resumed_from_count = int(progress["completed_count"]) if progress is not None else 0
+    if progress is None:
+        progress = new_progress_state(
+            release_id=RELEASE_ID,
+            panel_sha256=PANEL,
+            script_sha256=script_sha256 or "local",
+            chunk_size=H003_CHUNK_SIZE,
+            total_tasks=len(tasks),
+        )
+
+    cached_ref_ids = None
+    if progress["resume_cursor"] == 0 and bridge_dir is not None:
+        local_model, local_tokenizer = model, tokenizer
+        model = tokenizer = None
+
+        def _release_all():
+            nonlocal local_model, local_tokenizer
+            local_model = None
+            local_tokenizer = None
+            if release_callback is not None:
+                release_callback()
+
+        model, tokenizer, comparison, cached_ref_ids = _run_matched_restore_comparison(
+            checkpoint_dir,
+            bridge_dir,
+            local_model,
+            local_tokenizer,
+            ref_prompts,
+            ref_expected,
+            numeric_answer,
+            release_callback=_release_all,
+        )
+        progress["matched_restore_comparison"] = comparison
+        print(json.dumps({
+            "native_phase": "h003_reference_comparison",
+            **comparison,
+        }, sort_keys=True), flush=True)
+    else:
+        comparison = progress.get("matched_restore_comparison")
+        if comparison is not None:
+            print(json.dumps({
+                "native_phase": "h003_reference_comparison",
+                "reused_from_progress": True,
+                "expanded_restore_status": comparison.get("expanded_restore_status"),
+                "state_all_exact": comparison.get("state_all_exact"),
+                "logits_exact_matches": comparison.get("logits_exact_matches"),
+                "generated_ids_exact_matches": comparison.get("generated_ids_exact_matches"),
+            }, sort_keys=True), flush=True)
+
+    # Select adaptive CPU batch size (4 -> 2 -> 1) only after verifying exact parity against batch_size=1 / generate.
+    effective_batch_size, batch_fallbacks, adaptive_checks, cached_ref_ids = _select_adaptive_batch_size(
+        model, tokenizer, tasks, ref_indices, batch_greedy, cached_ref_ids=cached_ref_ids
+    )
+    if batch_fallbacks:
+        progress["batch_parity_fallbacks"] = list(progress.get("batch_parity_fallbacks", [])) + batch_fallbacks
     print(json.dumps({
-        "native_phase": "h003_reference_comparison",
-        "prompts": len(ref_prompts),
-        "streamed_nonempty": sum(1 for x in streamed_ids if len(x) > 0),
-        "elapsed_seconds": round(time.perf_counter() - restore_started, 4),
+        "native_phase": "h003_adaptive_batch_select",
+        "effective_batch_size": effective_batch_size,
+        "parity_checks": adaptive_checks,
+        "fallbacks": batch_fallbacks,
     }, sort_keys=True), flush=True)
+
+    # Match paired_checkpoint_eval.batch_greedy length sorting globally across all 176 tasks.
+    encoded_lengths = [
+        len(tokenizer.encode(tokenizer.render_chat([{"role": "user", "content": r["prompt"]}], add_generation_prompt=True)))
+        for r in tasks
+    ]
+    order = sorted(range(len(tasks)), key=lambda i: (encoded_lengths[i], i))
+    chunk_plan = build_chunk_plan(order, chunk_size=int(progress["chunk_size"]))
+    ref_index_set = set(ref_indices)
+    outputs_by_index = {}
+    parity_checks_this_run = 0
+    chunks_run_now = 0
     phase_started = time.perf_counter()
-    outputs = batch_greedy(model, tokenizer, [row["prompt"] for row in tasks],
-                           batch_size=1, max_new_tokens=64)
+
+    def _save_progress():
+        nonlocal progress_sha
+        if state_session is None or not token or not script_sha256:
+            return
+        progress["last_parent_run_id"] = str(parent_run_id)
+        progress_sha = put_file(
+            state_session,
+            token,
+            PROGRESS_PATH,
+            json.dumps(progress, indent=2, sort_keys=True),
+            progress_sha,
+            f"Native V9B H-003 progress: {progress['completed_count']}/{len(tasks)}",
+        )
+
+    for chunk_index in range(progress["resume_cursor"], len(chunk_plan)):
+        if soft_deadline_wall is not None and chunks_run_now > 0 and time.perf_counter() >= soft_deadline_wall:
+            progress["resume_attempts"] = int(progress.get("resume_attempts", 0)) + 1
+            _save_progress()
+            print(json.dumps({
+                "native_phase": "h003_partial_progress_saved",
+                "completed_count": progress["completed_count"],
+                "tested": len(tasks),
+                "resume_cursor": progress["resume_cursor"],
+                "effective_batch_size": effective_batch_size,
+            }, sort_keys=True), flush=True)
+            return {
+                "status": "PARTIAL_PROGRESS_SAVED",
+                "stage": "H-003",
+                "completed_count": progress["completed_count"],
+                "tested": len(tasks),
+                "resume_cursor": progress["resume_cursor"],
+                "effective_batch_size": effective_batch_size,
+                "elapsed_seconds": round(time.perf_counter() - restore_started, 4),
+                "process_peak_rss_bytes": _rss(),
+                "checkpoint_writes": 0,
+            }
+
+        indices = chunk_plan[chunk_index]
+        chunk_tasks = [tasks[i] for i in indices]
+        chunk_prompts = [t["prompt"] for t in chunk_tasks]
+        c_wall = time.perf_counter()
+        c_cpu = time.process_time()
+        try:
+            chunk_outputs = batch_greedy(
+                model, tokenizer, chunk_prompts, batch_size=effective_batch_size, max_new_tokens=64
+            )
+        except Exception as exc:
+            if effective_batch_size > 1:
+                progress["batch_parity_fallbacks"] = list(progress.get("batch_parity_fallbacks", [])) + [
+                    {"batch_size": effective_batch_size, "reason": _safe_error_code(exc), "chunk": chunk_index}
+                ]
+                effective_batch_size = 1
+                chunk_outputs = batch_greedy(
+                    model, tokenizer, chunk_prompts, batch_size=1, max_new_tokens=64
+                )
+            else:
+                raise
+        c_parity = 0
+        for local_pos, global_idx in enumerate(indices):
+            outputs_by_index[global_idx] = chunk_outputs[local_pos]
+            if global_idx in ref_index_set:
+                outputs = outputs_by_index
+                index = global_idx
+                single = model.generate(tokenizer, tasks[index]["prompt"],
+                                        max_new_tokens=64, temperature=0.0)
+                c_parity += 1
+                parity_checks_this_run += 1
+                if single["generated_ids"] != outputs[index]["generated_ids"]:
+                    raise RuntimeError("native_greedy_parity")
+        chunk_diag = summarize_output_diagnostics(
+            chunk_tasks,
+            chunk_outputs,
+            stop_eos_id=stop_eos_id,
+            stop_end_id=stop_end_id,
+            max_new_tokens=64,
+            numeric_answer_fn=numeric_answer,
+        )
+        record_chunk_progress(
+            progress,
+            chunk_index=chunk_index,
+            chunk_diagnostics=chunk_diag,
+            batch_size=effective_batch_size,
+            parity_checks_added=c_parity,
+            elapsed_seconds=time.perf_counter() - c_wall,
+            cpu_seconds=time.process_time() - c_cpu,
+            peak_rss_bytes=_rss(),
+        )
+        chunks_run_now += 1
+        if chunks_run_now % 2 == 0 or progress["completed_count"] == len(tasks):
+            _save_progress()
+
     print(json.dumps({
         "native_phase": "h003_full_panel_inference",
-        "items": len(outputs),
+        "items": progress["completed_count"],
+        "effective_batch_size": effective_batch_size,
+        "resumed_from_count": resumed_from_count,
         "elapsed_seconds": round(time.perf_counter() - phase_started, 4),
     }, sort_keys=True), flush=True)
-    exact = 0
-    parity_checks = 0
-    phase_started = time.perf_counter()
-    for panel in sorted({row["panel"] for row in tasks}):
-        indexes = [i for i, row in enumerate(tasks) if row["panel"] == panel]
-        for index in {indexes[0], indexes[-1]}:
-            single = model.generate(tokenizer, tasks[index]["prompt"],
-                                    max_new_tokens=64, temperature=0.0)
-            parity_checks += 1
-            if single["generated_ids"] != outputs[index]["generated_ids"]:
-                raise RuntimeError("native_greedy_parity")
     print(json.dumps({
         "native_phase": "h003_greedy_parity",
-        "checks": parity_checks,
+        "checks": parity_checks_this_run,
+        "total_checks_including_resume": progress["parity_checks_completed"],
         "elapsed_seconds": round(time.perf_counter() - phase_started, 4),
     }, sort_keys=True), flush=True)
-    phase_started = time.perf_counter()
-    for task, output in zip(tasks, outputs):
-        predicted = numeric_answer(output["generated_text"])
-        expected = numeric_answer(str(task["expected"]))
-        exact += int(predicted is not None and predicted == expected)
+
+    merged_diag = merge_chunk_diagnostics(progress["chunks"])
+    receipt_diag = compact_diagnostics_for_receipt(merged_diag)
+    exact = int(receipt_diag["exact_correct"])
     elapsed = time.perf_counter() - restore_started
-    if len(outputs) != 176:
+    if int(receipt_diag["total"]) != 176:
         raise RuntimeError("native_eval_output_count")
     print(json.dumps({
         "native_phase": "h003_scoring",
-        "tested": len(tasks),
+        "tested": receipt_diag["total"],
         "exact_correct": exact,
-        "elapsed_seconds": round(time.perf_counter() - phase_started, 4),
+        "parsed_count": receipt_diag["parsed_count"],
+        "contains_answer_label_count": receipt_diag["contains_answer_label_count"],
+        "distinct_output_hashes": receipt_diag["distinct_output_hashes"],
+        "top_output_hash_count": receipt_diag["top_output_hash_count"],
+        "stopped_eos_count": receipt_diag["stopped_eos_count"],
+        "stopped_end_count": receipt_diag["stopped_end_count"],
+        "hit_max_tokens_count": receipt_diag["hit_max_tokens_count"],
+        "mean_generated_tokens": receipt_diag["mean_generated_tokens"],
+        "elapsed_seconds": 0.0,
     }, sort_keys=True), flush=True)
+
     phase_started = time.perf_counter()
     optimizer_profile = _native_optimizer_profile(model)
     optimizer_profile_seconds = time.perf_counter() - phase_started
@@ -505,13 +1150,26 @@ def run_h003(model, tokenizer, volume, provenance):
         "native_phase": "h003_optimizer_profile",
         "elapsed_seconds": round(optimizer_profile_seconds, 4),
     }, sort_keys=True), flush=True)
+
     phase_started = time.perf_counter()
-    route_profile = _selective_bank_probe(model, tokenizer, tasks, outputs)
+    route_profile = _selective_bank_probe(model, tokenizer, tasks, outputs_by_index, batch_size=effective_batch_size)
     route_profile_seconds = time.perf_counter() - phase_started
     print(json.dumps({
         "native_phase": "h003_route_profile",
         "elapsed_seconds": round(route_profile_seconds, 4),
     }, sort_keys=True), flush=True)
+
+    if state_session is not None and token and script_sha256:
+        done_progress = finalize_progress_state(progress, parent_run_id=parent_run_id)
+        put_file(
+            state_session,
+            token,
+            PROGRESS_PATH,
+            json.dumps(done_progress, indent=2, sort_keys=True),
+            progress_sha,
+            "Native V9B H-003 progress completed",
+        )
+
     return {
         "id": "NAT-H003-MMAP-OPT",
         "hypothesis": "H-003-FULL-617M-CPU-OPT",
@@ -521,15 +1179,26 @@ def run_h003(model, tokenizer, volume, provenance):
         "exact_correct": exact,
         "exact_accuracy": round(exact / len(tasks), 6),
         "historical_reference_exact": 12,
+        "effective_batch_size": effective_batch_size,
+        "batch_sizes_used": progress["batch_sizes_used"],
+        "batch_parity_fallbacks": progress["batch_parity_fallbacks"],
+        "resumed_from_count": resumed_from_count,
+        "resume_chunks_completed": len(progress["chunks"]),
+        "parity_checks_completed": progress["parity_checks_completed"],
+        "matched_restore_comparison": comparison,
+        "output_diagnostics": receipt_diag,
         **optimizer_profile,
         **route_profile,
-        "inference_seconds": round(elapsed, 4),
+        "inference_seconds": round(float(progress["inference_seconds_accumulated"]), 4),
+        "wall_seconds_this_run": round(elapsed, 4),
         "optimizer_profile_seconds": round(optimizer_profile_seconds, 4),
         "route_profile_seconds": round(route_profile_seconds, 4),
         "restore_seconds": round(float(provenance.get("restore_seconds", 0.0)), 4),
-        "restore_plus_inference_seconds": round(float(provenance.get("restore_seconds", 0.0)) + elapsed, 4),
-        "process_peak_rss_bytes": _rss(),
-        "process_cpu_seconds": round(time.process_time(), 4),
+        "restore_plus_inference_seconds": round(
+            float(provenance.get("restore_seconds", 0.0)) + float(progress["inference_seconds_accumulated"]), 4
+        ),
+        "process_peak_rss_bytes": max(_rss(), int(progress["peak_rss_bytes"])),
+        "process_cpu_seconds": round(time.process_time() - cpu_started, 4),
         "checkpoint_writes": 0,
     }
 
@@ -547,10 +1216,16 @@ def _encoded_batches(tokenizer, train_rows, val_rows, seed):
     batches = [_collate_batch(training[i:i+2], tokenizer.pad_token_id)
                for i in range(0, len(training), 2)]
     heldout = _collate_batch(validation, tokenizer.pad_token_id)
+    from vincent.neural_fusion.vincent_native.pilot_acceptance import numeric_answer
     by_id = {row["id"]: row for row in val_rows}
     selected = [by_id[row["row_id"]] for row in validation]
     prompts = [row["messages"][0]["content"] for row in selected]
-    truths = [row["provenance"]["exact_answer"] for row in selected]
+    truths = [
+        row["provenance"].get("exact_answer")
+        if "exact_answer" in row.get("provenance", {})
+        else numeric_answer(row["messages"][1]["content"])
+        for row in selected
+    ]
     if len(prompts) != len(validation) or len(truths) != len(validation):
         raise RuntimeError("native_heldout_rows")
     return batches, heldout, prompts, truths
@@ -764,10 +1439,12 @@ def _arm(kind, model, tokenizer, batches, heldout, prompts, expected, engine_dir
     model.eval()
     with torch.no_grad():
         heldout_ce = float(model(heldout[0], labels=heldout[1])["ce_loss"])
+    from vincent_native_v9b_diagnostics import parse_expected
     outputs = batch_greedy(model, tokenizer, prompts, batch_size=1, max_new_tokens=64)
     correct = sum(
         int(numeric_answer(out["generated_text"]) is not None
-            and numeric_answer(out["generated_text"]) == numeric_answer(str(truth)))
+            and parse_expected(truth) is not None
+            and numeric_answer(out["generated_text"]) == parse_expected(truth))
         for out, truth in zip(outputs, expected)
     )
     if not math.isfinite(heldout_ce) or not all(math.isfinite(float(r["loss"])) for r in records):
@@ -927,9 +1604,8 @@ def update_dashboard(session, token, receipt):
     response.raise_for_status()
     entry = response.json()
     dashboard = json.loads(base64.b64decode(entry["content"]).decode("utf-8"))
-    rows = list(dashboard.get("native_v9b_results", []))
-    if not any(r.get("stage") == receipt.get("stage") for r in rows):
-        rows.append(receipt)
+    rows = [r for r in dashboard.get("native_v9b_results", []) if r.get("stage") != receipt.get("stage")]
+    rows.append(receipt)
     dashboard["native_v9b_results"] = rows[-3:]
     dashboard["native_v9b_activation"] = {
         "stage": receipt["stage"], "status": receipt["status"],
@@ -958,9 +1634,8 @@ def update_dashboard(session, token, receipt):
             "asset_count": 6,
         },
     }
-    actual = list(dashboard.get("actual_benchmark_results", []))
-    if not any(r.get("id") == benchmark["id"] for r in actual):
-        actual.append(benchmark)
+    actual = [r for r in dashboard.get("actual_benchmark_results", []) if r.get("id") != benchmark["id"]]
+    actual.append(benchmark)
     dashboard["actual_benchmark_results"] = actual[-64:]
     put_file(session, token, path, json.dumps(dashboard, indent=2, sort_keys=True),
              entry["sha"], f"Native V9B sanitized dashboard: {receipt['stage']}")
@@ -972,11 +1647,32 @@ def update_dashboard(session, token, receipt):
     mdentry = response.json()
     text = base64.b64decode(mdentry["content"]).decode("utf-8")
     marker = "## Native V9B validation (temporary authorization)"
+    diag = receipt.get("output_diagnostics") or {}
+    cmp_rep = receipt.get("matched_restore_comparison") or {}
+    diag_line = ""
+    if diag:
+        diag_line = (
+            f"- H-003 diagnostics: exact {receipt.get('exact_correct', 'n/a')}/{receipt.get('tested', 'n/a')}, "
+            f"parsed {diag.get('parsed_count', 'n/a')}, "
+            f"answer_label {diag.get('contains_answer_label_count', 'n/a')}, "
+            f"distinct_outputs {diag.get('distinct_output_hashes', 'n/a')}, "
+            f"batch_size {receipt.get('effective_batch_size', 'n/a')}\n"
+        )
+    cmp_line = ""
+    if cmp_rep:
+        cmp_line = (
+            f"- Restore parity: status={cmp_rep.get('expanded_restore_status', 'n/a')}, "
+            f"state_all_exact={cmp_rep.get('state_all_exact', 'n/a')}, "
+            f"logits_exact={cmp_rep.get('logits_exact_matches', 'n/a')}/{cmp_rep.get('prompts', 'n/a')}, "
+            f"gen_ids_exact={cmp_rep.get('generated_ids_exact_matches', 'n/a')}/{cmp_rep.get('prompts', 'n/a')}\n"
+        )
     block = (
         marker + "\n\n"
         f"- Latest stage: {receipt['stage']} / {receipt['status']}\n"
         f"- Actual native weights loaded and evaluated: {str(receipt.get('actual_model', False)).lower()}\n"
         f"- Immutable V9B release {RELEASE_ID}; six assets SHA-256 verified; 617,426,443 coefficients; 27 banks / 56 blocks.\n"
+        f"{diag_line}"
+        f"{cmp_line}"
         f"- CPU seconds: {receipt.get('cpu_seconds', receipt.get('inference_seconds', 'n/a'))}; "
         f"peak RSS bytes: {receipt.get('peak_rss_bytes', receipt.get('process_peak_rss_bytes', 'n/a'))}\n"
         "- Checkpoint writes: 0; published model/corpus/validation content: none.\n"
@@ -1007,6 +1703,7 @@ def main():
         return 2
     start_wall = time.perf_counter()
     start_cpu = time.process_time()
+    soft_deadline_wall = start_wall + SOFT_DEADLINE_SECONDS
     root = args.work_root
     os.makedirs(root, mode=0o700, exist_ok=True)
     os.chmod(root, 0o700)
@@ -1060,7 +1757,45 @@ def main():
         )
         if stage == "H-003":
             _CURRENT_PHASE = "H003_native_evaluation"
-            result = run_h003(model, tokenizer, volume, graph)
+            script_sha = _script_sha256(args.bridge_dir)
+            h003_model, h003_tok = model, tokenizer
+            model = tokenizer = None
+            def _release_main():
+                nonlocal h003_model, h003_tok
+                h003_model = None
+                h003_tok = None
+            result = run_h003(
+                h003_model,
+                h003_tok,
+                volume,
+                graph,
+                bridge_dir=args.bridge_dir,
+                state_session=state_session,
+                token=token,
+                parent_run_id=parent_run_id,
+                script_sha256=script_sha,
+                soft_deadline_wall=soft_deadline_wall,
+                release_callback=_release_main,
+            )
+            if result["status"] == "PARTIAL_PROGRESS_SAVED":
+                _CURRENT_PHASE = "checkpoint_immutability_check"
+                import private_v9b_bundle
+                if private_v9b_bundle.inventory(volume) != original_inventory:
+                    raise RuntimeError("checkpoint_inventory_changed")
+                print(json.dumps({
+                    "status": "PARTIAL_PROGRESS_SAVED",
+                    "stage": stage,
+                    "actual_model": True,
+                    "parent_run_id": parent_run_id,
+                    "completed_count": result["completed_count"],
+                    "tested": result["tested"],
+                    "resume_cursor": result["resume_cursor"],
+                    "effective_batch_size": result["effective_batch_size"],
+                    "cpu_seconds": round(time.process_time() - start_cpu, 4),
+                    "peak_rss_bytes": max(result.get("process_peak_rss_bytes", 0), _rss()),
+                    "checkpoint_writes": 0,
+                }, sort_keys=True), flush=True)
+                return 0
             result["status"] = "BASELINE_MATCH" if result["status"] == "BASELINE_MATCH" else "BASELINE_DRIFT"
         else:
             del model
@@ -1106,6 +1841,7 @@ def main():
             "banks": result.get("neural_banks", EXPECTED_BANKS),
             "blocks": result.get("expansion_blocks", EXPECTED_BLOCKS),
             "accuracy": result.get("exact_accuracy", result.get("mean_delta_pp")),
+            "effective_batch_size": result.get("effective_batch_size"),
             "cpu_seconds": result["cpu_seconds"],
             "peak_rss_bytes": result["peak_rss_bytes"],
             "checkpoint_writes": 0,

@@ -13,6 +13,9 @@ import urllib.request
 REPOSITORY = "ahmednabeelshah/vincent-ai"
 STATE_BRANCH = "research/vincent-frontier-autonomy-state"
 STATE_PATH = "frontier_state/native_v9b_activation.json"
+PROGRESS_PATH = "frontier_state/native_v9b_progress.json"
+PROGRESS_SCHEMA = "vincent-native-v9b-progress-v1"
+MAX_RESUME_ATTEMPTS = 12
 STAGES = ("H-003", "H-004", "H-006")
 RELEASE_ID = 484448688
 ASSET_COUNT = 6
@@ -41,8 +44,8 @@ def request(method: str, url: str, token: str, payload: dict | None = None):
         return response.status, json.loads(raw) if raw else None
 
 
-def read_state(token: str):
-    url = f"{API}/repos/{REPOSITORY}/contents/{STATE_PATH}?ref={STATE_BRANCH}"
+def _read_json_file(path: str, token: str):
+    url = f"{API}/repos/{REPOSITORY}/contents/{path}?ref={STATE_BRANCH}"
     try:
         _, entry = request("GET", url, token)
     except urllib.error.HTTPError as exc:
@@ -50,6 +53,14 @@ def read_state(token: str):
             return None
         raise
     return json.loads(base64.b64decode(entry["content"]).decode("utf-8"))
+
+
+def read_state(token: str):
+    return _read_json_file(STATE_PATH, token)
+
+
+def read_progress(token: str):
+    return _read_json_file(PROGRESS_PATH, token)
 
 
 def _receipt_integrity_ok(receipt: dict) -> bool:
@@ -124,18 +135,75 @@ def next_stage(state: dict | None, parent_run_id: str, *, now: datetime | None =
     return STAGES[index]
 
 
+def resumable_h003(progress: dict | None, parent_run_id: str, *, now: datetime | None = None) -> bool:
+    now = now or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        raise ValueError("continuation_clock_must_be_timezone_aware")
+    if now >= AUTHORIZATION_EXPIRES_UTC:
+        return False
+    if not isinstance(progress, dict) or not parent_run_id.isdigit():
+        return False
+    if progress.get("schema") != PROGRESS_SCHEMA:
+        return False
+    if progress.get("status") != "PARTIAL_PROGRESS_SAVED":
+        return False
+    if progress.get("stage") != "H-003":
+        return False
+    if progress.get("release_id") != RELEASE_ID:
+        return False
+    if progress.get("checkpoint_writes") != 0 or progress.get("model_or_data_published") is not False:
+        return False
+    if progress.get("tested") != 176:
+        return False
+    completed = progress.get("completed_count")
+    attempts = progress.get("resume_attempts")
+    if type(completed) is not int or not (0 < completed < 176):
+        return False
+    if type(attempts) is not int or not (0 <= attempts < MAX_RESUME_ATTEMPTS):
+        return False
+    if str(progress.get("last_parent_run_id", "")) != parent_run_id:
+        return False
+    return True
+
+
+def next_action(
+    state: dict | None,
+    progress: dict | None,
+    parent_run_id: str,
+    *,
+    now: datetime | None = None,
+):
+    stage = next_stage(state, parent_run_id, now=now)
+    if stage is not None:
+        return stage
+    if isinstance(state, dict) and state.get("stage_index", 0) in (0, 1):
+        if state.get("stage_index", 0) == 1 and stage_chain_accepted(state, 1):
+            return None
+        if resumable_h003(progress, parent_run_id, now=now):
+            return "H-003-RESUME"
+    elif state is None and resumable_h003(progress, parent_run_id, now=now):
+        return "H-003-RESUME"
+    return None
+
+
 def admit(token: str, parent_run_id: str) -> bool:
-    return next_stage(read_state(token), parent_run_id) is not None
+    return next_action(read_state(token), read_progress(token), parent_run_id) is not None
 
 
 def dispatch(token: str):
     state = read_state(token)
-    if not isinstance(state, dict):
-        print("NATIVE_SEQUENCE_NOT_READY")
-        return False
-    parent_run_id = str(state.get("last_parent_run_id", ""))
-    stage = next_stage(state, parent_run_id)
-    if stage is None:
+    progress = read_progress(token)
+    parent_run_id = ""
+    if isinstance(state, dict):
+        parent_run_id = str(state.get("last_parent_run_id", ""))
+    action = next_action(state, progress, parent_run_id) if parent_run_id else None
+    if action is None and isinstance(progress, dict):
+        prog_parent = str(progress.get("last_parent_run_id", ""))
+        if prog_parent.isdigit():
+            action = next_action(state, progress, prog_parent)
+            if action == "H-003-RESUME":
+                parent_run_id = prog_parent
+    if action is None:
         print("NATIVE_SEQUENCE_COMPLETE_OR_NOT_VERIFIED")
         return False
     url = f"{API}/repos/{REPOSITORY}/dispatches"
@@ -148,7 +216,7 @@ def dispatch(token: str):
     )
     if status != 204:
         raise RuntimeError("native_continuation_dispatch_failed")
-    print(f"NATIVE_CONTINUATION_DISPATCHED next_stage={stage}")
+    print(f"NATIVE_CONTINUATION_DISPATCHED next_stage={action}")
     return True
 
 

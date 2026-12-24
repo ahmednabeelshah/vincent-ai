@@ -2,7 +2,13 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-from scripts.vincent_native_v9b_continuation import next_stage
+from scripts.vincent_native_v9b_continuation import (
+    MAX_RESUME_ATTEMPTS,
+    PROGRESS_SCHEMA,
+    next_action,
+    next_stage,
+    resumable_h003,
+)
 
 
 class NativeContinuationTests(unittest.TestCase):
@@ -26,6 +32,22 @@ class NativeContinuationTests(unittest.TestCase):
                          historical_reference_exact=12)
         else:
             value.update(status="ACCEPTED", finite=True, seed_count=3)
+        value.update(changes)
+        return value
+
+    def progress(self, parent="51525093692", **changes):
+        value = {
+            "schema": PROGRESS_SCHEMA,
+            "status": "PARTIAL_PROGRESS_SAVED",
+            "stage": "H-003",
+            "release_id": 484448688,
+            "tested": 176,
+            "completed_count": 64,
+            "resume_attempts": 1,
+            "last_parent_run_id": parent,
+            "checkpoint_writes": 0,
+            "model_or_data_published": False,
+        }
         value.update(changes)
         return value
 
@@ -120,6 +142,39 @@ class NativeContinuationTests(unittest.TestCase):
         recovered = self.receipt("H-003", "51535500000", status="BASELINE_MATCH", exact_correct=12)
         state = {"stage_index": 1, "last_parent_run_id": "51535500000", "receipts": [failed, recovered]}
         self.assertEqual(next_stage(state, "51535500000"), "H-004")
+
+    def test_resumable_h003_continuation_is_bounded_and_never_skips_gate(self):
+        self.assertTrue(resumable_h003(self.progress(), "51525093692"))
+        self.assertEqual(
+            next_action({"stage_index": 0, "receipts": []}, self.progress(), "51525093692"),
+            "H-003-RESUME",
+        )
+        # Accepted H-003 advances to H-004 rather than resuming.
+        self.assertEqual(
+            next_action(self.state(1, "H-003"), self.progress(), "51525093692"),
+            "H-004",
+        )
+        # Completed or drifted state without partial progress stops.
+        self.assertIsNone(next_action({"stage_index": 0, "receipts": []}, None, "51525093692"))
+        for bad in (
+            {"status": "COMPLETED"},
+            {"stage": "H-004"},
+            {"release_id": 484448687},
+            {"completed_count": 0},
+            {"completed_count": 176},
+            {"resume_attempts": MAX_RESUME_ATTEMPTS},
+            {"checkpoint_writes": 1},
+            {"model_or_data_published": True},
+            {"last_parent_run_id": "999"},
+            {"schema": "bad"},
+        ):
+            with self.subTest(bad=bad):
+                self.assertFalse(resumable_h003(self.progress(**bad), "51525093692"))
+        self.assertFalse(resumable_h003(
+            self.progress(),
+            "51525093692",
+            now=datetime(2027, 1, 1, 0, 0, tzinfo=timezone.utc),
+        ))
 
 
 if __name__ == "__main__":
