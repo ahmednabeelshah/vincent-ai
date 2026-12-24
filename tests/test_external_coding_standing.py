@@ -180,6 +180,34 @@ class StandingTests(unittest.TestCase):
         failed[1]["task_id"] = failed[0]["task_id"]
         self.assertIsNone(standing.evidence_coding_route({"tasks": failed}))
 
+        # If the debugging route itself later has two independent no-op
+        # failures, select the remaining approved coding model, not the old one.
+        failed[1]["task_id"] = "auto-research-three"
+        failed.extend([
+            {"task_id": "auto-research-debug-one", "last_error_code": "PATCH_EMPTY",
+             "last_failure_diagnostics": {"validation_rule": "PATCH_EMPTY",
+               "model_usage": {"by_model": {MODEL_REGISTRY["debugging"]:
+                 {"requests": 2, "input_tokens": 1, "output_tokens": 1}}}}},
+            {"task_id": "auto-research-debug-two", "last_error_code": "PATCH_EMPTY",
+             "last_failure_diagnostics": {"validation_rule": "PATCH_EMPTY",
+               "model_usage": {"by_model": {MODEL_REGISTRY["debugging"]:
+                 {"requests": 2, "input_tokens": 1, "output_tokens": 1}}}}},
+        ])
+        self.assertEqual(
+            standing.evidence_coding_route({"tasks": failed}),
+            MODEL_REGISTRY["coding"],
+        )
+        for role in ("coding", "reasoning"):
+            for index in range(2):
+                failed.append({
+                    "task_id": f"auto-research-{role}-{index}",
+                    "last_error_code": "PATCH_EMPTY",
+                    "last_failure_diagnostics": {"validation_rule": "PATCH_EMPTY",
+                        "model_usage": {"by_model": {MODEL_REGISTRY[role]:
+                            {"requests": 2, "input_tokens": 1, "output_tokens": 1}}}},
+                })
+        self.assertTrue(standing.coding_route_exhausted({"tasks": failed}))
+
     def test_noop_aware_task_template_is_immutable_and_explicit(self):
         spec = {
             "scopes": [{"path": "vincent/sample.py", "kind": "class", "name": "Sample",
