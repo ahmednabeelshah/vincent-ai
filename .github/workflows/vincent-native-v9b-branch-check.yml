@@ -4,6 +4,7 @@ on:
     branches: [research/native-v9b-inplace-restore-20261224]
     paths:
       - 'scripts/vincent_native_v9b.py'
+      - 'scripts/vincent_native_v9b_restore_probe.py'
       - 'bridge/native_recovery.py'
       - 'bridge/test_recovery.py'
       - '.github/workflows/vincent-native-v9b-cpu.yml'
@@ -22,7 +23,7 @@ env:
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -56,6 +57,10 @@ jobs:
           from pathlib import Path
           source = Path("scripts/vincent_native_v9b.py").read_text()
           ast.parse(source)
+          probe = Path("scripts/vincent_native_v9b_restore_probe.py").read_text()
+          ast.parse(probe)
+          assert "NATIVE_RESTORE_OK" in probe
+          assert "phase_hook" in Path("bridge/native_recovery.py").read_text()
           workflow = Path(".github/workflows/vincent-native-v9b-cpu.yml").read_text()
           assert "ubuntu-24.04" in workflow
           assert "workflow_run:" in workflow
@@ -106,3 +111,14 @@ jobs:
           raise SystemExit(pytest.main(["-q", "-p", "no:cacheprovider",
                                        "../bridge/test_recovery.py"]))
           PY
+
+      - name: Restore actual immutable V9B checkpoint and verify FP32 inference
+        shell: bash
+        env:
+          VINCENT_ENGINE_DIR: "${{ github.workspace }}/v9b-engine"
+          VINCENT_PRIVATE_WORK_ROOT: "${{ runner.temp }}/vincent-native-v9b-restore-probe"
+          PYTHONPATH: "${{ github.workspace }}/v9b-engine:${{ github.workspace }}/bridge"
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 1140s \
+            "$RUNNER_TEMP/v9b-venv/bin/python" scripts/vincent_native_v9b_restore_probe.py
