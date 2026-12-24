@@ -97,7 +97,7 @@ jobs:
   external-coding:
     # Reuse this existing five-minute controller cadence. The reusable workflow
     # has its own owner/task authorization and provider quota/lease gates.
-    if: (github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')) || (github.ref == 'refs/heads/research/quota-aware-external-coding-20261224' && github.event_name == 'push')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     uses: ./.github/workflows/vincent-unified-experiment-queue.yml
     permissions:
       contents: write
