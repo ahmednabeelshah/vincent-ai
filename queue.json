@@ -25,7 +25,7 @@
           "Preserve provider-native output limits and continuation; do not add artificial token caps",
           "No quota bypass"
         ],
-        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's \u20b90 expenditure constraint.",
+        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's ₹0 expenditure constraint.",
         "source": "Explicit owner authorization in ChatGPT conversation",
         "stop_conditions": [
           "Any provider billing/charge indication",
@@ -483,6 +483,66 @@
       ],
       "test_ram_mb": 4096,
       "test_timeout_seconds": 120
+    },
+    {
+      "context_paths": [
+        "vincent/benchmarks/metrics.py",
+        "tests/candidate_contracts/metrics_logsumexp.py"
+      ],
+      "editable_paths": [
+        "vincent/benchmarks/metrics.py"
+      ],
+      "target_branch": "main",
+      "test_ram_mb": 4096,
+      "task_id": "benchmark-logsumexp-positive-infinity-003",
+      "status": "QUEUED",
+      "logical_base_sha": "f669ea2987541c8713b2a64c5691b3235914b630",
+      "owner_authorized_live_cycles_started": 0,
+      "opportunity_evidence": "f9c3f1f11ec976fa9044343abd7e877867c9708a2610c3ac69229e33ad51155e",
+      "experiment_spec": {
+        "scopes": [
+          {
+            "path": "vincent/benchmarks/metrics.py",
+            "kind": "function",
+            "name": "logsumexp",
+            "nodes": 83,
+            "loops": 1,
+            "branches": 2
+          }
+        ],
+        "files": {
+          "vincent/benchmarks/metrics.py": "906794b78fc35c3115d0f034f03b3e710376b8b1a8ec0c23e8f0e22733d2fd81"
+        },
+        "test": "tests/candidate_contracts/metrics_logsumexp.py",
+        "test_sha256": "08cf961d14a4b324a64a926b96de6f50039ec05120bcbd9bbc57492104751b4a",
+        "experiment": "regression_or_efficiency"
+      },
+      "test_timeout_seconds": 600,
+      "test_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/candidate_contracts/metrics_logsumexp.py"
+      ],
+      "task": "Fix only logsumexp(xs) in vincent/benchmarks/metrics.py so positive infinity returns positive infinity unless NaN is present; propagate NaN regardless of ordering; preserve stable finite computation, empty/all-negative-infinity results, generator support, signature and TruthfulQA MC2 finite behavior. Return exactly the complete marked structured function requested by the trusted engine, not a raw unified diff. Immutable independent CPU contract is tests/candidate_contracts/metrics_logsumexp.py; require repeated baseline failure and repeated candidate pass. Do not modify any other function, tests, checkpoints, workflow or dependencies.",
+      "owner_authorization": {
+        "owner_authorized": true,
+        "authorized_task_id": "benchmark-logsumexp-positive-infinity-003",
+        "billing_status": "UNVERIFIED",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "allow_cpu_self_correction": true,
+        "date": "2026-12-24",
+        "offline_verification_run": 51551994709,
+        "source": "Explicit fresh owner authorization in 2026-12-24 conversation; one logical cycle, with allowed regeneration and self-correction; standing research only if genuine live proof passes",
+        "stop_conditions": [
+          "Provider billing/auth/security hold",
+          "Unverified quota reset hold",
+          "No replay of consumed or ambiguous cycle",
+          "No automatic promotion"
+        ]
+      }
     }
   ]
 }
