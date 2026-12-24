@@ -1,0 +1,30 @@
+{
+  "base_used_tokens": 0,
+  "billing_blocked": false,
+  "daily_allowance": 5000000,
+  "date_utc": "2026-12-24",
+  "expired_uncertain_tokens": 0,
+  "external_used_tokens": 0,
+  "last_updated_at": 1798134153.5971262,
+  "personal_reserve": 2000000,
+  "previous_day": null,
+  "provider": "inferaft",
+  "request_count": 1,
+  "reservations": {},
+  "reset_at_epoch": 1798156800,
+  "run_usage": {
+    "pr102-live-probes-20261224": {
+      "expired_uncertain_tokens": 0,
+      "request_count": 1,
+      "vincent_completion_tokens": 3526,
+      "vincent_prompt_tokens": 9000,
+      "vincent_used_tokens": 12526
+    }
+  },
+  "schema_version": 2,
+  "telemetry": null,
+  "vincent_cap": 3000000,
+  "vincent_completion_tokens": 3526,
+  "vincent_prompt_tokens": 9000,
+  "vincent_used_tokens": 12526
+}
