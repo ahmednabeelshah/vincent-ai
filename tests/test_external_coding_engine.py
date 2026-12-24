@@ -1006,6 +1006,9 @@ class PatchValidationDiagnosticsContracts(unittest.TestCase):
         patch = self._patch("@@ -1 +1 @@\n-a = 1\n+a = 2\n+b = 3\n")
         normalized, corrections = normalize_unified_diff_hunks(patch)
         self.assertEqual(corrections, 1)
+        with self.assertRaises(PatchValidationError) as unnormalized:
+            validate_patch(patch, ["src/sample.py"])
+        self.assertEqual(unnormalized.exception.code, "PATCH_HUNK_COUNTS_UNNORMALIZED")
         self.assertIn("@@ -1,1 +1,2 @@", normalized)
         self.assertIn("+b = 3", normalized)
         self.assertEqual(validate_patch(normalized, ["src/sample.py"]), ["src/sample.py"])
@@ -1061,6 +1064,12 @@ class PatchValidationDiagnosticsContracts(unittest.TestCase):
                 with self.assertRaises(PatchValidationError) as caught:
                     extract_unified_diff(value)
                 self.assertEqual(caught.exception.code, expected)
+ 
+    def test_diff_without_hunks_is_rejected(self):
+        patch = "diff --git a/src/sample.py b/src/sample.py\\n--- a/src/sample.py\\n+++ b/src/sample.py\\n"
+        with self.assertRaises(PatchValidationError) as caught:
+            validate_patch(patch, ["src/sample.py"])
+        self.assertEqual(caught.exception.code, "PATCH_HUNK_MISSING")
 
     def test_unclosed_patch_fence_is_reported_as_truncated(self):
         value = chr(96) * 3 + "diff\n" + self._patch("@@ -1 +1 @@\n-a = 1\n+a = 2\n")
