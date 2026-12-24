@@ -225,7 +225,20 @@
         "patch_format_corrections": 0,
         "patch_sha256": "1b9fb7f9e52e93bbe0d0b0aec55464dc7c7334455c3d4b9f35a0d953cc741aeb",
         "stage": "correction_validation",
-        "validation_rule": "PATCH_EMPTY"
+        "validation_rule": "PATCH_EMPTY",
+        "run_id": "51580513617",
+        "patch_regeneration_attempts": 1,
+        "patch_regeneration_rules": [
+          "PATCH_EMPTY"
+        ],
+        "retry_eligible": false,
+        "request_count": 3,
+        "input_tokens": 30527,
+        "output_tokens": 5555,
+        "models": {
+          "coding": "system.ai.gpt-oss-120b",
+          "reasoning": "system.ai.gpt-oss-120b"
+        }
       },
       "status": "REVIEW_HOLD",
       "task_id": "auto-research-613a2ac080df51deec56af9e6618905c",
