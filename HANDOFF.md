@@ -626,3 +626,14 @@ Issue #86 was updated with the two exact live receipt outcomes and the four rema
 Recommended owner sequence: #94 (then reconcile #91); #97; #98; #99; #100; then merge #101 into its research benchmark base branch (not main). Re-run current-main checks after each main merge because the PR base SHAs may move. Do not merge #91 until its orchestration gap is closed. No PR was merged by the assistant.
 
 Spend remains ₹0 additional. No GPU, paid inference, Databricks CPU submission, deployment, automatic promotion, checkpoint mutation, or Claude/AntiGravity implementation was performed.
+
+
+### Merge-base freshness correction (2026-12-24 IST)
+
+Compared the current main commit `2dd1685f2f874a9f5936b28eca67a405cbd0747c` directly with each PR head:
+- #94 is diverged: head contains 30 commits beyond its merge base, while current main has 27 commits beyond that merge base. Its recorded green CI `51612402265` is not current-main validation.
+- #97 is diverged: head contains 6 commits beyond its merge base, while current main has 12 commits beyond it. Its recorded green CI `51613886581` / `51613886518` is not current-main validation.
+- #98, #99, and #100 are directly based on current main commit `2dd1685f2f874a9f5936b28eca67a405cbd0747c` (zero commits behind at comparison time).
+- #101 targets `research/actual-50prompt-cpu-benchmark-20261224`, intentionally not main; its portable runtime CI `51618769453` passed on the research branch.
+
+Therefore, owner sequence must start by refreshing/reconciling #94 and #97 against current main and rerunning their full required checks before either merge. #94 still precedes #91 because both touch external-coding worker/pipeline files. #98 must be merged before final reviewed-source eligibility for the 50-prompt notebook. #99/#100 can be reviewed against their current-main base; #101 remains a research-branch integration after the required primitive/cache dependencies are present. Do not treat GitHub's stale `mergeable=true` metadata or historical green CI as a substitute for fresh current-main CI.
