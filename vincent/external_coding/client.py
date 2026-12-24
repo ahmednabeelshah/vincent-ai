@@ -1,6 +1,8 @@
 """Minimal Unity Gateway client for Vincent external coding."""
 from __future__ import annotations
 import json, os, re, time, urllib.error, urllib.request
+from email.utils import parsedate_to_datetime
+from datetime import timezone
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
@@ -28,12 +30,93 @@ class ConfigurationError(CodingEngineError): pass
 class ContextWindowError(CodingEngineError): pass
 class EmptyModelResponse(CodingEngineError): pass
 class ProviderError(CodingEngineError):
-    def __init__(self, message, status_code=None, code="PROVIDER_ERROR"):
+    def __init__(self, message, status_code=None, code="PROVIDER_ERROR",
+                 retry_after_seconds=None, retry_at_epoch=None):
         super().__init__(message)
         self.status_code, self.code = status_code, code
+        self.retry_after_seconds = retry_after_seconds
+        self.retry_at_epoch = retry_at_epoch
 class ModelUnavailableError(ProviderError): pass
 class QuotaExceededError(ProviderError): pass
+class TemporaryProviderUnavailableError(ProviderError): pass
 class AuthenticationError(ProviderError): pass
+
+
+def _retry_seconds(value, now=None):
+    """Parse delta-seconds or an HTTP-date without retaining raw headers."""
+    if value is None:
+        return None
+    now = time.time() if now is None else float(now)
+    try:
+        number = float(str(value).strip())
+        return max(0.0, number) if number >= 0 else None
+    except (TypeError, ValueError):
+        pass
+    try:
+        parsed = parsedate_to_datetime(str(value))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return max(0.0, parsed.timestamp() - now)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _retry_metadata(headers, error_payload):
+    """Extract numeric retry metadata from standard headers and RetryInfo bodies."""
+    now = time.time()
+    delay = None
+    reset_at = None
+    if headers is not None:
+        delay = _retry_seconds(headers.get("Retry-After"))
+        if delay is None:
+            millis = _retry_seconds(headers.get("Retry-After-Ms") or headers.get("retry-after-ms"))
+            if millis is not None:
+                delay = millis / 1000.0
+        for name in ("X-RateLimit-Reset", "X-Rate-Limit-Reset", "X-Quota-Reset"):
+            raw = headers.get(name)
+            try:
+                value = float(str(raw).strip())
+                if value > 0:
+                    reset_at = value if value > 1000000000 else now + value
+                    break
+            except (TypeError, ValueError):
+                continue
+    payloads = [error_payload] if isinstance(error_payload, Mapping) else []
+    for payload in payloads:
+        details = payload.get("details")
+        if isinstance(details, list):
+            payloads.extend(item for item in details if isinstance(item, Mapping))
+    for payload in payloads:
+        if delay is None:
+            for key in ("retry_after_seconds", "retry_after", "retry_delay"):
+                if key in payload:
+                    raw = payload.get(key)
+                    if isinstance(raw, str) and raw.strip().lower().endswith("s"):
+                        raw = raw.strip()[:-1]
+                    delay = _retry_seconds(raw)
+                    if delay is not None:
+                        break
+        if reset_at is None:
+            for key in ("retry_at_epoch", "reset_at", "quota_reset_at", "reset_time"):
+                raw = payload.get(key)
+                if raw is None:
+                    continue
+                try:
+                    value = float(raw)
+                    reset_at = value if value > 1000000000 else now + max(0.0, value)
+                except (TypeError, ValueError):
+                    try:
+                        parsed = parsedate_to_datetime(str(raw))
+                        if parsed.tzinfo is None:
+                            parsed = parsed.replace(tzinfo=timezone.utc)
+                        reset_at = parsed.timestamp()
+                    except (TypeError, ValueError, OverflowError):
+                        reset_at = None
+                if reset_at is not None:
+                    break
+    if delay is not None and reset_at is None:
+        reset_at = now + delay
+    return delay, reset_at
 
 def estimate_tokens(value: str) -> int:
     return max(1, (len(value.encode("utf-8")) + 2) // 3)
