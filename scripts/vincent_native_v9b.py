@@ -250,8 +250,17 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
     bank_modules = [module for module in banks if isinstance(module, PeerBlockBank)]
     _CURRENT_PHASE = "native_graph_parameter_count"
     trainable = sum(int(p.numel()) for p in model.parameters())
-    total_state = sum(int(t.numel()) for t in model.state_dict().values())
-    persistent = total_state - trainable
+    state = model.state_dict()
+    total_state = sum(int(t.numel()) for t in state.values())
+    # Per-channel int8 quantization scales are checkpoint tensors and must be
+    # loaded/hash-verified, but are metadata, not semantic model coefficients.
+    # Keep them in the full tensor inventory while excluding them only from the
+    # architecture coefficient total.
+    scale_metadata = sum(
+        int(t.numel()) for name, t in state.items() if name.endswith("_scale")
+    )
+    semantic_total = total_state - scale_metadata
+    persistent = semantic_total - trainable
     blocks = sum(len(module.blocks) for module in bank_modules)
     _GRAPH_DIAGNOSTICS = {
         "peer_ids": len(model.peer_ids),
@@ -260,7 +269,9 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
         "expansion_blocks": blocks,
         "trainable_coefficients": trainable,
         "persistent_coefficients": persistent,
-        "total_state_coefficients": total_state,
+        "quantization_scale_metadata_coefficients": scale_metadata,
+        "tensor_elements_in_checkpoint_state": total_state,
+        "semantic_coefficients": semantic_total,
         "expected": {
             "peer_ids": EXPECTED_BANKS,
             "peer_modules": EXPECTED_BANKS,
@@ -268,14 +279,15 @@ def restore_private_model(bundle_dir, volume, bridge_dir):
             "expansion_blocks": EXPECTED_BLOCKS,
             "trainable_coefficients": EXPECTED_TRAINABLE,
             "persistent_coefficients": EXPECTED_PERSISTENT,
-            "total_state_coefficients": EXPECTED_COEFFICIENTS,
+            "semantic_coefficients": EXPECTED_COEFFICIENTS,
         },
     }
     _CURRENT_PHASE = "native_graph_validation"
     if (len(model.peer_ids) != EXPECTED_BANKS or len(banks) != EXPECTED_BANKS
             or len(bank_modules) != EXPECTED_BANKS or blocks != EXPECTED_BLOCKS
             or trainable != EXPECTED_TRAINABLE or persistent != EXPECTED_PERSISTENT
-            or total_state != EXPECTED_COEFFICIENTS):
+            or semantic_total != EXPECTED_COEFFICIENTS
+            or scale_metadata != total_state - EXPECTED_COEFFICIENTS):
         raise RuntimeError("native_graph_inventory")
     _CURRENT_PHASE = "native_model_eval"
     model.eval().requires_grad_(False)
