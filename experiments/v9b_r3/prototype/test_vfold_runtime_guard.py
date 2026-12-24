@@ -5,6 +5,7 @@ import json
 import os
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from experiments.v9b_r3.prototype.vfold_runtime_guard import (
@@ -16,6 +17,7 @@ from experiments.v9b_r3.prototype.vfold_runtime_guard import (
     verified_private_artifact,
     verify_manifest,
     write_manifest,
+    load_verified_runtime,
 )
 
 TOPOLOGY = {
@@ -119,6 +121,45 @@ class VFoldRuntimeGuardTests(unittest.TestCase):
         with self.assertRaises(ArtifactError):
             admitted_threads(0)
 
+    def test_native_abi_identity_is_required_and_verified(self):
+        class Fn:
+            def __init__(self, value):
+                self.value = value
+                self.restype = None
+            def __call__(self, *args):
+                return self.value
+
+        class FakeLibrary:
+            vf_load_checked = Fn(None)
+            vf_model_free = Fn(0)
+            vf_cache_new_checked = Fn(None)
+            vf_cache_reset_checked = Fn(0)
+            vf_cache_free_checked = Fn(0)
+            vf_step_checked = Fn(0)
+            vf_set_threads_checked = Fn(0)
+            vf_runtime_abi_version = Fn(1)
+            vf_backend_name = Fn(b"avx512")
+            vf_cpu_supports_avx512 = Fn(1)
+
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            artifact = root / "operators.bin"
+            artifact.write_bytes(b"synthetic-only-artifact")
+            library = root / "libvfold.so"
+            library.write_bytes(b"synthetic-library-placeholder")
+            manifest = root / "operators.manifest.json"
+            write_manifest(
+                artifact, manifest, topology=TOPOLOGY, precision="fp32",
+                backend="avx512", runtime_library=library,
+            )
+            trusted = hashlib.sha256(manifest.read_bytes()).hexdigest()
+            with mock.patch("ctypes.CDLL", return_value=FakeLibrary()):
+                with self.assertRaises(ArtifactError):
+                    load_verified_runtime(
+                        manifest, expected_manifest_sha256=trusted,
+                        features={"avx512f", "avx512bw"},
+                    )
+
     def test_legacy_c_abi_rejected(self):
         class Legacy:
             def vf_load(self): pass
@@ -127,7 +168,9 @@ class VFoldRuntimeGuardTests(unittest.TestCase):
         missing = c_abi_missing(Legacy())
         self.assertIn("vf_model_free", missing)
         self.assertIn("vf_step_checked", missing)
-        self.assertGreaterEqual(len(missing), 7)
+        self.assertIn("vf_runtime_abi_version", missing)
+        self.assertIn("vf_cpu_supports_avx512", missing)
+        self.assertGreaterEqual(len(missing), 10)
 
 
 if __name__ == "__main__":

@@ -55,6 +55,27 @@ jobs:
           /tmp/vincpu/bin/python -m pytest tests/test_cpu_actual_validation_notebook.py -q
           /tmp/vincpu/bin/python -m unittest experiments.v9b_r3.prototype.test_vfold_runtime_guard -v
           /tmp/vincpu/bin/python -m unittest experiments.v9b_r3.test_cpu_certificates -v
+      - name: Test versioned C artifact manifests and portable backend selection
+        run: /tmp/vincpu/bin/python -m unittest -v experiments.v9b_r3.prototype.test_vfold_runtime_guard
+      - name: Detect AVX-512 for checked C ABI smoke
+        id: guard-isa
+        shell: bash
+        run: |
+          if grep -qw avx512f /proc/cpuinfo && grep -qw avx512bw /proc/cpuinfo; then
+            echo "supported=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "supported=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build checked C ABI and verify fail-closed ISA guard
+        if: steps.guard-isa.outputs.supported == 'true'
+        run: |
+          PROTO_WORK="$RUNNER_TEMP/vfold-checked"
+          mkdir -p "$PROTO_WORK"
+          tar -xJf experiments/v9b_r3/prototype/cpu-prototype-e1.tar.xz -C "$PROTO_WORK"
+          cc -O3 -march=native -fopenmp -pthread -shared -fPIC -I"$PROTO_WORK" \
+            experiments/v9b_r3/prototype/vfold_checked.c -o "$PROTO_WORK/libvfold_checked.so" -lm
+          PYTHONPATH="$GITHUB_WORKSPACE" /tmp/vincpu/bin/python \
+            experiments/v9b_r3/prototype/vfold_isa_smoke.py "$PROTO_WORK/libvfold_checked.so"
       - name: Detect original prototype AVX-512 requirements
         if: contains(github.event.head_commit.message, '[full-fpoc]')
         id: isa

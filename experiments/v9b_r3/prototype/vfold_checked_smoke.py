@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from experiments.v9b_r3.prototype.vfold_runtime_guard import (
+    cpu_features,
     load_verified_runtime,
     sha256_file,
     verified_private_artifact,
@@ -41,8 +42,14 @@ def main(root: str):
     trusted_manifest_sha = sha256_file(manifest_path)
     verified = load_verified_runtime(
         manifest_path, expected_manifest_sha256=trusted_manifest_sha,
-        features={"avx512f", "avx512bw"},
+        features=cpu_features(),
     )
+    if verified["backend"] == "torch_cpu":
+        print("VFOLD_CHECKED_CPU_FALLBACK_PASS", json.dumps({
+            "runtime_backend": "torch_cpu",
+            "native_library_loaded": False,
+        }, sort_keys=True), flush=True)
+        return
     assert verified["backend"] == "avx512"
     lib = verified["library"]
     void = ctypes.c_void_p

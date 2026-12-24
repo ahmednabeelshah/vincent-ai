@@ -2,9 +2,10 @@
  * Compile with vfold.c reachable on the include path:
  * cc -O3 -march=native -fopenmp -pthread -shared -fPIC -I<prototype-dir> vfold_checked.c -o libvfold_checked.so -lm
  *
- * The legacy kernel is still AVX-512-only. The wrapper fails closed on malformed
- * artifacts, serializes access to legacy global scratch/hook state, checks model
- * and cache ownership, bounds tokens/context, and exposes explicit destructors.
+ * The checked ABI is baseline-ISA code and refuses load/step unless AVX-512F/BW
+ * are present. The legacy compute kernel remains AVX-512-only; AVX2/scalar C kernels
+ * are not yet implemented. The wrapper validates artifacts, serializes legacy
+ * global scratch/hook state, checks ownership, bounds context, and exposes destructors.
  */
 #define _GNU_SOURCE
 #include "vfold.c"

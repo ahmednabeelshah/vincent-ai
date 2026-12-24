@@ -333,6 +333,9 @@ def c_abi_missing(library: Any) -> list[str]:
         "vf_cache_free_checked",
         "vf_step_checked",
         "vf_set_threads_checked",
+        "vf_runtime_abi_version",
+        "vf_backend_name",
+        "vf_cpu_supports_avx512",
     )
     return [name for name in required if not hasattr(library, name)]
 
@@ -365,4 +368,14 @@ def load_verified_runtime(
     missing = c_abi_missing(library)
     if missing:
         raise ArtifactError(f"hardened runtime ABI is incomplete: {', '.join(missing)}")
+    library.vf_runtime_abi_version.restype = ctypes.c_int
+    library.vf_backend_name.restype = ctypes.c_char_p
+    library.vf_cpu_supports_avx512.restype = ctypes.c_int
+    if library.vf_runtime_abi_version() != 2:
+        raise ArtifactError("native runtime ABI version mismatch")
+    native_backend = library.vf_backend_name()
+    if not native_backend or native_backend.decode("ascii", errors="strict") != backend:
+        raise ArtifactError("native runtime backend does not match the trusted manifest")
+    if backend == "avx512" and library.vf_cpu_supports_avx512() != 1:
+        raise ArtifactError("native AVX-512 backend is not supported by this CPU")
     return {"backend": backend, "library": library, **verified}

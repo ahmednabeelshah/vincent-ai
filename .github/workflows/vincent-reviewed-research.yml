@@ -1,3 +1,4 @@
+# Checked C ABI now reports runtime ABI/backend and fails closed without AVX-512F/BW.
 # Actual-checkpoint child now uses the repository's previously validated private restore path.
 # Native-engine inference compatibility excludes only separate trainer integration tests.
 # Engine-compatibility CI runs with the pinned native source first on sys.path.
