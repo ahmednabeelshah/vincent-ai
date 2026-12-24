@@ -1,3 +1,4 @@
+# Actual-checkpoint child now uses the repository's previously validated private restore path.
 # Native-engine inference compatibility excludes only separate trainer integration tests.
 # Engine-compatibility CI runs with the pinned native source first on sys.path.
 # Stage II source review: immutable engine commit 957dec79 is pinned by the CPU notebook.
