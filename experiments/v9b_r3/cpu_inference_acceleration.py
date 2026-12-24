@@ -446,6 +446,7 @@ def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, 
                  decode_steps=0, kv_cache_bytes=0, prefill_seconds=0.0, decode_seconds=0.0,
                  prefill_chunk_seconds=[], prefill_chunk_rows=[],
                  decode_step_seconds=[], decode_step_rows=[],
+                 decode_forward_seconds=[], decode_forward_rows=[],
                  distribution_positions=0, distribution_kl_sum=0.0, distribution_kl_max=0.0,
                  distribution_tv_sum=0.0, distribution_tv_max=0.0,
                  sum_sq_logit_error=0.0, sum_sq_reference_logits=0.0,
@@ -569,7 +570,10 @@ def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, 
                 st.compact(torch.tensor(keep))
                 active = [active[r] for r in keep]
             pos = torch.tensor([len(encoded[i]) + len(outputs[i]) - 1 for i in active])
+            forward_t0 = time.perf_counter()
             logits = runner.forward(torch.tensor(nxt)[:, None], st, None, pos, None, False)
+            stats["decode_forward_seconds"].append(time.perf_counter() - forward_t0)
+            stats["decode_forward_rows"].append(len(nxt))
             elapsed = time.perf_counter() - t0
             stats["decode_seconds"] += elapsed
             stats["decode_step_seconds"].append(elapsed)
@@ -583,7 +587,7 @@ def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, 
     )
     stats["decode_token_latency_seconds"] = [
         elapsed / max(rows, 1) for elapsed, rows in
-        zip(stats["decode_step_seconds"], stats["decode_step_rows"])
+        zip(stats["decode_forward_seconds"], stats["decode_forward_rows"])
     ]
     stats["prefill_amortized_ttft_seconds"] = [
         elapsed / max(rows, 1) for elapsed, rows in

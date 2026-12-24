@@ -97,7 +97,7 @@ class TestCPUInferenceAcceleration(unittest.TestCase):
         self.assertGreaterEqual(report["distribution_total_variation_mean"], 0.0)
         self.assertLessEqual(report["distribution_total_variation_max"], 1.0)
         self.assertIsNotNone(report["relative_l2_logit_deviation"])
-        self.assertEqual(len(report["decode_token_latency_seconds"]), report["decode_steps"])
+        self.assertEqual(len(report["decode_token_latency_seconds"]), len(report["decode_forward_rows"]))
         self.assertTrue(all(x > 0 for x in report["decode_token_latency_seconds"]))
         self.assertEqual(len(report["prefill_amortized_ttft_seconds"]), len(report["prefill_chunk_rows"]))
         self.assertFalse(any("forward" in m.__dict__ for m in self.model.modules()
