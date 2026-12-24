@@ -13,8 +13,9 @@ import platform
 import re
 import stat
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any, Iterable, Iterator, Mapping
 
 SCHEMA = "vincent.cpu_operator_manifest"
 MANIFEST_VERSION = 2
@@ -268,6 +269,58 @@ def validate_request(
         if token < 0 or token >= cfg["vocab_size"]:
             raise ArtifactError("token ID outside vocabulary")
     return ids
+
+
+@contextmanager
+def verified_private_artifact(
+    manifest_path: str | os.PathLike[str],
+    *,
+    expected_manifest_sha256: str,
+) -> Iterator[Path]:
+    """Yield a mode-0600 private copy independently checked against the trusted manifest."""
+    verified = verify_manifest(
+        manifest_path,
+        expected_manifest_sha256=expected_manifest_sha256,
+    )
+    source = verified["artifact_path"]
+    entry = verified["manifest"]["artifact"]
+    expected_size = int(entry["size_bytes"])
+    expected_digest = str(entry["sha256"])
+    with tempfile.TemporaryDirectory(prefix="vincent-vfold-") as directory:
+        target = Path(directory) / "operators.bin"
+        src_fd = os.open(source, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        dst_fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        copied = 0
+        digest = hashlib.sha256()
+        try:
+            before = os.fstat(src_fd)
+            if not stat.S_ISREG(before.st_mode) or before.st_size != expected_size:
+                raise ArtifactError("source operator artifact changed before private copy")
+            while True:
+                chunk = os.read(src_fd, 1 << 20)
+                if not chunk:
+                    break
+                digest.update(chunk)
+                copied += len(chunk)
+                view = memoryview(chunk)
+                offset = 0
+                while offset < len(view):
+                    written = os.write(dst_fd, view[offset:])
+                    if written <= 0:
+                        raise ArtifactError("short private artifact write")
+                    offset += written
+            os.fsync(dst_fd)
+            after = os.fstat(src_fd)
+            if (after.st_size != before.st_size or
+                    after.st_mtime_ns != before.st_mtime_ns or
+                    after.st_ctime_ns != before.st_ctime_ns):
+                raise ArtifactError("source operator artifact changed during private copy")
+            if copied != expected_size or digest.hexdigest() != expected_digest:
+                raise ArtifactError("private operator artifact digest mismatch")
+        finally:
+            os.close(src_fd)
+            os.close(dst_fd)
+        yield target
 
 
 def c_abi_missing(library: Any) -> list[str]:

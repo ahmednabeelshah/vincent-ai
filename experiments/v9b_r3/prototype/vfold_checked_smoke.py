@@ -60,27 +60,30 @@ def main(root: str):
     lib.vf_set_threads_checked.argtypes = [ctypes.c_int]
     lib.vf_set_threads_checked.restype = ctypes.c_int
 
-    model = lib.vf_load_checked(str(artifact).encode("utf-8"))
-    assert model, "checked loader rejected its synthetic V9B export"
-    cache = lib.vf_cache_new_checked(model, 8)
-    assert cache, "checked cache allocation failed"
-    assert lib.vf_cache_new_checked(model, 0) is None
-    assert lib.vf_set_threads_checked(2) == 0
-    logits = np.empty(hdr[0], dtype=np.float32)
-    ptr = logits.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
-    for token in range(8):
-        assert lib.vf_step_checked(model, cache, token, ptr, hdr[0]) == 0
-        assert np.isfinite(logits).all()
-    assert lib.vf_step_checked(model, cache, 0, ptr, hdr[0]) == -4  # capacity exhausted
-    assert lib.vf_step_checked(model, cache, hdr[0], ptr, hdr[0]) == -3  # invalid token
-    assert lib.vf_step_checked(model, cache, 0, ptr, hdr[0] - 1) == -3  # short logits buffer
-    assert lib.vf_step_checked(ctypes.c_void_p(1), cache, 0, ptr, hdr[0]) == -2  # cache owner mismatch
-    assert lib.vf_model_free(model) == -2  # cannot destroy a model with live caches
-    assert lib.vf_cache_reset_checked(model, cache) == 0
-    assert lib.vf_cache_free_checked(model, cache) == 0
-    assert lib.vf_cache_reset_checked(model, cache) == -2  # stale handle is not dereferenced
-    assert lib.vf_cache_free_checked(model, cache) == -2
-    assert lib.vf_model_free(model) == 0
+    with verified_private_artifact(
+        manifest_path, expected_manifest_sha256=trusted_manifest_sha
+    ) as private_artifact:
+        model = lib.vf_load_checked(str(private_artifact).encode("utf-8"))
+        assert model, "checked loader rejected its private synthetic V9B export"
+        cache = lib.vf_cache_new_checked(model, 8)
+        assert cache, "checked cache allocation failed"
+        assert lib.vf_cache_new_checked(model, 0) is None
+        assert lib.vf_set_threads_checked(2) == 0
+        logits = np.empty(hdr[0], dtype=np.float32)
+        ptr = logits.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
+        for token in range(8):
+            assert lib.vf_step_checked(model, cache, token, ptr, hdr[0]) == 0
+            assert np.isfinite(logits).all()
+        assert lib.vf_step_checked(model, cache, 0, ptr, hdr[0]) == -4
+        assert lib.vf_step_checked(model, cache, hdr[0], ptr, hdr[0]) == -3
+        assert lib.vf_step_checked(model, cache, 0, ptr, hdr[0] - 1) == -3
+        assert lib.vf_step_checked(ctypes.c_void_p(1), cache, 0, ptr, hdr[0]) == -2
+        assert lib.vf_model_free(model) == -2
+        assert lib.vf_cache_reset_checked(model, cache) == 0
+        assert lib.vf_cache_free_checked(model, cache) == 0
+        assert lib.vf_cache_reset_checked(model, cache) == -2
+        assert lib.vf_cache_free_checked(model, cache) == -2
+        assert lib.vf_model_free(model) == 0
     print("VFOLD_CHECKED_ABI_PASS", json.dumps({
         "vocab_size": hdr[0], "max_seq_len": hdr[5],
         "capacity_guard": "pass", "owner_guard": "pass",

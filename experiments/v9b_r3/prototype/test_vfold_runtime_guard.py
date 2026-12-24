@@ -13,6 +13,7 @@ from experiments.v9b_r3.prototype.vfold_runtime_guard import (
     c_abi_missing,
     select_backend,
     validate_request,
+    verified_private_artifact,
     verify_manifest,
     write_manifest,
 )
@@ -44,6 +45,18 @@ class VFoldRuntimeGuardTests(unittest.TestCase):
             self.assertEqual(verify_manifest(manifest, expected_manifest_sha256=digest)["topology"], TOPOLOGY)
             with self.assertRaises(ArtifactError):
                 verify_manifest(manifest, expected_manifest_sha256="0" * 64)
+
+    def test_verified_private_copy_matches_manifest_and_is_private(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            artifact = root / "operators.bin"
+            artifact.write_bytes(b"synthetic-private-copy")
+            manifest = root / "operators.manifest.json"
+            write_manifest(artifact, manifest, topology=TOPOLOGY, precision="fp32")
+            trusted = hashlib.sha256(manifest.read_bytes()).hexdigest()
+            with verified_private_artifact(manifest, expected_manifest_sha256=trusted) as private:
+                self.assertEqual(private.read_bytes(), artifact.read_bytes())
+                self.assertEqual(private.stat().st_mode & 0o777, 0o600)
 
     def test_digest_mismatch_fails_closed(self):
         with tempfile.TemporaryDirectory() as d:
