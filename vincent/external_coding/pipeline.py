@@ -89,7 +89,7 @@ def _validate_unified_diff_hunks(patch: str) -> None:
             continue
         if line.startswith("@@ "):
             finish()
-            match = re.match(r"^@@ -(\\d+)(?:,(\\d+))? \\+(\\d+)(?:,(\\d+))? @@(?: .*)?$", line)
+            match = re.match(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: .*)?$", line)
             if not match:
                 raise CodingEngineError("Malformed unified diff hunk header")
             hunk = {
@@ -101,7 +101,7 @@ def _validate_unified_diff_hunks(patch: str) -> None:
             continue
         if hunk is None:
             continue
-        if line.startswith("\\\\ No newline at end of file"):
+        if line.startswith("\\ No newline at end of file"):
             continue
         if line.startswith(" "):
             hunk["old_seen"] += 1
