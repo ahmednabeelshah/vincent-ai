@@ -285,7 +285,7 @@ class DeltaVolumeStorageAdapter(CheckpointStorageAdapter):
                 listing = json.loads(payload.decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError):
                 raise CorruptedManifestError("Delta transaction-log directory listing is malformed") from None
-            for item in listing.get("files", []):
+            for item in listing.get("contents", []):
                 name = str(item.get("path", "")).rstrip("/").rsplit("/", 1)[-1]
                 match = _COMMIT_RE.fullmatch(name)
                 if match:

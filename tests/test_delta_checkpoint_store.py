@@ -108,7 +108,7 @@ class DatabricksFilesV2Fixture(BaseHTTPRequestHandler):
                     for path, data in type(self).files.items()
                     if path.rsplit("/", 1)[0] == directory
                 ]
-            return self._reply(200, json.dumps({"files": files}).encode())
+            return self._reply(200, json.dumps({"contents": files}).encode())
         key = self._key("/api/2.0/fs/files")
         with type(self).lock:
             payload = type(self).files.get(key)
