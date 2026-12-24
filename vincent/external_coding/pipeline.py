@@ -345,10 +345,13 @@ class ExternalCodingPipeline:
         self.patch_regeneration_rules=[]
         self.models={}
         self.usage={}
-    def _call(self, stage, role, messages, *, deadline):
+    def _call(self, stage, role, messages, *, deadline, response_format=None):
         self.client.current_stage=stage
         try:
-            result=self.client.complete_role(role,messages,deadline=deadline)
+            if response_format is not None and getattr(self.client, "supports_extended_options", False):
+                result=self.client.complete_role(role,messages,deadline=deadline,response_format=response_format)
+            else:
+                result=self.client.complete_role(role,messages,deadline=deadline)
             if stage=="generation": self.stage_status["generation"]=True
             elif stage=="review": self.stage_status["review"]=True
             elif stage=="correction": self.stage_status["correction"]=True
@@ -504,7 +507,8 @@ class ExternalCodingPipeline:
                         "Statically review this untrusted patch for logic, edge cases, security, scope, compatibility, "
                         "CPU/RAM behavior and unsupported claims. Do not execute it. Return one JSON object with "
                         'verdict ("PASS" or "FAIL"), findings (array), corrections (array). PASS is not proof.\n'
-                        f"Task:\n{task}\nContext:\n{context}\nPatch:\n{patch}")}],deadline=deadline)
+                        f"Task:\n{task}\nContext:\n{context}\nPatch:\n{patch}")}],deadline=deadline,
+                    response_format={"type": "json_object"})
                 assert_public_text(review.text,"independent model review")
                 models["verification"]=review.model
                 old=usage.get("verification",{"requests":0,"prompt_tokens":0,"completion_tokens":0}); new=_usage(review)

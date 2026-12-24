@@ -566,7 +566,25 @@ def command_propose(args) -> int:
     prior_patch, feedback = _load_repair_feedback(state, task)
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    with DatabricksClient() as client:
+    from .providers import build_default_coding_client
+    use_router = bool(
+        os.environ.get("INFERAFT_API_KEY")
+        or os.environ.get("GEMINI_API_KEY")
+        or os.environ.get("GROQ_API_KEY")
+        or os.environ.get("OPENROUTER_API_KEY")
+        or os.environ.get("VINCENT_CODING_PROVIDER_ORDER")
+    )
+    client_obj = (
+        build_default_coding_client(
+            state_dir=state,
+            databricks_cls=DatabricksClient,
+            run_id=os.environ.get("GITHUB_RUN_ID", ""),
+            task_id=str(task["task_id"]),
+        )
+        if use_router
+        else DatabricksClient()
+    )
+    with client_obj as client:
         if experiment or restricted:
             route = standing.evidence_coding_route(_read_json(state / "queue.json"))
             if route:
@@ -601,6 +619,10 @@ def command_propose(args) -> int:
     if candidate.patch_sha256 in prior_failures or (previous_sha and previous_sha == candidate.patch_sha256):
         raise CodingEngineError("Identical patch to the last failed attempt; duplicate retry held")
     (output_dir / "candidate.patch").write_text(candidate.patch, encoding="utf-8")
+    quota_snap = client.quota_snapshot() if hasattr(client, "quota_snapshot") else None
+    quota_file = state / "inferaft-quota.json"
+    if quota_file.is_file():
+        (output_dir / "inferaft-quota.json").write_text(quota_file.read_text(encoding="utf-8"), encoding="utf-8")
     metadata = candidate.metadata()
     metadata.update({
         "editable_paths": editable,
@@ -609,6 +631,9 @@ def command_propose(args) -> int:
         "benchmark_command": task.get("benchmark_command"),
         "context_hashes": context_hashes,
         "context_batches": len(batches),
+        "primary_provider": getattr(client, "active_provider", None) or getattr(client, "provider_name", "databricks"),
+        "fallback_events": list(getattr(client, "fallback_events", [])),
+        "quota_snapshot": quota_snap,
         "execution_diagnostics": {
             "requests": list(client.request_diagnostics),
             "request_count": len(client.request_diagnostics),
@@ -619,6 +644,7 @@ def command_propose(args) -> int:
             "correction_completed": pipeline.stage_status["correction"],
             "patch_regeneration_attempts": getattr(pipeline, "patch_regeneration_attempts", 0),
             "patch_regeneration_rules": getattr(pipeline, "patch_regeneration_rules", []),
+            "fallback_events": list(getattr(client, "fallback_events", [])),
         },
         "test_timeout_seconds": min(600, max(60, int(task.get("test_timeout_seconds", 360)))),
         "test_ram_mb": min(8192, max(512, int(task.get("test_ram_mb", 4096)))),
@@ -627,6 +653,7 @@ def command_propose(args) -> int:
     _emit_output(candidate_ready=True, base_sha=base_sha, task_id=task["task_id"])
     print(json.dumps({"status": candidate.status, "task_id": task["task_id"],
                       "patch_sha256": candidate.patch_sha256, "changed_paths": candidate.changed_paths,
+                      "provider": metadata["primary_provider"],
                       "models": candidate.models, "usage": candidate.usage}, sort_keys=True))
     return 0
 
@@ -971,24 +998,41 @@ def command_record(args) -> int:
     _write_json(journal_path, journal)
     receipt_dir = state / "receipts"
     receipt_dir.mkdir(parents=True, exist_ok=True)
+    exec_diag = candidate.get("execution_diagnostics") or {
+        "requests": failure.get("requests", []),
+        "request_count": failure.get("request_count", 0),
+        "input_tokens": failure.get("input_tokens", 0),
+        "output_tokens": failure.get("output_tokens", 0),
+        "model_usage": failure_diagnostics.get("model_usage", {}),
+        "generation_completed": failure.get("generation_completed", False),
+        "review_completed": failure.get("review_completed", False),
+        "correction_completed": failure.get("correction_completed", False),
+        "patch_regeneration_attempts": failure.get("patch_regeneration_attempts", 0),
+        "patch_regeneration_rules": failure.get("patch_regeneration_rules", []),
+        "fallback_events": failure.get("fallback_events", []),
+    }
+    if candidate.get("quota_snapshot") or failure.get("quota_snapshot"):
+        exec_diag["quota_snapshot"] = candidate.get("quota_snapshot") or failure.get("quota_snapshot")
+    # Conservatively merge exported daily quota snapshot into durable state dir.
+    if args.candidate_dir:
+        exported_quota = Path(args.candidate_dir) / "inferaft-quota.json"
+        if exported_quota.is_file():
+            try:
+                from .quota import DailyTokenLedger
+                snap = json.loads(exported_quota.read_text(encoding="utf-8"))
+                DailyTokenLedger(state).merge_snapshot(snap)
+            except (OSError, ValueError, TypeError, CodingEngineError):
+                pass
     _write_json(receipt_dir / f"{args.run_id}.json", {
         "run_id": args.run_id, "task_id": task_id, "status": task.get("status"),
         "fingerprint": fingerprint,
         "patch_sha256": candidate.get("patch_sha256") or failure.get("patch_sha256"),
+        "primary_provider": candidate.get("primary_provider") or failure.get("primary_provider"),
+        "fallback_events": candidate.get("fallback_events") or failure.get("fallback_events", []),
+        "quota_snapshot": candidate.get("quota_snapshot") or failure.get("quota_snapshot"),
         "models": candidate.get("models", {}) or failure.get("models", {}),
         "usage": candidate.get("usage", {}) or failure.get("usage", {}),
-        "execution_diagnostics": candidate.get("execution_diagnostics") or {
-            "requests": failure.get("requests", []),
-            "request_count": failure.get("request_count", 0),
-            "input_tokens": failure.get("input_tokens", 0),
-            "output_tokens": failure.get("output_tokens", 0),
-            "model_usage": failure_diagnostics.get("model_usage", {}),
-            "generation_completed": failure.get("generation_completed", False),
-            "review_completed": failure.get("review_completed", False),
-            "correction_completed": failure.get("correction_completed", False),
-            "patch_regeneration_attempts": failure.get("patch_regeneration_attempts", 0),
-            "patch_regeneration_rules": failure.get("patch_regeneration_rules", []),
-        },
+        "execution_diagnostics": exec_diag,
         "failure_code": failure.get("code"),
         "failure_stage": failure.get("stage"),
         "error_category": failure.get("error_category"),
@@ -1002,8 +1046,8 @@ def command_record(args) -> int:
             "cpu_seconds": (test_result.get("test") or {}).get("cpu_seconds"),
             "peak_child_rss_bytes": (test_result.get("test") or {}).get("peak_child_rss_bytes"),
             "benchmark_baseline_throughput_per_second": (((test_result.get("benchmark") or {}).get("baseline") or {}).get("measurement") or {}).get("throughput_per_second"),
-                "benchmark_candidate_throughput_per_second": (((test_result.get("benchmark") or {}).get("candidate") or {}).get("measurement") or {}).get("throughput_per_second"),
-                "benchmark_throughput_change_percent": ((test_result.get("benchmark") or {}).get("comparison") or {}).get("throughput_change_percent"),
+            "benchmark_candidate_throughput_per_second": (((test_result.get("benchmark") or {}).get("candidate") or {}).get("measurement") or {}).get("throughput_per_second"),
+            "benchmark_throughput_change_percent": ((test_result.get("benchmark") or {}).get("comparison") or {}).get("throughput_change_percent"),
         },
         "updated_at": now,
     })
@@ -1011,6 +1055,12 @@ def command_record(args) -> int:
     if policy:
         (state / "DASHBOARD.md").write_text(standing.dashboard(state, queue, journal, policy))
     print(json.dumps({"task_id": task_id, "status": task.get("status"), "state_written": True}))
+    return 0
+
+def command_quota_status(args) -> int:
+    from .quota import DailyTokenLedger
+    snap = DailyTokenLedger(Path(args.state_dir)).snapshot()
+    print(json.dumps(snap, sort_keys=True))
     return 0
 
 def command_failure(args) -> int:
@@ -1024,9 +1074,10 @@ def command_failure(args) -> int:
     return 0
 
 def main(argv=None) -> int:
-    parser=argparse.ArgumentParser(description="Vincent Databricks external coding lane")
+    parser=argparse.ArgumentParser(description="Vincent external coding lane (Inferaft primary)")
     sub=parser.add_subparsers(dest="command",required=True)
     p=sub.add_parser("inspect"); p.add_argument("--state-dir",required=True); p.set_defaults(func=command_inspect)
+    p=sub.add_parser("quota-status"); p.add_argument("--state-dir",required=True); p.set_defaults(func=command_quota_status)
     p=sub.add_parser("claim"); p.add_argument("--state-dir",required=True); p.add_argument("--run-id",required=True)
     p.add_argument("--lease-seconds",type=int,default=900); p.set_defaults(func=command_claim)
     p=sub.add_parser("propose"); p.add_argument("--repo",default="."); p.add_argument("--state-dir",required=True)
@@ -1055,6 +1106,17 @@ def main(argv=None) -> int:
                      (client.current_stage if client else "worker"))
             category = (pipeline.failure_category if pipeline and pipeline.failure_category else
                         classify_error(exc, stage))
+            quota_snap = client.quota_snapshot() if client and hasattr(client, "quota_snapshot") else None
+            state_dir = getattr(args, "state_dir", None)
+            out_dir = Path(failure_output).parent
+            if state_dir:
+                qpath = Path(state_dir) / "inferaft-quota.json"
+                if qpath.is_file():
+                    try:
+                        out_dir.mkdir(parents=True, exist_ok=True)
+                        (out_dir / "inferaft-quota.json").write_text(qpath.read_text(encoding="utf-8"), encoding="utf-8")
+                    except OSError:
+                        pass
             _write_json(Path(failure_output), {
                 "status":"FAILED", "code":safe_code, "error_type":type(exc).__name__,
                 "base_sha":getattr(args, "_proposal_base_sha", None),
@@ -1063,6 +1125,9 @@ def main(argv=None) -> int:
                 "input_tokens":sum(x["input_tokens"] for x in requests),
                 "output_tokens":sum(x["output_tokens"] for x in requests),
                 "model_usage":summarize_model_usage(requests),
+                "primary_provider":(getattr(client, "active_provider", None) or getattr(client, "provider_name", None)) if client else None,
+                "fallback_events":list(getattr(client, "fallback_events", [])) if client else [],
+                "quota_snapshot":quota_snap,
                 "validation_rule":(
                     getattr(exc, "rule_id", None)
                     or (pipeline.validation_rule if pipeline else None)

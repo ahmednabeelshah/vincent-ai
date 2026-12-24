@@ -71,6 +71,7 @@ jobs:
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_standing.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_function_protocol.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_dynamic.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_inferaft.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_continuation.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_h003_budget.py' -v
   external-coding-offline-output:
@@ -197,6 +198,35 @@ jobs:
           ISOLATION: ${{ needs.external-coding-offline-isolation.result }}
           PUBLICATION: ${{ needs.external-coding-offline-publish.result }}
         run: test "$GATE" = success && test "$ADMISSION" = success && test "$ISOLATION" = success && test "$PUBLICATION" = success
+  inferaft-live-verification:
+    if: github.event_name == 'pull_request' && github.head_ref == 'research/inferaft-integration-20261224' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Build credential-free CPU sandbox image
+        run: docker build --tag vincent-external-cpu:local --file vincent/external_coding/Dockerfile.cpu vincent/external_coding
+      - name: Verify live Inferaft auth, capabilities, and isolated coding task
+        env:
+          INFERAFT_API_KEY: ${{ secrets.INFERAFT_API_KEY }}
+          VINCENT_EXTERNAL_CPU_CONTAINER: vincent-external-cpu:local
+          VINCENT_REQUIRE_OS_SANDBOX: "true"
+          INFERAFT_VERIFY_OUTPUT: inferaft-verify-receipt.json
+        run: PYTHONPATH=. python3 scripts/verify_inferaft_integration.py
+      - name: Upload sanitized live verification receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: inferaft-live-verification-${{ github.run_id }}
+          path: inferaft-verify-receipt.json
+          if-no-files-found: ignore
+          retention-days: 7
   external-coding-claim:
     # Owner consent and unverified-pricing acceptance are task-scoped in the state queue
     # and revalidated by worker.claim (exact task ID, cost_risk_accepted, one live cycle).
@@ -276,26 +306,34 @@ jobs:
           persist-credentials: false
           lfs: false
           submodules: false
-      - name: Check Databricks secret presence without revealing it
+      - name: Check authorized provider secret presence without revealing values
         id: databricks-auth
         env:
+          INFERAFT_API_KEY: ${{ secrets.INFERAFT_API_KEY }}
           DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
           mkdir -p candidate
-          if [ -n "$DATABRICKS_TOKEN" ]; then
+          if [ -n "$INFERAFT_API_KEY" ] || [ -n "$DATABRICKS_TOKEN" ] || [ -n "$GEMINI_API_KEY" ] || [ -n "$GROQ_API_KEY" ] || [ -n "$OPENROUTER_API_KEY" ]; then
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Record missing credential as a hold
         if: steps.databricks-auth.outputs.available != 'true'
-        run: python3 -m vincent.external_coding.worker failure --output candidate/failure.json --code AUTH_OR_PERMISSION --message "DATABRICKS_TOKEN GitHub secret is not configured"
-      - name: Run Databricks-hosted reasoning, coding and independent review
+        run: python3 -m vincent.external_coding.worker failure --output candidate/failure.json --code AUTH_OR_PERMISSION --message "No authorized external coding provider secret is configured"
+      - name: Run Inferaft-primary reasoning, coding and independent review
         id: propose
         if: steps.databricks-auth.outputs.available == 'true'
         env:
           TASK_ID: ${{ needs.external-coding-claim.outputs.task_id }}
+          INFERAFT_API_KEY: ${{ secrets.INFERAFT_API_KEY }}
           DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GITHUB_RUN_ID: ${{ github.run_id }}
         run: |
           python3 -m vincent.external_coding.worker propose \
@@ -487,6 +525,7 @@ jobs:
           git -C external-state config user.email "vincent-ai@users.noreply.github.com"
           git -C external-state add queue.json journal.json receipts
           if [ -f external-state/DASHBOARD.md ]; then git -C external-state add DASHBOARD.md; fi
+          if [ -f external-state/inferaft-quota.json ]; then git -C external-state add inferaft-quota.json; fi
           if [ -d external-state/pending ]; then git -C external-state add pending; fi
           if ! git -C external-state diff --cached --quiet; then
             git -C external-state commit -m "Record external coding cycle receipt"

@@ -28,7 +28,20 @@ HOLD_CODES = {
     "BASE_MISMATCH", "PATCH_PROTECTED_PATH_FORBIDDEN", "SECURITY_VALIDATION", "OWNER_REVOKED",
     "OWNER_POLICY_INVALID", "OWNER_POLICY_UNAVAILABLE",
     "INVALID_PROVIDER_RETRY_DEADLINE", "QUOTA_OR_RATE_LIMIT",
+    "QUOTA_UNKNOWN_FAIL_CLOSED", "QUOTA_STATE_UNAVAILABLE",
 }
+
+
+def _is_admitted_model(model: object) -> bool:
+    name = str(model or "")
+    return (
+        name.startswith("system.ai.")
+        or name == "deepseek-v4.1-flash"
+        or name == "openrouter/free"
+        or name.endswith(":free")
+        or name.startswith("gemini-")
+        or name.startswith("llama-")
+    )
 
 
 def read_policy(state: Path) -> dict | None:
@@ -43,7 +56,7 @@ def validate_policy(p: dict) -> dict:
             or p.get("policy_id") != POLICY_ID
             or type(p.get("enabled")) is not bool
             or p.get("owner_authorized") is not True
-            or p.get("billing_status") != "UNVERIFIED"
+            or p.get("billing_status") not in ("UNVERIFIED", "VERIFIED_FREE")
             or p.get("cost_risk_accepted") is not True
             or not isinstance(p.get("validation_task_id"), str)
             or not re.fullmatch(r"benchmark-logsumexp-positive-infinity-\d{3,6}", p["validation_task_id"])
@@ -76,12 +89,12 @@ def live_verified(state: Path, queue: dict, journal: dict, policy: dict) -> bool
         requests = diagnostics.get("requests") or []
         successful = {r.get("stage") for r in requests
                       if r.get("http_status") == 200 and r.get("completion_status") == "SUCCESS"
-                      and str(r.get("model", "")).startswith("system.ai.")}
+                      and _is_admitted_model(r.get("model"))}
         # Older client labels complete responses as COMPLETED; require real HTTP,
         # exact successful stages and stage completion flags, not token count alone.
         successful |= {r.get("stage") for r in requests
                        if r.get("http_status") == 200 and r.get("completion_status") == "COMPLETED"
-                       and str(r.get("model", "")).startswith("system.ai.")}
+                       and _is_admitted_model(r.get("model"))}
         digest = receipt.get("patch_sha256") or ""
         if (receipt.get("status") == "AWAITING_HUMAN_REVIEW" and receipt.get("test_passed") is True
                 and diagnostics.get("generation_completed") is True and diagnostics.get("review_completed") is True
@@ -167,6 +180,9 @@ def discover(repo: Path, queue: dict, policy: dict) -> list[dict]:
 def evidence_coding_route(queue: dict) -> str | None:
     """Prefer an existing Databricks model with observed successful requests
     when another model repeatedly failed deterministic output formatting."""
+    import os
+    if os.environ.get("INFERAFT_API_KEY"):
+        return None
     from .client import MODEL_REGISTRY
     failures = {}
     for task in queue.get("tasks", []):
