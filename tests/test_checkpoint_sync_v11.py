@@ -155,11 +155,11 @@ class CheckpointSyncV11Contracts(unittest.TestCase):
             DatabricksVolumeStorageAdapter("/Volumes/catalog/schema")
         with self.assertRaises(ValueError):
             DatabricksVolumeStorageAdapter(
-                "/Volumes/catalog/schema/checkpoints", host="http://workspace.example"
+                "/Volumes/catalog/schema/checkpoints", regional_host="http://workspace.example"
             )
         adapter = DatabricksVolumeStorageAdapter(
             "/Volumes/catalog/schema/checkpoints",
-            host="https://1234567890123456.storage.us-west-2.cloud.databricks.com",
+            regional_host="https://1234567890123456.storage.us-west-2.cloud.databricks.com",
             token="offline-placeholder",
         )
         self.assertIn("/api/3.0/fs/files/Volumes/", adapter._url("v1/weights.pt"))
@@ -191,7 +191,7 @@ class CheckpointSyncV11Contracts(unittest.TestCase):
 
         adapter = DatabricksVolumeStorageAdapter(
             "/Volumes/catalog/schema/checkpoints",
-            host="https://1234567890123456.storage.us-west-2.cloud.databricks.com",
+            regional_host="https://1234567890123456.storage.us-west-2.cloud.databricks.com",
             token="offline-placeholder",
         )
         with patch("urllib.request.urlopen", side_effect=fake_urlopen):
