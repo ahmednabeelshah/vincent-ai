@@ -16,6 +16,16 @@ from vincent.external_coding.sandbox import run_isolated_tests, validate_python_
 from vincent.external_coding.diagnostics import classify_error
 from vincent.external_coding.worker import _validate_task_id, _validate_target_branch, _load_repair_feedback, command_claim, command_commit, command_record, command_propose, command_test
 
+def owner_authorization(task_id):
+    return {
+        "owner_authorized": True,
+        "authorized_task_id": task_id,
+        "billing_status": "UNVERIFIED",
+        "cost_risk_accepted": True,
+        "maximum_live_cycles": 1,
+    }
+
+
 def make_diff(old, new, path="src/sample.py"):
     return (f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n"
             "@@ -1 +1 @@\n" + f"-{old}\n+{new}\n")
@@ -132,7 +142,7 @@ class PatchContextContracts(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             state=Path(tmp)
             (state/"queue.json").write_text(json.dumps({"schema_version":1,"tasks":[{
-                "task_id":"claim-001","task":"test","status":"QUEUED"}]}))
+                "task_id":"claim-001","task":"test","status":"QUEUED","owner_authorization":owner_authorization("claim-001")}]}))
             (state/"journal.json").write_text(json.dumps({"schema_version":1,"entries":{},"active":None}))
             args=type("Args",(),{"state_dir":str(state),"run_id":"run-one","lease_seconds":900})()
             command_claim(args)
@@ -592,6 +602,61 @@ class QuotaAwareProviderContracts(unittest.TestCase):
         self.assertIsNotNone(deadline)
 
 
+class OwnerAuthorizationAndOneShotContracts(unittest.TestCase):
+    def test_unverified_billing_requires_exact_task_scoped_risk_acceptance(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            task = {"task_id": "unauthorized-001", "status": "QUEUED", "target_branch": "main",
+                    "owner_authorization": {"owner_authorized": True, "authorized_task_id": "unauthorized-001",
+                                            "billing_status": "UNVERIFIED", "cost_risk_accepted": False,
+                                            "maximum_live_cycles": 1}}
+            (state / "queue.json").write_text(json.dumps({"schema_version": 1, "tasks": [task]}))
+            (state / "journal.json").write_text(json.dumps({"schema_version": 1, "entries": {}, "active": None}))
+            with redirect_stdout(StringIO()) as output:
+                command_claim(SimpleNamespace(state_dir=str(state), run_id="unauthorized-run", lease_seconds=900))
+            self.assertIn("OWNER_AUTHORIZATION_REQUIRED", output.getvalue())
+            saved = json.loads((state / "queue.json").read_text())["tasks"][0]
+            self.assertEqual(saved["status"], "PROVIDER_HOLD")
+            self.assertIsNone(json.loads((state / "journal.json").read_text())["active"])
+
+    def test_one_shot_cpu_failure_is_preserved_for_review_not_reclaimed(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            task = {"task_id": "one-shot-001", "status": "QUEUED", "target_branch": "main",
+                    "owner_authorization": owner_authorization("one-shot-001")}
+            (state / "queue.json").write_text(json.dumps({"schema_version": 1, "tasks": [task]}))
+            (state / "journal.json").write_text(json.dumps({"schema_version": 1, "entries": {}, "active": None}))
+            with redirect_stdout(StringIO()):
+                command_claim(SimpleNamespace(state_dir=str(state), run_id="one-shot-run", lease_seconds=900))
+            candidate_dir = state / "candidate"
+            candidate_dir.mkdir()
+            (candidate_dir / "candidate.json").write_text(json.dumps({
+                "task_id": "one-shot-001", "fingerprint": "f" * 64, "patch_sha256": "a" * 64
+            }))
+            (candidate_dir / "candidate.patch").write_text("reviewable patch")
+            test_result = state / "test-result.json"
+            test_result.write_text(json.dumps({"passed": False, "test": {"returncode": 1}}))
+            record = SimpleNamespace(
+                state_dir=str(state), task_id="one-shot-001", run_id="one-shot-run",
+                candidate_dir=str(candidate_dir), test_result=str(test_result), published=None, failure=None,
+            )
+            with redirect_stdout(StringIO()):
+                command_record(record)
+            saved = json.loads((state / "queue.json").read_text())["tasks"][0]
+            self.assertEqual(saved["status"], "REVIEW_HOLD")
+            self.assertEqual(saved["last_error_code"], "OWNER_LIVE_CYCLE_COMPLETED")
+            self.assertTrue((state / "pending" / "one-shot-001.patch").is_file())
+            with redirect_stdout(StringIO()) as output:
+                command_claim(SimpleNamespace(state_dir=str(state), run_id="second-run", lease_seconds=900))
+            self.assertIn('"claimed": false', output.getvalue().lower())
+
+
 class UnretryableQuotaHoldContracts(unittest.TestCase):
     def test_resource_exhausted_without_reset_stays_on_provider_hold(self):
         from contextlib import redirect_stdout
@@ -599,7 +664,7 @@ class UnretryableQuotaHoldContracts(unittest.TestCase):
         from types import SimpleNamespace
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp)
-            task = {"task_id": "quota-hold-001", "status": "QUEUED", "target_branch": "main"}
+            task = {"task_id": "quota-hold-001", "status": "QUEUED", "target_branch": "main", "owner_authorization": owner_authorization("quota-hold-001")}
             (state / "queue.json").write_text(json.dumps({"schema_version": 1, "tasks": [task]}))
             (state / "journal.json").write_text(json.dumps({"schema_version": 1, "entries": {}, "active": None}))
             with redirect_stdout(StringIO()):
@@ -671,6 +736,7 @@ class QuotaRecoveryLifecycleContracts(unittest.TestCase):
             task = {
                 "task_id": "quota-recovery-001",
                 "task": "Correct src.calc.add to perform addition.",
+                "owner_authorization": owner_authorization("quota-recovery-001"),
                 "status": "REPAIR_PENDING",
                 "target_branch": "main",
                 "editable_paths": ["src/calc.py"],
