@@ -8,6 +8,7 @@ import json
 import os
 import re
 import resource
+import uuid
 import subprocess
 import sys
 import time
@@ -64,6 +65,59 @@ def validate_python_source(source: str, path: str) -> None:
             if isinstance(node.func, ast.Attribute) and node.func.attr in ("system", "popen", "remove", "unlink", "rmtree"):
                 raise CodingEngineError(f"Security validation rejected call {node.func.attr} in {path}")
 
+def validate_python_interfaces(source: str, before: str | None, relative: str, repo: Path) -> None:
+    """Check local import targets and preserve existing public Python declarations."""
+    tree = ast.parse(source, filename=relative)
+    def declarations(t):
+        result = {}
+        for node in t.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                if not node.name.startswith("_"):
+                    result[node.name] = ("function", ast.dump(node.args, include_attributes=False))
+            elif isinstance(node, ast.ClassDef) and not node.name.startswith("_"):
+                methods = {member.name: ast.dump(member.args, include_attributes=False)
+                           for member in node.body if isinstance(member, (ast.FunctionDef, ast.AsyncFunctionDef))
+                           and (not member.name.startswith("_") or member.name == "__init__")}
+                result[node.name] = ("class", methods)
+            elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                for target in targets:
+                    if isinstance(target, ast.Name) and not target.id.startswith("_"):
+                        result[target.id] = ("value",)
+        return result
+    if before is not None:
+        previous = declarations(ast.parse(before, filename=relative))
+        current = declarations(tree)
+        for name, contract in previous.items():
+            new = current.get(name)
+            if new is None:
+                raise CodingEngineError(f"Public declaration removed: {relative}: {name}")
+            if contract[0] == "class" and new[0] == "class":
+                if any(new[1].get(method) != args for method, args in contract[1].items()):
+                    raise CodingEngineError(f"Public method interface changed: {relative}: {name}")
+            elif new != contract:
+                raise CodingEngineError(f"Public interface changed: {relative}: {name}")
+    package = PurePosixPath(relative).parent.parts
+    def module_exists(parts):
+        path = repo.joinpath(*parts)
+        return path.with_suffix(".py").is_file() or path.is_dir()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.level:
+            if node.level > len(package):
+                raise CodingEngineError(f"Unresolved relative import in {relative}:{node.lineno}")
+            parts = package[:len(package)-node.level+1] + tuple((node.module or "").split(".") if node.module else [])
+            if not module_exists(parts):
+                raise CodingEngineError(f"Unresolved relative import in {relative}:{node.lineno}")
+        else:
+            modules = ([alias.name for alias in node.names] if isinstance(node, ast.Import)
+                       else [node.module] if isinstance(node, ast.ImportFrom) and node.module else [])
+            for module in modules:
+                parts = tuple(module.split("."))
+                # A repository-owned package should resolve without importing any code.
+                if (repo / parts[0]).is_dir() and not module_exists(parts):
+                    raise CodingEngineError(f"Unresolved repository import {module} in {relative}:{node.lineno}")
+
+
 def _clean_text(value: str) -> str:
     value = re.sub(r"(?i)\b(Bearer\s+)[A-Za-z0-9._~+/-]{12,}", r"\1[REDACTED]", value)
     value = re.sub(r"(?i)\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|dapi[a-f0-9]{20,})\b", "[REDACTED]", value)
@@ -117,12 +171,39 @@ def _run_command(command: Sequence[str], repo: Path, *, timeout_seconds: int, ma
             resource.setrlimit(resource.RLIMIT_CPU, (int(timeout_seconds), int(timeout_seconds) + 2))
         except (ValueError, OSError):
             pass
+    container = os.environ.get("VINCENT_EXTERNAL_CPU_CONTAINER")
+    container_name = None
     try:
-        proc = subprocess.run(
-            list(command), cwd=repo, env=_scrubbed_environment(), text=True,
-            capture_output=True, timeout=max(1, int(timeout_seconds)),
-            preexec_fn=limits if os.name == "posix" else None,
-        )
+        if container:
+            if not re.fullmatch(r"vincent-external-cpu:[a-z0-9._-]+", container):
+                raise CodingEngineError("Unapproved CPU isolation image")
+            container_name = "vincent-cpu-" + uuid.uuid4().hex
+            # No runner environment, credentials, home, Docker socket, host PID
+            # namespace, writable repository or network is exposed to generated code.
+            docker_args = [
+                "docker", "run", "--rm", "--name", container_name, "--pull", "never",
+                "--network", "none", "--read-only", "--cap-drop", "ALL",
+                "--security-opt", "no-new-privileges", "--user", "65534:65534",
+                "--pids-limit", "128", "--memory", f"{int(max_ram_mb)}m",
+                "--memory-swap", f"{int(max_ram_mb)}m", "--cpus", "2",
+                "--tmpfs", "/tmp:rw,nosuid,nodev,size=512m", "--workdir", "/candidate",
+                "--mount", f"type=bind,src={repo},dst=/candidate,readonly",
+                "--env", "HOME=/tmp", "--env", "CUDA_VISIBLE_DEVICES=",
+                "--env", "OMP_NUM_THREADS=2", "--env", "OPENBLAS_NUM_THREADS=2",
+                "--env", "MKL_NUM_THREADS=2", "--env", "PYTHONDONTWRITEBYTECODE=1",
+                "--env", "PYTEST_ADDOPTS=-p no:cacheprovider", container,
+                "python3", *command[1:],
+            ]
+            proc = subprocess.run(docker_args, cwd=repo, env=_scrubbed_environment(), text=True,
+                                  capture_output=True, timeout=max(1, int(timeout_seconds)))
+        else:
+            if os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("VINCENT_REQUIRE_OS_SANDBOX") == "true":
+                raise CodingEngineError("Required CPU isolation image not configured")
+            proc = subprocess.run(
+                list(command), cwd=repo, env=_scrubbed_environment(), text=True,
+                capture_output=True, timeout=max(1, int(timeout_seconds)),
+                preexec_fn=limits if os.name == "posix" else None,
+            )
         timed_out = False
         stdout, stderr = proc.stdout, proc.stderr
         returncode = proc.returncode
@@ -133,6 +214,10 @@ def _run_command(command: Sequence[str], repo: Path, *, timeout_seconds: int, ma
         if isinstance(stdout, bytes): stdout = stdout.decode("utf-8", "replace")
         if isinstance(stderr, bytes): stderr = stderr.decode("utf-8", "replace")
         returncode = -9
+    finally:
+        if container_name:
+            subprocess.run(["docker", "rm", "-f", container_name], env=_scrubbed_environment(),
+                           check=False, capture_output=True, timeout=15)
     after = os.times()
     try:
         peak_rss = int(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss * 1024)
@@ -145,8 +230,9 @@ def _run_command(command: Sequence[str], repo: Path, *, timeout_seconds: int, ma
         "stdout_tail": _clean_text(stdout),
         "stderr_tail": _clean_text(stderr),
         "wall_seconds": round(time.monotonic() - start, 3),
-        "cpu_seconds": round(max(0.0, (after.user - before.user) + (after.system - before.system)), 3),
-        "peak_child_rss_bytes": peak_rss,
+        "cpu_seconds": None if container else round(max(0.0, (after.user - before.user) + (after.system - before.system)), 3),
+        "peak_child_rss_bytes": peak_rss if not container else None,
+        "os_isolation": "docker-network-none-read-only" if container else "local-subprocess",
     }
 
 def _benchmark_measurement(result: dict) -> dict:
@@ -248,7 +334,10 @@ def run_isolated_tests(
         raise CodingEngineError("git diff --check failed")
     for relative in changed:
         if relative.endswith(".py"):
-            validate_python_source((repo / relative).read_text(encoding="utf-8"), relative)
+            source = (repo / relative).read_text(encoding="utf-8")
+            validate_python_source(source, relative)
+            old = git("show", f"{base_sha}:{relative}")
+            validate_python_interfaces(source, old.stdout if old.returncode == 0 else None, relative, repo)
 
     tests = _run_command(_validate_test_command(test_command, repo), repo,
                          timeout_seconds=remaining(), max_ram_mb=max_ram_mb)

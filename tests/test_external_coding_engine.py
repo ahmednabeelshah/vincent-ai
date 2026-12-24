@@ -352,6 +352,7 @@ class SandboxContracts(unittest.TestCase):
             (candidate_dir/"candidate.patch").write_text(patch)
             (candidate_dir/"candidate.json").write_text(json.dumps({
                 "task_id":"new-file-001","base_sha":base,"fingerprint":"f"*64,
+                "status":"AWAITING_ISOLATED_TEST","review_verdict":"PASS",
                 "patch_sha256":digest,"editable_paths":["src/new_module.py"],
                 "changed_paths":["src/new_module.py"]
             }))
@@ -1227,6 +1228,10 @@ class ComprehensiveRepairRegression(unittest.TestCase):
             (state/"queue.json").write_text(json.dumps({"tasks":[task]}))
             (state/"journal.json").write_text(json.dumps({"active":None,"entries":{}}))
             subprocess.run(["git","branch","-M","main"],cwd=repo,check=True)
+            remote=root/"remote.git"
+            subprocess.run(["git","init","--bare","-q",str(remote)],check=True)
+            subprocess.run(["git","remote","add","origin",str(remote)],cwd=repo,check=True)
+            subprocess.run(["git","push","-q","-u","origin","main"],cwd=repo,check=True)
             def diff(expression):
                 return ("diff --git a/src/calc.py b/src/calc.py\n--- a/src/calc.py\n+++ b/src/calc.py\n"
                         "@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return "+expression+"\n")
@@ -1259,3 +1264,53 @@ class ComprehensiveRepairRegression(unittest.TestCase):
                     self.assertEqual(json.loads((state/"queue.json").read_text())["tasks"][0]["owner_authorized_live_cycles_started"],1)
                     meta=json.loads((candidate/"candidate.json").read_text())
                     self.assertEqual(meta["patch_sha256"],sha256(diff(expr).encode()).hexdigest())
+                    published=root/"published.json"
+                    command_commit(SimpleNamespace(repo=str(repo),candidate_dir=str(candidate),test_result=str(receipt),output=str(published)))
+                    command_record(SimpleNamespace(state_dir=str(state),task_id="repair",run_id=run,
+                        candidate_dir=str(candidate),test_result=str(receipt),published=str(published),failure=None))
+                    final=json.loads((state/"queue.json").read_text())["tasks"][0]
+                    self.assertEqual(final["status"],"AWAITING_HUMAN_REVIEW")
+                    self.assertEqual(final["owner_authorized_live_cycles_started"],1)
+                    self.assertEqual(json.loads((state/"journal.json").read_text())["active"],None)
+                    self.assertEqual(subprocess.check_output(["git","--git-dir",str(remote),"rev-parse","refs/heads/main"],text=True).strip(),base)
+                    self.assertTrue(json.loads(published.read_text())["branch"].startswith("research/databricks-candidate-"))
+
+    def test_provider_cooldown_blocks_other_queued_task(self):
+        import time
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            state=Path(tmp)
+            tasks=[{"task_id":"new", "status":"QUEUED", "owner_authorization":owner_authorization("new")},
+                   {"task_id":"held", "status":"PROVIDER_COOLDOWN", "next_attempt_at":time.time()+3600,
+                    "owner_authorized_live_cycles_started":1, "owner_authorization":owner_authorization("held")}]
+            (state/"queue.json").write_text(json.dumps({"tasks":tasks}))
+            (state/"journal.json").write_text(json.dumps({"active":None,"entries":{}}))
+            command_claim(SimpleNamespace(state_dir=tmp,run_id="run",lease_seconds=900))
+            self.assertIsNone(json.loads((state/"journal.json").read_text())["active"])
+            self.assertNotIn("owner_authorized_live_cycles_started",json.loads((state/"queue.json").read_text())["tasks"][0])
+
+    def test_static_interface_and_unresolved_local_import(self):
+        from vincent.external_coding.sandbox import validate_python_interfaces
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); (root/"src").mkdir()
+            with self.assertRaisesRegex(CodingEngineError,"Public declaration removed"):
+                validate_python_interfaces("def f(): return 1", "BLOCK=8\ndef f(): return 1", "src/a.py", root)
+            with self.assertRaisesRegex(CodingEngineError,"Public interface changed"):
+                validate_python_interfaces("def f(y): return y", "def f(x): return x", "src/a.py", root)
+            with self.assertRaisesRegex(CodingEngineError,"Unresolved relative import"):
+                validate_python_interfaces("from .missing import name", None, "src/a.py", root)
+
+    def test_corrupt_receipt_is_terminal_without_reauthorization(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            state=Path(tmp)
+            (state/"queue.json").write_text(json.dumps({"tasks":[{"task_id":"bad", "status":"QUEUED",
+                "owner_authorization":owner_authorization("bad")}]}))
+            (state/"journal.json").write_text(json.dumps({"active":None,"entries":{}}))
+            command_claim(SimpleNamespace(state_dir=tmp,run_id="bad-run",lease_seconds=900))
+            candidate=state/"candidate";candidate.mkdir();(candidate/"candidate.json").write_text("{")
+            command_record(SimpleNamespace(state_dir=tmp,task_id="bad",run_id="bad-run",candidate_dir=str(candidate),
+                                              test_result=None,published=None,failure=None))
+            receipt=json.loads((state/"receipts/bad-run.json").read_text())
+            self.assertEqual(receipt["failure_code"],"CORRUPTED_ARTIFACT")
+            self.assertEqual(receipt["status"],"REVIEW_HOLD")

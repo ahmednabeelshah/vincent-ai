@@ -114,9 +114,28 @@ jobs:
           assert os.environ["BASE_SHA"] == meta["base_sha"] == "a" * 40
           assert hashlib.sha256(Path("candidate/candidate.patch").read_bytes()).hexdigest() == meta["patch_sha256"]
           PY
+  external-coding-offline-isolation:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build production CPU isolation image without credentials
+        run: docker build --tag vincent-external-cpu:local --file vincent/external_coding/Dockerfile.cpu vincent/external_coding
+      - name: Run actual sandbox boundary and mocked correction tests
+        env:
+          VINCENT_EXTERNAL_CPU_CONTAINER: vincent-external-cpu:local
+          VINCENT_REQUIRE_OS_SANDBOX: "true"
+        run: |
+          python3 -m unittest discover -s tests -p test_external_coding_isolation.py -v
+          PYTHONPATH=tests:. python3 -m unittest test_external_coding_engine.ComprehensiveRepairRegression.test_cpu_failure_then_successful_correction_same_authorization -v
   external-coding-offline-receipt:
     if: always() && github.event_name == 'pull_request'
-    needs: [external-coding-offline-output, external-coding-offline-admission]
+    needs: [external-coding-offline-output, external-coding-offline-admission, external-coding-offline-isolation]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions:
@@ -126,7 +145,8 @@ jobs:
         env:
           GATE: ${{ needs.external-coding-offline-output.result }}
           ADMISSION: ${{ needs.external-coding-offline-admission.result }}
-        run: test "$GATE" = success && test "$ADMISSION" = success
+          ISOLATION: ${{ needs.external-coding-offline-isolation.result }}
+        run: test "$GATE" = success && test "$ADMISSION" = success && test "$ISOLATION" = success
   external-coding-claim:
     # Owner consent and unverified-pricing acceptance are task-scoped in the state queue
     # and revalidated by worker.claim (exact task ID, cost_risk_accepted, one live cycle).
@@ -160,7 +180,7 @@ jobs:
         id: claim
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
-        run: python3 -m vincent.external_coding.worker claim --state-dir external-state --run-id "$GITHUB_RUN_ID" --lease-seconds 2400
+        run: python3 -m vincent.external_coding.worker claim --state-dir external-state --run-id "$GITHUB_RUN_ID" --lease-seconds 3600
       - name: Persist task lease (state branch only)
         run: |
           git -C external-state config user.name "Vincent External Coding Engine"
@@ -283,7 +303,7 @@ jobs:
     if: always() && needs.external-coding-propose.result == 'success' && needs.external-coding-propose.outputs.candidate_ready == 'true'
     needs: [external-coding-claim, external-coding-propose]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -307,20 +327,16 @@ jobs:
           persist-credentials: false
           lfs: false
           submodules: false
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/pip
-          key: vincent-external-coding-cpu-${{ runner.os }}-torch211-np226-pytest842-safetensors062
-      - name: Install pinned CPU-only test dependencies
-        run: |
-          python3 -m venv /tmp/vincent-coding-test
-          /tmp/vincent-coding-test/bin/pip install --disable-pip-version-check numpy==2.2.6 pytest==8.4.2 safetensors==0.6.2 torch==2.11.0+cpu --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
-          echo "/tmp/vincent-coding-test/bin" >> "$GITHUB_PATH"
+      - name: Build credential-free pinned CPU dependency image
+        run: docker build --tag vincent-external-cpu:local --file vincent/external_coding/Dockerfile.cpu vincent/external_coding
       - uses: actions/download-artifact@v4
         with:
           name: vincent-external-candidate-${{ github.run_id }}
           path: candidate
       - name: Apply and test candidate in a credential-free CPU sandbox
+        env:
+          VINCENT_EXTERNAL_CPU_CONTAINER: vincent-external-cpu:local
+          VINCENT_REQUIRE_OS_SANDBOX: "true"
         run: python3 -m vincent.external_coding.worker test --repo target --state-dir external-state --candidate-dir candidate --output-dir test-results
       - name: Upload CPU test and benchmark receipt
         if: always()
@@ -381,6 +397,7 @@ jobs:
         env:
           GITHUB_RUN_ID: ${{ github.run_id }}
           TEST_JOB_RESULT: ${{ needs.external-coding-test.result }}
+          VINCENT_REQUIRE_OS_SANDBOX: "true"
         run: |
           mkdir -p test-results
           if [ "$TEST_JOB_RESULT" = success ] && [ -f test-results/test-result.json ] && python3 -c "import json; raise SystemExit(0 if json.load(open('test-results/test-result.json')).get('passed') else 1)"; then

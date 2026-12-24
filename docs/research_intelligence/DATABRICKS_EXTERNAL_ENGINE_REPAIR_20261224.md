@@ -41,3 +41,22 @@ The local test harness is not a hostile-code OS isolation boundary: existing CPU
 still needs stronger isolation, comprehensive import/interface checks, aggregate
 authorization usage across retry receipts, and full independent workflow review.
 Do not activate the fresh logical cycle or merge until all required offline gates pass.
+
+## Second implementation checkpoint
+
+Initial GitHub run 51537283953 passed contracts, real output probe, downstream admission,
+artifact transfer/digest and final skip-detection receipt. All production jobs skipped.
+
+Second revision adds a mandatory network-disabled, read-only, non-root Docker CPU
+boundary to live test jobs and an actual PR-only boundary probe using the same image.
+The image uses pinned existing CPU dependencies; generated code receives no credentials
+or writable repository, and the publisher requires the isolation receipt. Container
+CPU/RSS metrics are intentionally null rather than misrepresenting Docker client metrics.
+Local host cannot run Docker, so the isolation probe must pass real GitHub CI.
+
+Also adds local-import resolution/public-interface preservation checks, exact full
+context rather than lossy summaries, provider-wide cooldown admission, corrupt receipt
+holding, incomplete finish-reason rejection, billing gate and logical-cycle cumulative
+usage. Mocked CPU correction now publishes to a local isolated Git remote, verifies
+its main is unchanged and records one consumed authorization. Local 82 tests,
+81 pass and Docker-only test skipped; no live inference. Review remains required.
