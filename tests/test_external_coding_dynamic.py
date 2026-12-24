@@ -250,6 +250,49 @@ class DynamicResearchTests(unittest.TestCase):
         if os.environ.get("VINCENT_REQUIRE_OS_SANDBOX")=="true":
             self.assertEqual(result["test"]["os_isolation"],"docker-network-none-read-only")
 
+    def test_pipeline_logs_structural_response_shape_without_raw_content(self):
+        path = "vincent/alpha.py"
+        sources = {path: "def calc(x):\\n    return x\\n"}
+        scope = {"path": path, "kind": "function", "name": "calc"}
+
+        class Client:
+            def __init__(self):
+                self.coding = iter([
+                    ModelResponse("mock-coder", "", 1, 0, 1),
+                    ModelResponse("mock-coder", "def calc(x):\\n    return x + 1\\n", 1, 6, 1),
+                ])
+
+            def complete_role(self, role, messages, deadline=None):
+                if role == "reasoning":
+                    return ModelResponse("mock-reasoner", "Preserve the signature.", 1, 4, 1)
+                if role == "verification":
+                    return ModelResponse("mock-verifier", '{"verdict":"PASS"}', 1, 2, 1)
+                return next(self.coding)
+
+        pipeline = ExternalCodingPipeline(Client())
+        candidate = pipeline.propose(
+            task_id="shape-diagnostics",
+            task="Improve calc",
+            context=sources[path],
+            base_sha="a" * 40,
+            editable_paths=[path],
+            fingerprint="b" * 64,
+            structured_replacement={"sources": sources, "scopes": [scope]},
+            regenerate_malformed=True,
+        )
+        self.assertTrue(candidate.patch)
+        self.assertEqual(len(pipeline.response_diagnostics), 2)
+        first, second = pipeline.response_diagnostics
+        self.assertTrue(first["is_empty"])
+        self.assertEqual(first["validation_rule"], "PATCH_EMPTY")
+        self.assertFalse(first["has_python_declaration"])
+        self.assertFalse(second["is_empty"])
+        self.assertIsNone(second["validation_rule"])
+        self.assertTrue(second["has_python_declaration"])
+        self.assertNotIn("text", first)
+        self.assertNotIn("raw_text", first)
+        self.assertTrue(all("response_sha256" in row for row in pipeline.response_diagnostics))
+
     def test_single_provider_final_declaration_needs_no_model_path_header(self):
         path="vincent/alpha.py"
         scopes=[{"path":path,"kind":"function","name":"calc"}]
