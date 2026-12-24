@@ -25,7 +25,7 @@
           "Preserve provider-native output limits and continuation; do not add artificial token caps",
           "No quota bypass"
         ],
-        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's ₹0 expenditure constraint.",
+        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's \u20b90 expenditure constraint.",
         "source": "Explicit owner authorization in ChatGPT conversation",
         "stop_conditions": [
           "Any provider billing/charge indication",
@@ -88,7 +88,7 @@
       "editable_paths": [
         "vincent/external_coding/worker.py"
       ],
-      "last_error_code": "PRE_MERGE_CONTEXT_NOT_FOUND",
+      "last_error_code": "ENGINE_FAILURE",
       "owner_authorization": {
         "authorized_task_id": "external-coding-cooldown-inspection-001",
         "billing_status": "UNVERIFIED",
@@ -106,7 +106,18 @@
           "After this one logical live cycle, preserve candidate or failure for human review; do not start another coding cycle."
         ]
       },
-      "status": "QUEUED",
+      "previous_attempts": [
+        {
+          "candidate_published": false,
+          "cause": "Task context document was absent from main at base commit 962d775a198fb10c5a22aab21bf73de89c8aedf1; _load_task_context fails before DatabricksClient initialization.",
+          "cpu_tests_run": false,
+          "databricks_requests": 0,
+          "model_tokens": 0,
+          "result": "ENGINE_FAILURE",
+          "run_id": "51520396733"
+        }
+      ],
+      "status": "REVIEW_HOLD",
       "target_branch": "main",
       "task": "Extend the already-existing read-only inspect output with a sanitized cooldown_remaining_seconds field. For a future PROVIDER_COOLDOWN task, compute ceil(max(0, next_attempt_at - now)); for a due cooldown report 0; for non-cooldown, missing or invalid deadlines report null. Preserve the existing ready boolean, status, pending_task_id, next_attempt_at, provider_retry_attempts and last_error_code fields exactly. Add the field to both JSON output and GitHub step output. Do not claim a task, mutate the queue/lease, expose provider headers/raw errors/prompts/tokens/credentials, or change retry timing. Keep all changes confined to vincent/external_coding/worker.py. This is a new field only; do not duplicate the cooldown-inspection fields already present on main.",
       "task_id": "external-coding-cooldown-inspection-001",
@@ -122,18 +133,7 @@
         "-v"
       ],
       "test_ram_mb": 2048,
-      "test_timeout_seconds": 360,
-      "previous_attempts": [
-        {
-          "run_id": "51520396733",
-          "result": "ENGINE_FAILURE",
-          "cause": "Task context document was absent from main at base commit 962d775a198fb10c5a22aab21bf73de89c8aedf1; _load_task_context fails before DatabricksClient initialization.",
-          "databricks_requests": 0,
-          "model_tokens": 0,
-          "candidate_published": false,
-          "cpu_tests_run": false
-        }
-      ]
+      "test_timeout_seconds": 360
     }
   ]
 }
