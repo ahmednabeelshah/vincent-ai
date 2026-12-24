@@ -55,7 +55,7 @@ def main(root: str):
     lib.vf_cache_reset_checked.restype = ctypes.c_int
     lib.vf_cache_free_checked.argtypes = [void, void]
     lib.vf_cache_free_checked.restype = ctypes.c_int
-    lib.vf_step_checked.argtypes = [void, void, ctypes.c_int, ctypes.POINTER(ctypes.c_float)]
+    lib.vf_step_checked.argtypes = [void, void, ctypes.c_int, ctypes.POINTER(ctypes.c_float), ctypes.c_size_t]
     lib.vf_step_checked.restype = ctypes.c_int
     lib.vf_set_threads_checked.argtypes = [ctypes.c_int]
     lib.vf_set_threads_checked.restype = ctypes.c_int
@@ -69,14 +69,17 @@ def main(root: str):
     logits = np.empty(hdr[0], dtype=np.float32)
     ptr = logits.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
     for token in range(8):
-        assert lib.vf_step_checked(model, cache, token, ptr) == 0
+        assert lib.vf_step_checked(model, cache, token, ptr, hdr[0]) == 0
         assert np.isfinite(logits).all()
-    assert lib.vf_step_checked(model, cache, 0, ptr) == -4  # capacity exhausted
-    assert lib.vf_step_checked(model, cache, hdr[0], ptr) == -3  # invalid token
-    assert lib.vf_step_checked(ctypes.c_void_p(1), cache, 0, ptr) == -2  # cache owner mismatch
+    assert lib.vf_step_checked(model, cache, 0, ptr, hdr[0]) == -4  # capacity exhausted
+    assert lib.vf_step_checked(model, cache, hdr[0], ptr, hdr[0]) == -3  # invalid token
+    assert lib.vf_step_checked(model, cache, 0, ptr, hdr[0] - 1) == -3  # short logits buffer
+    assert lib.vf_step_checked(ctypes.c_void_p(1), cache, 0, ptr, hdr[0]) == -2  # cache owner mismatch
     assert lib.vf_model_free(model) == -2  # cannot destroy a model with live caches
     assert lib.vf_cache_reset_checked(model, cache) == 0
     assert lib.vf_cache_free_checked(model, cache) == 0
+    assert lib.vf_cache_reset_checked(model, cache) == -2  # stale handle is not dereferenced
+    assert lib.vf_cache_free_checked(model, cache) == -2
     assert lib.vf_model_free(model) == 0
     print("VFOLD_CHECKED_ABI_PASS", json.dumps({
         "vocab_size": hdr[0], "max_seq_len": hdr[5],

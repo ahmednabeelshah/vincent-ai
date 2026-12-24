@@ -11,6 +11,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
+#include <sched.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -18,10 +19,11 @@
 #define O_NOFOLLOW 0
 #endif
 
-typedef struct {
+typedef struct VFoldGuardedCache {
     Cache *inner;
     Model *owner;
     int capacity;
+    struct VFoldGuardedCache *next;
 } VFoldGuardedCache;
 
 typedef struct VFoldModelRecord {
@@ -32,6 +34,13 @@ typedef struct VFoldModelRecord {
 
 static pthread_mutex_t vf_guard_lock = PTHREAD_MUTEX_INITIALIZER;
 static VFoldModelRecord *vf_models = NULL;
+static VFoldGuardedCache *vf_caches = NULL;
+
+static VFoldGuardedCache *vf_find_cache(VFoldGuardedCache *cache) {
+    for (VFoldGuardedCache *c = vf_caches; c; c = c->next)
+        if (c == cache) return c;
+    return NULL;
+}
 
 static int vf_checked_mul(size_t a, size_t b, size_t *out) {
     if (!out || (b && a > SIZE_MAX / b)) return -1;
@@ -308,6 +317,8 @@ VFoldGuardedCache *vf_cache_new_checked(Model *m, int capacity) {
     guard->inner = inner;
     guard->owner = m;
     guard->capacity = capacity;
+    guard->next = vf_caches;
+    vf_caches = guard;
     record->cache_count++;
     pthread_mutex_unlock(&vf_guard_lock);
     return guard;
@@ -317,11 +328,12 @@ int vf_cache_reset_checked(Model *m, VFoldGuardedCache *guard) {
     if (!m || !guard) return -1;
     pthread_mutex_lock(&vf_guard_lock);
     VFoldModelRecord *record = vf_find_model(m);
-    if (!record || guard->owner != m || !guard->inner) {
+    VFoldGuardedCache *live = vf_find_cache(guard);
+    if (!record || !live || live->owner != m || !live->inner) {
         pthread_mutex_unlock(&vf_guard_lock);
         return -2;
     }
-    vf_cache_reset(guard->inner);
+    vf_cache_reset(live->inner);
     pthread_mutex_unlock(&vf_guard_lock);
     return 0;
 }
@@ -330,44 +342,57 @@ int vf_cache_free_checked(Model *m, VFoldGuardedCache *guard) {
     if (!m || !guard) return -1;
     pthread_mutex_lock(&vf_guard_lock);
     VFoldModelRecord *record = vf_find_model(m);
-    if (!record || guard->owner != m || !guard->inner || record->cache_count == 0) {
+    VFoldGuardedCache **link = &vf_caches;
+    while (*link && *link != guard) link = &(*link)->next;
+    if (!record || !*link || guard->owner != m || !guard->inner || record->cache_count == 0) {
         pthread_mutex_unlock(&vf_guard_lock);
         return -2;
     }
-    vf_cache_free(m, guard->inner);
-    guard->inner = NULL;
-    guard->owner = NULL;
+    VFoldGuardedCache *live = *link;
+    *link = live->next;
+    vf_cache_free(m, live->inner);
+    live->inner = NULL;
+    live->owner = NULL;
     record->cache_count--;
     pthread_mutex_unlock(&vf_guard_lock);
-    free(guard);
+    free(live);
     return 0;
 }
 
-int vf_step_checked(Model *m, VFoldGuardedCache *guard, int token, float *logits) {
+int vf_step_checked(Model *m, VFoldGuardedCache *guard, int token,
+                     float *logits, size_t logits_count) {
     if (!m || !guard || !logits) return -1;
     pthread_mutex_lock(&vf_guard_lock);
     VFoldModelRecord *record = vf_find_model(m);
-    if (!record || guard->owner != m || !guard->inner) {
+    VFoldGuardedCache *live = vf_find_cache(guard);
+    if (!record || !live || live->owner != m || !live->inner) {
         pthread_mutex_unlock(&vf_guard_lock);
         return -2;
     }
-    if (token < 0 || token >= m->V) {
+    if (token < 0 || token >= m->V || logits_count < (size_t)m->V) {
         pthread_mutex_unlock(&vf_guard_lock);
         return -3;
     }
-    if (guard->inner->len < 0 || guard->inner->len >= guard->capacity ||
-        guard->capacity > m->maxseq) {
+    if (live->inner->len < 0 || live->inner->len >= live->capacity ||
+        live->capacity > m->maxseq) {
         pthread_mutex_unlock(&vf_guard_lock);
         return -4;
     }
     /* Serialize the legacy global scratch/hook state; this runtime is not reentrant. */
-    vf_step(m, guard->inner, token, logits);
+    vf_step(m, live->inner, token, logits);
     pthread_mutex_unlock(&vf_guard_lock);
     return 0;
 }
 
 int vf_set_threads_checked(int threads) {
-    if (threads < 1 || threads > omp_get_num_procs()) return -1;
+    cpu_set_t allowed;
+    int available = omp_get_num_procs();
+    CPU_ZERO(&allowed);
+    if (sched_getaffinity(0, sizeof(allowed), &allowed) == 0) {
+        int bound = CPU_COUNT(&allowed);
+        if (bound > 0) available = bound;
+    }
+    if (threads < 1 || threads > available) return -1;
     pthread_mutex_lock(&vf_guard_lock);
     omp_set_dynamic(0);
     omp_set_nested(0);
