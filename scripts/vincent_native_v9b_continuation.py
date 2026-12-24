@@ -6,6 +6,7 @@ import argparse
 import base64
 import json
 import os
+from datetime import datetime, timezone
 import urllib.error
 import urllib.request
 
@@ -13,6 +14,12 @@ REPOSITORY = "ahmednabeelshah/vincent-ai"
 STATE_BRANCH = "research/vincent-frontier-autonomy-state"
 STATE_PATH = "frontier_state/native_v9b_activation.json"
 STAGES = ("H-003", "H-004", "H-006")
+RELEASE_ID = 484448688
+ASSET_COUNT = 6
+SEMANTIC_COEFFICIENTS = 617_426_443
+NEURAL_BANKS = 27
+EXPANSION_BLOCKS = 56
+AUTHORIZATION_EXPIRES_UTC = datetime(2026, 12, 31, 18, 30, tzinfo=timezone.utc)
 API = "https://api.github.com"
 
 
@@ -45,7 +52,12 @@ def read_state(token: str):
     return json.loads(base64.b64decode(entry["content"]).decode("utf-8"))
 
 
-def next_stage(state: dict | None, parent_run_id: str):
+def next_stage(state: dict | None, parent_run_id: str, *, now: datetime | None = None):
+    now = now or datetime.now(timezone.utc)
+    if now.tzinfo is None:
+        raise ValueError("continuation_clock_must_be_timezone_aware")
+    if now >= AUTHORIZATION_EXPIRES_UTC:
+        return None
     if not isinstance(state, dict) or not parent_run_id.isdigit():
         return None
     index = state.get("stage_index")
@@ -65,6 +77,11 @@ def next_stage(state: dict | None, parent_run_id: str):
         receipt.get("checkpoint_inventory_verified") is True,
         receipt.get("checkpoint_writes") == 0,
         receipt.get("model_or_data_published") is False,
+        receipt.get("release_id") == RELEASE_ID,
+        receipt.get("asset_count") == ASSET_COUNT,
+        receipt.get("semantic_coefficients") == SEMANTIC_COEFFICIENTS,
+        receipt.get("neural_banks") == NEURAL_BANKS,
+        receipt.get("expansion_blocks") == EXPANSION_BLOCKS,
     )
     return STAGES[index] if all(required) else None
 

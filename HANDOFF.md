@@ -1,3 +1,12 @@
+## Native V9B receipt-gated H-003 → H-004 → H-006 continuation, 2026-12-24 IST
+
+- Integrated H-003 attempt [51525298870](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51525298870) exceeded its original 840-second command limit. It produced no stage receipt and did not advance activation state or dashboard.
+- Main subsequently extended the native CPU child budget to 35 minutes / 1,800 seconds and added sanitized aggregate phase timings while preserving the complete 176-task H-003 panel, batch-size-1 generation and representative greedy parity checks. The timeout is not yet considered resolved until a successful native H-003 receipt exists.
+- Branch `fix/native-v9b-receipt-continuation-20261224` strengthens the existing continuation admission gate. The separate `vincent-native-v9b-continuation.yml` workflow already listens for successful native CPU workflow completion and invokes `scripts/vincent_native_v9b_continuation.py dispatch`; the CPU workflow is deliberately not given a second dispatcher. This is event-driven continuation through the existing unified workflow, not a new scheduler.
+- Before dispatch/admission, the continuation gate now requires the exact preceding parent run, expected stage order, active temporary authorization, immutable release ID, six verified assets, 617,426,443 semantic coefficients, 27 banks, 56 blocks, actual-model flag, checkpoint inventory verification, zero checkpoint writes and no model/data publication.
+- The chain advances H-003 → H-004 → H-006. H-006 is terminal. Repository-dispatch events skip the separate external-coding lane; Claude and Databricks workstreams remain isolated.
+- No H-003/H-004/H-006 experiment result is claimed until a sanitized stage receipt is published. The verified restore/FP32 probe is run 51524428048, not an experiment result.
+
 ## External coding patch diagnostics repair, 2026-12-24 IST
 
 PR #74: [Add precise external coding patch diagnostics](https://github.com/ahmednabeelshah/vincent-ai/pull/74), branch `fix/external-coding-patch-diagnostics-20261224`.
