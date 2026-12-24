@@ -205,6 +205,10 @@ class DatabricksClient:
                 body, err, code, message = {}, {}, "", _safe_error(raw)
             retry_after, retry_at = _retry_metadata(exc.headers, err)
             low = (code + " " + message).lower()
+            if exc.code == 402:
+                raise ProviderError("Provider billing gate", exc.code, "BILLING_REQUIRED") from None
+            if exc.code in (401, 403):
+                raise AuthenticationError(message, exc.code, "AUTH_OR_PERMISSION") from None
             if exc.code == 429 or "quota" in low or "rate_limit" in low or "resource_exhausted" in low:
                 # RESOURCE_EXHAUSTED without a reset is not blindly retried; Databricks
                 # warns that quota exhaustion may last hours. Known request-rate limits
@@ -215,9 +219,7 @@ class DatabricksClient:
                                   or ("resource_exhausted" not in low and "too many requests" in low))
                 raise QuotaExceededError(message, exc.code, "QUOTA_OR_RATE_LIMIT",
                                          retry_after, retry_at, retry_eligible) from None
-            if exc.code in (401, 403):
-                raise AuthenticationError(message, exc.code, "AUTH_OR_PERMISSION") from None
-            if exc.code == 404:
+            if exc.code == 404 and "model" in low:
                 raise ModelUnavailableError(message, exc.code, "MODEL_NOT_FOUND") from None
             # Only documented temporary-unavailable responses are automatically resumable.
             # 504 and ambiguous transport failures are not retried automatically.
@@ -275,6 +277,14 @@ class DatabricksClient:
             prompt_tokens+=int(usage.get("prompt_tokens") or 0)
             completion_tokens+=int(usage.get("completion_tokens") or 0)
             finish=str(choice.get("finish_reason") or "unknown")
+            if finish not in ("stop", "length", "max_tokens", "end_turn"):
+                from .diagnostics import safe_request_record
+                self.request_diagnostics.append(safe_request_record(
+                    stage=self.current_stage, model=model, http_status=self.last_http_status,
+                    input_tokens=int(usage.get("prompt_tokens") or input_tokens),
+                    output_tokens=int(usage.get("completion_tokens") or 0),
+                    completion_status="FAILED", error_category="MODEL_RESPONSE"))
+                raise ProviderError("Unsupported or incomplete finish reason", code="INCOMPLETE_RESPONSE")
             if text:
                 from .diagnostics import safe_request_record
                 self.request_diagnostics.append(safe_request_record(

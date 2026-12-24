@@ -352,6 +352,7 @@ class SandboxContracts(unittest.TestCase):
             (candidate_dir/"candidate.patch").write_text(patch)
             (candidate_dir/"candidate.json").write_text(json.dumps({
                 "task_id":"new-file-001","base_sha":base,"fingerprint":"f"*64,
+                "status":"AWAITING_ISOLATED_TEST","review_verdict":"PASS",
                 "patch_sha256":digest,"editable_paths":["src/new_module.py"],
                 "changed_paths":["src/new_module.py"]
             }))
@@ -1167,3 +1168,181 @@ class PatchValidationDiagnosticsContracts(unittest.TestCase):
             self.assertNotIn("response_text", serialized.lower())
 
 
+
+class ComprehensiveRepairRegression(unittest.TestCase):
+    def test_missing_symbols_and_constants_rejected(self):
+        for source in ("def f():\n    return signature\n",
+                       "def f(cols):\n    return max(BLOCK, cols)\n"):
+            with self.assertRaisesRegex(CodingEngineError, "Undefined global"):
+                validate_python_source(source, "src/generated.py")
+        validate_python_source("BLOCK = 8\ndef f(cols):\n    return max(BLOCK, cols)\n", "src/generated.py")
+
+    def test_static_failure_precedes_model_pass(self):
+        class Client:
+            def __init__(self): self.roles = []
+            def complete_role(self, role, messages, deadline=None):
+                self.roles.append(role)
+                if role == "reasoning": value = "analysis"
+                elif role == "verification": value = '{"verdict":"PASS"}'
+                else: value = make_diff("x = 1", "x = missing" if self.roles.count("coding") == 1 else "x = 2")
+                return ModelResponse("mock", value, 2, 2, 1)
+        client = Client()
+        def static(patch_text, _):
+            validate_python_source(patch_text.splitlines()[-1][1:], "src/sample.py")
+        candidate = ExternalCodingPipeline(client).propose(
+            task_id="mock", task="Correct x", context="x = 1", base_sha="a"*40,
+            fingerprint="b"*64, editable_paths=["src/sample.py"], static_validate=static)
+        self.assertEqual(client.roles, ["reasoning", "coding", "coding", "verification"])
+        self.assertIn("+x = 2", candidate.patch)
+
+    def test_interrupted_lease_is_held_without_reusing_authorization(self):
+        import time
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            task = {"task_id":"interrupted", "status":"QUEUED",
+                    "owner_authorization":owner_authorization("interrupted")}
+            (state/"queue.json").write_text(json.dumps({"tasks":[task]}))
+            (state/"journal.json").write_text(json.dumps({"active":None,"entries":{}}))
+            command_claim(SimpleNamespace(state_dir=tmp, run_id="old", lease_seconds=60))
+            with patch("vincent.external_coding.worker.time.time", return_value=time.time()+120):
+                command_claim(SimpleNamespace(state_dir=tmp, run_id="new", lease_seconds=60))
+            saved = json.loads((state/"queue.json").read_text())["tasks"][0]
+            self.assertEqual(saved["status"], "HOLD_INCOMPLETE_RECEIPT")
+            self.assertEqual(saved["owner_authorized_live_cycles_started"], 1)
+            self.assertEqual(json.loads((state/"receipts/old.json").read_text())["failure_code"], "INTERRUPTED_LEASE")
+
+    def test_cpu_failure_then_successful_correction_same_authorization(self):
+        from types import SimpleNamespace
+        from hashlib import sha256
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo = root/"repo"; repo.mkdir()
+            base = SandboxContracts().create_repo(repo)
+            state = root/"state"; state.mkdir()
+            auth = owner_authorization("repair")
+            auth["allow_cpu_self_correction"] = True
+            task = {"task_id":"repair", "task":"Correct add", "status":"QUEUED",
+                    "owner_authorization":auth, "context_paths":["src/calc.py"],
+                    "editable_paths":["src/calc.py"], "test_command":[sys.executable,"-m","unittest","discover","-s","tests","-p","test_calc.py"]}
+            (state/"queue.json").write_text(json.dumps({"tasks":[task]}))
+            (state/"journal.json").write_text(json.dumps({"active":None,"entries":{}}))
+            subprocess.run(["git","branch","-M","main"],cwd=repo,check=True)
+            remote=root/"remote.git"
+            subprocess.run(["git","init","--bare","-q",str(remote)],check=True)
+            subprocess.run(["git","remote","add","origin",str(remote)],cwd=repo,check=True)
+            subprocess.run(["git","push","-q","-u","origin","main"],cwd=repo,check=True)
+            def diff(expression):
+                return ("diff --git a/src/calc.py b/src/calc.py\n--- a/src/calc.py\n+++ b/src/calc.py\n"
+                        "@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return "+expression+"\n")
+            class Client:
+                request_diagnostics = []
+                def __init__(self, expr): self.expr=expr
+                def __enter__(self): return self
+                def __exit__(self,*_): pass
+                def complete_role(self,role,messages,deadline=None):
+                    value = diff(self.expr) if role=="coding" else ('{"verdict":"PASS"}' if role=="verification" else "analysis")
+                    return ModelResponse("mock",value,2,2,1)
+            for run,expr in (("first","a * b"),("second","a + b")):
+                command_claim(SimpleNamespace(state_dir=str(state),run_id=run,lease_seconds=900))
+                candidate = root/run
+                with patch.dict(os.environ,{"GITHUB_RUN_ID":run}), patch("vincent.external_coding.worker.DatabricksClient",return_value=Client(expr)):
+                    command_propose(SimpleNamespace(repo=str(repo),state_dir=str(state),task_id="repair",
+                                                    output_dir=str(candidate),cycle_seconds=120))
+                tested=root/(run+"-tested")
+                subprocess.run(["git","clone",str(repo),str(tested)],check=True,capture_output=True)
+                results=root/(run+"-results")
+                command_test(SimpleNamespace(repo=str(tested),state_dir=str(state),candidate_dir=str(candidate),output_dir=str(results)))
+                receipt=results/"test-result.json"
+                self.assertEqual(json.loads(receipt.read_text())["passed"],run=="second")
+                if run=="first":
+                    command_record(SimpleNamespace(state_dir=str(state),task_id="repair",run_id=run,
+                        candidate_dir=str(candidate),test_result=str(receipt),published=None,failure=None))
+                    saved=json.loads((state/"queue.json").read_text())["tasks"][0]
+                    self.assertEqual(saved["status"],"REPAIR_PENDING")
+                else:
+                    self.assertEqual(json.loads((state/"queue.json").read_text())["tasks"][0]["owner_authorized_live_cycles_started"],1)
+                    meta=json.loads((candidate/"candidate.json").read_text())
+                    self.assertEqual(meta["patch_sha256"],sha256(diff(expr).encode()).hexdigest())
+                    published=root/"published.json"
+                    command_commit(SimpleNamespace(repo=str(repo),candidate_dir=str(candidate),test_result=str(receipt),output=str(published)))
+                    command_record(SimpleNamespace(state_dir=str(state),task_id="repair",run_id=run,
+                        candidate_dir=str(candidate),test_result=str(receipt),published=str(published),failure=None))
+                    final=json.loads((state/"queue.json").read_text())["tasks"][0]
+                    self.assertEqual(final["status"],"AWAITING_HUMAN_REVIEW")
+                    self.assertEqual(final["owner_authorized_live_cycles_started"],1)
+                    self.assertEqual(json.loads((state/"journal.json").read_text())["active"],None)
+                    self.assertEqual(subprocess.check_output(["git","--git-dir",str(remote),"rev-parse","refs/heads/main"],text=True).strip(),base)
+                    self.assertTrue(json.loads(published.read_text())["branch"].startswith("research/databricks-candidate-"))
+
+    def test_provider_cooldown_blocks_other_queued_task(self):
+        import time
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            state=Path(tmp)
+            tasks=[{"task_id":"new", "status":"QUEUED", "owner_authorization":owner_authorization("new")},
+                   {"task_id":"held", "status":"PROVIDER_COOLDOWN", "next_attempt_at":time.time()+3600,
+                    "owner_authorized_live_cycles_started":1, "owner_authorization":owner_authorization("held")}]
+            (state/"queue.json").write_text(json.dumps({"tasks":tasks}))
+            (state/"journal.json").write_text(json.dumps({"active":None,"entries":{}}))
+            command_claim(SimpleNamespace(state_dir=tmp,run_id="run",lease_seconds=900))
+            self.assertIsNone(json.loads((state/"journal.json").read_text())["active"])
+            self.assertNotIn("owner_authorized_live_cycles_started",json.loads((state/"queue.json").read_text())["tasks"][0])
+
+    def test_static_interface_and_unresolved_local_import(self):
+        from vincent.external_coding.sandbox import validate_python_interfaces
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); (root/"src").mkdir()
+            with self.assertRaisesRegex(CodingEngineError,"Public declaration removed"):
+                validate_python_interfaces("def f(): return 1", "BLOCK=8\ndef f(): return 1", "src/a.py", root)
+            with self.assertRaisesRegex(CodingEngineError,"Public interface changed"):
+                validate_python_interfaces("def f(y): return y", "def f(x): return x", "src/a.py", root)
+            with self.assertRaisesRegex(CodingEngineError,"Unresolved relative import"):
+                validate_python_interfaces("from .missing import name", None, "src/a.py", root)
+
+    def test_corrupt_receipt_is_terminal_without_reauthorization(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            state=Path(tmp)
+            (state/"queue.json").write_text(json.dumps({"tasks":[{"task_id":"bad", "status":"QUEUED",
+                "owner_authorization":owner_authorization("bad")}]}))
+            (state/"journal.json").write_text(json.dumps({"active":None,"entries":{}}))
+            command_claim(SimpleNamespace(state_dir=tmp,run_id="bad-run",lease_seconds=900))
+            candidate=state/"candidate";candidate.mkdir();(candidate/"candidate.json").write_text("{")
+            command_record(SimpleNamespace(state_dir=tmp,task_id="bad",run_id="bad-run",candidate_dir=str(candidate),
+                                              test_result=None,published=None,failure=None))
+            receipt=json.loads((state/"receipts/bad-run.json").read_text())
+            self.assertEqual(receipt["failure_code"],"CORRUPTED_ARTIFACT")
+            self.assertEqual(receipt["status"],"REVIEW_HOLD")
+
+    def test_repeated_identical_static_failure_stops_without_model_approval(self):
+        roles=[]
+        class Client:
+            def complete_role(self,role,messages,deadline=None):
+                roles.append(role)
+                value="analysis" if role=="reasoning" else make_diff("x = 1","x = missing")
+                return ModelResponse("mock",value,1,1,1)
+        def reject(patch_text,_):
+            validate_python_source(patch_text.splitlines()[-1][1:],"src/sample.py")
+        with self.assertRaisesRegex(CodingEngineError,"duplicate patch held"):
+            ExternalCodingPipeline(Client()).propose(task_id="t",task="Fix x",context="x = 1",
+                base_sha="a"*40,fingerprint="b"*64,editable_paths=["src/sample.py"],static_validate=reject)
+        self.assertEqual(roles,["reasoning","coding","coding"])
+
+    def test_cross_job_digest_detects_coordinated_artifact_corruption(self):
+        from vincent.external_coding.worker import _candidate_digest, _verify_candidate_exchange, _verify_test_exchange
+        from hashlib import sha256
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/"candidate.json").write_text('{"status":"AWAITING_ISOLATED_TEST"}')
+            (root/"candidate.patch").write_text("patch")
+            result=root/"test-result.json";result.write_text('{"passed":false}')
+            candidate_digest=_candidate_digest(root)
+            result_digest=sha256(result.read_bytes()).hexdigest()
+            with patch.dict(os.environ,{"EXPECTED_CANDIDATE_DIGEST":candidate_digest,"EXPECTED_TEST_DIGEST":result_digest}):
+                _verify_candidate_exchange(root);_verify_test_exchange(result)
+                (root/"candidate.json").write_text('{"status":"AWAITING_ISOLATED_TEST","patch_sha256":"forged"}')
+                (root/"candidate.patch").write_text("altered patch")
+                result.write_text('{"passed":true}')
+                with self.assertRaises(CodingEngineError): _verify_candidate_exchange(root)
+                with self.assertRaises(CodingEngineError): _verify_test_exchange(result)

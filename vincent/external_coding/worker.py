@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -20,7 +21,7 @@ from .client import (
 from .pipeline import (
     ExternalCodingPipeline, make_fingerprint, safe_path, validate_context_paths, split_source_file, pack_context,
 )
-from .sandbox import run_isolated_tests, _validate_test_command
+from .sandbox import run_isolated_tests, _validate_test_command, validate_python_source, validate_python_interfaces
 from .diagnostics import classify_error, summarize_model_usage
 
 def _read_json(path: Path, default: dict | None = None) -> dict:
@@ -43,7 +44,10 @@ def _emit_output(**values) -> None:
         return
     with open(output, "a", encoding="utf-8") as handle:
         for key, value in values.items():
-            handle.write(f"{key}={str(value).lower() if isinstance(value, bool) else value}\n")
+            rendered = str(value).lower() if isinstance(value, bool) else str(value)
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]*", key) or "\n" in rendered or "\r" in rendered:
+                raise CodingEngineError("Invalid single-line workflow output")
+            handle.write(f"{key}={rendered}\n")
 
 def _validate_task_id(value: object) -> str:
     if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", value):
@@ -125,6 +129,11 @@ def _load_repair_feedback(state_dir: Path, task: dict) -> tuple[str, str]:
     patch = patch_path.read_text(encoding="utf-8")
     if not isinstance(feedback, str) or not feedback.strip() or not patch.strip():
         raise CodingEngineError("Repair task requires non-empty CPU-test feedback and patch")
+    expected = task.get("last_patch_sha256")
+    if expected and (hashlib.sha256(patch.encode("utf-8")).hexdigest() != expected
+                     or prior.get("last_patch_sha256") != expected):
+        raise CodingEngineError("Durable correction patch checksum mismatch")
+    assert_public_text(feedback, "durable CPU feedback")
     return patch, feedback
 
 def command_inspect(args) -> int:
@@ -135,7 +144,9 @@ def command_inspect(args) -> int:
     task = None
     waiting_cooldown = None
     waiting_deadline = None
-    for item in queue.get("tasks", []):
+    items = queue.get("tasks", [])
+    cooldowns = [item for item in items if isinstance(item, dict) and item.get("status") == "PROVIDER_COOLDOWN"]
+    for item in (cooldowns if cooldowns else items):
         if not isinstance(item, dict):
             continue
         status = item.get("status", "QUEUED")
@@ -144,7 +155,7 @@ def command_inspect(args) -> int:
             break
         if status == "PROVIDER_COOLDOWN":
             try:
-                deadline = float(item.get("next_attempt_at", 0) or 0)
+                deadline = float(item.get("next_attempt_at"))
             except (TypeError, ValueError, OverflowError):
                 deadline = float("inf")
             if deadline <= now:
@@ -160,7 +171,7 @@ def command_inspect(args) -> int:
         task.get("status", "QUEUED") in ("QUEUED", "REPAIR_PENDING")
         or (task.get("status") == "PROVIDER_COOLDOWN" and waiting_deadline is not None and waiting_deadline <= now)
     ))
-    if active and active.get("expires_at", 0) > now and active.get("run_id") != os.environ.get("GITHUB_RUN_ID"):
+    if active and active.get("expires_at", 0) > now:
         ready = False
     if task and task.get("status") == "PROVIDER_COOLDOWN":
         status = "PROVIDER_COOLDOWN_READY" if ready else "PROVIDER_COOLDOWN"
@@ -176,7 +187,7 @@ def command_inspect(args) -> int:
         last_error = "OTHER" if last_error else None
     next_attempt_at = int(waiting_deadline) if (
         task and task.get("status") == "PROVIDER_COOLDOWN" and waiting_deadline is not None
-        and waiting_deadline != float("inf")
+        and math.isfinite(waiting_deadline)
     ) else None
     result = {
         "ready": ready,
@@ -224,27 +235,49 @@ def command_claim(args) -> int:
     state = Path(args.state_dir)
     journal_path = state / "journal.json"
     queue_path = state / "queue.json"
+    if not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}", str(args.run_id)):
+        raise CodingEngineError("Invalid run identity")
+    if (state / "receipts" / f"{args.run_id}.json").is_file():
+        print(json.dumps({"claimed": False, "reason": "RUN_ALREADY_RECORDED"}))
+        _emit_output(claimed=False, task_id="", target_branch="")
+        return 0
     journal = _read_json(journal_path, {"schema_version": 1, "entries": {}, "active": None})
     now = time.time()
     current = journal.get("active")
     if isinstance(current, dict) and current.get("expires_at", 0) > now:
         if current.get("run_id") != args.run_id:
             raise CodingEngineError("Another external coding cycle holds the state lease")
-        _validate_task_id(current.get("task_id"))
-        task = _find_task(state, current.get("task_id"))
-        if task is None:
-            raise CodingEngineError("Active lease has no queue task")
-        _validate_task_authorization(task)
-        target_branch = _validate_target_branch(task.get("target_branch", "main"))
-        print(json.dumps({"claimed": True, "task_id": current.get("task_id"),
-                          "target_branch": target_branch, "reused": True}))
-        _emit_output(claimed=True, task_id=current.get("task_id", ""), target_branch=target_branch)
+        # A workflow rerun with the same run ID must not repeat inference.
+        print(json.dumps({"claimed": False, "reason": "RUN_ALREADY_CLAIMED"}))
+        _emit_output(claimed=False, task_id="", target_branch="")
         return 0
     queue = _read_json(queue_path, {"schema_version": 1, "tasks": []})
+    if isinstance(current, dict):
+        interrupted = next((item for item in queue.get("tasks", []) if item.get("task_id") == current.get("task_id")), None)
+        if interrupted is not None:
+            interrupted["status"] = "HOLD_INCOMPLETE_RECEIPT"
+            interrupted["last_error_code"] = "INTERRUPTED_LEASE"
+            interrupted["owner_authorized_live_cycle_completed_at"] = int(now)
+            old_run = str(current.get("run_id", ""))
+            if re.fullmatch(r"[A-Za-z0-9._-]+", old_run):
+                receipt = state / "receipts" / f"{old_run}.json"
+                if not receipt.exists():
+                    _write_json(receipt, {"status": "HOLD_INCOMPLETE_RECEIPT", "failure_code": "INTERRUPTED_LEASE",
+                                          "task_id": interrupted["task_id"], "run_id": old_run, "updated_at": int(now)})
+            journal.setdefault("entries", {})[interrupted["task_id"]] = {
+                "status": "HOLD_INCOMPLETE_RECEIPT", "error_code": "INTERRUPTED_LEASE",
+                "task_id": interrupted["task_id"], "updated_at": int(now)}
+            _write_json(queue_path, queue)
+        journal["active"] = None
+        _write_json(journal_path, journal)
     task = None
     resume_from_cooldown = False
     queue_changed = False
-    for item in queue.get("tasks", []):
+    items = queue.get("tasks", [])
+    cooldowns = [item for item in items if isinstance(item, dict) and item.get("status") == "PROVIDER_COOLDOWN"]
+    unresolved_quota = any(isinstance(item, dict) and item.get("status") == "PROVIDER_HOLD"
+                           and item.get("last_error_code") == "QUOTA_OR_RATE_LIMIT" for item in items)
+    for item in ([] if unresolved_quota else (cooldowns if cooldowns else items)):
         if not isinstance(item, dict):
             continue
         status = item.get("status", "QUEUED")
@@ -253,7 +286,7 @@ def command_claim(args) -> int:
             break
         if status == "PROVIDER_COOLDOWN":
             try:
-                deadline = float(item.get("next_attempt_at", 0) or 0)
+                deadline = float(item.get("next_attempt_at"))
             except (TypeError, ValueError, OverflowError):
                 deadline = float("inf")
             if not math.isfinite(deadline):
@@ -288,7 +321,12 @@ def command_claim(args) -> int:
             _emit_output(claimed=False, task_id="", target_branch="")
             return 0
         started = int(task.get("owner_authorized_live_cycles_started", 0) or 0)
-        if resume_from_cooldown:
+        cpu_resume = (task.get("status") == "REPAIR_PENDING"
+                      and task.get("owner_authorization", {}).get("allow_cpu_self_correction") is True
+                      and started == 1 and int(task.get("cpu_corrections", 0)) in (1, 2))
+        if cpu_resume:
+            _load_repair_feedback(state, task)
+        if resume_from_cooldown or cpu_resume:
             if started != 1 or max_cycles != 1:
                 task["status"] = "PROVIDER_HOLD"
                 task["last_error_code"] = "INVALID_COOLDOWN_RESUME"
@@ -298,7 +336,9 @@ def command_claim(args) -> int:
                 print(json.dumps({"claimed": False, "reason": "INVALID_COOLDOWN_RESUME"}))
                 _emit_output(claimed=False, task_id="", target_branch="")
                 return 0
-            task["provider_resume_count"] = int(task.get("provider_resume_count", 0) or 0) + 1
+            if resume_from_cooldown:
+                task["provider_resume_count"] = int(task.get("provider_resume_count", 0) or 0) + 1
+            queue_changed = True
         else:
             if started >= max_cycles:
                 task["status"] = "REVIEW_HOLD"
@@ -333,7 +373,8 @@ def command_claim(args) -> int:
     _write_json(journal_path, journal)
     print(json.dumps({"claimed": True, "task_id": task.get("task_id"),
                       "target_branch": target_branch, "reused": False}))
-    _emit_output(claimed=True, task_id=task.get("task_id", ""), target_branch=target_branch)
+    _emit_output(claimed=True, task_id=task.get("task_id", ""), target_branch=target_branch,
+                 target_ref=task.get("logical_base_sha") or target_branch)
     return 0
 
 def _git(root: Path, *args: str):
@@ -346,6 +387,10 @@ def _load_task_context(repo: Path, task: dict, max_batch_tokens: int = 48000):
     paths = task.get("context_paths", [])
     if not isinstance(paths, list) or not paths:
         raise CodingEngineError("Task must specify public context_paths")
+    editable = task.get("editable_paths", [])
+    if isinstance(editable, list) and editable:
+        from .pipeline import validate_editable_paths
+        paths = list(paths) + [p for p in validate_editable_paths(editable) if (repo / p).is_file()]
     paths = validate_context_paths(paths)
     chunks = []
     hashes = {}
@@ -369,6 +414,43 @@ def _load_task_context(repo: Path, task: dict, max_batch_tokens: int = 48000):
     batches = pack_context(chunks, max_tokens=max_batch_tokens)
     return batches, hashes
 
+def _static_candidate(repo: Path, patch: str, editable_paths: list[str]) -> None:
+    """Apply only in a disposable local clone and parse, never import/execute."""
+    from .pipeline import validate_patch
+    changed = validate_patch(patch, editable_paths)
+    with tempfile.TemporaryDirectory(prefix="vincent-static-") as tmp:
+        clone = Path(tmp) / "checkout"
+        proc = subprocess.run(["git", "clone", "--shared", "--no-checkout", str(repo), str(clone)],
+                              capture_output=True, text=True)
+        if proc.returncode:
+            raise CodingEngineError("Static validation checkout failed")
+        _git(clone, "checkout", "--detach", _git(repo, "rev-parse", "HEAD"))
+        for relative in changed:
+            path = clone / relative
+            if not path.resolve().is_relative_to(clone) or any(
+                    part.is_symlink() for part in [path, *path.parents] if part != clone):
+                raise CodingEngineError("Static validation rejected symlink path")
+        applied = subprocess.run(["git", "apply", "--check", "-"], cwd=clone, input=patch,
+                                 text=True, capture_output=True)
+        if applied.returncode:
+            raise CodingEngineError("Static validation git apply check failed")
+        applied = subprocess.run(["git", "apply", "-"], cwd=clone, input=patch,
+                                 text=True, capture_output=True)
+        if applied.returncode:
+            raise CodingEngineError("Static validation git apply failed")
+        _git(clone, "diff", "--check")
+        for relative in changed:
+            if relative.endswith(".py"):
+                path = clone / relative
+                if not path.is_file():
+                    raise CodingEngineError(f"Required Python source removed: {relative}")
+                source = path.read_text(encoding="utf-8")
+                validate_python_source(source, relative)
+                old = repo / relative
+                validate_python_interfaces(source, old.read_text(encoding="utf-8") if old.is_file() else None,
+                                           relative, clone)
+
+
 def command_propose(args) -> int:
     repo = Path(args.repo).resolve()
     state = Path(args.state_dir)
@@ -378,12 +460,21 @@ def command_propose(args) -> int:
     if task.get("status", "QUEUED") not in ("QUEUED", "REPAIR_PENDING"):
         raise CodingEngineError("Task status is not eligible")
     active = _active_lease(state)
-    if active.get("task_id") != task.get("task_id") or active.get("run_id") != os.environ.get("GITHUB_RUN_ID"):
+    if (active.get("task_id") != task.get("task_id") or active.get("run_id") != os.environ.get("GITHUB_RUN_ID")
+            or active.get("expires_at", 0) <= time.time()):
         raise CodingEngineError("This workflow does not own the task lease")
+    _validate_task_authorization(task)
+    if int(task.get("owner_authorized_live_cycles_started", 0)) < 1:
+        raise CodingEngineError("Claim did not persist authorization consumption")
     target_branch = _validate_target_branch(task.get("target_branch", "main"))
-    if _git(repo, "branch", "--show-current") != target_branch:
+    checkout_branch = _git(repo, "branch", "--show-current")
+    if checkout_branch != target_branch and not (checkout_branch == "" and task.get("logical_base_sha")):
         raise CodingEngineError("Source checkout does not match the task target_branch")
     base_sha = _git(repo, "rev-parse", "HEAD")
+    args._proposal_base_sha = base_sha
+    pinned = task.get("logical_base_sha")
+    if pinned and pinned != base_sha:
+        raise CodingEngineError("Logical-cycle base changed; hold rather than retry on a different checkout")
     if _git(repo, "status", "--porcelain"):
         raise CodingEngineError("Source checkout must be clean")
     test_command = task.get("test_command")
@@ -416,28 +507,20 @@ def command_propose(args) -> int:
         pipeline = ExternalCodingPipeline(client)
         args._diagnostic_client = client
         args._diagnostic_pipeline = pipeline
-        # Large context is split at line boundaries, summarized per batch, and reassembled.
-        if len(batches) == 1:
-            context = batches[0]
-        else:
-            summaries = []
-            deadline = cycle_deadline
-            for index, batch in enumerate(batches, 1):
-                client.current_stage = "context_summary"
-                summary = client.complete_role("reasoning", [
-                    {"role": "system", "content": "Extract precise repository interfaces, symbols, invariants, dependencies and relevant code facts. Preserve paths and line numbers. Do not invent facts or reveal hidden reasoning."},
-                    {"role": "user", "content": f"Task:\n{task['task']}\nContext batch {index}/{len(batches)}:\n{batch}"},
-                ], deadline=deadline)
-                summaries.append(summary.text)
-            context = "\n\n".join(f"Context synopsis {i+1}:\n{s}" for i, s in enumerate(summaries))
+        # Preserve exact public source text across batches. Native model window
+        # admission may fail closed; lossy summaries must not replace source used
+        # to generate and independently review a patch.
+        context = "\n\n".join(batches)
         candidate = pipeline.propose(
             task_id=str(task["task_id"]), task=str(task["task"]), context=context,
             base_sha=base_sha, editable_paths=editable, fingerprint=fingerprint,
             prior_patch=prior_patch, test_feedback=feedback,
             cycle_seconds=max(30.0, cycle_deadline-time.monotonic()),
+            static_validate=lambda patch, allowed: _static_candidate(repo, patch, allowed),
         )
     previous_sha = str(task.get("last_patch_sha256", ""))
-    if previous_sha and previous_sha == candidate.patch_sha256:
+    prior_failures = set(task.get("failed_patch_sha256s", []))
+    if candidate.patch_sha256 in prior_failures or (previous_sha and previous_sha == candidate.patch_sha256):
         raise CodingEngineError("Identical patch to the last failed attempt; duplicate retry held")
     (output_dir / "candidate.patch").write_text(candidate.patch, encoding="utf-8")
     metadata = candidate.metadata()
@@ -467,11 +550,31 @@ def command_propose(args) -> int:
                       "models": candidate.models, "usage": candidate.usage}, sort_keys=True))
     return 0
 
+def _candidate_digest(candidate_dir: Path) -> str:
+    return hashlib.sha256((candidate_dir / "candidate.json").read_bytes() + b"\0" +
+                          (candidate_dir / "candidate.patch").read_bytes()).hexdigest()
+
+
+def _verify_candidate_exchange(candidate_dir: Path) -> None:
+    expected = os.environ.get("EXPECTED_CANDIDATE_DIGEST")
+    if expected is not None and _candidate_digest(candidate_dir) != expected:
+        raise CodingEngineError("Candidate artifact differs from proposal job digest")
+
+
+def _verify_test_exchange(path: Path) -> None:
+    expected = os.environ.get("EXPECTED_TEST_DIGEST")
+    if expected is not None and hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+        raise CodingEngineError("Test receipt differs from CPU job digest")
+
+
 def command_test(args) -> int:
     repo = Path(args.repo).resolve()
     candidate_dir = Path(args.candidate_dir)
+    _verify_candidate_exchange(candidate_dir)
     candidate = _read_json(candidate_dir / "candidate.json")
     patch = (candidate_dir / "candidate.patch").read_text(encoding="utf-8")
+    if candidate.get("status") != "AWAITING_ISOLATED_TEST" or candidate.get("review_verdict") != "PASS":
+        raise CodingEngineError("Candidate lacks completed independent review")
     if hashlib.sha256(patch.encode("utf-8")).hexdigest() != candidate.get("patch_sha256"):
         raise CodingEngineError("Candidate patch checksum mismatch")
     state_task = _find_task(Path(args.state_dir), candidate.get("task_id"))
@@ -526,17 +629,22 @@ def command_test(args) -> int:
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     _write_json(output_dir / "test-result.json", result)
-    _emit_output(test_passed=bool(result["passed"]))
+    _emit_output(test_passed=bool(result["passed"]),
+                 test_result_sha256=hashlib.sha256((output_dir / "test-result.json").read_bytes()).hexdigest())
     print(json.dumps(result, sort_keys=True))
     return 0
 
 def command_commit(args) -> int:
     repo = Path(args.repo).resolve()
     candidate_dir = Path(args.candidate_dir)
+    _verify_candidate_exchange(candidate_dir)
     candidate = _read_json(candidate_dir / "candidate.json")
+    _verify_test_exchange(Path(args.test_result))
     result = _read_json(Path(args.test_result))
     patch = (candidate_dir / "candidate.patch").read_text(encoding="utf-8")
-    if (not result.get("passed")
+    if (result.get("passed") is not True
+            or candidate.get("status") != "AWAITING_ISOLATED_TEST"
+            or candidate.get("review_verdict") != "PASS"
             or result.get("target_branch", "main") != candidate.get("target_branch", "main")
             or result.get("patch_sha256") != candidate.get("patch_sha256")
             or result.get("task_id") != candidate.get("task_id")
@@ -544,6 +652,9 @@ def command_commit(args) -> int:
             or result.get("base_sha") != candidate.get("base_sha")
             or sorted(result.get("changed_paths", [])) != sorted(candidate.get("changed_paths", []))):
         raise CodingEngineError("Only the independently tested exact candidate/base/task may be published")
+    if os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("VINCENT_REQUIRE_OS_SANDBOX") == "true":
+        if result.get("test", {}).get("os_isolation") != "docker-network-none-read-only":
+            raise CodingEngineError("Independent OS isolation receipt missing")
     if hashlib.sha256(patch.encode("utf-8")).hexdigest() != candidate.get("patch_sha256"):
         raise CodingEngineError("Candidate patch checksum mismatch")
     if _git(repo, "rev-parse", "HEAD") != candidate["base_sha"]:
@@ -611,11 +722,26 @@ def command_record(args) -> int:
         journal["active"] = None
         _write_json(journal_path, journal)
         return 0
-    candidate = _read_json(Path(args.candidate_dir) / "candidate.json", {}) if args.candidate_dir else {}
-    test_result = _read_json(Path(args.test_result), {}) if args.test_result else {}
-    published = _read_json(Path(args.published), {}) if args.published else {}
-    failure = _read_json(Path(args.failure), {}) if args.failure else {}
+    try:
+        if args.candidate_dir and (Path(args.candidate_dir) / "candidate.json").is_file():
+            _verify_candidate_exchange(Path(args.candidate_dir))
+        if args.test_result and Path(args.test_result).is_file():
+            _verify_test_exchange(Path(args.test_result))
+        candidate = _read_json(Path(args.candidate_dir) / "candidate.json", {}) if args.candidate_dir else {}
+        test_result = _read_json(Path(args.test_result), {}) if args.test_result else {}
+        published = _read_json(Path(args.published), {}) if args.published else {}
+        failure = _read_json(Path(args.failure), {}) if args.failure else {}
+    except (OSError, ValueError, CodingEngineError):
+        candidate, test_result, published = {}, {}, {}
+        failure = {"code": "CORRUPTED_ARTIFACT", "stage": "receipt_validation"}
     now = int(time.time())
+    attempted_base = candidate.get("base_sha") or failure.get("base_sha")
+    if isinstance(attempted_base, str) and re.fullmatch(r"[a-f0-9]{40}", attempted_base):
+        if task.get("logical_base_sha") and task["logical_base_sha"] != attempted_base:
+            candidate, test_result, published = {}, {}, {}
+            failure = {"code": "BASE_MISMATCH", "stage": "receipt_validation"}
+        else:
+            task["logical_base_sha"] = attempted_base
     fingerprint = candidate.get("fingerprint") or task.get("last_fingerprint") or ""
     correction_count = failure.get("patch_format_corrections", 0)
     if isinstance(correction_count, bool) or not isinstance(correction_count, int) or correction_count < 0:
@@ -669,11 +795,28 @@ def command_record(args) -> int:
         max_cycles = int(auth.get("maximum_live_cycles", 0) or 0) if isinstance(auth, dict) else 0
         live_cycles = int(task.get("owner_authorized_live_cycles_started", 0) or 0)
         one_shot_complete = max_cycles == 1 and live_cycles >= 1
-        task["status"] = "REVIEW_HOLD" if one_shot_complete else "REPAIR_PENDING"
-        if one_shot_complete:
+        correction_count = int(task.get("cpu_corrections", 0))
+        exact_cpu_receipt = (test_result.get("task_id") == task_id
+                             and test_result.get("fingerprint") == candidate.get("fingerprint")
+                             and test_result.get("patch_sha256") == candidate.get("patch_sha256")
+                             and test_result.get("base_sha") == candidate.get("base_sha")
+                             and test_result.get("test", {}).get("returncode") not in (None, 0, -1))
+        patch_file = Path(args.candidate_dir) / "candidate.patch"
+        patch_matches = patch_file.is_file() and hashlib.sha256(patch_file.read_bytes()).hexdigest() == candidate.get("patch_sha256")
+        correction_allowed = (auth.get("allow_cpu_self_correction") is True
+                              and patch_matches
+                              and exact_cpu_receipt and correction_count < 2
+                              and candidate.get("patch_sha256") != task.get("last_patch_sha256"))
+        if correction_allowed:
+            task["cpu_corrections"] = correction_count + 1
+        task["status"] = "REPAIR_PENDING" if correction_allowed or not one_shot_complete else "REVIEW_HOLD"
+        if one_shot_complete and not correction_allowed:
             task["last_error_code"] = "OWNER_LIVE_CYCLE_COMPLETED"
             task["owner_authorized_live_cycle_completed_at"] = now
         task["last_patch_sha256"] = candidate.get("patch_sha256")
+        failed_digests = task.setdefault("failed_patch_sha256s", [])
+        if candidate.get("patch_sha256") not in failed_digests:
+            failed_digests.append(candidate.get("patch_sha256"))
         task["last_fingerprint"] = fingerprint
         task["failure_feedback"] = (
             "Test runner result:\n" + str(test_result.get("test", {})) +
@@ -681,7 +824,7 @@ def command_record(args) -> int:
         )[:12000]
         pending_dir = state / "pending"
         pending_dir.mkdir(parents=True, exist_ok=True)
-        patch = (Path(args.candidate_dir) / "candidate.patch").read_text(encoding="utf-8")
+        patch = patch_file.read_text(encoding="utf-8") if patch_file.is_file() else ""
         (pending_dir / f"{task_id}.patch").write_text(patch, encoding="utf-8")
         _write_json(pending_dir / f"{task_id}.json", {
             "test_feedback": task["failure_feedback"], "last_patch_sha256": candidate.get("patch_sha256"),
@@ -723,6 +866,14 @@ def command_record(args) -> int:
     else:
         task["status"] = "HOLD_INCOMPLETE_RECEIPT"
         entries[fingerprint or task_id] = {"status": task["status"], "task_id": task_id, "updated_at": now}
+    diagnostics = candidate.get("execution_diagnostics") or failure
+    cumulative = task.setdefault("logical_cycle_usage", {"request_count": 0, "input_tokens": 0, "output_tokens": 0})
+    for field in ("request_count", "input_tokens", "output_tokens"):
+        count = diagnostics.get(field, 0)
+        if isinstance(count, int) and not isinstance(count, bool) and count >= 0:
+            cumulative[field] = int(cumulative.get(field, 0)) + count
+    if task["status"] not in ("PROVIDER_COOLDOWN", "REPAIR_PENDING"):
+        task["owner_authorized_live_cycle_completed_at"] = now
     journal["active"] = None
     _write_json(queue_path, queue)
     _write_json(journal_path, journal)
@@ -807,6 +958,7 @@ def main(argv=None) -> int:
                         classify_error(exc, stage))
             _write_json(Path(failure_output), {
                 "status":"FAILED", "code":safe_code, "error_type":type(exc).__name__,
+                "base_sha":getattr(args, "_proposal_base_sha", None),
                 "stage":stage, "error_category":category, "requests":requests,
                 "request_count":len(requests),
                 "input_tokens":sum(x["input_tokens"] for x in requests),
