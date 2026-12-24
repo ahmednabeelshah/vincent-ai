@@ -103,6 +103,7 @@ class DynamicResearchTests(unittest.TestCase):
             "editable_paths": ["vincent/engine.py"],
             "last_error_code": "PATCH_EMPTY",
             "last_failure_diagnostics": {
+                "run_id": "51575236162",
                 "validation_rule": "PATCH_EMPTY",
                 "stage": "correction_validation",
                 "patch_regeneration_attempts": 2,
@@ -119,6 +120,7 @@ class DynamicResearchTests(unittest.TestCase):
         queue = {"tasks": [prior]}
         context = standing.failure_context(queue, method_specs[0])
         self.assertEqual(context[0]["error_code"], "PATCH_EMPTY")
+        self.assertEqual(context[0]["run_id"], "51575236162")
         self.assertEqual(context[0]["scope_name"], "Counter")
         self.assertEqual(context[0]["patch_regeneration_rules"], [
             "PATCH_TRUNCATED_RESPONSE", "PATCH_EMPTY"
