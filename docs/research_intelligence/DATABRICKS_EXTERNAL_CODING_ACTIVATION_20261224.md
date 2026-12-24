@@ -191,7 +191,7 @@ The additional live test has not run. The GitHub connector available in this ses
 
 ## 2026-12-24 quota-aware recovery and strict cost-gate update
 
-Implementation is staged on research/quota-aware-external-coding-20261224. The provider client now captures Retry-After/reset metadata for quota responses and structured retry delays for temporary HTTP 503 errors. The queue persists PROVIDER_COOLDOWN and only reclaims after the provider reset; pending repair patches/feedback are preserved. If no reset is supplied, retry backoff starts at 15 minutes and grows exponentially to 24 hours. No retry loop, alternate-model quota fallback, or 504/ambiguous timeout retry is introduced.
+Implementation is staged on research/quota-aware-external-coding-20261224. The provider client now captures Retry-After/reset metadata for quota responses and structured retry delays for temporary HTTP 503 errors. Explicitly retryable 429 request-rate limits and HTTP 503 use persistent PROVIDER_COOLDOWN; RESOURCE_EXHAUSTED without a reset stays on PROVIDER_HOLD. Cooldown reclaims only after the provider reset or deterministic backoff for known short-term limits/503; pending repair patches/feedback are preserved. No retry loop, alternate-model quota fallback, or 504/ambiguous timeout retry is introduced.
 
 The external claim workflow's cost condition was corrected to require VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'true' together with the distinct owner authorization. The previous condition accepted the value 'false', which did not enforce the user's strict ₹0 requirement. The variable was not changed; the workflow now fails closed on false/unset.
 
