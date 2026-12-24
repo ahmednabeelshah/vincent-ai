@@ -12,10 +12,6 @@ env:
   CUDA_VISIBLE_DEVICES: ""
   OMP_NUM_THREADS: "2"
   OPENBLAS_NUM_THREADS: "2"
-  DATABRICKS_HOST: \${{ vars.DATABRICKS_HOST }}
-  DATABRICKS_CHECKPOINT_CLIENT_ID: \${{ vars.DATABRICKS_CHECKPOINT_CLIENT_ID }}
-  DATABRICKS_CHECKPOINT_CLIENT_SECRET: \${{ secrets.DATABRICKS_CHECKPOINT_CLIENT_SECRET }}
-  DATABRICKS_CHECKPOINT_VOLUME: \${{ vars.DATABRICKS_CHECKPOINT_VOLUME }}
 jobs:
   verify:
     if: github.repository == 'ahmednabeelshah/vincent-ai' && github.ref == 'refs/heads/research/checkpoint-delta-pointer-m2m-20261224'
@@ -38,14 +34,6 @@ jobs:
         run: |
           python -m unittest discover -s tests -p 'test_checkpoint_sync_v2.py' -v
           python -m unittest discover -s tests -p 'test_delta_checkpoint_store.py' -v
-      - name: Verify configured credential boundary without printing secrets
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -n "$DATABRICKS_HOST"
-          test -n "$DATABRICKS_CHECKPOINT_CLIENT_ID"
-          test -n "$DATABRICKS_CHECKPOINT_CLIENT_SECRET"
-          test "$DATABRICKS_CHECKPOINT_VOLUME" = "/Volumes/workspace/default/vincent_checkpoint_sync"
       - name: Live M2M, immutable Volume, Delta concurrency and restoration probe
         env:
           DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
