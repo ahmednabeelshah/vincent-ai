@@ -25,7 +25,7 @@
           "Preserve provider-native output limits and continuation; do not add artificial token caps",
           "No quota bypass"
         ],
-        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's \u20b90 expenditure constraint.",
+        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's ₹0 expenditure constraint.",
         "source": "Explicit owner authorization in ChatGPT conversation",
         "stop_conditions": [
           "Any provider billing/charge indication",
@@ -387,6 +387,53 @@
       ],
       "test_ram_mb": 4096,
       "test_timeout_seconds": 120
+    },
+    {
+      "context_paths": [
+        "vincent/benchmarks/metrics.py",
+        "tests/candidate_contracts/metrics_logsumexp.py"
+      ],
+      "editable_paths": [
+        "vincent/benchmarks/metrics.py"
+      ],
+      "target_branch": "main",
+      "task": "Fix only vincent/benchmarks/metrics.py logsumexp(xs) so a positive infinity input returns positive infinity when no NaN is present, rather than NaN from infinity minus infinity; propagate NaN regardless of ordering; preserve stable finite computation, empty and all-negative-infinity results, generator support, the existing public function signature and TruthfulQA MC2 behavior on finite inputs. Do not edit other metrics, general benchmark behavior, tests, dependencies, checkpoints, workflows, or any other file. Return a minimal complete unified diff. Independent CPU gate is tests/candidate_contracts/metrics_logsumexp.py, which fails on the untouched baseline. No performance or benchmark improvement claim.",
+      "test_command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/candidate_contracts",
+        "-p",
+        "metrics_logsumexp.py",
+        "-v"
+      ],
+      "test_ram_mb": 4096,
+      "test_timeout_seconds": 120,
+      "task_id": "benchmark-logsumexp-positive-infinity-002",
+      "status": "QUEUED",
+      "logical_base_sha": "9eef69ba5b80b7a2fc8096b3f8c3da031654d22e",
+      "owner_authorized_live_cycles_started": 0,
+      "owner_authorization": {
+        "allow_cpu_self_correction": true,
+        "authorized_task_id": "benchmark-logsumexp-positive-infinity-002",
+        "billing_status": "UNVERIFIED",
+        "cost_risk_accepted": true,
+        "date": "2026-12-24",
+        "infra_merge": "0fc77d2170961f1f5497a08d4780a8db1bdd71c9",
+        "maximum_live_cycles": 1,
+        "offline_verification_run": 51539971813,
+        "owner_authorized": true,
+        "scope": "One fresh logical Databricks coding cycle for this task, including independent review and authorized CPU-failure correction within same cycle, with existing quota recovery; no second task or repeat cycle, no account upgrade, no fallback paid provider, no GPU, no extra paid compute, no auto-merge.",
+        "source": "Explicit owner authorization 2026-12-24: one fresh logical validation cycle prior to standing policy activation",
+        "stop_conditions": [
+          "Any provider billing gate, authentication or permission failure",
+          "Provider quota exhaustion without verified reset; hold",
+          "Identical failure or two failed CPU correction attempts; hold",
+          "After successful isolated candidate publication; await human review"
+        ]
+      }
     }
   ]
 }
