@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 from pathlib import Path
+import tempfile
 import unittest
 
 from scripts.vincent_native_v9b_fold import (
     _candidate_gate,
+    _fold_source_digest,
     _new_progress,
     _validate_progress,
 )
@@ -24,6 +26,8 @@ class NativeFoldStageTests(unittest.TestCase):
         self.assertIn("model_state_unchanged", source)
         self.assertIn("checkpoint_writes", source)
         self.assertIn("save_progress(progress, progress_sha)", source)
+        self.assertIn("cpu_inference_bench.py", source)
+        self.assertIn("local_access.py", source)
         self.assertNotIn('"generated_text":', source)
         self.assertNotIn('"generated_ids":', source)
         for forbidden in (
@@ -51,6 +55,7 @@ class NativeFoldStageTests(unittest.TestCase):
             runner,
         )
         self.assertIn('paths.append(here.with_name("vincent_native_v9b_fold.py"))', runner)
+        self.assertIn('paths.append(Path(bridge_dir) / "local_access.py")', runner)
 
         native_workflow = (root / ".github/workflows/vincent-native-v9b-cpu.yml").read_text(encoding="utf-8")
         synthetic_workflow = (root / ".github/workflows/vincent-native-cpu-fold-contracts.yml").read_text(encoding="utf-8")
@@ -148,6 +153,41 @@ class NativeFoldStageTests(unittest.TestCase):
             fold_sha256=digest,
             driver_sha256=digest,
         ))
+        mutated_terminal = dict(completed, final_result=dict(
+            completed["final_result"],
+            status="REJECTED_MODEL_MUTATION",
+            model_state_unchanged=False,
+        ))
+        self.assertTrue(_validate_progress(
+            mutated_terminal,
+            panel_sha256=digest,
+            script_sha256=digest,
+            fold_sha256=digest,
+            driver_sha256=digest,
+        ))
+
+    def test_fold_source_digest_binds_all_inference_dependencies(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            engine = root / "engine"
+            bridge = root / "bridge"
+            files = (
+                engine / "experiments/v9b_r3/cpu_inference_acceleration.py",
+                engine / "experiments/v9b_r3/cpu_inference_bench.py",
+                engine / "vincent/neural_fusion/bridge_fold.py",
+                bridge / "local_access.py",
+            )
+            for index, path in enumerate(files):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(f"synthetic-{index}".encode("ascii"))
+            first = _fold_source_digest(engine, bridge)
+            self.assertEqual(len(first), 64)
+            files[1].write_bytes(b"changed synthetic benchmark source")
+            second = _fold_source_digest(engine, bridge)
+            self.assertNotEqual(first, second)
+            files[3].unlink()
+            with self.assertRaises(ValueError):
+                _fold_source_digest(engine, bridge)
 
     def test_candidate_gate_requires_parity_accuracy_and_1_5x_gain(self):
         candidate = {
@@ -167,6 +207,7 @@ class NativeFoldStageTests(unittest.TestCase):
         self.assertFalse(_candidate_gate(dict(candidate, greedy_token_agreement=0.98), baseline, speedup=2.0))
         self.assertFalse(_candidate_gate(dict(candidate, accuracy={"tested": 50, "exact": 6}), baseline, speedup=2.0))
         self.assertFalse(_candidate_gate(dict(candidate, relative_l2_logit_error=1e-2), baseline, speedup=2.0))
+        self.assertFalse(_candidate_gate(dict(candidate, max_absolute_logit_error=float("nan")), baseline, speedup=2.0))
 
 
 if __name__ == "__main__":

@@ -52,15 +52,16 @@ def _state_digest(model):
     return digest.hexdigest()
 
 
-def _fold_source_digest(engine_dir):
+def _fold_source_digest(engine_dir, bridge_dir):
     root = Path(engine_dir)
-    names = (
-        "experiments/v9b_r3/cpu_inference_acceleration.py",
-        "vincent/neural_fusion/bridge_fold.py",
+    sources = (
+        (root / "experiments/v9b_r3/cpu_inference_acceleration.py", "cpu_inference_acceleration.py"),
+        (root / "experiments/v9b_r3/cpu_inference_bench.py", "cpu_inference_bench.py"),
+        (root / "vincent/neural_fusion/bridge_fold.py", "bridge_fold.py"),
+        (Path(bridge_dir) / "local_access.py", "local_access.py"),
     )
     digest = hashlib.sha256()
-    for name in names:
-        path = root / name
+    for path, name in sources:
         require(path.is_file() and not path.is_symlink(), "fold source missing")
         raw = path.read_bytes()
         digest.update(name.encode("utf-8"))
@@ -332,10 +333,20 @@ def _validate_progress(progress, *, panel_sha256, script_sha256, fold_sha256, dr
             and progress.get("resume_cursor") == PROMPT_COUNT
             and isinstance(progress.get("chunks"), list)
             and len(progress["chunks"]) == PROMPT_COUNT // CHUNK_SIZE
+            and all(
+                isinstance(chunk, dict)
+                and chunk.get("start") == index * CHUNK_SIZE
+                and chunk.get("count") == CHUNK_SIZE
+                and all(isinstance(chunk.get(key), dict) for key in ("baseline", "unfolded", "folded", "lvpa"))
+                for index, chunk in enumerate(progress["chunks"])
+            )
             and isinstance(result, dict)
             and result.get("stage") == STAGE
             and result.get("tested") == PROMPT_COUNT
-            and result.get("model_state_unchanged") is True
+            and (
+                result.get("model_state_unchanged") is True
+                or result.get("status") == "REJECTED_MODEL_MUTATION"
+            )
             and result.get("checkpoint_writes") == 0
             and result.get("fold_source_sha256") == fold_sha256
             and result.get("fold_driver_sha256") == driver_sha256
@@ -514,7 +525,7 @@ def run_h007(
 
     require(model.training is False, "native model must be in evaluation mode")
     require(all(not p.requires_grad for p in model.parameters()), "native model must be frozen")
-    fold_sha = _fold_source_digest(engine_dir)
+    fold_sha = _fold_source_digest(engine_dir, bridge_dir)
     driver_sha = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     root = os.path.join(volume, "native_unification_inputs_v2")
     train_rows, _ = load_verified_trading_corpus(os.path.join(root, "corpus"))
@@ -805,7 +816,7 @@ def run_h007(
             "lvpa_speedup_vs_unfolded_fp32": round(lvpa_speedup, 6),
             "selected_candidate": selected_candidate,
             "finite": True,
-            "model_state_unchanged": model_after == state_before,
+            "model_state_unchanged": model_unchanged,
             "fold_source_sha256": fold_sha,
             "fold_driver_sha256": driver_sha,
             "folded_branches": fold_info.get("folded_branches"),

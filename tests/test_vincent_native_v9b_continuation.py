@@ -138,6 +138,7 @@ class NativeContinuationTests(unittest.TestCase):
             {"total_variation_mean": 1e-2},
             {"fallback_count": 1},
             {"accuracy": {"tested": 50, "exact": 6}},
+            {"baseline_accuracy": {"tested": 49, "exact": 7}},
         ):
             with self.subTest(changes=changes):
                 self.assertFalse(stage_chain_accepted(self.state(4, "H-007", **changes), 4))

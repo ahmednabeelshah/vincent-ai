@@ -106,6 +106,7 @@ def _receipt_accepted(receipt: dict, expected_stage: str) -> bool:
             and isinstance(accuracy, dict)
             and isinstance(baseline_accuracy, dict)
             and accuracy.get("tested") == 50
+            and baseline_accuracy.get("tested") == 50
             and accuracy.get("exact") == baseline_accuracy.get("exact")
             and receipt.get("greedy_token_agreement") == 1.0
             and receipt.get("token_positions_agreement") == 1.0

@@ -404,6 +404,7 @@ def _script_sha256(bridge_dir, stage=None):
     ]
     if stage == "H-007":
         paths.append(here.with_name("vincent_native_v9b_fold.py"))
+        paths.append(Path(bridge_dir) / "local_access.py")
     h = hashlib.sha256()
     for p in paths:
         h.update(p.name.encode("utf-8"))
