@@ -89,12 +89,17 @@ def _retry_metadata(headers, error_payload):
             payloads.extend(item for item in details if isinstance(item, Mapping))
     for payload in payloads:
         if delay is None:
-            for key in ("retry_after_seconds", "retry_after", "retry_delay"):
+            for key in ("retry_after_seconds", "retry_after", "retry_delay", "retryDelay"):
                 if key in payload:
                     raw = payload.get(key)
-                    if isinstance(raw, str) and raw.strip().lower().endswith("s"):
-                        raw = raw.strip()[:-1]
-                    delay = _retry_seconds(raw)
+                    if isinstance(raw, Mapping):
+                        seconds = float(raw.get("seconds") or 0)
+                        nanos = float(raw.get("nanos") or 0)
+                        delay = max(0.0, seconds + nanos / 1000000000.0)
+                    else:
+                        if isinstance(raw, str) and raw.strip().lower().endswith("s"):
+                            raw = raw.strip()[:-1]
+                        delay = _retry_seconds(raw)
                     if delay is not None:
                         break
         if reset_at is None:
