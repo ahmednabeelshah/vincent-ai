@@ -1,3 +1,11 @@
+## Databricks External Coding Engine activation, 2026-12-24 IST
+
+Activation remains HOLD. GitHub Actions confirmed DATABRICKS_TOKEN is present but both Unity Catalog model-service discovery and the non-inference Unity Gateway GET probe returned HTTP 401 (runs 51479521926, 51479631683, 51479917754). No inference request was made. The separate Databricks MCP OAuth read probe succeeded, but it is a different credential path and does not validate this GitHub secret. Keep VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED=false; zero-cost inference entitlement remains unverified.
+
+Engine branch adds an owner-approved target-branch allowlist (main and research/cpu-inference-fpoc-20261224), target-branch propagation through claim/propose, and pinned CPU-only test dependencies. Offline contracts passed 25/25 in run 51479917754; its auth-probe job correctly failed closed on 401. The persistent compiled-operator artifact-cache task is staged on research/vincent-external-coding-state as PROVIDER_HOLD and is not claimable.
+
+Independent synthetic CPU FPOC baseline passed in run 51476916842 on research/cpu-inference-fpoc-20261224: 9 decoder/LVPA tests, 8 prototype guard tests and 6 certificate tests; folded incremental path 6.93x over the dequantized unfolded synthetic baseline with 32/32 greedy parity; LVPA reduced value-cache bytes 25% but showed near-neutral decode latency. No actual checkpoint was accessed. Full evidence and token/cost repair steps: docs/research_intelligence/DATABRICKS_EXTERNAL_CODING_ACTIVATION_20261224.md.
+
 ## Databricks completion watcher and Claude result bridge: merged, gated off, 2026-12-23 IST
 
 Owner authorized merge order completed: PR #37 consumer bridge merged first (`da4020e22eea89c682d61460a7c03946632336f5`), then PR #36 watcher (`bd2b3e42ed13c28457b29e734822c8938d556350`). No content conflicts remain. Only the isolated consumer components and watcher files were added; no unrelated research-branch notebooks, experiments, registry, checkpoints or visibility changes.
