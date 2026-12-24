@@ -46,6 +46,8 @@ jobs:
           python3 -m unittest discover -s tests -p test_vincent_autonomy.py -v
           python3 -m unittest discover -s tests -p test_vincent_campaign.py -v
           python3 -m unittest discover -s tests -p test_vincent_model_coder.py -v
+          python3 -m unittest discover -s tests -p test_external_coding_engine.py -v
+          python3 -m unittest discover -s tests -p test_external_coding_workflow.py -v
           python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
       - name: Read-only live evidence preview
         env:
