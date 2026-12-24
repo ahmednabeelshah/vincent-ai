@@ -13,7 +13,7 @@ from vincent.external_coding.pipeline import (
 )
 from vincent.external_coding.sandbox import run_isolated_tests, validate_python_source, _benchmark_measurement
 from vincent.external_coding.diagnostics import classify_error
-from vincent.external_coding.worker import _validate_task_id, _validate_target_branch, command_claim, command_commit, command_record
+from vincent.external_coding.worker import _validate_task_id, _validate_target_branch, _load_repair_feedback, command_claim, command_commit, command_record
 
 def make_diff(old, new, path="src/sample.py"):
     return (f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n"
@@ -455,3 +455,41 @@ class ProviderFailureReceiptContracts(unittest.TestCase):
         self.assertEqual(client.request_diagnostics[0]["http_status"],429)
         self.assertEqual(client.request_diagnostics[0]["error_category"],"QUOTA")
 
+
+
+class RetryFeedbackContracts(unittest.TestCase):
+    def test_queued_initial_retry_does_not_require_or_reuse_repair_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            pending = state / "pending"
+            pending.mkdir()
+            (pending / "initial-001.json").write_text(json.dumps({"test_feedback": "stale feedback"}))
+            (pending / "initial-001.patch").write_text("stale patch")
+            self.assertEqual(_load_repair_feedback(state, {
+                "task_id": "initial-001", "status": "QUEUED"
+            }), ("", ""))
+
+    def test_repair_pending_requires_both_durable_cpu_feedback_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            with self.assertRaisesRegex(CodingEngineError, "durable CPU-test feedback JSON and patch"):
+                _load_repair_feedback(state, {"task_id": "repair-001", "status": "REPAIR_PENDING"})
+            pending = state / "pending"
+            pending.mkdir()
+            (pending / "repair-001.json").write_text(json.dumps({"test_feedback": "CPU test failed"}))
+            with self.assertRaisesRegex(CodingEngineError, "durable CPU-test feedback JSON and patch"):
+                _load_repair_feedback(state, {"task_id": "repair-001", "status": "REPAIR_PENDING"})
+            (pending / "repair-001.patch").write_text("diff --git a/x b/x\\n")
+            self.assertEqual(_load_repair_feedback(state, {
+                "task_id": "repair-001", "status": "REPAIR_PENDING"
+            }), ("diff --git a/x b/x\\n", "CPU test failed"))
+
+    def test_repair_pending_rejects_empty_or_malformed_feedback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            pending = state / "pending"
+            pending.mkdir()
+            (pending / "repair-002.json").write_text(json.dumps({"test_feedback": "  "}))
+            (pending / "repair-002.patch").write_text("valid-looking patch")
+            with self.assertRaisesRegex(CodingEngineError, "non-empty CPU-test feedback and patch"):
+                _load_repair_feedback(state, {"task_id": "repair-002", "status": "REPAIR_PENDING"})
