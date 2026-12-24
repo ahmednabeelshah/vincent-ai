@@ -13,6 +13,7 @@ import numpy as np
 from experiments.v9b_r3.prototype.vfold_runtime_guard import (
     load_verified_runtime,
     sha256_file,
+    verified_private_artifact,
     write_manifest,
 )
 
