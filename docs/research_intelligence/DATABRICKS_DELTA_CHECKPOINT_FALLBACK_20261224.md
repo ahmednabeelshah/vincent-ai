@@ -71,8 +71,16 @@ Implementation validation status: live seed receipt is recorded below; the next 
 - Authenticated service-principal M2M OAuth using the checkpoint client ID and the narrow `files` scope succeeded. Files API 2.0 Volume read/write succeeded on `/Volumes/workspace/default/vincent_checkpoint_sync`.
 - Remote Delta pointer seed/readback succeeded. Two concurrent writers produced exactly one commit and one conflict; winning pointer generation 1. The race used a unique `verification/concurrency-<run>-<attempt>` namespace.
 - A tiny synthetic base + incremental delta was written to `verification/cross-run`; a fresh adapter reconstructed 3 tensors, optimizer state, RNG state and training step 17 exactly. Reconstructed SHA-256: `c631e7e2049e063d59a2f4bc32bdfaf2148cee79d6f6d841f30c5b62b617f941`; optimizer SHA-256: `b2d1c65c25d0de06742b7c2df76b283b7437daaca8be58cfde238721cd0e0300`; RNG SHA-256: `0a60494e5393ad6912e64f366be72a1e8a8f9057515c21d8fc7606f0d9da2c63`.
-- The receipt confirms active version remains `v0`, live promotion is disabled, original checkpoint untouched, Claude Volume not accessed, and zero CPU jobs submitted. This is a live seed + fresh-adapter round-trip; a separate workflow-run restore is still pending.
+- The receipt confirms active version remains `v0`, live promotion is disabled, original checkpoint untouched, Claude Volume not accessed, and zero CPU jobs submitted. This is a live seed + fresh-adapter round-trip; a separate workflow-run restore passed in run 51590262973 (`CROSS_RUN_RESTORE_PASS`).
 - Offline checkpoint contracts passed 22/22; native sync suite passed 3/3. Existing external-coding offline CI lanes also passed; native continuation admission was skipped, and no independent Databricks research job was submitted.
 
 
-Cross-run verification trigger: the next independent PR workflow execution must detect the existing v1 manifest and return `CROSS_RUN_RESTORE_PASS`; it must not rewrite or promote the fixture.
+Cross-run verification passed: run `51590262973` detected the existing v1 manifest and restored it in a separate GitHub Actions workflow execution, returning `CROSS_RUN_RESTORE_PASS`. It did not seed, overwrite, or promote the fixture.
+
+
+## Independent workflow-run restore receipt
+
+- Run: https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51590262973 (contracts job SUCCESS; a later PR workflow execution).
+- The run found the existing `verification/cross-run/versions/v1/manifest.json` and restored it without reseeding. Verdict: `CROSS_RUN_RESTORE_PASS`.
+- Exact match: reconstructed SHA-256 `c631e7e2049e063d59a2f4bc32bdfaf2148cee79d6f6d841f30c5b62b617f941`; optimizer SHA-256 `b2d1c65c25d0de06742b7c2df76b283b7437daaca8be58cfde238721cd0e0300`; RNG SHA-256 `0a60494e5393ad6912e64f366be72a1e8a8f9057515c21d8fc7606f0d9da2c63`; 3 tensors; training step 17.
+- Remote writer race repeated: 2 writers, 1 commit, 1 conflict. Promotion false; active v0; zero CPU jobs submitted.
