@@ -25,7 +25,7 @@
           "Preserve provider-native output limits and continuation; do not add artificial token caps",
           "No quota bypass"
         ],
-        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's \u20b90 expenditure constraint.",
+        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's ₹0 expenditure constraint.",
         "source": "Explicit owner authorization in ChatGPT conversation",
         "stop_conditions": [
           "Any provider billing/charge indication",
@@ -88,7 +88,7 @@
       "editable_paths": [
         "vincent/external_coding/worker.py"
       ],
-      "last_error_code": "ENGINE_FAILURE",
+      "last_error_code": "PRE_MERGE_CONTEXT_NOT_FOUND",
       "owner_authorization": {
         "authorized_task_id": "external-coding-cooldown-inspection-001",
         "billing_status": "UNVERIFIED",
@@ -106,7 +106,7 @@
           "After this one logical live cycle, preserve candidate or failure for human review; do not start another coding cycle."
         ]
       },
-      "status": "REVIEW_HOLD",
+      "status": "QUEUED",
       "target_branch": "main",
       "task": "Improve the external coding worker's inspect command so a future-dated PROVIDER_COOLDOWN task is visible as pending rather than being misreported as an empty queue. Preserve the existing ready boolean and current task selection behavior. When no task is ready but a cooldown task exists, return status PROVIDER_COOLDOWN plus a sanitized pending_task_id, next_attempt_at epoch, provider_retry_attempts and last_error_code. Do not expose raw provider messages, headers, request/response bodies, prompts, tokens or credentials. When a cooldown is due, preserve the existing ready behavior. Do not claim a task or mutate the lease from inspect. Keep all changes confined to vincent/external_coding/worker.py.",
       "task_id": "external-coding-cooldown-inspection-001",
@@ -122,7 +122,18 @@
         "-v"
       ],
       "test_ram_mb": 2048,
-      "test_timeout_seconds": 360
+      "test_timeout_seconds": 360,
+      "previous_attempts": [
+        {
+          "run_id": "51520396733",
+          "result": "ENGINE_FAILURE",
+          "cause": "Task context document was absent from main at base commit 962d775a198fb10c5a22aab21bf73de89c8aedf1; _load_task_context fails before DatabricksClient initialization.",
+          "databricks_requests": 0,
+          "model_tokens": 0,
+          "candidate_published": false,
+          "cpu_tests_run": false
+        }
+      ]
     }
   ]
 }
