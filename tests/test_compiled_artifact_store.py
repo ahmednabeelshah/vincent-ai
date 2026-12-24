@@ -1,3 +1,8 @@
+import os
+import stat
+import struct
+import hashlib
+import json
 from pathlib import Path
 
 import pytest
@@ -25,20 +30,21 @@ def test_key_includes_tensor_name_dtype_shape_and_build_metadata():
 
 
 @pytest.mark.parametrize("dtype", [torch.float32, torch.float64, torch.int8, torch.bfloat16])
-def test_atomic_store_round_trip_preserves_tensor_values_and_metadata(tmp_path, dtype):
+def test_safetensors_round_trip_preserves_tensor_values_and_metadata(tmp_path, dtype):
     store = CompiledArtifactStore(tmp_path / "cache")
     tensors = {"gate": torch.arange(12).reshape(3, 4).to(dtype), "biasless": torch.ones(2, dtype=dtype)}
     metadata = {"kind": "swiglu", "format": "bridge-fold-v1"}
     key = generate_key(tensors, metadata)
     assert store.get(key) is None
     assert store.put(key, tensors, metadata) is True
-    loaded = store.get(key)
+    loaded = store.get(key, metadata=metadata)
     assert set(loaded) == set(tensors)
     for name in tensors:
         assert torch.equal(loaded[name], tensors[name].cpu())
         assert loaded[name].dtype == tensors[name].dtype
     assert list((tmp_path / "cache").glob("*.tmp")) == []
     assert len(list((tmp_path / "cache").glob("*.vca"))) == 1
+    store.close()
 
 
 def test_store_rejects_wrong_key_and_tampered_payload(tmp_path):
@@ -54,6 +60,7 @@ def test_store_rejects_wrong_key_and_tampered_payload(tmp_path):
     path.write_bytes(raw)
     with pytest.raises(ArtifactIntegrityError, match="checksum"):
         store.get(key)
+    store.close()
 
 
 def test_store_rejects_corrupt_header_and_does_not_treat_it_as_a_miss(tmp_path):
@@ -63,6 +70,7 @@ def test_store_rejects_corrupt_header_and_does_not_treat_it_as_a_miss(tmp_path):
     path.write_bytes(b"not-a-cache")
     with pytest.raises(ArtifactIntegrityError):
         store.get(key)
+    store.close()
 
 
 def test_cache_payload_is_integrity_checked_but_key_tracks_source_inputs(tmp_path):
@@ -79,3 +87,64 @@ def test_cache_payload_is_integrity_checked_but_key_tracks_source_inputs(tmp_pat
         store.get(key, key_tensors=changed_source, metadata=metadata)
     with pytest.raises(ValueError, match="source tensor contents"):
         store.get(key, key_tensors=source, metadata={"kind": "swiglu"})
+    store.close()
+
+
+def test_symlink_cache_entry_is_rejected_without_reading_or_modifying_target(tmp_path):
+    root = tmp_path / "cache"
+    outside = tmp_path / "outside.bin"
+    outside.write_bytes(b"private outside data")
+    store = CompiledArtifactStore(root)
+    key = "a" * 64
+    entry = root / (key + ".vca")
+    entry.symlink_to(outside)
+    with pytest.raises(ArtifactIntegrityError, match="symlink"):
+        store.get(key)
+    with pytest.raises(ArtifactIntegrityError, match="regular"):
+        store.put(key, {"x": torch.ones(1)})
+    assert outside.read_bytes() == b"private outside data"
+    assert entry.is_symlink()
+    store.close()
+
+
+def test_nonregular_fifo_cache_entry_is_rejected_without_blocking(tmp_path):
+    root = tmp_path / "cache"
+    store = CompiledArtifactStore(root)
+    key = "b" * 64
+    os.mkfifo(root / (key + ".vca"))
+    with pytest.raises(ArtifactIntegrityError, match="regular"):
+        store.get(key)
+    with pytest.raises(ArtifactIntegrityError, match="regular"):
+        store.put(key, {"x": torch.ones(1)})
+    store.close()
+
+
+def test_cache_root_symlink_is_rejected(tmp_path):
+    real = tmp_path / "real-cache"
+    real.mkdir()
+    link = tmp_path / "cache-link"
+    link.symlink_to(real, target_is_directory=True)
+    with pytest.raises(ValueError, match="non-symlink"):
+        CompiledArtifactStore(link)
+
+
+def test_safetensors_malformed_payload_is_rejected_after_valid_checksum(tmp_path):
+    import vincent.neural_fusion.compiled_artifact_store as module
+    store = CompiledArtifactStore(tmp_path / "cache")
+    source = {"x": torch.tensor([1.0, 2.0])}
+    key = generate_key(source)
+    payload = b"not a safetensors payload"
+    header = {
+        "schema": module._SCHEMA,
+        "key": key,
+        "metadata": {},
+        "payload_sha256": hashlib.sha256(payload).hexdigest(),
+        "tensors": {"x": {"dtype": "torch.float32", "shape": [2]}},
+    }
+    encoded = module._canonical(header)
+    (tmp_path / "cache" / (key + ".vca")).write_bytes(
+        module._MAGIC + struct.pack(">Q", len(encoded)) + encoded + payload
+    )
+    with pytest.raises(ArtifactIntegrityError, match="decoded or verified"):
+        store.get(key)
+    store.close()
