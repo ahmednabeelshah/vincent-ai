@@ -129,3 +129,16 @@ Hard gate:
 - No changes to main, Claude controller, checkpoints, or deployment state.
 
 To reconsider the hold, require owner-visible billing evidence showing the exact Qwen3.5 endpoint usage is fully offset to zero for input and output tokens, including any Gateway feature charges and taxes/fees, and confirm that the evidence covers the planned autonomous experiment's expected volume. A general Free Edition account label or endpoint permission is insufficient.
+
+
+## 2026-12-24 owner-authorized experimental inference
+
+The owner explicitly authorized experimental inference through the existing Databricks Free Edition workspace, without representing that billing has been independently verified. This is an owner authorization, not a Databricks billing entitlement or proof that pay-per-token inference is included in Free Edition fair-use quotas.
+
+Scope: one initial live coding cycle for `fpoc-persist-compiled-artifacts-001`, using the existing model routing and existing isolated CPU validation/publication safeguards. The owner prohibits paid fallback, account upgrade, quota bypass and any additional expenditure. Stop immediately on quota exhaustion, rate limiting, billing/charge indication, authentication failure or permission failure. No artificial output-token cap is to be added; retain provider-native limits, response continuation and cumulative usage/output accounting. The owner also authorizes recurring execution through the existing 15-minute workflow only after the first complete cycle has passed independent validation.
+
+The persistent queue records this authorization and has been moved from `PROVIDER_HOLD` to `QUEUED`; its billing status remains `UNVERIFIED`. The authorization does not change `VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED` to true and must not be described as zero-cost verification.
+
+Execution status at this receipt update: NOT STARTED. The available GitHub integration exposes repository contents and read-only Actions receipts but no repository Actions-variable mutation or `workflow_dispatch` action. Therefore it cannot set a distinct owner-authorization workflow gate or dispatch the main-branch workflow. No model request was sent, no inference tokens were consumed, no candidate or GitHub Actions execution receipt exists, and no recurring inference was enabled. Do not report the task as completed. The remaining operational step is to expose an authorized GitHub Actions variable update and workflow-dispatch route (or have the owner perform those two GitHub UI actions) while leaving the billing-verification variable false.
+
+The existing client continues to preserve role-based model routing, model-unavailable-only fallback, stop-on-quota/auth/provider errors, context-window validation/splitting, provider-native output limits, length-triggered continuation and cumulative token accounting. No artificial output cap was introduced. Claude's controller and native checkpoints remain untouched.
