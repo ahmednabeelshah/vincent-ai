@@ -697,15 +697,14 @@ def command_propose(args) -> int:
             try:
                 from .automerge import validate_acceptance_test_source
                 acc_prompt = (
-                    "Write ONE standalone Python pytest test file (no markdown fences, raw Python only) "
-                    "that verifies a REAL correctness defect, unhandled edge case, or concrete weakness "
-                    "in the target module below. The test MUST import from the target module, define "
-                    "at least one test_* function, use only standard library + pytest + target module "
-                    "(NO network, subprocess, open(), file writes, eval, exec), and MUST FAIL on the "
-                    "current unmodified code only if a genuine defect exists, passing once properly fixed.\n"
+                    "Keep reasoning very brief. Output ONLY a concise (<30 lines) standalone Python pytest file "
+                    "(no markdown fences, no prose) testing a REAL edge-case bug or correctness defect in the "
+                    "target module below. Import from the target module, define 1-2 test_* functions, use only "
+                    "stdlib/numpy/torch/pytest/target module (NO network, subprocess, open(), file writes, eval, exec). "
+                    "The test MUST fail on the current unmodified code if a real defect exists, and pass once fixed.\n"
                     f"Target editable paths: {editable}\n"
-                    f"Weakness hints: {json.dumps(weakness_findings[:10], sort_keys=True)}\n"
-                    f"Unmodified source context:\n{context[:28000]}"
+                    f"Weakness hints: {json.dumps(weakness_findings[:5], sort_keys=True)}\n"
+                    f"Unmodified source context:\n{context[:24000]}"
                 )
                 acc_client.current_stage = "acceptance_test"
                 client.current_stage = "acceptance_test"

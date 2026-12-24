@@ -113,23 +113,20 @@ def construct(text, sources, scopes, finish_reason="stop"):
     # A provider-final, complete single declaration does not need a redundant
     # invented filename/header. Its scope is already fixed by trusted admission.
     # Do not repair/truncate incomplete source, or accept unmarked multi-file output.
-    if len(scopes) == 1 and scopes[0]["kind"] != "module" and not any(l.startswith("# VINCENT_EDIT") or l == END for l in lines):
-        if finish_reason not in ("stop", "end_turn"):
-            raise _error("PATCH_TRUNCATED_RESPONSE", "Provider did not complete single-source response")
-        if lines and lines[-1] == "# VINCENT_FUNCTION_END":
-            lines = lines[:-1]
+    if len(scopes) == 1 and scopes[0]["kind"] != "module":
         header = next(iter(headers))
-        value = "\n".join([header, *lines, BLOCK_END, END])
-        lines = value.splitlines()
-    elif (
-        finish_reason in ("stop", "end_turn")
-        and len(scopes) == 1
-        and scopes[0]["kind"] != "module"
-        and lines
-        and lines[-1] == BLOCK_END
-        and END not in lines
-    ):
-        lines = [*lines, END]
+        if not any(l.startswith("# VINCENT_EDIT") or l == END for l in lines):
+            if finish_reason not in ("stop", "end_turn"):
+                raise _error("PATCH_TRUNCATED_RESPONSE", "Provider did not complete single-source response")
+            if lines and lines[-1] == "# VINCENT_FUNCTION_END":
+                lines = lines[:-1]
+            lines = [header, *lines, BLOCK_END, END]
+        elif finish_reason in ("stop", "end_turn") and lines and lines[0].strip() == header:
+            body_lines = list(lines[1:])
+            while body_lines and body_lines[-1].strip() in (END, BLOCK_END, "# VINCENT_FUNCTION_END"):
+                body_lines.pop()
+            if body_lines and not any(l.startswith("# VINCENT_EDIT ") for l in body_lines):
+                lines = [header, *body_lines, BLOCK_END, END]
     if not lines or lines[-1] != END:
         raise _error("PATCH_TRUNCATED_RESPONSE", "Structured response end marker absent")
     edits = {}
