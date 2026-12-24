@@ -578,3 +578,8 @@ Run 51438394449 (job 158949357122) independently verified the synthetic FPOC rec
 ### HOLD_SOURCE reproduction and CPU-lane decision (2026-12-24 IST)
 
 A read-only `vincent_general_review_file` attempt against FPOC branch head `4bc01beea09a18be69aa60e88916c62cec78b8ac`, source `experiments/v9b_r3/cpu_inference_acceleration.py`, dependencies=[] returned the exact hard rejection: **"Source outside authorized immutable repository scope"**. This is the concrete `HOLD_SOURCE` cause; do not retry with alternate refs, paths, or workload IDs. The Databricks CPU admission contract requires an owner-pushed `research/**` source with a `Vincent-Review` trailer, a CPU notebook path under `notebooks/research/cpu_*.py`, and a successful exact pinned reviewed-research workflow before `cpu_prepare`. The FPOC experiment module does not meet that notebook/source admission contract. The shared Databricks lease is still BUSY_OR_UNRESOLVED with Claude Batch 2 active, so no Databricks CPU submit is permitted. Continue actual-model work only through the already-authorized existing GitHub native V9B CPU workflow after its H-004/H-006 continuation and single-lane gates are clear.
+
+
+### Authorization boundary synchronization
+
+`AGENTS.md` owner amendment was committed as `94fe689fd5255eb45398db7ac7d9ebdd415220c0`. It supersedes the prior blanket zero-checkpoint-write rule only for future immutable delta objects in the dedicated Vincent Volume, and only after AntiGravity schema/controller confirmation, immutable-base verification, and a proven zero-cost transfer route. No native checkpoint bytes or deltas have been uploaded; original checkpoint custody remains private and read-only.
