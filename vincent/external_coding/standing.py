@@ -116,22 +116,37 @@ def standing_status(state: Path, queue: dict, journal: dict, policy: dict) -> st
     return "ACTIVE" if live_verified(state, queue, journal, policy) else "PENDING_LIVE_VALIDATION"
 
 
-def task_template(spec: dict, base: str, evidence: str, policy: dict) -> dict:
+def task_template(spec: dict, base: str, evidence: str, policy: dict,
+                  response_strategy: str = "baseline-v1") -> dict:
     allowed = discovery.validate_spec(spec)
+    if response_strategy not in ("baseline-v1", "hypothesis-noop-aware-v2"):
+        raise CodingEngineError("Unknown standing response strategy")
     if not re.fullmatch(r"[a-f0-9]{40}", base) or evidence != discovery.digest(spec):
         raise CodingEngineError("Invalid research evidence or source identity")
     task_id = "auto-research-" + evidence[:32]
     scope = ", ".join(d["path"] + ":" + (d["name"] or "module") for d in spec["scopes"])
+    objective = ("Independently inspect this evidence-selected research scope: " + scope +
+                 ". Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, " +
+                 "including expected effect and failure cases. Implement a bounded improvement. " +
+                 "Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate " +
+                 "measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. " +
+                 "Do not claim capabilities beyond measured evidence.")
+    if response_strategy == "hypothesis-noop-aware-v2":
+        objective += (
+            " This is a fresh hypothesis, not a retry of prior tasks. First identify one concrete method and "
+            "a test-observable behavior or cost in the supplied source. State the current behavior, the proposed "
+            "behavioral delta, a measurable expected effect, and at least one falsifying edge case. Prefer the "
+            "smallest complete declaration that expresses the hypothesis; avoid restating or mechanically "
+            "reformatting the existing class. A semantic source change is mandatory. If the supplied evidence "
+            "does not justify a safe improvement, return exactly 'VINCENT_NO_GO: <reason>' rather than unchanged "
+            "source. A no-go is a terminal research result and must not trigger another generation request."
+        )
     return {
+        "response_strategy": response_strategy,
         "task_id": task_id, "opportunity_id": evidence, "opportunity_evidence": evidence,
         "experiment_spec": spec, "status": "QUEUED", "target_branch": "main",
         "logical_base_sha": base,
-        "task": ("Independently inspect this evidence-selected research scope: " + scope +
-                 ". Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, "
-                 "including expected effect and failure cases. Implement a bounded improvement. "
-                 "Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate "
-                 "measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. "
-                 "Do not claim capabilities beyond measured evidence."),
+        "task": objective,
         "context_paths": sorted(allowed + [spec["test"]]), "editable_paths": allowed,
         "test_command": ["python3", "-m", "pytest", "-q", spec["test"]],
         "test_timeout_seconds": 600, "test_ram_mb": 4096,
@@ -146,7 +161,8 @@ def task_template(spec: dict, base: str, evidence: str, policy: dict) -> dict:
 
 def validate_standing_task(task: dict, policy: dict) -> None:
     expected = task_template(task.get("experiment_spec"), task["logical_base_sha"],
-                             task["opportunity_evidence"], policy)
+                             task["opportunity_evidence"], policy,
+                             task.get("response_strategy", "baseline-v1"))
     for key, value in expected.items():
         if key not in {"status", "owner_authorized_live_cycles_started"} and task.get(key) != value:
             raise CodingEngineError("Standing task differs from immutable evidence-derived template")
@@ -159,15 +175,27 @@ def discover(repo: Path, queue: dict, policy: dict) -> list[dict]:
     if not ranked:
         return []
     score, evidence, spec, _ = ranked[0]
-    task = task_template(spec, base, evidence, policy)
+    prior_noops = sum(
+        1 for item in queue.get("tasks", [])
+        if (item.get("last_error_code") == "PATCH_EMPTY"
+            or (item.get("last_failure_diagnostics") or {}).get("validation_rule") == "PATCH_EMPTY")
+    )
+    strategy = "hypothesis-noop-aware-v2" if prior_noops else "baseline-v1"
+    task = task_template(spec, base, evidence, policy, strategy)
     queue["tasks"].append(task)
     return [{"opportunity_id": evidence, "score": score, "status": "QUEUED", **stats}]
 
 
 def evidence_coding_route(queue: dict) -> str | None:
-    """Prefer an existing Databricks model with observed successful requests
-    when another model repeatedly failed deterministic output formatting."""
+    """Route away from a model after independent, repeated structural failures.
+
+    A PATCH_EMPTY response is a no-op/research-outcome failure, not a transport
+    failure. Two distinct tasks failing this way on one generation model justify
+    one controlled trial of the already-registered debugging model on the same
+    Databricks gateway. No fallback chain or provider change is introduced.
+    """
     from .client import MODEL_REGISTRY
+    noop_failures = {}
     failures = {}
     for task in queue.get("tasks", []):
         details = task.get("last_failure_diagnostics") or {}
@@ -175,11 +203,28 @@ def evidence_coding_route(queue: dict) -> str | None:
         if not str(rule).startswith("PATCH_"):
             continue
         by_model = (details.get("model_usage") or {}).get("by_model", {})
+        requests = details.get("requests") or []
+        generation_models = {
+            str(item.get("model")) for item in requests
+            if item.get("stage") in ("generation", "correction")
+            and isinstance(item.get("model"), str)
+        }
+        if not generation_models and len(by_model) == 1:
+            generation_models = {next(iter(by_model))}
+        if rule == "PATCH_EMPTY":
+            for model in generation_models:
+                noop_failures.setdefault(model, set()).add(task.get("task_id"))
         for model in (MODEL_REGISTRY["coding"], MODEL_REGISTRY["reasoning"]):
-            # A reasoning request alone did not cause the generation-format failure.
-            requests = (by_model.get(model) or {}).get("requests", 0)
-            if isinstance(requests, int) and requests > 1:
+            count = (by_model.get(model) or {}).get("requests", 0)
+            if isinstance(count, int) and count > 1:
                 failures[model] = failures.get(model, 0) + 1
+    repeated_noop_model = next(
+        (model for model, task_ids in sorted(noop_failures.items())
+         if len(task_ids) >= 2 and model != MODEL_REGISTRY["debugging"]),
+        None,
+    )
+    if repeated_noop_model:
+        return MODEL_REGISTRY["debugging"]
     primary, alternate = MODEL_REGISTRY["coding"], MODEL_REGISTRY["reasoning"]
     return alternate if failures.get(primary, 0) > failures.get(alternate, 0) else None
 
