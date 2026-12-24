@@ -25,7 +25,7 @@
           "Preserve provider-native output limits and continuation; do not add artificial token caps",
           "No quota bypass"
         ],
-        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's ₹0 expenditure constraint.",
+        "scope": "One initial live external-coding cycle using the existing Databricks Free Edition workspace; proceed only under the owner's \u20b90 expenditure constraint.",
         "source": "Explicit owner authorization in ChatGPT conversation",
         "stop_conditions": [
           "Any provider billing/charge indication",
@@ -117,17 +117,17 @@
           "run_id": "51520396733"
         },
         {
-          "run_id": "51522581051",
-          "result": "ENGINE_FAILURE_BEFORE_INFERENCE",
+          "authorization_cycle_started": 1,
+          "candidate_published": false,
           "cause": "The task context_paths and editable_paths targeted vincent/external_coding/worker.py, which is denied by pipeline.PROTECTED (vincent/external_coding/). The worker rejected the task during public-context validation before DatabricksClient/request creation.",
+          "cpu_tests_run": false,
           "databricks_requests": 0,
           "input_tokens": 0,
           "output_tokens": 0,
-          "token": "present_but_not_used",
-          "candidate_published": false,
-          "cpu_tests_run": false,
-          "authorization_cycle_started": 1,
-          "recovery_allowed": false
+          "recovery_allowed": false,
+          "result": "ENGINE_FAILURE_BEFORE_INFERENCE",
+          "run_id": "51522581051",
+          "token": "present_but_not_used"
         }
       ],
       "status": "REVIEW_HOLD",
@@ -157,6 +157,7 @@
       "editable_paths": [
         "vincent/neural_fusion/bridge_fold.py"
       ],
+      "last_error_code": "ENGINE_FAILURE",
       "owner_authorization": {
         "authorized_task_id": "bridge-fold-signature-memoization-001",
         "billing_status": "UNVERIFIED",
@@ -164,14 +165,14 @@
         "date": "2026-12-24",
         "maximum_live_cycles": 1,
         "owner_authorized": true,
-        "scope": "One logical live Databricks generation/review/correction cycle for bridge-fold-signature-memoization-001. Owner accepts the risk of unverified Databricks inference pricing. No additional task, second live cycle, paid fallback, account upgrade, or quota bypass. Provider-directed cooldown may resume only this same logical cycle.",
-        "source": "Explicit owner authorization in ChatGPT conversation",
         "routing_constraints": [
           "Preserve existing multi-model role routing and model-unavailable-only fallback semantics",
           "No paid fallback",
           "Preserve provider-native output limits and continuation",
           "No quota bypass"
         ],
+        "scope": "One logical live Databricks generation/review/correction cycle for bridge-fold-signature-memoization-001. Owner accepts the risk of unverified Databricks inference pricing. No additional task, second live cycle, paid fallback, account upgrade, or quota bypass. Provider-directed cooldown may resume only this same logical cycle.",
+        "source": "Explicit owner authorization in ChatGPT conversation",
         "stop_conditions": [
           "Stop on any billing/charge indication or requirement for non-zero expenditure.",
           "Stop on authentication or permission failure.",
@@ -180,9 +181,10 @@
           "After one logical cycle, preserve candidate or failure for human review and do not retry generation."
         ]
       },
-      "status": "QUEUED",
+      "status": "REVIEW_HOLD",
       "target_branch": "research/cpu-inference-fpoc-20261224",
       "task": "Improve the existing opt-in BridgeFolder CPU folding compiler only within vincent/neural_fusion/bridge_fold.py. First inspect and profile the current compile/signature path. Seek a measurable reduction in CPU preparation overhead by eliminating redundant tensor digest/signature computation during one prepare() pass (for example, reuse exact already-computed signatures when building branch CSE keys). Do not change any folded matrix formula, operation order, dtype behavior, forward result, backward gradient, optimizer trajectory, checkpoint/state_dict, module mutation semantics, public API, or default decoder path. Do not add persistent caching, disk I/O, dependencies, or any actual checkpoint access. If a safe optimization cannot be supported, return no-op with evidence. Use only synthetic fixtures from the existing test suite. The independent CPU gate must run the existing tests/test_bridge_fold.py suite. Publish only the candidate branch after isolated CPU validation; never merge.",
+      "task_id": "bridge-fold-signature-memoization-001",
       "test_command": [
         "python3",
         "-m",
@@ -191,8 +193,7 @@
         "-q"
       ],
       "test_ram_mb": 4096,
-      "test_timeout_seconds": 360,
-      "task_id": "bridge-fold-signature-memoization-001"
+      "test_timeout_seconds": 360
     }
   ]
 }
