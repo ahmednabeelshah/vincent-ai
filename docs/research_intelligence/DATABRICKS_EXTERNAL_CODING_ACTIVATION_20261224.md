@@ -187,3 +187,14 @@ The repair adds safe per-request records and exact stage tracking without loggin
 Task `fpoc-persist-compiled-artifacts-001` moved from `REVIEW_HOLD` to `REPAIR_PENDING` after CI passed and merge completed. Queue commit `4cd12a06dde673a3ec5427f08b258be0f87dab60`; journal commit `98deb20e2250c16341b63f114f231345597d59da`. Earlier receipts were preserved.
 
 The additional live test has not run. The GitHub connector available in this session cannot dispatch Actions workflows. Owner must manually dispatch `Vincent Unified continuous research` on main and share the run ID. Keep owner authorization true and billing verification false; billing remains UNVERIFIED. No recurring inference until the complete cycle passes. Claude's controller, native checkpoints and production deployment remain untouched.
+
+
+## 2026-12-24 quota-aware recovery and strict cost-gate update
+
+Implementation is staged on research/quota-aware-external-coding-20261224. The provider client now captures Retry-After/reset metadata for quota responses and structured retry delays for temporary HTTP 503 errors. The queue persists PROVIDER_COOLDOWN and only reclaims after the provider reset; pending repair patches/feedback are preserved. If no reset is supplied, retry backoff starts at 15 minutes and grows exponentially to 24 hours. No retry loop, alternate-model quota fallback, or 504/ambiguous timeout retry is introduced.
+
+The external claim workflow's cost condition was corrected to require VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED == 'true' together with the distinct owner authorization. The previous condition accepted the value 'false', which did not enforce the user's strict ₹0 requirement. The variable was not changed; the workflow now fails closed on false/unset.
+
+Free Edition coverage remains unverified. Official docs distinguish Free Edition fair-use quotas from pay-per-token Foundation Model APIs, and the configured models have positive published token rates. No evidence proves that the exact models and Gateway usage are fully offset to zero. No live request or controlled live inference attempt is permitted under the ₹0 constraint.
+
+A mocked lifecycle test covers quota hold, reset-gated resume of a REPAIR_PENDING task, preservation of pending repair artifacts, mocked code proposal, isolated CPU test and candidate publication. This is a deterministic software test, not a live Databricks end-to-end receipt. The 15-minute Claude completion watcher was not edited or invoked; no separate external coding schedule was added. Native research continues independently. Wait for PR CI evidence, owner-visible zero-cost coverage, and a separately reviewed non-Claude dispatcher before any recurring activation.
