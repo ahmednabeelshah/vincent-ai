@@ -107,6 +107,9 @@ class DynamicResearchTests(unittest.TestCase):
 
     def test_model_no_go_is_terminal_without_correction(self):
         roles = []
+        self.assertIn("VINCENT_NO_GO:", structured.instruction(
+            [{"path": "vincent/c.py", "kind": "class", "name": "C"}]
+        ))
         class Client:
             def complete_role(self, role, messages, deadline=None):
                 roles.append(role)
