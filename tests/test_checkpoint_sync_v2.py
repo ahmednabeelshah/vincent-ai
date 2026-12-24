@@ -396,6 +396,8 @@ class DatabricksFilesApiV3Tests(unittest.TestCase):
 
     def test_files_api_v3_immutable_create_read_and_etag_cas(self):
         self.adapter.write_immutable_bytes("versions/v0/manifest.json", b"base")
+        # A second upload under the same parent verifies directory PUT is idempotent.
+        self.adapter.write_immutable_bytes("versions/v0/metadata.json", b"schema-v1")
         data, etag = self.adapter.read_with_etag("versions/v0/manifest.json")
         self.assertEqual(data, b"base")
         self.assertTrue(etag)
