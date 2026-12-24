@@ -97,6 +97,33 @@ class DynamicResearchTests(unittest.TestCase):
                 finish_reason="stop",
             )
 
+        prior = {
+            "task_id": "prior-empty-patch",
+            "status": "REVIEW_HOLD",
+            "editable_paths": ["vincent/engine.py"],
+            "last_error_code": "PATCH_EMPTY",
+            "last_failure_diagnostics": {
+                "validation_rule": "PATCH_EMPTY",
+                "stage": "correction_validation",
+            },
+            "experiment_spec": {"scopes": [{
+                "path": "vincent/engine.py", "kind": "class", "name": "Counter",
+                "nodes": 20, "loops": 0, "branches": 0,
+            }]},
+        }
+        queue = {"tasks": [prior]}
+        context = standing.failure_context(queue, method_specs[0])
+        self.assertEqual(context[0]["error_code"], "PATCH_EMPTY")
+        self.assertEqual(context[0]["scope_name"], "Counter")
+        base = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+        evidence = discovery.digest(method_specs[0])
+        revised = standing.task_template(method_specs[0], base, evidence, {}, context)
+        self.assertIn("Prior same-file failure evidence", revised["task"])
+        standing.validate_standing_task(revised, {}, queue)
+        tampered = dict(revised, failure_context=[])
+        with self.assertRaises(CodingEngineError):
+            standing.validate_standing_task(tampered, {}, queue)
+
     def test_source_only_hypotheses_wait_for_independent_acceptance_contracts(self):
         root = self.fixture()
         gamma = root / "vincent/gamma.py"
