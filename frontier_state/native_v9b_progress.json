@@ -1,0 +1,233 @@
+{
+  "batch_parity_fallbacks": [],
+  "batch_sizes_used": [
+    4
+  ],
+  "checkpoint_writes": 0,
+  "chunk_size": 16,
+  "chunks": [
+    {
+      "contains_answer_casefold_count": 16,
+      "contains_answer_label_count": 16,
+      "contains_digit_count": 16,
+      "distinct_output_hashes": 3,
+      "empty_count": 0,
+      "exact_correct": 1,
+      "hit_max_tokens_count": 0,
+      "max_generated_tokens": 6,
+      "mean_generated_tokens": 5.5,
+      "min_generated_tokens": 5,
+      "non_ascii_count": 0,
+      "output_hash_counts": {
+        "2e88be4d90d8ab42": 7,
+        "d951d6859cea1326": 1,
+        "e79b02b3ce30797d": 8
+      },
+      "parsed_count": 16,
+      "per_family": {
+        "add": {
+          "contains_answer_label": 8,
+          "exact_correct": 0,
+          "parsed": 8,
+          "predicted_0": 0,
+          "predicted_1": 0,
+          "tested": 8
+        },
+        "subtract": {
+          "contains_answer_label": 8,
+          "exact_correct": 1,
+          "parsed": 8,
+          "predicted_0": 0,
+          "predicted_1": 0,
+          "tested": 8
+        }
+      },
+      "per_panel": {
+        "structured_72": {
+          "contains_answer_label": 16,
+          "exact_correct": 1,
+          "max_len": 6,
+          "mean_len": 5.5,
+          "min_len": 5,
+          "parsed": 16,
+          "stopped_early": 16,
+          "sum_len": 88,
+          "tested": 16
+        }
+      },
+      "predicted_0_count": 0,
+      "predicted_1_count": 0,
+      "predicted_negative_count": 8,
+      "predicted_other_count": 8,
+      "replacement_char_count": 0,
+      "stopped_end_count": 16,
+      "stopped_eos_count": 0,
+      "sum_generated_tokens": 88,
+      "top_output_hash_count": 8,
+      "total": 16
+    },
+    {
+      "contains_answer_casefold_count": 16,
+      "contains_answer_label_count": 16,
+      "contains_digit_count": 16,
+      "distinct_output_hashes": 2,
+      "empty_count": 0,
+      "exact_correct": 1,
+      "hit_max_tokens_count": 0,
+      "max_generated_tokens": 6,
+      "mean_generated_tokens": 5.5,
+      "min_generated_tokens": 5,
+      "non_ascii_count": 0,
+      "output_hash_counts": {
+        "11dcfc7f467a2859": 8,
+        "e79b02b3ce30797d": 8
+      },
+      "parsed_count": 16,
+      "per_family": {
+        "divide": {
+          "contains_answer_label": 8,
+          "exact_correct": 1,
+          "parsed": 8,
+          "predicted_0": 0,
+          "predicted_1": 0,
+          "tested": 8
+        },
+        "multiply": {
+          "contains_answer_label": 8,
+          "exact_correct": 0,
+          "parsed": 8,
+          "predicted_0": 0,
+          "predicted_1": 0,
+          "tested": 8
+        }
+      },
+      "per_panel": {
+        "structured_72": {
+          "contains_answer_label": 16,
+          "exact_correct": 1,
+          "max_len": 6,
+          "mean_len": 5.5,
+          "min_len": 5,
+          "parsed": 16,
+          "stopped_early": 16,
+          "sum_len": 88,
+          "tested": 16
+        }
+      },
+      "predicted_0_count": 0,
+      "predicted_1_count": 0,
+      "predicted_negative_count": 0,
+      "predicted_other_count": 16,
+      "replacement_char_count": 0,
+      "stopped_end_count": 16,
+      "stopped_eos_count": 0,
+      "sum_generated_tokens": 88,
+      "top_output_hash_count": 8,
+      "total": 16
+    }
+  ],
+  "completed_count": 32,
+  "cpu_seconds_accumulated": 312.0423,
+  "inference_seconds_accumulated": 84.7441,
+  "last_parent_run_id": "51552631918",
+  "matched_restore_comparison": {
+    "config_hash_match": true,
+    "elapsed_seconds": 121.9499,
+    "expanded_contains_answer_prefix_count": 6,
+    "expanded_exact_count": 1,
+    "expanded_logits_summary": {
+      "all_finite": true,
+      "answer_prefix_first_tok_prob_max": 0.999771,
+      "answer_prefix_first_tok_prob_mean": 0.958962,
+      "dtype": "torch.float32",
+      "eos_or_end_is_top1_count": 0,
+      "max": 15.560337,
+      "mean": -1.61168,
+      "min": -6.584091,
+      "std": 1.709916,
+      "top1_categories": {
+        "merge": 6
+      }
+    },
+    "expanded_nonempty_count": 6,
+    "expanded_parsed_count": 6,
+    "expanded_restore_memory": null,
+    "expanded_restore_status": "OK",
+    "first_diff_step_min": null,
+    "generated_ids_exact_matches": 6,
+    "logits_exact_matches": 6,
+    "logits_max_abs_diff": 0.0,
+    "logits_mean_abs_diff": 0.0,
+    "prompt_token_hash_matches": 6,
+    "prompts": 6,
+    "rope_exact_match": true,
+    "runtime": {
+      "buffer_dtypes": [
+        "torch.float32",
+        "torch.int8"
+      ],
+      "deterministic_algorithms": true,
+      "device": "cpu",
+      "num_threads": 4,
+      "param_dtypes": [
+        "torch.float32"
+      ],
+      "torch_version": "2.11.0+cpu"
+    },
+    "shard_audit": {
+      "shard_all_exact": true,
+      "shard_bytes_exact_match_count": 645,
+      "shard_shape_or_dtype_mismatch_count": 0,
+      "shard_tensor_count": 645,
+      "shard_value_mismatch_count": 0
+    },
+    "state_all_exact": true,
+    "state_counts_match": true,
+    "state_exact_match_count": 645,
+    "state_finite_mismatch_count": 0,
+    "state_shape_or_dtype_mismatch_count": 0,
+    "state_tensor_count_expanded": 645,
+    "state_tensor_count_streamed": 645,
+    "state_value_mismatch_count": 0,
+    "streamed_contains_answer_prefix_count": 6,
+    "streamed_exact_count": 1,
+    "streamed_logits_summary": {
+      "all_finite": true,
+      "answer_prefix_first_tok_prob_max": 0.999771,
+      "answer_prefix_first_tok_prob_mean": 0.958962,
+      "dtype": "torch.float32",
+      "eos_or_end_is_top1_count": 0,
+      "max": 15.560337,
+      "mean": -1.61168,
+      "min": -6.584091,
+      "std": 1.709916,
+      "top1_categories": {
+        "merge": 6
+      }
+    },
+    "streamed_nonempty_count": 6,
+    "streamed_parsed_count": 6,
+    "streamed_top_k_per_layer": [
+      9,
+      9,
+      9
+    ],
+    "tokenizer_answer_roundtrip_ok": true,
+    "tokenizer_chat_prefix_roundtrip_ok": 6,
+    "tokenizer_chat_prefix_roundtrip_total": 6,
+    "tokenizer_hash_match": true,
+    "top_k_match": true
+  },
+  "model_or_data_published": false,
+  "panel_sha256": "99a721b9441baa50dd880fc54cacaaeb18b968a3fa87053931467e31e60b91ec",
+  "parity_checks_completed": 1,
+  "peak_rss_bytes": 2379452416,
+  "release_id": 484448688,
+  "resume_attempts": 0,
+  "resume_cursor": 2,
+  "schema": "vincent-native-v9b-progress-v1",
+  "script_sha256": "f610bcddce61e196dea6e3ca8edaadf72458210d7e74c55f8562967d4be15668",
+  "stage": "H-003",
+  "status": "PARTIAL_PROGRESS_SAVED",
+  "tested": 176
+}
