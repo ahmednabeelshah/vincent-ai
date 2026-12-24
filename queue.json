@@ -1,7 +1,7 @@
 {
   "discovery_inventory": {
     "modules_with_linked_tests": 56,
-    "novel_experiments": 344,
+    "novel_experiments": 343,
     "public_modules_inspected": 100,
     "test_files_inspected": 51
   },
@@ -1375,6 +1375,62 @@
         "pytest",
         "-q",
         "tests/test_ws_reasoning.py"
+      ],
+      "test_ram_mb": 4096,
+      "test_timeout_seconds": 600
+    },
+    {
+      "context_paths": [
+        "tests/stress/test_stress.py",
+        "vincent/engine/memory.py"
+      ],
+      "editable_paths": [
+        "vincent/engine/memory.py"
+      ],
+      "experiment_spec": {
+        "experiment": "regression_or_efficiency",
+        "files": {
+          "vincent/engine/memory.py": "8f92ac9a5c770fd0e7ad942eb72eaa6bb26579c4794820009b579a3f0cef5056"
+        },
+        "scopes": [
+          {
+            "branches": 11,
+            "kind": "class",
+            "loops": 10,
+            "name": "HierarchicalMemory",
+            "nodes": 1329,
+            "path": "vincent/engine/memory.py"
+          }
+        ],
+        "test": "tests/stress/test_stress.py",
+        "test_sha256": "6b5db3c29c88465c6aa2b03cb30a91074fad97fed0a20f9b0e35f9cccbcb1817"
+      },
+      "logical_base_sha": "e20c8c575381f78ebb18c0d2754f06e38c7dc782",
+      "opportunity_evidence": "53a6f5f30a8a3a513f9447808f73c74a7e4b1ac43b982d68c38e1800b4eb9c4e",
+      "opportunity_id": "53a6f5f30a8a3a513f9447808f73c74a7e4b1ac43b982d68c38e1800b4eb9c4e",
+      "owner_authorization": {
+        "allow_cpu_self_correction": true,
+        "authorized_task_id": "auto-research-53a6f5f30a8a3a513f9447808f73c74a",
+        "billing_status": "UNVERIFIED",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "owner_authorized": true,
+        "source": "Durable owner authorization after verified genuine live validation",
+        "standing_policy_id": "vincent-external-research-20261224-v1",
+        "standing_policy_sha256": "ef8c7e525d2c26371c5716f473b32dfccf64e8bf32f84d558f6c66726d903e6f"
+      },
+      "owner_authorized_live_cycle_started_at": 1798116338,
+      "owner_authorized_live_cycles_started": 1,
+      "status": "QUEUED",
+      "target_branch": "main",
+      "task": "Independently inspect this evidence-selected research scope: vincent/engine/memory.py:HierarchicalMemory. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
+      "task_id": "auto-research-53a6f5f30a8a3a513f9447808f73c74a",
+      "test_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/stress/test_stress.py"
       ],
       "test_ram_mb": 4096,
       "test_timeout_seconds": 600
