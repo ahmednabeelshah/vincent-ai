@@ -1,3 +1,11 @@
+## Native V9B H-003 timeout repair and receipt-gated continuation, 2026-12-24 IST
+
+- First integrated native stage attempt: [run 51525298870](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51525298870), failed only because the H-003 serial `batch_size=1` evaluation exceeded the 840-second command timeout. It produced no native stage receipt and did not advance activation state or dashboard.
+- Repair branch: `fix/native-v9b-continuation-chain-20261224`. H-003 uses the engine-supported `batch_size=4` path; representative single-vs-batched greedy parity remains enforced. Native child job timeout increases to 25 minutes and the command timeout to 1,140 seconds. No data, prompt, model or acceptance criteria were reduced.
+- Complete the existing event-driven continuation path: after a successful stage has published its sanitized receipt, the native workflow calls `scripts/vincent_native_v9b_continuation.py dispatch`. The existing `native_v9b_continue` repository-dispatch event invokes the unified workflow's admission gate, which checks the exact preceding parent run, stage order, immutable release ID, six verified assets, 617,426,443 coefficients, 27 banks, 56 blocks, actual-model flag, checkpoint inventory, zero writes and no publication before starting the next parent cycle.
+- The chain is H-003 → H-004 → H-006. H-006 is terminal; no continuation event is emitted after it. This is an event-driven continuation in the existing workflow, not a new scheduler. Repository-dispatch events explicitly skip the separate external-coding lane, preserving Databricks and Claude workstreams.
+- No H-003/H-004/H-006 result is claimed until a stage receipt is published and independently checked. The successful restore/FP32 probe remains run 51524428048; its result is not an experiment result.
+
 ## External coding patch diagnostics repair, 2026-12-24 IST
 
 PR #74: [Add precise external coding patch diagnostics](https://github.com/ahmednabeelshah/vincent-ai/pull/74), branch `fix/external-coding-patch-diagnostics-20261224`.
