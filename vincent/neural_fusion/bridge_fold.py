@@ -28,6 +28,7 @@ from torch import nn
 from torch.utils.checkpoint import checkpoint
 
 from .kimi_situ_expansion import situ
+from .compiled_artifact_store import CompiledArtifactStore, generate_key
 from .vincent_native.architecture import HeterogeneousPeerBranch
 
 SITU_BETA, SITU_LINEAR_BETA = 4.0, 25.0          # the only values kimi_situ_expansion.branch_factory accepts
@@ -54,9 +55,12 @@ class _Entry:
 
 
 class BridgeFolder:
-    def __init__(self, model: nn.Module, *, compute_dtype: Optional[torch.dtype] = None, activation_checkpoint: bool = False):
-        """compute_dtype=torch.bfloat16 runs only the folded products in bf16 (not exact); None keeps the parameter dtype."""
+    def __init__(self, model: nn.Module, *, compute_dtype: Optional[torch.dtype] = None, activation_checkpoint: bool = False, artifact_store: Optional[CompiledArtifactStore] = None):
+        """Persistent derived-artifact caching is opt-in; the default remains in-memory only."""
         self.compute_dtype, self.activation_checkpoint = compute_dtype, activation_checkpoint
+        if artifact_store is not None and not isinstance(artifact_store, CompiledArtifactStore):
+            raise TypeError("artifact_store must be a CompiledArtifactStore or None")
+        self.artifact_store = artifact_store
         self.entries: List[_Entry] = []
         self._buf: Optional[torch.Tensor] = None
         branches = [m for m in model.modules() if isinstance(m, HeterogeneousPeerBranch)]
@@ -152,12 +156,40 @@ class BridgeFolder:
     def pending(self) -> bool:
         return any(t.grad is not None for e in self.entries for t in e.mats.values())
 
+    def _artifact_inputs(self, e: _Entry):
+        b = e.branch
+        values = {"in_bridge": b.in_bridge.weight, "out_bridge": b.out_bridge.weight}
+        for name in self._names(e):
+            if b.use_int8:
+                values[name + "_q"] = getattr(b, name + "_q")
+                values[name + "_scale"] = getattr(b, name + "_scale")
+            else:
+                values[name] = getattr(b, name)
+        metadata = {"kind": e.kind, "compute_dtype": str(self.compute_dtype), "format": "bridge-fold-v1"}
+        return values, metadata
+
     def _current(self, e: _Entry) -> Dict[str, torch.Tensor]:
         key = self._key(e)
         if key != e.key:
             if any(t.grad is not None for t in e.mats.values()):
                 raise RuntimeError("bridge weights changed while folded gradients are pending; call unfold() before updating")
-            e.key, e.mats = key, self._fold(e)
+            if self.artifact_store is None:
+                mats = self._fold(e)
+            else:
+                inputs, metadata = self._artifact_inputs(e)
+                artifact_key = generate_key(inputs, metadata)
+                cached = self.artifact_store.get(artifact_key)
+                if cached is None:
+                    mats = self._fold(e)
+                    self.artifact_store.put(artifact_key, mats, metadata)
+                else:
+                    device = e.branch.in_bridge.weight.device
+                    mats = {name: tensor.to(device=device).requires_grad_(
+                        e.branch.in_bridge.weight.requires_grad if name in ("g", "u") else
+                        e.branch.out_bridge.weight.requires_grad if name == "d" else
+                        (e.branch.in_bridge.weight.requires_grad or e.branch.out_bridge.weight.requires_grad))
+                        for name, tensor in cached.items()}
+            e.key, e.mats = key, mats
         return e.mats
 
     @torch.no_grad()
