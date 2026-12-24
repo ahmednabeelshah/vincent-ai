@@ -30,7 +30,7 @@ The adapter uses Databricks Files API 3.0 at `/api/3.0/fs/files`:
 
 - Immutable object creation is `PUT` with `If-None-Match: *`.
 - Active-pointer replacement is `PUT` with the exact ETag returned by the preceding `GET`, in `If-Match`.
-- A failed precondition (HTTP 412) is a hard concurrency conflict. Callers must re-read and reconcile; never retry with a stale or fabricated ETag.
+- A failed precondition (HTTP 412) is a hard concurrency conflict. A missing target (HTTP 404) during an `If-Match` write is also normalized to a compare-and-swap conflict. Callers must re-read and reconcile; never retry with a stale or fabricated ETag.
 - Upload requests include `Content-Length`; storage ETags are read from the service response.
 - Files are addressed only below the configured `/Volumes/<catalog>/<schema>/<volume>` root.
 
@@ -70,3 +70,8 @@ As of 2026-12-24, the connected Databricks identity reports checkpoint scope pre
 The one-shot external coding candidate was independently exercised via Databricks model serving and network-disabled CPU validation, but that is a separate task-level result, not checkpoint-store verification. Its provider billing status is unverified. No standing autonomous policy is activated.
 
 Before production use, obtain the scoped Volume ACL and dedicated token, then independently verify real GitHub-to-Volume writes, a separate execution's exact reconstruction, authorized cross-agent reads, conditional-write conflict behavior and rollback. Verify that the runner/compute path is genuinely free. Only then consider retiring temporary V9B checkpoint access.
+
+
+## Final CI receipt (2026-12-24)
+
+Source/test head `51e124f6645b455a8c15b0f32b2ec8688b07720b` passed run [51576917429](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51576917429). The contract log records 17/17 checkpoint-v2 tests and 3/3 AntiGravity native checkpoint tests, including missing If-Match target behavior (HTTP 404). This is local-fixture and GitHub CI evidence only; no live Databricks Volume access was available.

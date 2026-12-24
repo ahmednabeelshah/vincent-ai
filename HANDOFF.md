@@ -595,3 +595,13 @@ PR #84 merged as `0ef8c2de`; CI `51551994709` all six offline jobs passed. Genui
 - Original 617.43M checkpoint untouched. Temporary V9B access is still in place and must not be revoked before private replacement access plus separate-run and authorized cross-agent restoration pass.
 - One genuine model-serving coding cycle for task `benchmark-logsumexp-positive-infinity-004` completed in run `51573343075`, candidate commit `ee73b61f2b5fa55a7c139559a0fdbe02b712faac`, receipt status `AWAITING_HUMAN_REVIEW`; separate no-network CPU candidate tests passed 4/4 twice after baseline 3/4 twice. No task promotion or follow-on cycle.
 - Inference billing remains `UNVERIFIED`. The one-shot uncertainty authorization does not prove ₹0 spend and does not authorize standing continuous inference. No standing Databricks or external-coding policy was activated.
+
+
+## Latest tested storage branch head (2026-12-24 IST)
+
+- Source/test head `51e124f6645b455a8c15b0f32b2ec8688b07720b` passed [unified CI run 51576917429](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51576917429), full conclusion `success`. Contract job ID: `159409242889`.
+- Exact evidence from the job log: `Ran 17 tests` / `OK` for `test_checkpoint_sync_v2.py`; `3 passed in 1.73s` for AntiGravity `test_native_expansion_and_sync.py`. Existing contract modules also passed (9, 13, 8, 78, 7, 10, 3, 6, 15 and 7 tests, all OK). Offline external-coding admission, isolation, output, publish and receipt jobs all passed.
+- Added final missing-pointer behavior: HTTP 404 on an `If-Match` request is a CAS conflict, and the local Files API contract test covers it. This closes a race edge where the target could disappear between GET and PUT without allowing a stale overwrite.
+- The tested head is based on main `829425e075a80fc0715f66b4fda79c7cafd67564`. PR #87 remains draft. A later documentation-only handoff commit does not change the tested source/test files.
+- No Databricks free CPU run was submitted. The only permitted CPU route requires the reviewed-research notebook plus an owner-push `Vincent reviewed research CI` proof; no such notebook/workflow existed, and there is no basis to bypass this gate. This is separate from the already-passed GitHub Actions offline CPU tests.
+- Storage remains unactivated: no dedicated checkpoint token, Volume ACL or live File API access. No cross-run or cross-agent storage read/write was demonstrated. Original checkpoint and temporary V9B access remain unchanged.

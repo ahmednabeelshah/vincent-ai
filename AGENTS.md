@@ -280,3 +280,11 @@ Standing scope is evidence-driven public policy-admissible research Python, not 
 - The branch was subsequently rebased to include main continuation commit `829425e075a80fc0715f66b4fda79c7cafd67564`; a fresh PR CI run for that rebased commit is required before merge. This rebase changes no checkpoint or native-controller source.
 - The 17 tests use a local Files API-compatible HTTP fixture, not a live Databricks workspace. The real Volume ACL, dedicated checkpoint credential, separate-run restore and cross-agent shared access remain unverified. Do not call the shared checkpoint service activated.
 - No additional Databricks CPU workload was submitted. The connector's free CPU path requires a source notebook and owner-push `Vincent reviewed research CI` receipt; no matching reviewed-research workflow/source notebook was present. Do not bypass the preflight.
+
+
+## Final post-rebase validation (2026-12-24)
+
+- Latest tested checkpoint source commit: `51e124f6645b455a8c15b0f32b2ec8688b07720b`; unified workflow run [51576917429](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51576917429) completed `success` after the 404-CAS race correction.
+- Contract job `159409242889`: checkpoint-v2 suite `17/17`; AntiGravity native checkpoint suite `3/3`; all existing contract suites and offline external-coding admission/isolation/publication jobs passed. PR live inference jobs remained skipped.
+- Missing target on an `If-Match` write is now normalized from Databricks HTTP 404 to `CASConflictError`; the Files API fixture explicitly tests this. The PR remains draft and no main merge or production activation occurred.
+- No actual Databricks CPU runner job was submitted: the required reviewed-research notebook/workflow preflight is not present. No actual Volume access is available; checkpoint file authorization remains absent.
