@@ -1,26 +1,67 @@
-"""Incremental checkpoint synchronization protocol for GitHub <-> Databricks.
+"""Hardened incremental checkpoint synchronization protocol (v1.1.0).
 
-Compatible with ChatGPT, Claude Code, and Databricks Unity Catalog Volumes.
-Saves only modified trainable tensors, newly expanded weights, optimizer
-states, and metadata. Supports exact reconstruction, integrity hashes,
-isolated candidate checkpoints, atomic compare-and-swap promotion, and rollback.
+Implements:
+- Immutable versioned storage (no overwrites of published artifacts).
+- Transactional CAS promotion via file-locked atomic rename (local) or
+  HTTP ETag If-Match (Databricks Unity Catalog Volumes).
+- Independent scientific acceptance, parent validation, and authorized promoter gates.
+- Complete optimizer state, architecture metadata, and RNG state restoration.
+- Strict path/version validation, cyclic history detection, and corrupted manifest guards.
 """
 
 from __future__ import annotations
 
 import abc
+import fcntl
 import hashlib
 import io
 import json
 import os
+import re
 import time
+import uuid
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Set, Tuple
 
 import torch
 
-PROTOCOL_VERSION = "1.0.0"
+PROTOCOL_VERSION = "1.1.0"
+VALID_VERSION_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$")
+ALLOWED_PROMOTERS = frozenset(
+    {"frontier-coordinator", "chatgpt-coordinator", "claude-controller", "github-controller"}
+)
+
+
+class CheckpointSyncError(RuntimeError):
+    """Base error for checkpoint synchronization failures."""
+
+
+class CASConflictError(CheckpointSyncError):
+    """Raised when atomic compare-and-swap promotion detects a concurrent write."""
+
+
+class ImmutableVersionError(CheckpointSyncError):
+    """Raised when attempting to overwrite an immutable checkpoint artifact."""
+
+
+class CorruptedManifestError(CheckpointSyncError):
+    """Raised when a manifest is unreadable or fails schema validation."""
+
+
+class CyclicCheckpointError(CheckpointSyncError):
+    """Raised when checkpoint parent references form a cycle."""
+
+
+class UnauthorizedPromotionError(CheckpointSyncError):
+    """Raised when promotion lacks scientific acceptance or authorized promoter."""
+
+
+def _validate_version(version: str) -> str:
+    if not version or not VALID_VERSION_RE.match(version) or ".." in version:
+        raise ValueError(f"Invalid checkpoint version identifier: {version!r}")
+    return version
 
 
 def _tensor_dict_sha256(tensors: Dict[str, torch.Tensor]) -> str:
@@ -34,21 +75,40 @@ def _tensor_dict_sha256(tensors: Dict[str, torch.Tensor]) -> str:
     return h.hexdigest()
 
 
-def _serialize_tensors(tensors: Dict[str, torch.Tensor]) -> bytes:
+def _bytes_sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _serialize_obj(obj: Any) -> bytes:
     buf = io.BytesIO()
-    cpu_tensors = {k: v.detach().cpu().clone() for k, v in tensors.items()}
-    torch.save(cpu_tensors, buf)
+    torch.save(obj, buf)
     return buf.getvalue()
 
 
-def _deserialize_tensors(data: bytes) -> Dict[str, torch.Tensor]:
+def _deserialize_obj(data: bytes) -> Any:
     buf = io.BytesIO(data)
     return torch.load(buf, map_location="cpu", weights_only=True)
 
 
+def capture_rng_state() -> Dict[str, Any]:
+    """Capture CPU (and CUDA if available) RNG state for exact continuation."""
+    state: Dict[str, Any] = {"torch_cpu": torch.get_rng_state()}
+    if torch.cuda.is_available():
+        state["torch_cuda_all"] = torch.cuda.get_rng_state_all()
+    return state
+
+
+def restore_rng_state(state: Dict[str, Any]) -> None:
+    """Restore CPU (and CUDA if available) RNG state."""
+    if "torch_cpu" in state:
+        torch.set_rng_state(state["torch_cpu"])
+    if "torch_cuda_all" in state and torch.cuda.is_available():
+        torch.cuda.set_rng_state_all(state["torch_cuda_all"])
+
+
 @dataclass
 class DeltaCheckpointManifest:
-    """Metadata for an incremental checkpoint delta."""
+    """Metadata for an immutable incremental checkpoint delta."""
 
     version: str
     parent_version: Optional[str]
@@ -58,8 +118,14 @@ class DeltaCheckpointManifest:
     modified_keys: List[str]
     expanded_keys: List[str]
     optimizer_keys: List[str]
+    optimizer_sha256: str = ""
+    rng_state_sha256: str = ""
+    training_step: int = 0
+    architecture_metadata: Dict[str, Any] = field(default_factory=dict)
+    scientific_acceptance: bool = False
+    acceptance_receipt_id: str = ""
     status: str = "CANDIDATE"  # CANDIDATE | VALIDATED | PROMOTED | ROLLED_BACK
-    author_agent: str = "github-controller"
+    author_agent: str = "frontier-coordinator"
     created_at_utc: float = field(default_factory=time.time)
     protocol_version: str = PROTOCOL_VERSION
     metrics: Dict[str, Any] = field(default_factory=dict)
@@ -69,18 +135,34 @@ class DeltaCheckpointManifest:
 
     @classmethod
     def from_json(cls, raw: str) -> "DeltaCheckpointManifest":
-        return cls(**json.loads(raw))
+        try:
+            data = json.loads(raw)
+            if not isinstance(data, dict):
+                raise CorruptedManifestError("Manifest JSON root must be an object")
+            return cls(**data)
+        except (json.JSONDecodeError, TypeError, ValueError) as exc:
+            raise CorruptedManifestError(f"Corrupted manifest: {exc}") from exc
 
 
 class CheckpointStorageAdapter(abc.ABC):
-    """Abstract storage interface for shared checkpoint synchronization."""
+    """Abstract storage interface with immutability and CAS primitives."""
 
     @abc.abstractmethod
     def read_bytes(self, rel_path: str) -> bytes:
         raise NotImplementedError
 
     @abc.abstractmethod
-    def write_bytes(self, rel_path: str, data: bytes) -> None:
+    def write_immutable_bytes(self, rel_path: str, data: bytes) -> None:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def read_with_etag(self, rel_path: str) -> Tuple[Optional[bytes], Optional[str]]:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def compare_and_swap_bytes(
+        self, rel_path: str, expected_etag: Optional[str], data: bytes
+    ) -> str:
         raise NotImplementedError
 
     @abc.abstractmethod
@@ -89,37 +171,84 @@ class CheckpointStorageAdapter(abc.ABC):
 
 
 class LocalFixtureStorageAdapter(CheckpointStorageAdapter):
-    """Local filesystem adapter for offline testing and CI fixtures."""
+    """Local filesystem adapter with fcntl locking and atomic os.replace."""
 
     def __init__(self, root_dir: str | Path) -> None:
-        self.root = Path(root_dir)
+        self.root = Path(root_dir).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
 
     def _resolve(self, rel_path: str) -> Path:
         clean = rel_path.lstrip("/")
+        if ".." in Path(clean).parts:
+            raise ValueError(f"Path traversal rejected: {rel_path}")
         target = (self.root / clean).resolve()
-        if not str(target).startswith(str(self.root.resolve())):
+        if not str(target).startswith(str(self.root) + os.sep) and target != self.root:
             raise ValueError(f"Path traversal rejected: {rel_path}")
         return target
+
+    @contextmanager
+    def _lock(self, name: str) -> Iterator[None]:
+        lock_path = self.root / f".{name}.lock"
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(lock_path, "w", encoding="utf-8") as fh:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+
+    def _atomic_write(self, target: Path, data: bytes) -> None:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp = target.with_name(f".{target.name}.tmp.{os.getpid()}.{uuid.uuid4().hex}")
+        try:
+            with open(tmp, "wb") as fh:
+                fh.write(data)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp, target)
+        finally:
+            if tmp.exists():
+                tmp.unlink(missing_ok=True)
 
     def read_bytes(self, rel_path: str) -> bytes:
         return self._resolve(rel_path).read_bytes()
 
-    def write_bytes(self, rel_path: str, data: bytes) -> None:
+    def write_immutable_bytes(self, rel_path: str, data: bytes) -> None:
         target = self._resolve(rel_path)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
+        with self._lock("immutable_write"):
+            if target.exists():
+                raise ImmutableVersionError(f"Immutable artifact already exists: {rel_path}")
+            self._atomic_write(target, data)
+
+    def read_with_etag(self, rel_path: str) -> Tuple[Optional[bytes], Optional[str]]:
+        target = self._resolve(rel_path)
+        with self._lock("cas_pointer"):
+            if not target.exists():
+                return None, None
+            data = target.read_bytes()
+            return data, _bytes_sha256(data)
+
+    def compare_and_swap_bytes(
+        self, rel_path: str, expected_etag: Optional[str], data: bytes
+    ) -> str:
+        target = self._resolve(rel_path)
+        with self._lock("cas_pointer"):
+            current_etag: Optional[str] = None
+            if target.exists():
+                current_etag = _bytes_sha256(target.read_bytes())
+            if current_etag != expected_etag:
+                raise CASConflictError(
+                    f"CAS conflict on {rel_path}: expected {expected_etag}, found {current_etag}"
+                )
+            self._atomic_write(target, data)
+            return _bytes_sha256(data)
 
     def exists(self, rel_path: str) -> bool:
         return self._resolve(rel_path).exists()
 
 
 class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
-    """REST adapter for Databricks Unity Catalog Volumes (/api/2.0/fs/files).
-
-    Requires DATABRICKS_HOST and DATABRICKS_TOKEN (or OAuth M2M token) in env.
-    Never logs or exposes credentials.
-    """
+    """REST adapter for Databricks Unity Catalog Volumes (/api/2.0/fs/files)."""
 
     def __init__(
         self,
@@ -141,6 +270,8 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
 
     def _url(self, rel_path: str) -> str:
         clean = rel_path.lstrip("/")
+        if ".." in Path(clean).parts:
+            raise ValueError(f"Path traversal rejected: {rel_path}")
         return f"{self.host}/api/2.0/fs/files{self.volume_base_path}/{clean}"
 
     def read_bytes(self, rel_path: str) -> bytes:
@@ -155,7 +286,8 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
         with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
             return resp.read()
 
-    def write_bytes(self, rel_path: str, data: bytes) -> None:
+    def write_immutable_bytes(self, rel_path: str, data: bytes) -> None:
+        import urllib.error
         import urllib.request
 
         self._require_auth()
@@ -165,12 +297,68 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
             headers={
                 "Authorization": f"Bearer {self.token}",
                 "Content-Type": "application/octet-stream",
+                "If-None-Match": "*",
             },
             method="PUT",
         )
-        with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
-            if resp.status not in (200, 201, 204):
-                raise RuntimeError(f"Databricks volume PUT failed: HTTP {resp.status}")
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
+                if resp.status not in (200, 201, 204):
+                    raise RuntimeError(f"Databricks volume PUT failed: HTTP {resp.status}")
+        except urllib.error.HTTPError as exc:
+            if exc.code in (409, 412):
+                raise ImmutableVersionError(f"Immutable artifact exists: {rel_path}") from exc
+            raise
+
+    def read_with_etag(self, rel_path: str) -> Tuple[Optional[bytes], Optional[str]]:
+        import urllib.error
+        import urllib.request
+
+        self._require_auth()
+        req = urllib.request.Request(
+            self._url(rel_path),
+            headers={"Authorization": f"Bearer {self.token}"},
+            method="GET",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
+                data = resp.read()
+                etag = resp.headers.get("ETag") or _bytes_sha256(data)
+                return data, etag
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                return None, None
+            raise
+
+    def compare_and_swap_bytes(
+        self, rel_path: str, expected_etag: Optional[str], data: bytes
+    ) -> str:
+        import urllib.error
+        import urllib.request
+
+        self._require_auth()
+        headers = {
+            "Authorization": f"Bearer {self.token}",
+            "Content-Type": "application/octet-stream",
+        }
+        if expected_etag is None:
+            headers["If-None-Match"] = "*"
+        else:
+            headers["If-Match"] = expected_etag
+
+        req = urllib.request.Request(
+            self._url(rel_path),
+            data=data,
+            headers=headers,
+            method="PUT",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
+                return resp.headers.get("ETag") or _bytes_sha256(data)
+        except urllib.error.HTTPError as exc:
+            if exc.code in (409, 412):
+                raise CASConflictError(f"Databricks CAS conflict on {rel_path}") from exc
+            raise
 
     def exists(self, rel_path: str) -> bool:
         import urllib.error
@@ -192,23 +380,30 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
 
 
 class IncrementalCheckpointSync:
-    """Manages delta checkpoints, reconstruction, atomic promotion, and rollback."""
+    """Manages immutable delta checkpoints, reconstruction, CAS promotion, and rollback."""
 
     ACTIVE_POINTER = "active_pointer.json"
 
-    def __init__(self, adapter: CheckpointStorageAdapter) -> None:
+    def __init__(
+        self,
+        adapter: CheckpointStorageAdapter,
+        live_promotion_enabled: bool = False,
+    ) -> None:
         self.adapter = adapter
+        self.live_promotion_enabled = live_promotion_enabled
 
     def init_base_checkpoint(
         self,
         version: str,
         base_tensors: Dict[str, torch.Tensor],
-        author_agent: str = "github-controller",
+        architecture_metadata: Optional[Dict[str, Any]] = None,
+        author_agent: str = "frontier-coordinator",
     ) -> DeltaCheckpointManifest:
-        """Register an immutable base checkpoint and set it as active."""
+        _validate_version(version)
         sha = _tensor_dict_sha256(base_tensors)
-        payload = _serialize_tensors(base_tensors)
-        self.adapter.write_bytes(f"versions/{version}/weights.pt", payload)
+        payload = _serialize_obj({k: v.detach().cpu().clone() for k, v in base_tensors.items()})
+        self.adapter.write_immutable_bytes(f"versions/{version}/weights.pt", payload)
+
         manifest = DeltaCheckpointManifest(
             version=version,
             parent_version=None,
@@ -218,26 +413,30 @@ class IncrementalCheckpointSync:
             modified_keys=sorted(base_tensors.keys()),
             expanded_keys=[],
             optimizer_keys=[],
+            architecture_metadata=architecture_metadata or {},
+            scientific_acceptance=True,
+            acceptance_receipt_id="base-immutable-init",
             status="PROMOTED",
             author_agent=author_agent,
         )
-        self.adapter.write_bytes(
+        self.adapter.write_immutable_bytes(
             f"versions/{version}/manifest.json", manifest.to_json().encode("utf-8")
         )
-        self._write_active_pointer(version, sha)
+        _, etag = self.adapter.read_with_etag(self.ACTIVE_POINTER)
+        pointer = json.dumps(
+            {"active_version": version, "sha256": sha, "updated_at_utc": time.time()},
+            indent=2,
+        ).encode("utf-8")
+        self.adapter.compare_and_swap_bytes(self.ACTIVE_POINTER, etag, pointer)
         return manifest
 
-    def _write_active_pointer(self, version: str, sha256: str) -> None:
-        pointer = json.dumps(
-            {"active_version": version, "sha256": sha256, "updated_at_utc": time.time()},
-            indent=2,
-        )
-        self.adapter.write_bytes(self.ACTIVE_POINTER, pointer.encode("utf-8"))
-
     def get_active_version(self) -> Dict[str, Any]:
-        if not self.adapter.exists(self.ACTIVE_POINTER):
-            return {"active_version": None, "sha256": None}
-        return json.loads(self.adapter.read_bytes(self.ACTIVE_POINTER).decode("utf-8"))
+        raw, etag = self.adapter.read_with_etag(self.ACTIVE_POINTER)
+        if raw is None:
+            return {"active_version": None, "sha256": None, "etag": None}
+        data = json.loads(raw.decode("utf-8"))
+        data["etag"] = etag
+        return data
 
     def save_delta_checkpoint(
         self,
@@ -245,17 +444,30 @@ class IncrementalCheckpointSync:
         parent_version: str,
         modified_tensors: Dict[str, torch.Tensor],
         expanded_tensors: Optional[Dict[str, torch.Tensor]] = None,
-        optimizer_tensors: Optional[Dict[str, torch.Tensor]] = None,
-        author_agent: str = "github-controller",
+        optimizer_state: Optional[Dict[str, Any]] = None,
+        rng_state: Optional[Dict[str, Any]] = None,
+        training_step: int = 0,
+        architecture_metadata: Optional[Dict[str, Any]] = None,
+        scientific_acceptance: bool = False,
+        acceptance_receipt_id: str = "",
+        author_agent: str = "frontier-coordinator",
         metrics: Optional[Dict[str, Any]] = None,
     ) -> DeltaCheckpointManifest:
-        """Save only modified, expanded, and optimizer tensors as a candidate."""
-        expanded = expanded_tensors or {}
-        optimizer = optimizer_tensors or {}
+        _validate_version(version)
+        _validate_version(parent_version)
+        if self.adapter.exists(f"versions/{version}/manifest.json"):
+            raise ImmutableVersionError(f"Version {version} already exists")
+
+        parent_manifest = self.load_manifest(parent_version)
+        if parent_manifest.status not in ("PROMOTED", "VALIDATED"):
+            raise CheckpointSyncError(
+                f"Parent {parent_version} has invalid status {parent_manifest.status}"
+            )
 
         parent_state = self.reconstruct_checkpoint(parent_version)
         parent_sha = _tensor_dict_sha256(parent_state)
 
+        expanded = expanded_tensors or {}
         delta_bundle: Dict[str, torch.Tensor] = {}
         delta_bundle.update(modified_tensors)
         delta_bundle.update(expanded)
@@ -265,13 +477,26 @@ class IncrementalCheckpointSync:
         reconstructed.update(delta_bundle)
         reconstructed_sha = _tensor_dict_sha256(reconstructed)
 
-        self.adapter.write_bytes(
-            f"versions/{version}/delta.pt", _serialize_tensors(delta_bundle)
+        self.adapter.write_immutable_bytes(
+            f"versions/{version}/delta.pt",
+            _serialize_obj({k: v.detach().cpu().clone() for k, v in delta_bundle.items()}),
         )
-        if optimizer:
-            self.adapter.write_bytes(
-                f"versions/{version}/optimizer.pt", _serialize_tensors(optimizer)
+
+        opt_sha = ""
+        opt_keys: List[str] = []
+        if optimizer_state:
+            opt_bytes = _serialize_obj(optimizer_state)
+            opt_sha = _bytes_sha256(opt_bytes)
+            opt_keys = sorted(optimizer_state.keys())
+            self.adapter.write_immutable_bytes(
+                f"versions/{version}/optimizer.pt", opt_bytes
             )
+
+        rng_sha = ""
+        if rng_state:
+            rng_bytes = _serialize_obj(rng_state)
+            rng_sha = _bytes_sha256(rng_bytes)
+            self.adapter.write_immutable_bytes(f"versions/{version}/rng_state.pt", rng_bytes)
 
         manifest = DeltaCheckpointManifest(
             version=version,
@@ -281,25 +506,36 @@ class IncrementalCheckpointSync:
             reconstructed_sha256=reconstructed_sha,
             modified_keys=sorted(modified_tensors.keys()),
             expanded_keys=sorted(expanded.keys()),
-            optimizer_keys=sorted(optimizer.keys()),
+            optimizer_keys=opt_keys,
+            optimizer_sha256=opt_sha,
+            rng_state_sha256=rng_sha,
+            training_step=training_step,
+            architecture_metadata=architecture_metadata or {},
+            scientific_acceptance=scientific_acceptance,
+            acceptance_receipt_id=acceptance_receipt_id,
             status="CANDIDATE",
             author_agent=author_agent,
             metrics=metrics or {},
         )
-        self.adapter.write_bytes(
+        self.adapter.write_immutable_bytes(
             f"versions/{version}/manifest.json", manifest.to_json().encode("utf-8")
         )
         return manifest
 
     def load_manifest(self, version: str) -> DeltaCheckpointManifest:
+        _validate_version(version)
         raw = self.adapter.read_bytes(f"versions/{version}/manifest.json").decode("utf-8")
         return DeltaCheckpointManifest.from_json(raw)
 
     def reconstruct_checkpoint(self, version: str) -> Dict[str, torch.Tensor]:
-        """Reconstruct full tensor state from base + delta chain and verify hash."""
+        _validate_version(version)
         chain: List[DeltaCheckpointManifest] = []
+        visited: Set[str] = set()
         cur: Optional[str] = version
         while cur is not None:
+            if cur in visited:
+                raise CyclicCheckpointError(f"Cycle detected at checkpoint {cur}")
+            visited.add(cur)
             m = self.load_manifest(cur)
             chain.append(m)
             cur = m.parent_version
@@ -308,49 +544,102 @@ class IncrementalCheckpointSync:
         state: Dict[str, torch.Tensor] = {}
         for m in chain:
             if m.parent_version is None:
-                state = _deserialize_tensors(
+                state = _deserialize_obj(
                     self.adapter.read_bytes(f"versions/{m.version}/weights.pt")
                 )
             else:
-                delta = _deserialize_tensors(
+                delta = _deserialize_obj(
                     self.adapter.read_bytes(f"versions/{m.version}/delta.pt")
                 )
                 state.update(delta)
 
             actual_sha = _tensor_dict_sha256(state)
             if actual_sha != m.reconstructed_sha256:
-                raise ValueError(
+                raise CheckpointSyncError(
                     f"Integrity hash mismatch at {m.version}: "
                     f"expected {m.reconstructed_sha256}, got {actual_sha}"
                 )
         return state
 
+    def restore_training_state(self, version: str) -> Dict[str, Any]:
+        """Restore weights, optimizer state, RNG state, and manifest for continuation."""
+        manifest = self.load_manifest(version)
+        weights = self.reconstruct_checkpoint(version)
+        optimizer_state = None
+        if manifest.optimizer_sha256:
+            opt_bytes = self.adapter.read_bytes(f"versions/{version}/optimizer.pt")
+            if _bytes_sha256(opt_bytes) != manifest.optimizer_sha256:
+                raise CheckpointSyncError(f"Optimizer hash mismatch at {version}")
+            optimizer_state = _deserialize_obj(opt_bytes)
+
+        rng_state = None
+        if manifest.rng_state_sha256:
+            rng_bytes = self.adapter.read_bytes(f"versions/{version}/rng_state.pt")
+            if _bytes_sha256(rng_bytes) != manifest.rng_state_sha256:
+                raise CheckpointSyncError(f"RNG state hash mismatch at {version}")
+            rng_state = _deserialize_obj(rng_bytes)
+
+        return {
+            "manifest": manifest,
+            "weights": weights,
+            "optimizer_state": optimizer_state,
+            "rng_state": rng_state,
+        }
+
     def promote_candidate(
         self,
         candidate_version: str,
         expected_active_version: str,
+        promoter: str,
     ) -> DeltaCheckpointManifest:
-        """Atomic compare-and-swap promotion of a validated candidate."""
+        """Transactional CAS promotion gated by acceptance, authority, and live flag."""
+        if not self.live_promotion_enabled:
+            raise UnauthorizedPromotionError(
+                "Live checkpoint promotion is disabled pending independent verification"
+            )
+        if promoter not in ALLOWED_PROMOTERS:
+            raise UnauthorizedPromotionError(f"Unauthorized promoter: {promoter}")
+
+        manifest = self.load_manifest(candidate_version)
+        if not manifest.scientific_acceptance or not manifest.acceptance_receipt_id:
+            raise UnauthorizedPromotionError(
+                f"Candidate {candidate_version} lacks independent scientific acceptance receipt"
+            )
+
         active = self.get_active_version()
         if active.get("active_version") != expected_active_version:
-            raise RuntimeError(
-                f"CAS promotion conflict: expected active {expected_active_version}, "
-                f"found {active.get('active_version')}"
+            raise CASConflictError(
+                f"Expected active {expected_active_version}, found {active.get('active_version')}"
             )
-        manifest = self.load_manifest(candidate_version)
-        # Verify full reconstruction before promotion
+
         self.reconstruct_checkpoint(candidate_version)
-        manifest.status = "PROMOTED"
-        self.adapter.write_bytes(
-            f"versions/{candidate_version}/manifest.json",
-            manifest.to_json().encode("utf-8"),
-        )
-        self._write_active_pointer(candidate_version, manifest.reconstructed_sha256)
+        pointer = json.dumps(
+            {
+                "active_version": candidate_version,
+                "sha256": manifest.reconstructed_sha256,
+                "promoted_by": promoter,
+                "acceptance_receipt_id": manifest.acceptance_receipt_id,
+                "updated_at_utc": time.time(),
+            },
+            indent=2,
+        ).encode("utf-8")
+        self.adapter.compare_and_swap_bytes(self.ACTIVE_POINTER, active.get("etag"), pointer)
         return manifest
 
-    def rollback_to_version(self, target_version: str) -> Dict[str, Any]:
-        """Roll back active pointer to a previously verified version."""
+    def rollback_to_version(self, target_version: str, promoter: str) -> Dict[str, Any]:
+        if promoter not in ALLOWED_PROMOTERS:
+            raise UnauthorizedPromotionError(f"Unauthorized promoter: {promoter}")
         manifest = self.load_manifest(target_version)
         self.reconstruct_checkpoint(target_version)
-        self._write_active_pointer(target_version, manifest.reconstructed_sha256)
+        active = self.get_active_version()
+        pointer = json.dumps(
+            {
+                "active_version": target_version,
+                "sha256": manifest.reconstructed_sha256,
+                "rolled_back_by": promoter,
+                "updated_at_utc": time.time(),
+            },
+            indent=2,
+        ).encode("utf-8")
+        self.adapter.compare_and_swap_bytes(self.ACTIVE_POINTER, active.get("etag"), pointer)
         return self.get_active_version()
