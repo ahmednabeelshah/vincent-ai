@@ -20,7 +20,7 @@ class ActualCPUValidationNotebookTests(unittest.TestCase):
             "verified_checkpoint",
             "PROMPT_COUNT = 50",
             "ENGINE_COMMIT = \"957dec79aaf5c074a188f443831b72f6526f76b5\"",
-            "git fetch --depth=1 --filter=blob:none",
+            'git -C "$ENGINE_DIR" fetch --depth=1 --filter=blob:none',
             "ENGINE_PINS",
             "enter(4)",
             "617_426_443",
