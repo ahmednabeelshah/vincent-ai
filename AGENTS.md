@@ -247,3 +247,7 @@ against the unmodified dense step. Not a native model result.
 ## Standing complementary external coding research (owner, 2026-12-24)
 
 Use the existing external-only lane of the autonomous controller, with durable owner policy on `research/vincent-external-coding-state/owner-policy.json`. Standing admission requires exact genuine isolated CPU-tested candidate publication evidence for the fresh validation task. UNVERIFIED billing is explicitly cost-risk-accepted, not verified free. Do not replay consumed cycles, weaken protected paths or accept generated authorization/test edits. The owner can revoke by setting enabled=false. All candidates remain isolated for human review. See `docs/research_intelligence/DATABRICKS_STANDING_RESEARCH_20261224.md`.
+
+## Dynamic complementary research scope (owner, 2026-12-24)
+
+Standing scope is evidence-driven public policy-admissible research Python, not a fixed opportunity catalogue. Preserve all protected paths and immutable independent CPU gates. Exact source/test evidence identities prevent repeat inference from unrelated commits. Standing policy schema 2 remains gated on fresh genuine live validation; no generated test/authorization edits, checkpoint modifications, GPU, paid fallback, or auto-merge. See `docs/research_intelligence/DATABRICKS_DYNAMIC_DISCOVERY_20261224.md`.

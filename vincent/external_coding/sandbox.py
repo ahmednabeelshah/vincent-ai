@@ -260,6 +260,45 @@ def _benchmark_measurement(result: dict) -> dict:
     return {"valid": False, "reason": "benchmark_output_missing_operations_or_elapsed_seconds"}
 
 
+def _pytest_counts(result):
+    # pytest summary, not model assertions or candidate-emitted metrics.
+    tail = result.get("stdout_tail", "") + "\n" + result.get("stderr_tail", "")
+    lines = [l for l in tail.splitlines() if re.search(r"\b\d+ (?:passed|failed|skipped|error|xfailed|xpassed)\b", l)]
+    if not lines:
+        return None
+    counts = {k: int(m.group(1)) if (m := re.search(r"\b(\d+) " + k + r"s?\b", lines[-1])) else 0
+              for k in ("passed", "failed", "skipped", "error", "xfailed", "xpassed")}
+    return counts if sum(counts.values()) > 0 else None
+
+
+def research_outcome(baseline, candidate):
+    """Repeated independent pytest parity and conservative measured improvement."""
+    bc, cc = [_pytest_counts(x) for x in baseline], [_pytest_counts(x) for x in candidate]
+    base_times = [x["wall_seconds"] for x in baseline]
+    candidate_times = [x["wall_seconds"] for x in candidate]
+    out = {"baseline_counts": bc, "candidate_counts": cc, "baseline_wall_seconds": base_times,
+           "candidate_wall_seconds": candidate_times, "passed": False,
+           "verdict": "INCONCLUSIVE"}
+    if (len(bc) != 2 or len(cc) != 2 or any(x is None for x in bc+cc)
+            or bc[0] != bc[1] or cc[0] != cc[1] or any(x["error"] for x in bc+cc)
+            or any(x.get("timed_out") for x in baseline+candidate)
+            or any(not x.get("passed") for x in candidate)
+            or any(x.get("returncode") not in (0,1) for x in baseline)
+            or sum(bc[0].values()) != sum(cc[0].values())
+            or any(bc[0][k] != cc[0][k] for k in ("skipped","xfailed","xpassed"))):
+        return out
+    if bc[0]["failed"] > 0 and cc[0]["failed"] == 0 and all(x["returncode"] == 1 for x in baseline):
+        out.update(passed=True, verdict="REPRODUCIBLE_REGRESSION_FIXED")
+    elif all(x["passed"] for x in baseline) and bc[0] == cc[0]:
+        # Conservative paired range comparison: no performance claim from one
+        # noisy process or lower test count. This measures this test workload only.
+        if min(base_times) > 0 and max(candidate_times) <= 0.90 * min(base_times):
+            out.update(passed=True, verdict="MEASURED_TEST_WORKLOAD_SPEEDUP")
+        else:
+            out["verdict"] = "NO_VERIFIED_IMPROVEMENT"
+    return out
+
+
 def run_isolated_tests(
     repo: Path,
     patch: str,
@@ -270,6 +309,7 @@ def run_isolated_tests(
     benchmark_command: Sequence[str] | None = None,
     timeout_seconds: int = 360,
     max_ram_mb: int = 4096,
+    research_experiment: bool = False,
 ) -> dict:
     """Baseline benchmark -> patch -> static checks -> independent tests -> candidate benchmark."""
     repo = Path(repo).resolve()
@@ -299,6 +339,22 @@ def run_isolated_tests(
             raise CodingEngineError("Total isolated verification budget exhausted")
         return left
 
+    research_baselines = []
+    if research_experiment:
+        if list(test_command)[1:3] != ["-m", "pytest"]:
+            raise CodingEngineError("Dynamic experiment requires independent pytest suite")
+        for _ in range(2):
+            research_baselines.append(_run_command(_validate_test_command(test_command, repo), repo,
+                                                   timeout_seconds=remaining(), max_ram_mb=max_ram_mb))
+        if git("status", "--porcelain").stdout.strip():
+            raise CodingEngineError("Baseline changed immutable checkout")
+        bcounts = [_pytest_counts(x) for x in research_baselines]
+        if (None in bcounts or bcounts[0] != bcounts[1] or any(x["error"] for x in bcounts)
+                or any(x["returncode"] not in (0,1) or x["timed_out"] for x in research_baselines)):
+            return {"passed": False, "base_sha": base_sha, "changed_paths": changed,
+                    "test": {"passed": False, "returncode": -1, "reason": "INDEPENDENT_BASELINE_UNAVAILABLE"},
+                    "research_experiment": {"passed": False, "verdict": "INDEPENDENT_BASELINE_UNAVAILABLE",
+                                            "baseline_counts": bcounts}, "benchmark": None}
     baseline = None
     baseline_measurement = None
     if benchmark_command:
@@ -341,6 +397,19 @@ def run_isolated_tests(
 
     tests = _run_command(_validate_test_command(test_command, repo), repo,
                          timeout_seconds=remaining(), max_ram_mb=max_ram_mb)
+    experiment = None
+    if research_experiment:
+        research_candidates = [tests]
+        if tests["passed"]:
+            research_candidates.append(_run_command(_validate_test_command(test_command, repo), repo,
+                                                    timeout_seconds=remaining(), max_ram_mb=max_ram_mb))
+        # If initial candidate fails, preserve its real regression feedback for
+        # the existing authorized CPU correction mechanism.
+        if len(research_candidates) == 2:
+            experiment = research_outcome(research_baselines, research_candidates)
+        else:
+            experiment = {"passed": False, "verdict": "CANDIDATE_REGRESSION_FAILED",
+                          "baseline_counts": [_pytest_counts(x) for x in research_baselines]}
     candidate = None
     candidate_measurement = None
     benchmark = None
@@ -380,7 +449,8 @@ def run_isolated_tests(
         }
 
     return {
-        "passed": tests["passed"] and (benchmark is None or benchmark["passed"]),
+        "passed": tests["passed"] and (benchmark is None or benchmark["passed"]) and (experiment is None or experiment["passed"]),
+        "research_experiment": experiment,
         "base_sha": base_sha,
         "changed_paths": changed,
         "test": tests,

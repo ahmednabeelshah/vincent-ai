@@ -1,0 +1,95 @@
+"""Dynamic inventory, independent experimental gate and multi-file structured edit tests."""
+import importlib.util
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from vincent.external_coding import discovery, structured, standing
+from vincent.external_coding.client import CodingEngineError, ModelResponse
+from vincent.external_coding.pipeline import ExternalCodingPipeline, PatchValidationError, validate_patch
+from vincent.external_coding.sandbox import research_outcome, run_isolated_tests
+from vincent.external_coding.worker import _static_candidate
+
+
+class DynamicResearchTests(unittest.TestCase):
+    def fixture(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name); root.chmod(0o755)
+        paths = {
+            "vincent/alpha.py": "from vincent.beta import double\ndef calc(x):\n    return double(x) - 1\n",
+            "vincent/beta.py": "class Box:\n    def val(self,x):\n        return x - 1\n\ndef double(x):\n    return x * 2\n",
+            "vincent/external_coding/secret.py": "def hidden(): return 42\n",
+            "tests/test_new_research.py": "from vincent.alpha import calc\nfrom vincent.beta import Box, double\ndef test_regression():\n    assert calc(3)==6\n    assert Box().val(3)==3\n    assert double(2)==4\n",
+        }
+        for p,t in paths.items():
+            target = root/p; target.parent.mkdir(parents=True, exist_ok=True); target.write_text(t)
+        for args in (["init","-q"],["add","."],["-c","user.name=CI","-c","user.email=ci@example.invalid","commit","-qm","fixture"]):
+            subprocess.run(["git",*args],cwd=root,check=True)
+        return root
+
+    def test_dynamic_new_modules_and_changed_evidence_no_catalog(self):
+        root = self.fixture()
+        rows, stats = discovery.opportunities(root, {"tasks":[]})
+        self.assertEqual(stats["public_modules_inspected"], 2)
+        self.assertGreater(len(rows),2)
+        self.assertTrue(any(len(spec["files"])==2 for _,_,spec,_ in rows))
+        self.assertTrue(any(s["kind"]=="module" for _,_,spec,_ in rows for s in spec["scopes"]))
+        self.assertTrue(any(s["kind"]=="class" for _,_,spec,_ in rows for s in spec["scopes"]))
+        attempted = {"tasks":[{"opportunity_evidence": x[1]} for x in rows]}
+        self.assertFalse(discovery.opportunities(root,attempted)[0])
+        # New evidence creates opportunities automatically without catalog edits.
+        (root/"vincent/alpha.py").write_text((root/"vincent/alpha.py").read_text()+"\n# new evidence\n")
+        self.assertTrue(discovery.opportunities(root,attempted)[0])
+
+    def test_multi_file_class_function_module_and_independent_cpu_gate(self):
+        root = self.fixture()
+        a,b="vincent/alpha.py","vincent/beta.py"
+        scopes=[{"path":a,"kind":"function","name":"calc"},{"path":b,"kind":"class","name":"Box"}]
+        sources={p:(root/p).read_text() for p in (a,b)}
+        response=f"# VINCENT_EDIT {a} function calc\ndef calc(x):\n    return double(x)\n# VINCENT_EDIT_END\n# VINCENT_EDIT {b} class Box\nclass Box:\n    def val(self,x):\n        return x\n# VINCENT_EDIT_END\n# VINCENT_REPLACEMENTS_END"
+        patch=structured.construct(response,sources,scopes)
+        self.assertEqual(validate_patch(patch,[a,b]),[a,b])
+        for bad in (response.replace("# VINCENT_REPLACEMENTS_END",""),response.replace(a,"tests/test_new_research.py"),response.replace("def calc(x):","def calc(x,y):")):
+            with self.assertRaises(PatchValidationError): structured.construct(bad,sources,scopes)
+        mp=structured.construct(f"# VINCENT_EDIT {a} module -\nfrom vincent.beta import double\ndef calc(x):\n    return double(x)\n# VINCENT_EDIT_END\n# VINCENT_REPLACEMENTS_END",{a:sources[a]},[{"path":a,"kind":"module","name":None}])
+        self.assertEqual(validate_patch(mp,[a]),[a])
+        class Client:
+            def complete_role(self,role,messages,deadline=None):
+                if role=="reasoning": text="Fix arithmetic and class regression."
+                elif role=="verification": text='{"verdict":"PASS"}'
+                else: text=response
+                return ModelResponse("mock",text,1,1,1)
+        base=subprocess.check_output(["git","rev-parse","HEAD"],cwd=root,text=True).strip()
+        candidate=ExternalCodingPipeline(Client()).propose(task_id="dynamic-fixture",task="prove arithmetic",
+            context="fixture source",base_sha=base,editable_paths=[a,b],fingerprint="a"*64,
+            structured_replacement={"sources":sources,"scopes":scopes},
+            static_validate=lambda p,paths:_static_candidate(root,p,paths,scopes=scopes))
+        self.assertEqual(candidate.patch,patch)
+        if importlib.util.find_spec("pytest") is None and not os.environ.get("VINCENT_EXTERNAL_CPU_CONTAINER"):
+            self.skipTest("pytest or actual GitHub CPU Docker required; structured checks above passed")
+        result=run_isolated_tests(root,patch,editable_paths=[a,b],base_sha=base,
+            test_command=["python3","-m","pytest","-q","tests/test_new_research.py"],
+            timeout_seconds=120,max_ram_mb=1024,research_experiment=True)
+        self.assertTrue(result["passed"],result)
+        self.assertEqual(result["research_experiment"]["verdict"],"REPRODUCIBLE_REGRESSION_FIXED")
+        if os.environ.get("VINCENT_REQUIRE_OS_SANDBOX")=="true":
+            self.assertEqual(result["test"]["os_isolation"],"docker-network-none-read-only")
+
+    def test_no_verified_gain_or_missing_test_count_rejected(self):
+        def r(t,summary="2 passed",code=0):
+            return {"wall_seconds":t,"stdout_tail":summary,"stderr_tail":"","passed":code==0,"returncode":code}
+        self.assertFalse(research_outcome([r(1),r(1)],[r(1),r(1)])["passed"])
+        self.assertFalse(research_outcome([r(1),r(1)],[r(.1,"1 passed"),r(.1,"1 passed")])["passed"])
+        self.assertTrue(research_outcome([r(1),r(1.1)],[r(.7),r(.8)])["passed"])
+
+    def test_source_and_test_tamper_rejected(self):
+        root=self.fixture()
+        _,_,spec,_=discovery.opportunities(root,{"tasks":[]})[0][0]
+        discovery.verify_sources(root,spec)
+        (root/spec["test"]).write_text("def test_trivial(): pass\n")
+        with self.assertRaises(CodingEngineError): discovery.verify_sources(root,spec)
+
+if __name__ == "__main__":
+    unittest.main()

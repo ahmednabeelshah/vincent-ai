@@ -11,10 +11,10 @@ from vincent.external_coding import standing
 from vincent.external_coding.client import CodingEngineError, DatabricksClient
 from vincent.external_coding.worker import command_claim, _read_json, _write_json
 
-POLICY = {"schema_version": 1, "policy_id": standing.POLICY_ID, "enabled": True,
+POLICY = {"schema_version": 2, "policy_id": standing.POLICY_ID, "enabled": True,
           "owner_authorized": True, "billing_status": "UNVERIFIED", "cost_risk_accepted": True,
           "validation_task_id": standing.VALIDATION_TASK,
-          "allowed_opportunities": sorted(standing.POLICY_KEYS)}
+          "discovery_scope": "public-research-python"}
 FP = "a" * 64
 DIGEST = "b" * 64
 BASE = "c" * 40
@@ -58,7 +58,9 @@ class StandingTests(unittest.TestCase):
     def test_real_baseline_discovery_then_restart_claim(self):
         self.claim("one")
         task = self.queue["tasks"][-1]
-        self.assertEqual(task["opportunity_id"], "metrics-lcs-memory-v1")
+        self.assertTrue(task["task_id"].startswith("auto-research-"))
+        self.assertIn("experiment_spec", task)
+        self.assertGreater(self.queue["discovery_inventory"]["novel_experiments"], 2)
         self.assertEqual(task["owner_authorized_live_cycles_started"], 1)
         self.assertEqual(self.journal["active"]["task_id"], task["task_id"])
         self.claim("one")
@@ -71,7 +73,7 @@ class StandingTests(unittest.TestCase):
         self.journal["active"] = None
         self.persist()
         self.claim("two")
-        self.assertEqual(self.queue["tasks"][-1]["opportunity_id"], "metrics-pass-at-k-precision-v1")
+        self.assertNotEqual(self.queue["tasks"][-1]["opportunity_evidence"], self.queue["tasks"][-2]["opportunity_evidence"])
         self.assertEqual(self.queue["tasks"][-2]["owner_authorized_live_cycles_started"], 1)
         self.assertEqual(self.queue["tasks"][-1]["owner_authorized_live_cycles_started"], 1)
 
@@ -134,7 +136,7 @@ class StandingTests(unittest.TestCase):
         self.assertEqual(self.queue["tasks"][-2]["status"], "HOLD_INCOMPLETE_RECEIPT")
         self.assertEqual(self.queue["tasks"][-2]["owner_authorized_live_cycles_started"], 1)
         self.assertTrue((self.state / "receipts/first.json").is_file())
-        self.assertEqual(self.queue["tasks"][-1]["opportunity_id"], "metrics-pass-at-k-precision-v1")
+        self.assertNotEqual(self.queue["tasks"][-1]["opportunity_evidence"], self.queue["tasks"][-2]["opportunity_evidence"])
 
     def test_tampered_task_never_claimed(self):
         self.claim("first")
