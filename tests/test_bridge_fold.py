@@ -210,3 +210,63 @@ def test_persistent_compiled_artifact_cache_is_opt_in_and_reused(tmp_path):
         m(x)
     third.close()
     assert len(list((tmp_path / "fold-cache").glob("*.vca"))) > len(saved)
+
+
+@pytest.mark.parametrize("dtype,rtol,atol", [
+    (torch.float32, 2e-6, 2e-7),
+    (torch.float64, 2e-12, 2e-13),
+])
+def test_persistent_cold_vs_warm_training_parity_and_optimizer_step(tmp_path, dtype, rtol, atol):
+    from unittest.mock import patch
+    from vincent.neural_fusion.compiled_artifact_store import CompiledArtifactStore
+
+    cold_model, warm_model = model(dtype, seed=31), model(dtype, seed=31)
+    # Exercise distinct branch types and asymmetric requires_grad states. The
+    # slice's folded matrix must require gradients when either bridge is trainable.
+    for current in (cold_model, warm_model):
+        branches = [b for b in current.modules() if isinstance(b, HeterogeneousPeerBranch)]
+        slice_branch = next(b for b in branches if BF.branch_kind(b) == "slice")
+        matrix_branch = next(b for b in branches if BF.branch_kind(b) == "matrix_proj")
+        slice_branch.in_bridge.weight.requires_grad_(False)
+        slice_branch.out_bridge.weight.requires_grad_(True)
+        matrix_branch.in_bridge.weight.requires_grad_(True)
+        matrix_branch.out_bridge.weight.requires_grad_(False)
+
+    store = CompiledArtifactStore(tmp_path / dtype.__str__().replace("torch.", ""))
+    cold_folder = BF.BridgeFolder(cold_model, artifact_store=store)
+    warm_folder = BF.BridgeFolder(warm_model, artifact_store=store)
+    x, _ = batch(seed=12)
+
+    # The cold pass materializes all cache entries. The warm model must read
+    # those entries without invoking its own folding implementation.
+    with torch.no_grad():
+        cold_model(x)
+    warm_slice = next(e for e in warm_folder.entries if e.kind == "slice")
+    assert not warm_slice.branch.in_bridge.weight.requires_grad
+    assert warm_slice.branch.out_bridge.weight.requires_grad
+    with patch.object(warm_folder, "_fold", side_effect=AssertionError("warm cache unexpectedly missed")):
+        with torch.no_grad():
+            warm_model(x)
+
+    cold_optimizer = torch.optim.AdamW(cold_model.parameters(), lr=1e-3, weight_decay=0.01)
+    warm_optimizer = torch.optim.AdamW(warm_model.parameters(), lr=1e-3, weight_decay=0.01)
+    for step in range(2):
+        cold_result = run(cold_model, cold_folder, seed=step + 20)
+        warm_result = run(warm_model, warm_folder, seed=step + 20)
+        torch.testing.assert_close(cold_result[1], warm_result[1], rtol=rtol, atol=atol)
+        assert abs(cold_result[0] - warm_result[0]) <= rtol * max(1.0, abs(cold_result[0]))
+        assert cold_result[2].keys() == warm_result[2].keys()
+        for name, cold_grad in cold_result[2].items():
+            warm_grad = warm_result[2][name]
+            assert (cold_grad is None) == (warm_grad is None), name
+            if cold_grad is not None:
+                torch.testing.assert_close(cold_grad, warm_grad, rtol=rtol, atol=atol, msg=lambda msg: f"{name}: {msg}")
+        for optimizer, current in ((cold_optimizer, cold_model), (warm_optimizer, warm_model)):
+            torch.nn.utils.clip_grad_norm_(current.parameters(), 1.0)
+            optimizer.step()
+        for name, cold_param in cold_model.named_parameters():
+            torch.testing.assert_close(cold_param, dict(warm_model.named_parameters())[name], rtol=rtol, atol=atol, msg=lambda msg: f"{name}: {msg}")
+
+    cold_folder.close()
+    warm_folder.close()
+    store.close()
