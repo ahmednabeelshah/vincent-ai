@@ -5,7 +5,7 @@ on:
     paths:
       - 'vincent/neural_fusion/**'
       - 'tests/test_compiled_artifact_store.py'
-      - 'tests/test_bridge_fold.py'
+      - 'tests/test_bridge_fold_cache_minimal.py'
       - 'requirements.txt'
       - '.github/workflows/vincent-compiled-artifact-cache.yml'
   pull_request:
@@ -13,7 +13,7 @@ on:
     paths:
       - 'vincent/neural_fusion/**'
       - 'tests/test_compiled_artifact_store.py'
-      - 'tests/test_bridge_fold.py'
+      - 'tests/test_bridge_fold_cache_minimal.py'
       - 'requirements.txt'
       - '.github/workflows/vincent-compiled-artifact-cache.yml'
 permissions:
@@ -45,4 +45,4 @@ jobs:
       - name: Test cache integrity, atomic publication, and BridgeFolder parity
         run: |
           python -m pytest tests/test_compiled_artifact_store.py -q
-          python -m pytest tests/test_bridge_fold.py -q
+          python -m pytest tests/test_bridge_fold_cache_minimal.py -q
