@@ -36,16 +36,46 @@
       },
       "repair_diagnostics_version": 1,
       "repair_history": [
-        {"outcome": "REVIEW_HOLD", "receipt_preserved": true, "run_id": "51489479617"},
-        {"outcome": "QUEUE_EMPTY", "receipt_preserved": true, "run_id": "51489727468"},
-        {"cpu_test_feedback_created": false, "outcome": "REVIEW_HOLD", "reason": "Initial proposal retry was incorrectly marked REPAIR_PENDING without CPU-test feedback", "receipt_preserved": true, "run_id": "51492606887"},
-        {"candidate_artifact_id": 17729953366, "databricks_inference_repeated": false, "independent_cpu_audit": "FAILED", "outcome": "REVIEW_HOLD", "patch_sha256": "4b9dc0d1d9683dac4c79d83ab170113c1635a0131aa6e35a28e99d4ab80d6573", "reason": "Truncated unified-diff hunk, non-content-addressed key, incomplete write path and no BridgeFolder integration", "receipt_preserved": true, "review_verdict": "PASS", "run_id": "51493577944"}
+        {
+          "outcome": "REVIEW_HOLD",
+          "receipt_preserved": true,
+          "run_id": "51489479617"
+        },
+        {
+          "outcome": "QUEUE_EMPTY",
+          "receipt_preserved": true,
+          "run_id": "51489727468"
+        },
+        {
+          "cpu_test_feedback_created": false,
+          "outcome": "REVIEW_HOLD",
+          "reason": "Initial proposal retry was incorrectly marked REPAIR_PENDING without CPU-test feedback",
+          "receipt_preserved": true,
+          "run_id": "51492606887"
+        },
+        {
+          "candidate_artifact_id": 17729953366,
+          "databricks_inference_repeated": false,
+          "independent_cpu_audit": "FAILED",
+          "outcome": "REVIEW_HOLD",
+          "patch_sha256": "4b9dc0d1d9683dac4c79d83ab170113c1635a0131aa6e35a28e99d4ab80d6573",
+          "reason": "Truncated unified-diff hunk, non-content-addressed key, incomplete write path and no BridgeFolder integration",
+          "receipt_preserved": true,
+          "review_verdict": "PASS",
+          "run_id": "51493577944"
+        }
       ],
       "status": "REVIEW_HOLD",
       "target_branch": "research/cpu-inference-fpoc-20261224",
       "task": "Implement an opt-in, versioned persistent compiled-operator artifact cache for the existing non-mutating BridgeFolder inference compiler. Keep persistence disabled by default and require an explicit cache directory and explicit opt-in. Key artifacts by complete source weight/bridge digests, branch topology, dtype, shape, compiler format/version and relevant execution metadata. Use a non-pickle tensor format, atomic writes, integrity verification, safe path handling, and fail-closed cache invalidation. Do not write into the repository, checkpoint directories, state_dict, neural banks or optimizer state. Use synthetic random V9B-shaped fixtures only for tests and benchmarks. Never persist or transmit actual checkpoint-derived tensors without separate owner authorization. Preserve the unfolded reference path and current default decoder behavior. Candidate acceptance additionally requires the target branch's independent CPU FPOC benchmark receipt and human review.",
       "task_id": "fpoc-persist-compiled-artifacts-001",
-      "test_command": ["python3", "-m", "pytest", "tests/test_bridge_fold.py", "-q"],
+      "test_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_bridge_fold.py",
+        "-q"
+      ],
       "test_ram_mb": 4096,
       "test_timeout_seconds": 360
     },
@@ -55,7 +85,9 @@
         "tests/test_external_coding_engine.py",
         "docs/research_intelligence/DATABRICKS_EXTERNAL_CODING_QUOTA_RECOVERY_20261224.md"
       ],
-      "editable_paths": ["vincent/external_coding/worker.py"],
+      "editable_paths": [
+        "vincent/external_coding/worker.py"
+      ],
       "last_error_code": "PROTECTED_SELF_MODIFICATION_PATH",
       "owner_authorization": {
         "authorized_task_id": "external-coding-cooldown-inspection-001",
@@ -102,7 +134,17 @@
       "target_branch": "main",
       "task": "Extend the already-existing read-only inspect output with a sanitized cooldown_remaining_seconds field. For a future PROVIDER_COOLDOWN task, compute ceil(max(0, next_attempt_at - now)); for a due cooldown report 0; for non-cooldown, missing or invalid deadlines report null. Preserve the existing ready boolean, status, pending_task_id, next_attempt_at, provider_retry_attempts and last_error_code fields exactly. Add the field to both JSON output and GitHub step output. Do not claim a task, mutate the queue/lease, expose provider headers/raw errors/prompts/tokens/credentials, or change retry timing. Keep all changes confined to vincent/external_coding/worker.py. This is a new field only; do not duplicate the cooldown-inspection fields already present on main.",
       "task_id": "external-coding-cooldown-inspection-001",
-      "test_command": ["python3", "-m", "unittest", "discover", "-s", "tests", "-p", "test_external_coding_engine.py", "-v"],
+      "test_command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_external_coding_engine.py",
+        "-v"
+      ],
       "test_ram_mb": 2048,
       "test_timeout_seconds": 360
     },
@@ -112,7 +154,9 @@
         "vincent/neural_fusion/bridge_fold.py",
         "tests/test_bridge_fold.py"
       ],
-      "editable_paths": ["vincent/neural_fusion/bridge_fold.py"],
+      "editable_paths": [
+        "vincent/neural_fusion/bridge_fold.py"
+      ],
       "owner_authorization": {
         "authorized_task_id": "bridge-fold-signature-memoization-001",
         "billing_status": "UNVERIFIED",
@@ -139,9 +183,16 @@
       "status": "QUEUED",
       "target_branch": "research/cpu-inference-fpoc-20261224",
       "task": "Improve the existing opt-in BridgeFolder CPU folding compiler only within vincent/neural_fusion/bridge_fold.py. First inspect and profile the current compile/signature path. Seek a measurable reduction in CPU preparation overhead by eliminating redundant tensor digest/signature computation during one prepare() pass (for example, reuse exact already-computed signatures when building branch CSE keys). Do not change any folded matrix formula, operation order, dtype behavior, forward result, backward gradient, optimizer trajectory, checkpoint/state_dict, module mutation semantics, public API, or default decoder path. Do not add persistent caching, disk I/O, dependencies, or any actual checkpoint access. If a safe optimization cannot be supported, return no-op with evidence. Use only synthetic fixtures from the existing test suite. The independent CPU gate must run the existing tests/test_bridge_fold.py suite. Publish only the candidate branch after isolated CPU validation; never merge.",
-      "test_command": ["python3", "-m", "pytest", "tests/test_bridge_fold.py", "-q"],
+      "test_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_bridge_fold.py",
+        "-q"
+      ],
       "test_ram_mb": 4096,
-      "test_timeout_seconds": 360
+      "test_timeout_seconds": 360,
+      "task_id": "bridge-fold-signature-memoization-001"
     }
   ]
 }
