@@ -13,7 +13,7 @@ No GPU, paid fallback, additional scheduler, checkpoint changes, or automatic ca
 | bridge-fold-signature-memoization-002 | HOLD_INCOMPLETE_RECEIPT | 1 |
 | benchmark-logsumexp-positive-infinity-001 | REVIEW_HOLD | 1 |
 | benchmark-logsumexp-positive-infinity-002 | REVIEW_HOLD | 1 |
-| benchmark-logsumexp-positive-infinity-003 | QUEUED | 0 |
+| benchmark-logsumexp-positive-infinity-003 | REVIEW_HOLD | 1 |
 
 Discovery inventory: {}
 

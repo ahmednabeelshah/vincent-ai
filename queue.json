@@ -510,7 +510,54 @@
         "test": "tests/candidate_contracts/metrics_logsumexp.py",
         "test_sha256": "08cf961d14a4b324a64a926b96de6f50039ec05120bcbd9bbc57492104751b4a"
       },
+      "last_error_code": "PATCH_STRUCTURED_SCOPE_INVALID",
+      "last_failure_diagnostics": {
+        "error_category": "PATCH_VALIDATION",
+        "model_usage": {
+          "by_model": {
+            "system.ai.gpt-oss-120b": {
+              "input_tokens": 3429,
+              "output_tokens": 1778,
+              "requests": 1
+            },
+            "system.ai.qwen35-122b-a10b": {
+              "input_tokens": 15757,
+              "output_tokens": 2661,
+              "requests": 3
+            }
+          },
+          "by_stage": {
+            "analysis": {
+              "input_tokens": 3429,
+              "output_tokens": 1778,
+              "requests": 1
+            },
+            "correction": {
+              "input_tokens": 10592,
+              "output_tokens": 1665,
+              "requests": 2
+            },
+            "generation": {
+              "input_tokens": 5165,
+              "output_tokens": 996,
+              "requests": 1
+            }
+          },
+          "input_tokens": 19186,
+          "output_tokens": 4439,
+          "request_count": 4
+        },
+        "patch_format_corrections": 0,
+        "patch_sha256": "770e673a148d273ed517c8c5228dc7df2fe976011bd94724e494fbb8884c7f88",
+        "stage": "correction_validation",
+        "validation_rule": "PATCH_STRUCTURED_SCOPE_INVALID"
+      },
       "logical_base_sha": "f669ea2987541c8713b2a64c5691b3235914b630",
+      "logical_cycle_usage": {
+        "input_tokens": 19186,
+        "output_tokens": 4439,
+        "request_count": 4
+      },
       "opportunity_evidence": "f9c3f1f11ec976fa9044343abd7e877867c9708a2610c3ac69229e33ad51155e",
       "owner_authorization": {
         "allow_cpu_self_correction": true,
@@ -529,9 +576,10 @@
           "No automatic promotion"
         ]
       },
+      "owner_authorized_live_cycle_completed_at": 1798103479,
       "owner_authorized_live_cycle_started_at": 1798103418,
       "owner_authorized_live_cycles_started": 1,
-      "status": "QUEUED",
+      "status": "REVIEW_HOLD",
       "target_branch": "main",
       "task": "Fix only logsumexp(xs) in vincent/benchmarks/metrics.py so positive infinity returns positive infinity unless NaN is present; propagate NaN regardless of ordering; preserve stable finite computation, empty/all-negative-infinity results, generator support, signature and TruthfulQA MC2 finite behavior. Return exactly the complete marked structured function requested by the trusted engine, not a raw unified diff. Immutable independent CPU contract is tests/candidate_contracts/metrics_logsumexp.py; require repeated baseline failure and repeated candidate pass. Do not modify any other function, tests, checkpoints, workflow or dependencies.",
       "task_id": "benchmark-logsumexp-positive-infinity-003",

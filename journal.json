@@ -1,10 +1,5 @@
 {
-  "active": {
-    "claimed_at": 1798103418.8020904,
-    "expires_at": 1798107018.8020904,
-    "run_id": "51552431894",
-    "task_id": "benchmark-logsumexp-positive-infinity-003"
-  },
+  "active": null,
   "entries": {
     "0b7c95bf4d91552b124341eecb3bcb85b496273d9647ffde12469f10ecafde44": {
       "error_code": "PATCH_VALIDATION",
@@ -134,6 +129,53 @@
       "status": "REVIEW_HOLD",
       "task_id": "benchmark-logsumexp-positive-infinity-002",
       "updated_at": 1798101774
+    },
+    "benchmark-logsumexp-positive-infinity-003": {
+      "error_code": "PATCH_STRUCTURED_SCOPE_INVALID",
+      "failure_diagnostics": {
+        "error_category": "PATCH_VALIDATION",
+        "model_usage": {
+          "by_model": {
+            "system.ai.gpt-oss-120b": {
+              "input_tokens": 3429,
+              "output_tokens": 1778,
+              "requests": 1
+            },
+            "system.ai.qwen35-122b-a10b": {
+              "input_tokens": 15757,
+              "output_tokens": 2661,
+              "requests": 3
+            }
+          },
+          "by_stage": {
+            "analysis": {
+              "input_tokens": 3429,
+              "output_tokens": 1778,
+              "requests": 1
+            },
+            "correction": {
+              "input_tokens": 10592,
+              "output_tokens": 1665,
+              "requests": 2
+            },
+            "generation": {
+              "input_tokens": 5165,
+              "output_tokens": 996,
+              "requests": 1
+            }
+          },
+          "input_tokens": 19186,
+          "output_tokens": 4439,
+          "request_count": 4
+        },
+        "patch_format_corrections": 0,
+        "patch_sha256": "770e673a148d273ed517c8c5228dc7df2fe976011bd94724e494fbb8884c7f88",
+        "stage": "correction_validation",
+        "validation_rule": "PATCH_STRUCTURED_SCOPE_INVALID"
+      },
+      "status": "REVIEW_HOLD",
+      "task_id": "benchmark-logsumexp-positive-infinity-003",
+      "updated_at": 1798103479
     },
     "bridge-fold-signature-memoization-001": {
       "error_code": "ENGINE_FAILURE",
