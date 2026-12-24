@@ -275,7 +275,7 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
     def __init__(
         self,
         volume_base_path: str,
-        host: Optional[str] = None,
+        regional_host: Optional[str] = None,
         token: Optional[str] = None,
         timeout_sec: int = 30,
     ) -> None:
@@ -287,9 +287,9 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
         ):
             raise ValueError("Expected /Volumes/<catalog>/<schema>/<volume>")
         self.volume_base_path = volume_base_path
-        # Files API 3.0 must use the workspace's regional storage hostname,
-        # not the ordinary workspace hostname used by other Databricks APIs.
-        self.host = (host or os.environ.get("DATABRICKS_FILES_API_HOST", "")).rstrip("/")
+        # Use a separate setting: Files API 3.0 requires the regional storage
+        # hostname, not the ordinary workspace DATABRICKS_HOST.
+        self.host = (regional_host or os.environ.get("DATABRICKS_FILES_API_HOST", "")).rstrip("/")
         self.token = token or os.environ.get("DATABRICKS_TOKEN", "")
         self.timeout_sec = timeout_sec
         parsed = urlsplit(self.host)
