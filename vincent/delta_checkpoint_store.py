@@ -147,8 +147,25 @@ class DeltaVolumeStorageAdapter(CheckpointStorageAdapter):
     def from_environment_with_namespace(cls, namespace: str) -> "DeltaVolumeStorageAdapter":
         return cls(namespace=namespace)
 
+    @staticmethod
+    def _safe_storage_path(rel_path: str) -> str:
+        # Delta Lake reserves underscore-prefixed transaction-log directories.
+        # Permit only these two exact internal components; user paths remain strict.
+        raw = str(rel_path).replace("\\", "/").strip("/")
+        parts = raw.split("/")
+        if not raw or any(
+            part in ("", ".", "..")
+            or (
+                part not in ("_delta_pointer", "_delta_log")
+                and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._=-]{0,127}", part)
+            )
+            for part in parts
+        ):
+            raise ValueError("Checkpoint storage path contains an invalid component")
+        return "/".join(parts)
+
     def _absolute(self, rel_path: str) -> str:
-        clean = _safe_rel_path(rel_path)
+        clean = self._safe_storage_path(rel_path)
         if self.namespace:
             clean = self.namespace + "/" + clean
         return self.volume_base_path + "/" + clean
@@ -333,7 +350,6 @@ class DeltaVolumeStorageAdapter(CheckpointStorageAdapter):
                 return self.read_bytes(rel_path), None
             except FileNotFoundError:
                 return None, None
-        canonical_pointer = json.dumps(pointer, sort_keys=True, separators=(",", ":")).encode("utf-8")
         snapshot = self._latest_snapshot()
         if snapshot is None:
             return None, None
@@ -397,6 +413,7 @@ class DeltaVolumeStorageAdapter(CheckpointStorageAdapter):
         if not isinstance(pointer, dict):
             raise CorruptedManifestError("Requested checkpoint pointer must be an object")
 
+        canonical_pointer = json.dumps(pointer, sort_keys=True, separators=(",", ":")).encode("utf-8")
         snapshot = self._latest_snapshot()
         if snapshot is None:
             if expected_etag is not None:
