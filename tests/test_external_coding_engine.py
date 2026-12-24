@@ -573,6 +573,39 @@ class QuotaAwareProviderContracts(unittest.TestCase):
         self.assertIsNone(caught.exception.retry_at_epoch)
         self.assertEqual(len(client.request_diagnostics), 1)
 
+    def test_generic_http_429_too_many_requests_uses_bounded_backoff(self):
+        import io, urllib.error
+        error = urllib.error.HTTPError(
+            "https://unit.invalid", 429, "Too Many Requests", {},
+            io.BytesIO(b'{"error":{"code":"TOO_MANY_REQUESTS","message":"Too Many Requests"}}')
+        )
+        with patch("urllib.request.urlopen", side_effect=error):
+            with DatabricksClient(token="unit-test-token") as client:
+                with self.assertRaises(QuotaExceededError) as caught:
+                    client.complete_role("reasoning", [
+                        {"role": "system", "content": "s"}, {"role": "user", "content": "u"}
+                    ])
+        self.assertTrue(caught.exception.retry_eligible)
+        self.assertIsNone(caught.exception.retry_at_epoch)
+        self.assertEqual(caught.exception.code, "QUOTA_OR_RATE_LIMIT")
+
+    def test_non_finite_retry_after_is_ignored_for_resource_exhausted(self):
+        import io, urllib.error
+        error = urllib.error.HTTPError(
+            "https://unit.invalid", 429, "quota exhausted", {"Retry-After": "inf"},
+            io.BytesIO(b'{"error_code":"RESOURCE_EXHAUSTED","message":"quota exhausted"}')
+        )
+        with patch("urllib.request.urlopen", side_effect=error):
+            with DatabricksClient(token="unit-test-token") as client:
+                with self.assertRaises(QuotaExceededError) as caught:
+                    client.complete_role("reasoning", [
+                        {"role": "system", "content": "s"}, {"role": "user", "content": "u"}
+                    ])
+        self.assertFalse(caught.exception.retry_eligible)
+        self.assertIsNone(caught.exception.retry_after_seconds)
+        self.assertIsNone(caught.exception.retry_at_epoch)
+
+
     def test_request_limit_exceeded_without_reset_uses_bounded_backoff(self):
         import io, urllib.error, time
         error = urllib.error.HTTPError(
