@@ -157,7 +157,7 @@ def _publish_cache_worker(root, key, tensors, barrier, results):
     store = CompiledArtifactStore(root)
     barrier.wait(timeout=10)
     try:
-        results.put(("published", store.put(key, tensors)))
+        results.put(("published", store.put(key, tensors, {"format": "bridge-fold-v1"})))
     except ArtifactIntegrityError:
         results.put(("rejected", False))
     finally:
