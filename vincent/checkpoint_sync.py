@@ -347,14 +347,18 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
     def __init__(
         self,
         volume_base_path: str,
-        host: Optional[str] = None,
+        regional_host: Optional[str] = None,
         token: Optional[str] = None,
         timeout_sec: int = 30,
         *,
         allow_insecure_localhost: bool = False,
     ) -> None:
         self.volume_base_path = str(volume_base_path).rstrip("/")
-        self.host = (host or os.environ.get("DATABRICKS_HOST", "")).rstrip("/")
+        # Files API 3.0 requires the regional storage hostname, not the
+        # ordinary workspace hostname used by Jobs/Model Serving APIs.
+        self.host = (
+            regional_host or os.environ.get("DATABRICKS_FILES_API_HOST", "")
+        ).rstrip("/")
         self.token = token if token is not None else os.environ.get("DATABRICKS_CHECKPOINT_TOKEN", "")
         self.timeout_sec = max(1, int(timeout_sec))
         parts = self.volume_base_path.split("/")
@@ -365,13 +369,36 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
         local_http = allow_insecure_localhost and parsed.hostname in ("localhost", "127.0.0.1", "::1")
         if (not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment
                 or parsed.path not in ("", "/") or (parsed.scheme != "https" and not local_http)):
-            raise ValueError("Databricks host must be an HTTPS workspace origin")
+            raise ValueError("Databricks regional host must use HTTPS")
+        if not local_http and ".storage." not in parsed.hostname:
+            raise ValueError(
+                "Files API 3.0 requires the regional storage hostname via DATABRICKS_FILES_API_HOST"
+            )
         self.host = self.host.rstrip("/")
 
     def _url(self, rel_path: str) -> str:
         clean = _safe_rel_path(rel_path)
         encoded = "/".join(urllib.parse.quote(part, safe="-._~=") for part in clean.split("/"))
         return self.host + self.API_PREFIX + self.volume_base_path + "/" + encoded
+
+    def _directory_url(self, rel_path: str) -> str:
+        clean = _safe_rel_path(rel_path)
+        encoded = "/".join(urllib.parse.quote(part, safe="-._~=") for part in clean.split("/"))
+        return (
+            self.host + "/api/3.0/fs/directories" + self.volume_base_path
+            + "/" + encoded.rstrip("/") + "/"
+        )
+
+    def _ensure_parent_directory(self, rel_path: str) -> None:
+        parent = str(Path(_safe_rel_path(rel_path)).parent)
+        if parent == ".":
+            return
+        try:
+            self._request("PUT", parent, directory=True)
+        except ImmutableVersionError as exc:
+            raise CheckpointSyncError(
+                "Checkpoint parent directory path is occupied by a file"
+            ) from exc
 
     def _require_auth(self) -> None:
         if not self.token:
@@ -384,6 +411,7 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
         *,
         data: Optional[bytes] = None,
         conditional: Optional[Dict[str, str]] = None,
+        directory: bool = False,
     ):
         self._require_auth()
         headers = {
@@ -396,9 +424,8 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
             headers["Content-Length"] = str(len(data))
         if conditional:
             headers.update(conditional)
-        request = urllib.request.Request(
-            self._url(rel_path), data=data, headers=headers, method=method
-        )
+        url = self._directory_url(rel_path) if directory else self._url(rel_path)
+        request = urllib.request.Request(url, data=data, headers=headers, method=method)
         try:
             with urllib.request.urlopen(request, timeout=self.timeout_sec) as response:
                 return response.status, response.read(), response.headers.get("ETag")
@@ -428,6 +455,7 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
         return data
 
     def write_immutable_bytes(self, rel_path: str, data: bytes) -> None:
+        self._ensure_parent_directory(rel_path)
         try:
             self._request("PUT", rel_path, data=data, conditional={"If-None-Match": "*"})
         except CASConflictError:
@@ -445,6 +473,7 @@ class DatabricksVolumeStorageAdapter(CheckpointStorageAdapter):
     def compare_and_swap_bytes(
         self, rel_path: str, expected_etag: Optional[str], data: bytes
     ) -> str:
+        self._ensure_parent_directory(rel_path)
         conditional = (
             {"If-None-Match": "*"}
             if expected_etag is None
