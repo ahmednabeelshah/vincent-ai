@@ -23,6 +23,7 @@ on:
 permissions:
   contents: write
   actions: read
+  issues: write
 concurrency:
   group: vincent-public-controller-${{ github.ref }}
   cancel-in-progress: false
@@ -98,4 +99,8 @@ jobs:
     # has its own owner/task authorization and provider quota/lease gates.
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     uses: ./.github/workflows/vincent-unified-experiment-queue.yml
+    permissions:
+      contents: write
+      actions: read
+      issues: write
     secrets: inherit
