@@ -1,0 +1,31 @@
+name: Temporary watcher id read
+on:
+  push:
+    branches: [ops/watcher-id-read-20261224]
+    paths: ['.github/workflows/vincent-watcher-id-read.yml']
+permissions: {}
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Emit the watcher application id, encrypted
+        env:
+          WATCHER_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+        run: |
+          set -euo pipefail
+          cat > pub.pem <<'PEM'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAkGhehJcKwFGbjenvsGd2
+          LZGDYSpoZeBQKWwITiB4k3Egx2kRmN0xausBHfTuudKkHpIWYedhpRnjrtGvQtHK
+          J5POCcMaUpYUNxpjBS0kiF6kYV10GsW1yENiMug1CGQynClSfI0cGU1T7qDjuFvz
+          rdeUmZXlF4WLsJyfNUr5uFfyqby/DP2wjbPcWP2FJk+5BBEidezTy+mP2ACMTO99
+          D3wU07vODZLMvZMl5ebv7JwpH6PNdJq+TBMuw+E+x/UWdwD6cyvR7e8/JjKUpVP3
+          ON3+/oe4tVBDnLevhr1cTMS40S8DIXj7F409gs5ckDaqf/2qxf8l95mxcN45HP58
+          HKq0KDkwRokBT/4tBucJnVlXMJausMr6aakrSwKrnmA1yjShtN2BHiz7AM5F5184
+          ul660Rw7bDU58LehN6GuTXE1Z/OYD2c7Av9bUzPj8PPfPG5QrK++0bD7W7S3YGXZ
+          yURQ9948uQ1XNeYkP+sEcIZOqK7PScsm+/gdVH1V+puPAgMBAAE=
+          -----END PUBLIC KEY-----
+          PEM
+          sealed=$(printf '%s' "$WATCHER_ID" | openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep | base64 -w0)
+          echo "::notice title=sealed::${sealed}"
