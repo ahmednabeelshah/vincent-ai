@@ -155,6 +155,8 @@ def command_inspect(args) -> int:
         task.get("status", "QUEUED") in ("QUEUED", "REPAIR_PENDING")
         or (task.get("status") == "PROVIDER_COOLDOWN" and waiting_deadline is not None and waiting_deadline <= now)
     ))
+    if active and active.get("expires_at", 0) > now and active.get("run_id") != os.environ.get("GITHUB_RUN_ID"):
+        ready = False
     if task and task.get("status") == "PROVIDER_COOLDOWN":
         status = "PROVIDER_COOLDOWN_READY" if ready else "PROVIDER_COOLDOWN"
     else:
@@ -188,9 +190,6 @@ def command_inspect(args) -> int:
         provider_retry_attempts=retry_attempts,
         last_error_code=last_error or "",
     )
-    if active and active.get("expires_at", 0) > now and active.get("task_id") != task_id:
-        # Inspection is read-only; an unrelated active lease never changes the selected queue status.
-        pass
     return 0
 
 
