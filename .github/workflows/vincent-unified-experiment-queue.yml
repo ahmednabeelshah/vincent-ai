@@ -2,7 +2,7 @@ name: Vincent Unified continuous research
 # Authenticated acceptance receipts are checked against GitHub Actions run/artifact metadata.
 on:
   push:
-    branches: [research/continuous-evolution-20261219, research/quota-aware-external-coding-20261224, main]
+    branches: [research/continuous-evolution-20261219, research/quota-aware-external-coding-20261224, research/original-hypothesis-contract-gate-20261224, main]
     paths:
       - 'scripts/vincent_evolution.py'
       - 'scripts/vincent_evolution_runner.py'
