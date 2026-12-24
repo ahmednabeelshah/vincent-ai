@@ -128,6 +128,8 @@ def command_inspect(args) -> int:
     queue = _read_json(state / "queue.json", {"schema_version": 1, "tasks": []})
     now = time.time()
     task = None
+    waiting_cooldown = None
+    waiting_deadline = None
     for item in queue.get("tasks", []):
         if not isinstance(item, dict):
             continue
@@ -135,18 +137,62 @@ def command_inspect(args) -> int:
         if status in ("QUEUED", "REPAIR_PENDING"):
             task = item
             break
-        if status == "PROVIDER_COOLDOWN" and float(item.get("next_attempt_at", 0) or 0) <= now:
-            task = item
-            break
-    ready = bool(task)
-    if active and active.get("expires_at", 0) > now and active.get("run_id") != os.environ.get("GITHUB_RUN_ID"):
-        ready = False
-    status = ("PROVIDER_COOLDOWN_READY" if task and task.get("status") == "PROVIDER_COOLDOWN"
-              else task.get("status", "QUEUED") if task and ready else "IDLE")
-    print(json.dumps({"ready": ready, "task_id": task.get("task_id") if ready else None,
-                      "status": status}, sort_keys=True))
-    _emit_output(ready=ready, task_id=task.get("task_id", "") if ready else "")
+        if status == "PROVIDER_COOLDOWN":
+            try:
+                deadline = float(item.get("next_attempt_at", 0) or 0)
+            except (TypeError, ValueError, OverflowError):
+                deadline = float("inf")
+            if deadline <= now:
+                task = item
+                waiting_deadline = deadline
+                break
+            if waiting_cooldown is None or deadline < waiting_deadline:
+                waiting_cooldown = item
+                waiting_deadline = deadline
+    if task is None and waiting_cooldown is not None:
+        task = waiting_cooldown
+    ready = bool(task and (
+        task.get("status", "QUEUED") in ("QUEUED", "REPAIR_PENDING")
+        or (task.get("status") == "PROVIDER_COOLDOWN" and waiting_deadline is not None and waiting_deadline <= now)
+    ))
+    if task and task.get("status") == "PROVIDER_COOLDOWN":
+        status = "PROVIDER_COOLDOWN_READY" if ready else "PROVIDER_COOLDOWN"
+    else:
+        status = task.get("status", "QUEUED") if task and ready else "IDLE"
+    task_id = _validate_task_id(task.get("task_id")) if task else None
+    try:
+        retry_attempts = max(0, int(task.get("provider_retry_attempts", 0) or 0)) if task else 0
+    except (TypeError, ValueError, OverflowError):
+        retry_attempts = 0
+    last_error = str(task.get("last_error_code", "")) if task else ""
+    if not re.fullmatch(r"[A-Z0-9_]{1,64}", last_error):
+        last_error = "OTHER" if last_error else None
+    next_attempt_at = int(waiting_deadline) if (
+        task and task.get("status") == "PROVIDER_COOLDOWN" and waiting_deadline is not None
+        and waiting_deadline != float("inf")
+    ) else None
+    result = {
+        "ready": ready,
+        "task_id": task_id if ready else None,
+        "status": status,
+        "pending_task_id": task_id if task and not ready else None,
+        "next_attempt_at": next_attempt_at,
+        "provider_retry_attempts": retry_attempts,
+        "last_error_code": last_error,
+    }
+    print(json.dumps(result, sort_keys=True))
+    _emit_output(
+        ready=ready, task_id=task_id if ready else "",
+        pending_task_id=task_id if task and not ready else "",
+        next_attempt_at=next_attempt_at or "",
+        provider_retry_attempts=retry_attempts,
+        last_error_code=last_error or "",
+    )
+    if active and active.get("expires_at", 0) > now and active.get("task_id") != task_id:
+        # Inspection is read-only; an unrelated active lease never changes the selected queue status.
+        pass
     return 0
+
 
 def _validate_task_authorization(task: dict) -> int:
     """Require explicit task-scoped owner consent; unverified pricing is one-cycle only."""
