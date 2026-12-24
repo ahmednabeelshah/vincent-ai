@@ -218,13 +218,18 @@ def evidence_coding_route(queue: dict) -> str | None:
             count = (by_model.get(model) or {}).get("requests", 0)
             if isinstance(count, int) and count > 1:
                 failures[model] = failures.get(model, 0) + 1
-    repeated_noop_model = next(
-        (model for model, task_ids in sorted(noop_failures.items())
-         if len(task_ids) >= 2 and model != MODEL_REGISTRY["debugging"]),
-        None,
-    )
-    if repeated_noop_model:
-        return MODEL_REGISTRY["debugging"]
+    repeated_noop_models = {
+        model for model, task_ids in noop_failures.items() if len(task_ids) >= 2
+    }
+    if repeated_noop_models:
+        # Try only registered same-gateway models with no repeated no-op record.
+        # Prefer the dedicated debugging model, then the normal coding model,
+        # then the reasoning model. If all have repeated no-op evidence, hold.
+        for role in ("debugging", "coding", "reasoning"):
+            candidate = MODEL_REGISTRY[role]
+            if candidate not in repeated_noop_models:
+                return candidate
+        return None
     primary, alternate = MODEL_REGISTRY["coding"], MODEL_REGISTRY["reasoning"]
     return alternate if failures.get(primary, 0) > failures.get(alternate, 0) else None
 
