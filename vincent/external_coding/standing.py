@@ -143,6 +143,11 @@ def failure_context(queue: dict, spec: dict) -> list[dict]:
                     ),
                     "error_code": code,
                     "stage": diagnostics.get("stage", ""),
+                    "patch_regeneration_attempts": diagnostics.get("patch_regeneration_attempts", 0),
+                    "patch_regeneration_rules": diagnostics.get("patch_regeneration_rules", []),
+                    "request_count": diagnostics.get("request_count", 0),
+                    "output_tokens": diagnostics.get("output_tokens", 0),
+                    "retry_eligible": diagnostics.get("retry_eligible", False),
                 })
     return sorted(rows, key=lambda row: (row["path"], row["task_id"], row["scope_name"]))[-5:]
 
