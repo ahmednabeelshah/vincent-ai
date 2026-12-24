@@ -1,7 +1,14 @@
 # Databricks shared checkpoint protocol v2.0.0
 
 Date: 2026-12-24 IST  
-Status: Draft implementation in PR #87; not deployed or live-verified.
+Status: Retained regional Files API 3.0 adapter contract; offline-only, not the active or approved workspace sync path.
+
+
+## Current integration status (2026-12-24 IST)
+
+This document describes the separate regional Files API 3.0 adapter implemented in `vincent/checkpoint_sync.py`. It is **not** selected by the active native coordinator factory and is not verified/authorized for this workspace or proven zero-cost. Do not configure or invoke it for checkpoint synchronization.
+
+The active factory path is `run_native_coordination_step` -> `checkpoint_storage_from_environment` in `vincent/delta_checkpoint_store.py`, which selects the dedicated service-principal Files API 2.0 `DeltaVolumeStorageAdapter` when all required M2M settings are present. See `DATABRICKS_DELTA_CHECKPOINT_FALLBACK_20261224.md` for that path and the two synthetic live receipts. Neither adapter has synchronized the native 617.43M checkpoint, and the immutable base is not proven present in the dedicated Volume.
 
 ## Purpose and ownership
 
