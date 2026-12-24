@@ -45,7 +45,7 @@ from vincent.neural_fusion.vincent_native.pilot_acceptance import numeric_answer
 
 PINS = {
     "bridge/private_v9b_bundle.py": "2a8632fdd55208c8a86c74d3fdd5b7c4f7a4c4d4",
-    "experiments/v9b_r3/cpu_inference_acceleration.py": "cc36543cacf9ef3d6ba4f966ca3e3b87ef34a510",
+    "experiments/v9b_r3/cpu_inference_acceleration.py": "60bdf9f184341020a01b914a906567680d712446",
     "experiments/v9b_r3/private_checkpoint_restore.py": "e4c162c78bb1ebc836681a72f6d7a670c6acee6a",
     "vincent/neural_fusion/bridge_fold.py": "31abcb219ea42337705b305b4242292e6d6ab404",
     "vincent/neural_fusion/expanded_fusion.py": "9c6968201eac03217f71cc98be235d1d0f061936",

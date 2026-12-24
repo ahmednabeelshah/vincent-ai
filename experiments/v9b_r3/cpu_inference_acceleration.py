@@ -581,6 +581,7 @@ def exact_batch_greedy(model, tok, prompts, *, max_new_tokens=64, batch_size=4, 
     positions = stats["distribution_positions"]
     stats["distribution_kl_mean"] = stats["distribution_kl_sum"] / positions if positions else None
     stats["distribution_total_variation_mean"] = stats["distribution_tv_sum"] / positions if positions else None
+    stats["distribution_total_variation_max"] = stats["distribution_tv_max"]
     stats["relative_l2_logit_deviation"] = (
         (stats["sum_sq_logit_error"] / stats["sum_sq_reference_logits"]) ** 0.5
         if stats["sum_sq_reference_logits"] > 0 else None
