@@ -57,6 +57,7 @@ jobs:
           git add research/controller/REPORT.md research/controller/STATE.json
           if ! git diff --cached --quiet; then
             git commit -m 'controller: consume validated Databricks result'
+            git pull --quiet --rebase --autostash origin main
             git push origin HEAD:main
           fi
       - name: Reserve exactly-once Claude event
@@ -74,6 +75,7 @@ jobs:
           git add research/controller/CLAUDE_TRIGGER_STATE.json
           if ! git diff --cached --quiet; then
             git commit -m 'controller: reserve exactly-once Claude event'
+            git pull --quiet --rebase --autostash origin main
             git push origin HEAD:main
           fi
       - name: Fire existing Claude routine once and persist its receipt
@@ -92,6 +94,7 @@ jobs:
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
             git commit -m 'controller: record Claude routine receipt'
+            git pull --quiet --rebase --autostash origin main
             git push origin HEAD:main
           fi
           exit "$rc"

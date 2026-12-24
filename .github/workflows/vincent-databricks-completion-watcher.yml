@@ -8,7 +8,7 @@ on:
       - 'research/controller/watch.py'
       - 'research/controller/ACTIVE_RUN.json'
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
     inputs:
       probe_only:
@@ -67,6 +67,7 @@ jobs:
           set -e
           if [ -n "$result" ]; then
             printf '%s\n' "$result"
+            echo "::notice title=watcher::$GITHUB_EVENT_NAME $result"
           fi
           if [ "$poll_rc" -ne 0 ]; then
             echo "::error::Watcher poll failed; see the redacted status classification above."
@@ -130,6 +131,7 @@ jobs:
             git add "$active"
             if ! git diff --cached --quiet; then
               git commit -m 'controller: publish validated Databricks run receipt'
+              git pull --quiet --rebase --autostash origin main
               git push origin HEAD:main
             fi
           fi
@@ -193,4 +195,5 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add research/controller/CONSUMER_DISPATCHED.json
           git commit -m 'controller: record result consumer dispatch'
+          git pull --quiet --rebase --autostash origin main
           git push origin HEAD:main

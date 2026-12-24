@@ -70,10 +70,10 @@ def batch_context(root: Path, changed: set[str]):
     active=read_json(root/"ACTIVE_RUN.json",{}) or {}
     monitor_note=""
     if active.get("schema")==2 and active.get("monitor_future_runs") is True:
-        monitor_note=(f"\nFuture-run monitoring is automatic on Databricks job {active.get('job_id')}, "
-                      f"task key {active.get('task_key')}, source branch {active.get('source_branch')}. "
-                      "Any separately authorized next batch must use that same job, task key and source branch. "
-                      "The watcher discovers its run ID and task run ID automatically; do not edit ACTIVE_RUN.json.")
+        monitor_note=(f"\nFuture-run monitoring is automatic for task key {active.get('task_key')} on source branch "
+                      f"{active.get('source_branch')}. The gateway creates a new job for each batch, so do not expect "
+                      "the previous job. After submitting, record `submitted RUN_ID --job-id JOB_ID` in the submission "
+                      "ledger: the watcher binds the run from it, so do not edit ACTIVE_RUN.json.")
     text=(f"Vincent Databricks research controller event: {kind}.\nBatch/run key: {latest}\n"
           f"Batch: {latest.split('_',1)[0]}\nDatabricks run ID: {latest.split('_',1)[1]}\n"
           f"attention={int(bool(attention))}; work_remaining={remaining}\n"
