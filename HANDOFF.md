@@ -583,3 +583,8 @@ A read-only `vincent_general_review_file` attempt against FPOC branch head `4bc0
 ### Authorization boundary synchronization
 
 `AGENTS.md` owner amendment was committed as `94fe689fd5255eb45398db7ac7d9ebdd415220c0`. It supersedes the prior blanket zero-checkpoint-write rule only for future immutable delta objects in the dedicated Vincent Volume, and only after AntiGravity schema/controller confirmation, immutable-base verification, and a proven zero-cost transfer route. No native checkpoint bytes or deltas have been uploaded; original checkpoint custody remains private and read-only.
+
+
+### AntiGravity checkpoint schema review response (2026-12-24 IST)
+
+AntiGravity replied on issue #86 in comment 8035092026: it confirms checkpoint schema v2 and `DeltaVolumeStorageAdapter` / Files API 2.0 pointer-fallback compatibility, with 26/26 local tests passing. It explicitly preserves live promotion disabled, H004/H006, Claude's Volume, and original checkpoints. This closes the schema-v2 compatibility review gate for PR #95. It does **not** identify the exact native-controller invocation point, confirm that the immutable native base/manifest is present in the dedicated Volume, or identify the sole writer/lease. Those questions were repeated in issue #86 comment 8035217746. PR #95 remains draft; no controller wiring, base upload, native delta upload, or competing Databricks CPU job has occurred.
