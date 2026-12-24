@@ -1,0 +1,40 @@
+{
+  "candidate_branch": null,
+  "fingerprint": "0b7c95bf4d91552b124341eecb3bcb85b496273d9647ffde12469f10ecafde44",
+  "models": {
+    "coding": "system.ai.qwen35-122b-a10b",
+    "reasoning": "system.ai.gpt-oss-120b",
+    "verification": "system.ai.llama-4-maverick"
+  },
+  "patch_sha256": "4b9dc0d1d9683dac4c79d83ab170113c1635a0131aa6e35a28e99d4ab80d6573",
+  "run_id": "51493577944",
+  "status": "HOLD_INCOMPLETE_RECEIPT",
+  "task_id": "fpoc-persist-compiled-artifacts-001",
+  "test_metrics": {
+    "benchmark_baseline_throughput_per_second": null,
+    "benchmark_candidate_throughput_per_second": null,
+    "benchmark_throughput_change_percent": null,
+    "cpu_seconds": null,
+    "peak_child_rss_bytes": null,
+    "wall_seconds": null
+  },
+  "test_passed": null,
+  "updated_at": 1798080133,
+  "usage": {
+    "coding": {
+      "completion_tokens": 5119,
+      "prompt_tokens": 15910,
+      "requests": 1
+    },
+    "reasoning": {
+      "completion_tokens": 3405,
+      "prompt_tokens": 11758,
+      "requests": 1
+    },
+    "verification": {
+      "completion_tokens": 219,
+      "prompt_tokens": 4582,
+      "requests": 1
+    }
+  }
+}

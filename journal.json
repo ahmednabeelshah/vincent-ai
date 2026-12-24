@@ -1,11 +1,11 @@
 {
-  "active": {
-    "claimed_at": 1798080052.2580354,
-    "expires_at": 1798080952.2580354,
-    "run_id": "51493577944",
-    "task_id": "fpoc-persist-compiled-artifacts-001"
-  },
+  "active": null,
   "entries": {
+    "0b7c95bf4d91552b124341eecb3bcb85b496273d9647ffde12469f10ecafde44": {
+      "status": "HOLD_INCOMPLETE_RECEIPT",
+      "task_id": "fpoc-persist-compiled-artifacts-001",
+      "updated_at": 1798080133
+    },
     "fpoc-persist-compiled-artifacts-001": {
       "error_code": "ENGINE_FAILURE",
       "status": "QUEUED",
