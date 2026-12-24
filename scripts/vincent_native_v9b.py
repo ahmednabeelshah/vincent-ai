@@ -731,7 +731,7 @@ def run_hypothesis(kind, volume, bridge_dir, engine_dir, tokenizer, provenance):
         graph(model_ref)
         baseline = _arm("adam", model_ref, tok_ref, batches, heldout, prompts, truths, engine_dir)
         del model_ref, tok_ref
-        model_cand, tok_cand, _, _ = _restore_fast(checkpoint, engine_dir)
+        model_cand, tok_cand, _, _ = _restore_fast(checkpoint, engine_dir, bridge_dir)
         graph(model_cand)
         candidate_kind = "muon" if kind == "H-004" else "int8"
         candidate = _arm(candidate_kind, model_cand, tok_cand, batches, heldout,
