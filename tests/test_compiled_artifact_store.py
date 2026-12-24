@@ -95,13 +95,14 @@ def test_symlink_cache_entry_is_rejected_without_reading_or_modifying_target(tmp
     outside = tmp_path / "outside.bin"
     outside.write_bytes(b"private outside data")
     store = CompiledArtifactStore(root)
-    key = "a" * 64
+    source = {"x": torch.ones(1)}
+    key = generate_key(source)
     entry = root / (key + ".vca")
     entry.symlink_to(outside)
     with pytest.raises(ArtifactIntegrityError, match="symlink"):
         store.get(key)
     with pytest.raises(ArtifactIntegrityError, match="regular"):
-        store.put(key, {"x": torch.ones(1)})
+        store.put(key, source)
     assert outside.read_bytes() == b"private outside data"
     assert entry.is_symlink()
     store.close()
@@ -110,7 +111,8 @@ def test_symlink_cache_entry_is_rejected_without_reading_or_modifying_target(tmp
 def test_nonregular_fifo_cache_entry_is_rejected_without_blocking(tmp_path):
     root = tmp_path / "cache"
     store = CompiledArtifactStore(root)
-    key = "b" * 64
+    source = {"x": torch.ones(1)}
+    key = generate_key(source)
     os.mkfifo(root / (key + ".vca"))
     with pytest.raises(ArtifactIntegrityError, match="regular"):
         store.get(key)
