@@ -159,12 +159,33 @@ def run_native_coordination_step(
     storage = adapter or checkpoint_storage_from_environment(work_dir)
     sync = IncrementalCheckpointSync(storage, live_promotion_enabled=live_promotion_enabled)
 
-    active_pointer = sync.get_active_version().get("active_version")
+    active_info = sync.get_active_version()
+    active_pointer = active_info.get("active_version")
     if active_pointer is None:
         raise RuntimeError(
             "refusing to initialize checkpoint base from a training call; "
             "an independently verified immutable native base must already exist"
         )
+
+    # Read-only custody verification precedes every candidate write. Reconstruct
+    # the committed active version from the Files API 2.0 Volume and bind it to
+    # the Delta-log pointer before allowing the training path to proceed.
+    committed_state = sync.reconstruct_checkpoint(active_pointer)
+    from vincent.checkpoint_sync import _tensor_dict_sha256
+    committed_sha = _tensor_dict_sha256(committed_state)
+    if committed_sha != active_info.get("sha256"):
+        raise RuntimeError("immutable native checkpoint custody/hash mismatch; refusing synchronization")
+    root_version = active_pointer
+    root_manifest = sync.load_manifest(root_version)
+    visited = set()
+    while root_manifest.parent_version is not None:
+        if root_version in visited:
+            raise RuntimeError("immutable native checkpoint lineage contains a cycle")
+        visited.add(root_version)
+        root_version = root_manifest.parent_version
+        root_manifest = sync.load_manifest(root_version)
+    if root_manifest.status != "PROMOTED" or not root_manifest.base_blob_sha256:
+        raise RuntimeError("immutable native base manifest is not verified/promoted; refusing synchronization")
 
     active_ver = resume_from_version or active_pointer
     restored = sync.restore_training_state(active_ver)
@@ -252,26 +273,38 @@ def run_native_coordination_step(
     accepted = heldout_gain_pp > 0.0 and retention_ce_delta <= 0.10
     receipt_id = f"rcpt-{cand_ver}-{start_step + 1}" if accepted else ""
 
-    manifest = sync.save_delta_checkpoint(
-        version=cand_ver,
-        parent_version=active_ver,
-        modified_tensors=modified_tensors,
-        expanded_tensors=expanded_tensors,
-        optimizer_state=optimizer.state_dict(),
-        rng_state=capture_rng_state(),
-        training_step=start_step + 1,
-        architecture_metadata={"hidden_dim": hidden_dim, "bank_count": exp_mgr.total_bank_count},
-        scientific_acceptance=accepted,
-        acceptance_receipt_id=receipt_id,
-        author_agent="frontier-coordinator",
-        metrics={
-            "heldout_gain_pp": heldout_gain_pp,
-            "retention_ce_delta": retention_ce_delta,
-            "grad_norm": grad_norm,
-            "tokens_per_sec": tokens_per_sec,
-            "decision": decision.action,
-        },
-    )
+    # Acquire the fenced sole-writer lease only after the committed native
+    # base and complete lineage have passed read-only custody verification.
+    lease = sync.acquire_writer_lease("vincent-native-coordinator", ttl_sec=900.0)
+    try:
+        sync.validate_writer_lease(
+            "vincent-native-coordinator", lease["lease_token"], lease["fencing_generation"]
+        )
+        manifest = sync.save_delta_checkpoint(
+            version=cand_ver,
+            parent_version=active_ver,
+            modified_tensors=modified_tensors,
+            expanded_tensors=expanded_tensors,
+            optimizer_state=optimizer.state_dict(),
+            rng_state=capture_rng_state(),
+            training_step=start_step + 1,
+            architecture_metadata={"hidden_dim": hidden_dim, "bank_count": exp_mgr.total_bank_count},
+            scientific_acceptance=accepted,
+            acceptance_receipt_id=receipt_id,
+            author_agent="frontier-coordinator",
+            metrics={
+                "heldout_gain_pp": heldout_gain_pp,
+                "retention_ce_delta": retention_ce_delta,
+                "grad_norm": grad_norm,
+                "tokens_per_sec": tokens_per_sec,
+                "decision": decision.action,
+            },
+        )
+        sync.validate_writer_lease(
+            "vincent-native-coordinator", lease["lease_token"], lease["fencing_generation"]
+        )
+    finally:
+        sync.release_writer_lease("vincent-native-coordinator", lease["lease_token"])
 
     return {
         "decision": decision.action,
