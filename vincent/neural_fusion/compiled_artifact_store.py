@@ -172,8 +172,14 @@ class CompiledArtifactStore:
                 stream.write(payload)
                 stream.flush()
                 os.fsync(fd)
-            # renameat replaces a raced symlink itself; it never follows its target.
-            os.replace(temp_name, filename, src_dir_fd=self._dir_fd, dst_dir_fd=self._dir_fd)
+            # Hard-link publication is atomic and non-replacing: concurrent writers
+            # cannot overwrite a completed entry (or race a symlink into place).
+            try:
+                os.link(temp_name, filename, src_dir_fd=self._dir_fd,
+                        dst_dir_fd=self._dir_fd, follow_symlinks=False)
+            except FileExistsError:
+                raise ArtifactIntegrityError("concurrent cache publication already exists") from None
+            os.unlink(temp_name, dir_fd=self._dir_fd)
             os.fsync(self._dir_fd)
         finally:
             os.close(fd)
