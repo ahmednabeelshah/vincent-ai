@@ -596,7 +596,7 @@ class QuotaRecoveryLifecycleContracts(unittest.TestCase):
             task = {
                 "task_id": "quota-recovery-001",
                 "task": "Correct src.calc.add to perform addition.",
-                "status": "QUEUED",
+                "status": "REPAIR_PENDING",
                 "target_branch": "main",
                 "editable_paths": ["src/calc.py"],
                 "context_paths": ["src/calc.py"],
@@ -605,6 +605,10 @@ class QuotaRecoveryLifecycleContracts(unittest.TestCase):
                 "test_ram_mb": 2048,
             }
             (state / "queue.json").write_text(json.dumps({"schema_version": 1, "tasks": [task]}))
+            pending = state / "pending"
+            pending.mkdir()
+            (pending / "quota-recovery-001.json").write_text(json.dumps({"test_feedback": "Earlier CPU test failed before provider quota hold."}))
+            (pending / "quota-recovery-001.patch").write_text("previous validated patch feedback")
             (state / "journal.json").write_text(json.dumps({"schema_version": 1, "entries": {}, "active": None}))
 
             # First attempt claims once and records a simulated provider 429 plus reset.
@@ -625,7 +629,7 @@ class QuotaRecoveryLifecycleContracts(unittest.TestCase):
                 command_record(record)
             held = json.loads((state / "queue.json").read_text())["tasks"][0]
             self.assertEqual(held["status"], "PROVIDER_COOLDOWN")
-            self.assertEqual(held["provider_resume_status"], "QUEUED")
+            self.assertEqual(held["provider_resume_status"], "REPAIR_PENDING")
             self.assertEqual(held["next_attempt_at"], retry_at)
             self.assertTrue((state / "journal.json").read_text().find('"active": null') >= 0)
 
@@ -642,8 +646,10 @@ class QuotaRecoveryLifecycleContracts(unittest.TestCase):
                 with redirect_stdout(StringIO()) as output:
                     command_claim(due)
             self.assertIn('"claimed": true', output.getvalue().lower())
-            self.assertEqual(json.loads((state / "queue.json").read_text())["tasks"][0]["status"], "QUEUED")
+            self.assertEqual(json.loads((state / "queue.json").read_text())["tasks"][0]["status"], "REPAIR_PENDING")
             self.assertEqual(json.loads((state / "journal.json").read_text())["active"]["run_id"], "run-recovered")
+            self.assertTrue((pending / "quota-recovery-001.json").is_file())
+            self.assertTrue((pending / "quota-recovery-001.patch").is_file())
 
             patch_text = (
                 "diff --git a/src/calc.py b/src/calc.py\n"
