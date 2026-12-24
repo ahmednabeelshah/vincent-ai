@@ -29,6 +29,12 @@ async function bounded(r,max){
  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
  }finally{await reader.cancel().catch(()=>{});}
 }
+// View only, for the completion watcher, on the CPU research jobs this gateway creates. Never run, manage or ownership.
+export function watcherViewACL(env){
+ const sp=env.VINCENT_WATCHER_SP_ID;
+ if(typeof sp!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(sp)||sp===EXECUTOR||sp===RUNNER)return {};
+ return {access_control_list:[{service_principal_name:sp,permission_level:'CAN_VIEW'}]};
+}
 export function validSubmitPayload(p){
  if(!exact(p,['run_name','idempotency_token','timeout_seconds','run_as','git_source','environments','tasks'])||
  !/^vincent-general-[a-f0-9]{32}$/.test(p.run_name)||!hex(p.idempotency_token,64)||
@@ -299,7 +305,16 @@ export function makeGeneralDatabricksTransport(env,{fetcher=(...a)=>globalThis.f
    if(await this.findCPUResearch(s.name))fail();
    const activeCPU=await this.listActiveRuns();
    if(profile.lineage?typeof cpuPermit!=='function'||await cpuPermit(profile,'CREATE',activeCPU)!==true:activeCPU.length!==0)fail();
-   const j=await jobCall('create',null,s);if(!id(j.job_id))fail();return j.job_id;
+   const acl=watcherViewACL(env);
+   let j;
+   try{j=await jobCall('create',null,{...s,...acl});}
+   catch(e){
+    // A refused grant must not block research: a failed create leaves the submission lease held. 400, 403 and 404
+    // mean no job was made, so create once without the grant. Anything else stays ambiguous and is not retried.
+    if(!acl.access_control_list||![400,403,404].includes(e.httpStatus)||await this.findCPUResearch(s.name))throw e;
+    j=await jobCall('create',null,s);
+   }
+   if(!id(j.job_id))fail();return j.job_id;
   },
   async startCPUResearch(jobId,profile,key){
    if(!cpuResearchPolicy(env)||!cpuProfileOK(profile)||!id(jobId)||!hex(key,64))fail();
