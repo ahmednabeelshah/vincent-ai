@@ -22,7 +22,8 @@ class ExternalCodingWorkflowGateTests(unittest.TestCase):
     def test_live_claim_is_main_only_task_cost_scoped_and_supports_existing_push_activation(self):
         claim = self.source.split("  external-coding-claim:", 1)[1].split("\n  external-coding-propose:", 1)[0]
         self.assertIn("github.ref == 'refs/heads/main'", claim)
-        self.assertIn("github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'schedule'", claim)
+        self.assertIn("inputs.external_coding_only == true", claim)
+        self.assertIn("github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'", claim)
         self.assertNotIn("VINCENT_DATABRICKS_OWNER_AUTHORIZED", claim)
         self.assertNotIn("VINCENT_DATABRICKS_FREE_INFERENCE_CONFIRMED", claim)
         self.assertIn("needs.contracts.result == 'skipped'", claim)
