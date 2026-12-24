@@ -176,12 +176,15 @@ class DatabricksClient:
         self.request_diagnostics = []
         self.current_stage = "initialization"
         self.last_http_status = None
+        self.request_guard = None
     def __enter__(self):
         if not self._token: raise ConfigurationError("DATABRICKS_TOKEN is not configured")
         return self
     def __exit__(self, *_): self.close()
     def close(self): self._token = ""
     def _post(self, payload: Mapping[str, Any], timeout: float):
+        if self.request_guard is not None:
+            self.request_guard()
         if not self._token: raise ConfigurationError("DATABRICKS_TOKEN is not configured")
         request = urllib.request.Request(
             self.base_url + "/chat/completions",
