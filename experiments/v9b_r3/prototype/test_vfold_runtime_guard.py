@@ -40,6 +40,10 @@ class VFoldRuntimeGuardTests(unittest.TestCase):
             self.assertEqual(value["artifact"]["sha256"], hashlib.sha256(artifact.read_bytes()).hexdigest())
             self.assertEqual(verified["artifact_path"], artifact)
             self.assertEqual(verified["topology"]["max_seq_len"], 512)
+            digest = hashlib.sha256(manifest.read_bytes()).hexdigest()
+            self.assertEqual(verify_manifest(manifest, expected_manifest_sha256=digest)["topology"], TOPOLOGY)
+            with self.assertRaises(ArtifactError):
+                verify_manifest(manifest, expected_manifest_sha256="0" * 64)
 
     def test_digest_mismatch_fails_closed(self):
         with tempfile.TemporaryDirectory() as d:

@@ -85,6 +85,7 @@ def write_manifest(
     precision: str,
     artifact_format: str = "vfold-matrix-bundle-v2",
     runtime_abi: str = RUNTIME_ABI,
+    backend: str = "torch_cpu",
     runtime_library: str | os.PathLike[str] | None = None,
 ) -> dict[str, Any]:
     artifact = _regular_file(Path(artifact_path), "compiled operator artifact")
@@ -95,6 +96,12 @@ def write_manifest(
         raise ArtifactError("unsupported precision")
     if runtime_abi != RUNTIME_ABI:
         raise ArtifactError("unsupported runtime ABI")
+    if backend not in {"avx512", "avx2", "scalar", "torch_cpu"}:
+        raise ArtifactError("unsupported backend")
+    if backend != "torch_cpu" and runtime_library is None:
+        raise ArtifactError("compiled C backend requires a runtime library")
+    if target == artifact:
+        raise ArtifactError("manifest path must differ from operator artifact path")
     topology_ok = validate_topology(topology)
     item: dict[str, Any] = {
         "schema": SCHEMA,
@@ -102,6 +109,7 @@ def write_manifest(
         "runtime_abi": runtime_abi,
         "artifact_format": artifact_format,
         "precision": precision,
+        "backend": backend,
         "topology": topology_ok,
         "artifact": {
             "filename": artifact.name,
@@ -155,8 +163,17 @@ def _verify_entry(directory: Path, entry: Any, label: str) -> Path:
     return path
 
 
-def verify_manifest(manifest_path: str | os.PathLike[str]) -> dict[str, Any]:
+def verify_manifest(
+    manifest_path: str | os.PathLike[str],
+    *,
+    expected_manifest_sha256: str | None = None,
+) -> dict[str, Any]:
     manifest_file = _regular_file(Path(manifest_path), "manifest")
+    if expected_manifest_sha256 is not None:
+        if not _SHA256.fullmatch(expected_manifest_sha256):
+            raise ArtifactError("invalid trusted manifest digest")
+        if sha256_file(manifest_file) != expected_manifest_sha256:
+            raise ArtifactError("manifest digest mismatch")
     try:
         data = json.loads(manifest_file.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -169,6 +186,8 @@ def verify_manifest(manifest_path: str | os.PathLike[str]) -> dict[str, Any]:
         raise ArtifactError("runtime ABI mismatch")
     if data.get("precision") not in _ALLOWED_PRECISIONS:
         raise ArtifactError("unsupported precision")
+    if data.get("backend") not in {"avx512", "avx2", "scalar", "torch_cpu"}:
+        raise ArtifactError("unsupported backend")
     topology = validate_topology(data.get("topology", {}))
     directory = manifest_file.parent
     artifact = _verify_entry(directory, data.get("artifact"), "compiled operator artifact")
@@ -268,10 +287,14 @@ def c_abi_missing(library: Any) -> list[str]:
 def load_verified_runtime(
     manifest_path: str | os.PathLike[str],
     *,
+    expected_manifest_sha256: str,
     features: Iterable[str] | None = None,
 ):
-    """Verify artifacts and ABI before loading; return a library only for an admitted C backend."""
-    verified = verify_manifest(manifest_path)
+    """Verify a trusted manifest, artifacts and ABI before loading any native library."""
+    verified = verify_manifest(
+        manifest_path,
+        expected_manifest_sha256=expected_manifest_sha256,
+    )
     manifest = verified["manifest"]
     library_path = verified["runtime_library_path"]
     flags = cpu_features() if features is None else frozenset(features)
