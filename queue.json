@@ -1,7 +1,7 @@
 {
   "discovery_inventory": {
     "modules_with_linked_tests": 56,
-    "novel_experiments": 339,
+    "novel_experiments": 338,
     "public_modules_inspected": 100,
     "test_files_inspected": 51
   },
@@ -1880,6 +1880,62 @@
         "pytest",
         "-q",
         "tests/test_native_expansion_and_sync.py"
+      ],
+      "test_ram_mb": 4096,
+      "test_timeout_seconds": 600
+    },
+    {
+      "context_paths": [
+        "tests/test_ws_routing.py",
+        "vincent/routing/routers.py"
+      ],
+      "editable_paths": [
+        "vincent/routing/routers.py"
+      ],
+      "experiment_spec": {
+        "experiment": "regression_or_efficiency",
+        "files": {
+          "vincent/routing/routers.py": "47425d54fd919014bcebeedcc4e112efe332b80d2c53d03f1d0deeb48f4368c0"
+        },
+        "scopes": [
+          {
+            "branches": 1,
+            "kind": "class",
+            "loops": 10,
+            "name": "CharTfidf",
+            "nodes": 527,
+            "path": "vincent/routing/routers.py"
+          }
+        ],
+        "test": "tests/test_ws_routing.py",
+        "test_sha256": "9fbe8e09a4dca7638efec93a19a424735702bba34c4b5a1689f471c10e0d2491"
+      },
+      "logical_base_sha": "9fe74f5c3e5b8613b62b11b5e5c10fcc6d9bdd4b",
+      "opportunity_evidence": "2cbeba9ff15b6d7e2499fb3add0b0d3a5d19cf0105c1d314fb55ef67f7ac3503",
+      "opportunity_id": "2cbeba9ff15b6d7e2499fb3add0b0d3a5d19cf0105c1d314fb55ef67f7ac3503",
+      "owner_authorization": {
+        "allow_cpu_self_correction": true,
+        "authorized_task_id": "auto-research-2cbeba9ff15b6d7e2499fb3add0b0d3a",
+        "billing_status": "UNVERIFIED",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "owner_authorized": true,
+        "source": "Durable owner authorization after verified genuine live validation",
+        "standing_policy_id": "vincent-external-research-20261224-v1",
+        "standing_policy_sha256": "ef8c7e525d2c26371c5716f473b32dfccf64e8bf32f84d558f6c66726d903e6f"
+      },
+      "owner_authorized_live_cycle_started_at": 1798120835,
+      "owner_authorized_live_cycles_started": 1,
+      "status": "QUEUED",
+      "target_branch": "main",
+      "task": "Independently inspect this evidence-selected research scope: vincent/routing/routers.py:CharTfidf. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
+      "task_id": "auto-research-2cbeba9ff15b6d7e2499fb3add0b0d3a",
+      "test_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_ws_routing.py"
       ],
       "test_ram_mb": 4096,
       "test_timeout_seconds": 600
