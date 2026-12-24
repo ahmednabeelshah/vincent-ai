@@ -1,4 +1,10 @@
 {
+  "discovery_inventory": {
+    "modules_with_linked_tests": 56,
+    "novel_experiments": 349,
+    "public_modules_inspected": 100,
+    "test_files_inspected": 51
+  },
   "schema_version": 1,
   "tasks": [
     {
@@ -714,6 +720,62 @@
         "pytest",
         "-q",
         "tests/candidate_contracts/metrics_logsumexp.py"
+      ],
+      "test_ram_mb": 4096,
+      "test_timeout_seconds": 600
+    },
+    {
+      "context_paths": [
+        "tests/test_ws_knowledge.py",
+        "vincent/knowledge/datalog.py"
+      ],
+      "editable_paths": [
+        "vincent/knowledge/datalog.py"
+      ],
+      "experiment_spec": {
+        "experiment": "regression_or_efficiency",
+        "files": {
+          "vincent/knowledge/datalog.py": "4b262e47455ac6a757f472353ab649b0f484d4fac72f36cc277659795557535e"
+        },
+        "scopes": [
+          {
+            "branches": 47,
+            "kind": "class",
+            "loops": 45,
+            "name": "Datalog",
+            "nodes": 2524,
+            "path": "vincent/knowledge/datalog.py"
+          }
+        ],
+        "test": "tests/test_ws_knowledge.py",
+        "test_sha256": "51a1962838b1323a4a0986c2924949addb30201fbb0c2cae6a9d4dfe968c5b85"
+      },
+      "logical_base_sha": "3d09ec68b2df83fba3f484e17073991aafd467cb",
+      "opportunity_evidence": "473ba8a2418e32705e11ae1ab3175e1df231ccbeb1d1534b51d0f76f238bd7a3",
+      "opportunity_id": "473ba8a2418e32705e11ae1ab3175e1df231ccbeb1d1534b51d0f76f238bd7a3",
+      "owner_authorization": {
+        "allow_cpu_self_correction": true,
+        "authorized_task_id": "auto-research-473ba8a2418e32705e11ae1ab3175e1d",
+        "billing_status": "UNVERIFIED",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "owner_authorized": true,
+        "source": "Durable owner authorization after verified genuine live validation",
+        "standing_policy_id": "vincent-external-research-20261224-v1",
+        "standing_policy_sha256": "ef8c7e525d2c26371c5716f473b32dfccf64e8bf32f84d558f6c66726d903e6f"
+      },
+      "owner_authorized_live_cycle_started_at": 1798111630,
+      "owner_authorized_live_cycles_started": 1,
+      "status": "QUEUED",
+      "target_branch": "main",
+      "task": "Independently inspect this evidence-selected research scope: vincent/knowledge/datalog.py:Datalog. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
+      "task_id": "auto-research-473ba8a2418e32705e11ae1ab3175e1d",
+      "test_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_ws_knowledge.py"
       ],
       "test_ram_mb": 4096,
       "test_timeout_seconds": 600
