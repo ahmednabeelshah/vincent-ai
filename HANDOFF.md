@@ -667,3 +667,6 @@ PR #102 live verification workflow run [51624230298](https://github.com/ahmednab
 The same receipt reports `telemetry_present=false`, `quota_basis=LOCAL_ACCOUNTING`, `external_used_tokens=0`, and null provider limit/remaining/reset headers. Thus the provider's free-plan eligibility flag is verified, but account-wide external usage and the reserved 2M personal quota are not independently verified. No billing/invoice evidence is present. PR #102 was commented with both the unverified-fallback blocker and this telemetry limitation (comments 8039412820 and 8039432354). Keep strict ₹0 policy: no unverified Databricks/Gemini/Groq fallback, no paid route, and no claim that the personal reserve is enforced until server-side telemetry or a fail-closed alternative is proven.
 
 This live integration test validates the provider adapter and a simple baseline/candidate isolated coding cycle. It does not implement #91's independent acceptance-test authoring stage, separate baseline/mutation workflow receipts, or authenticated production admission orchestration.
+
+
+Inferaft receipt interpretation: the live task reports `deepseek-v4.1-flash` for all three reasoning, coding and verification roles. This proves role-call compatibility, not independent-model verification. Do not count it as the separate verifier required by #91's acceptance contract.
