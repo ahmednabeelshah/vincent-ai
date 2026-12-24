@@ -246,12 +246,12 @@ def validate_generated_contract(
     contract: dict,
     candidate_model: str,
 ) -> dict:
-    """Validate an independently reviewed, baseline/mutation-tested contract receipt."""
+    """Validate a frozen test, independent model review, and CPU baseline/mutation receipts."""
     required = {
         "hypothesis_id", "test_path", "test_source", "test_sha256",
-        "author_model", "reviewer_model", "review_verdict", "review_receipt_sha256",
-        "baseline_expected", "baseline_observed", "baseline_receipt_sha256",
-        "mutation_observed", "mutation_receipt_sha256",
+        "author_model", "review_receipt", "review_receipt_sha256",
+        "baseline_expected", "baseline_receipt", "baseline_receipt_sha256",
+        "mutation_receipt", "mutation_receipt_sha256",
         "immutable_before_candidate_generation",
     }
     if not isinstance(contract, dict) or set(contract) != required:
@@ -296,17 +296,37 @@ def validate_generated_contract(
     sha = hashlib.sha256(source.encode("utf-8")).hexdigest()
     if not re.fullmatch(r"[a-f0-9]{64}", contract["test_sha256"] or "") or sha != contract["test_sha256"]:
         raise CodingEngineError("Generated contract content digest mismatch")
-    for field in ("review_receipt_sha256", "baseline_receipt_sha256", "mutation_receipt_sha256"):
-        if not re.fullmatch(r"[a-f0-9]{64}", contract[field] or ""):
-            raise CodingEngineError(f"Generated contract lacks {field}")
-    author, reviewer = contract["author_model"], contract["reviewer_model"]
+
+    review = contract["review_receipt"]
+    baseline = contract["baseline_receipt"]
+    mutation = contract["mutation_receipt"]
+    if not all(isinstance(item, dict) for item in (review, baseline, mutation)):
+        raise CodingEngineError("Generated contract receipts must be structured objects")
+    for field, receipt in (
+        ("review_receipt_sha256", review),
+        ("baseline_receipt_sha256", baseline),
+        ("mutation_receipt_sha256", mutation),
+    ):
+        if not re.fullmatch(r"[a-f0-9]{64}", contract[field] or "") or digest(receipt) != contract[field]:
+            raise CodingEngineError(f"Generated contract {field} does not match its receipt")
+
+    author = contract["author_model"]
+    reviewer = review.get("model")
     if not isinstance(author, str) or not isinstance(reviewer, str) or not reviewer or reviewer in (author, candidate_model):
         raise CodingEngineError("Acceptance test reviewer must be independent of author and candidate coder")
-    if contract["review_verdict"] != "PASS":
-        raise CodingEngineError("Independent acceptance test review did not pass")
-    if contract["baseline_expected"] not in ("PASS", "FAIL") or contract["baseline_observed"] != contract["baseline_expected"]:
+    if (review.get("verdict") != "PASS"
+            or review.get("hypothesis_id") != proposal.get("hypothesis_id")
+            or review.get("test_sha256") != sha):
+        raise CodingEngineError("Independent test review is not bound to the frozen contract")
+    for receipt in (baseline, mutation):
+        if (receipt.get("test_sha256") != sha
+                or receipt.get("hypothesis_id") != proposal.get("hypothesis_id")
+                or receipt.get("os_isolation") != "docker-network-none-read-only"
+                or not isinstance(receipt.get("run_id"), str) or not receipt["run_id"]):
+            raise CodingEngineError("Acceptance CPU receipt is not bound to the frozen isolated test")
+    if contract["baseline_expected"] not in ("PASS", "FAIL") or baseline.get("status") != contract["baseline_expected"]:
         raise CodingEngineError("Baseline result does not match the declared hypothesis expectation")
-    if contract["mutation_observed"] != "FAIL":
+    if mutation.get("status") != "FAIL" or not mutation.get("mutation_id"):
         raise CodingEngineError("Acceptance contract did not reject its mutation challenge")
     if contract["immutable_before_candidate_generation"] is not True:
         raise CodingEngineError("Acceptance contract was not frozen before candidate generation")
