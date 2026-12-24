@@ -9,37 +9,37 @@
       "updated_at": 1798086600
     },
     "27bedd875587995edb81823bd7cd4303bd2de905b971360b3d1e058969c863fd": {
+      "candidate_artifact_id": 17745992161,
+      "error_category": "WORKFLOW_OUTPUT_CONTRACT",
+      "error_code": "CANDIDATE_GATE_OUTPUT_MALFORMED",
+      "failure_stage": "candidate_gate",
+      "model_usage": {
+        "by_model": {
+          "system.ai.gpt-oss-120b": {
+            "input_tokens": 11764,
+            "output_tokens": 2542,
+            "requests": 1
+          },
+          "system.ai.llama-4-maverick": {
+            "input_tokens": 6872,
+            "output_tokens": 200,
+            "requests": 1
+          },
+          "system.ai.qwen35-122b-a10b": {
+            "input_tokens": 14911,
+            "output_tokens": 13477,
+            "requests": 1
+          }
+        },
+        "input_tokens": 33547,
+        "output_tokens": 16219,
+        "request_count": 3
+      },
+      "patch_sha256": "b2143e79097fa69c177e14ae0f011b26a8cdd72cb07424f2163389c6941aa30d",
       "status": "HOLD_INCOMPLETE_RECEIPT",
       "task_id": "bridge-fold-signature-memoization-002",
       "updated_at": 1798095967,
-      "error_code": "CANDIDATE_GATE_OUTPUT_MALFORMED",
-      "error_category": "WORKFLOW_OUTPUT_CONTRACT",
-      "validation_rule": "GITHUB_OUTPUT_NEWLINE_ESCAPING",
-      "patch_sha256": "b2143e79097fa69c177e14ae0f011b26a8cdd72cb07424f2163389c6941aa30d",
-      "candidate_artifact_id": 17745992161,
-      "failure_stage": "candidate_gate",
-      "model_usage": {
-        "request_count": 3,
-        "input_tokens": 33547,
-        "output_tokens": 16219,
-        "by_model": {
-          "system.ai.gpt-oss-120b": {
-            "requests": 1,
-            "input_tokens": 11764,
-            "output_tokens": 2542
-          },
-          "system.ai.qwen35-122b-a10b": {
-            "requests": 1,
-            "input_tokens": 14911,
-            "output_tokens": 13477
-          },
-          "system.ai.llama-4-maverick": {
-            "requests": 1,
-            "input_tokens": 6872,
-            "output_tokens": 200
-          }
-        }
-      }
+      "validation_rule": "GITHUB_OUTPUT_NEWLINE_ESCAPING"
     },
     "bridge-fold-signature-memoization-001": {
       "error_code": "ENGINE_FAILURE",
