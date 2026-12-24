@@ -115,6 +115,30 @@ def test_native_model_forward_backward_and_resume(tmp_path):
     heldout_batches = [(torch.randn(4, 16), torch.randn(4, 16))]
     retention_batches = [(torch.randn(4, 16), torch.randn(4, 16))]
 
+    # A training call must never manufacture the checkpoint base from caller tensors.
+    unseeded = LocalFixtureStorageAdapter(tmp_path / "unseeded")
+    with pytest.raises(RuntimeError, match="independently verified immutable native base"):
+        run_native_coordination_step(
+            work_dir=tmp_path,
+            parent_sha256="deadbeef",
+            base_model=base_model,
+            model_tensors=model_tensors,
+            train_batches=train_batches,
+            heldout_batches=heldout_batches,
+            retention_batches=retention_batches,
+            adapter=unseeded,
+            live_promotion_enabled=False,
+        )
+    assert IncrementalCheckpointSync(unseeded).get_active_version()["active_version"] is None
+
+    # The fixture explicitly seeds its synthetic base before exercising resume.
+    adapter = LocalFixtureStorageAdapter(tmp_path / "seeded")
+    IncrementalCheckpointSync(adapter).init_base_checkpoint(
+        "v0.0.0",
+        model_tensors,
+        architecture_metadata={"hidden_dim": 16},
+        author_agent="frontier-coordinator",
+    )
     res1 = run_native_coordination_step(
         work_dir=tmp_path,
         parent_sha256="deadbeef",
@@ -123,6 +147,7 @@ def test_native_model_forward_backward_and_resume(tmp_path):
         train_batches=train_batches,
         heldout_batches=heldout_batches,
         retention_batches=retention_batches,
+        adapter=adapter,
         live_promotion_enabled=False,
     )
     assert res1["parity_passed"] is True
@@ -140,6 +165,7 @@ def test_native_model_forward_backward_and_resume(tmp_path):
         heldout_batches=heldout_batches,
         retention_batches=retention_batches,
         resume_from_version="v0.0.1",
+        adapter=adapter,
         live_promotion_enabled=False,
     )
     assert res2["training_step"] == 2
