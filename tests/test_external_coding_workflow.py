@@ -20,6 +20,10 @@ class ExternalCodingWorkflowGateTests(unittest.TestCase):
         self.assertIn("needs.contracts.result == 'skipped'", claim)
         self.assertIn("contents: write", claim)
 
+    def test_proposal_runs_after_dispatch_with_skipped_contracts(self):
+        proposal = self.source.split("  external-coding-propose:", 1)[1].split("\\n  external-coding-test:", 1)[0]
+        self.assertIn("if: always() && needs.external-coding-claim.result == 'success' && needs.external-coding-claim.outputs.claimed == 'true'", proposal)
+
     def test_proposal_test_and_publication_remain_separate_jobs(self):
         for name in ("external-coding-propose:", "external-coding-test:", "external-coding-publish:"):
             self.assertIn("\n  " + name, self.source)
