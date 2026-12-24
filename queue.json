@@ -2113,7 +2113,47 @@
         "test": "tests/test_native_expansion_and_sync.py",
         "test_sha256": "a2b0e8c14e56548ce26f42b267d93b72b46d799043de435fa16b7d67ecb5df48"
       },
+      "last_error_code": "TRANSPORT_ERROR",
+      "last_failure_diagnostics": {
+        "error_category": "TRANSPORT",
+        "model_usage": {
+          "by_model": {
+            "system.ai.gpt-oss-120b": {
+              "input_tokens": 9121,
+              "output_tokens": 3299,
+              "requests": 1
+            },
+            "system.ai.qwen35-122b-a10b": {
+              "input_tokens": 17739,
+              "output_tokens": 0,
+              "requests": 1
+            }
+          },
+          "by_stage": {
+            "analysis": {
+              "input_tokens": 9121,
+              "output_tokens": 3299,
+              "requests": 1
+            },
+            "generation": {
+              "input_tokens": 17739,
+              "output_tokens": 0,
+              "requests": 1
+            }
+          },
+          "input_tokens": 26860,
+          "output_tokens": 3299,
+          "request_count": 2
+        },
+        "patch_format_corrections": 0,
+        "stage": "generation"
+      },
       "logical_base_sha": "3f31d52157875646356753d3149883fead21f1a1",
+      "logical_cycle_usage": {
+        "input_tokens": 26860,
+        "output_tokens": 3299,
+        "request_count": 2
+      },
       "opportunity_evidence": "f90a02448bb6b4a638b6291ca31aee739de411e253a64676d7791df69a6e1f46",
       "opportunity_id": "f90a02448bb6b4a638b6291ca31aee739de411e253a64676d7791df69a6e1f46",
       "owner_authorization": {
@@ -2127,9 +2167,10 @@
         "standing_policy_id": "vincent-external-research-20261224-v1",
         "standing_policy_sha256": "ef8c7e525d2c26371c5716f473b32dfccf64e8bf32f84d558f6c66726d903e6f"
       },
+      "owner_authorized_live_cycle_completed_at": 1798122876,
       "owner_authorized_live_cycle_started_at": 1798122704,
       "owner_authorized_live_cycles_started": 1,
-      "status": "QUEUED",
+      "status": "PROVIDER_HOLD",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/checkpoint_sync.py:IncrementalCheckpointSync. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-f90a02448bb6b4a638b6291ca31aee73",
