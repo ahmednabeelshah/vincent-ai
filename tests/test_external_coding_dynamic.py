@@ -64,12 +64,12 @@ class DynamicResearchTests(unittest.TestCase):
         ))
         # A source change creates new evidence and may be reconsidered.
         with (root / "vincent/alpha.py").open("a") as stream:
-            stream.write("\\n# changed source evidence\\n")
+            stream.write("\n# changed source evidence\n")
         refreshed, _ = discovery.opportunities(root, failed)
         self.assertTrue(refreshed)
 
     def test_empty_structured_replacement_has_precise_noop_diagnostics_and_no_retry(self):
-        source = "class C:\\n    def value(self):\\n        return 1\\n"
+        source = "class C:\n    def value(self):\n        return 1\n"
         scope = [{"path": "vincent/c.py", "kind": "class", "name": "C",
                   "nodes": 6, "loops": 0, "branches": 0}]
         with self.assertRaises(PatchValidationError) as caught:
@@ -118,7 +118,7 @@ class DynamicResearchTests(unittest.TestCase):
                 task_id="no-go-fixture", task="Research bounded improvement",
                 context="public source", base_sha="c" * 40,
                 editable_paths=["vincent/c.py"], fingerprint="e" * 64,
-                structured_replacement={"sources": {"vincent/c.py": "class C:\\n    pass\\n"},
+                structured_replacement={"sources": {"vincent/c.py": "class C:\n    pass\n"},
                                          "scopes": [{"path":"vincent/c.py","kind":"class","name":"C",
                                                      "nodes":4,"loops":0,"branches":0}]},
                 regenerate_malformed=True,
