@@ -71,7 +71,7 @@ REASONING_PROFILES: dict[str, dict[str, Any]] = {
     "reasoning": {"reasoning_effort": "high", "temperature": 0.2, "max_tokens": 16_384},
     "debugging": {"reasoning_effort": "high", "temperature": 0.1, "max_tokens": 16_384},
     "coding": {"reasoning_effort": "medium", "temperature": 0.1, "max_tokens": 32_768},
-    "verification": {"reasoning_effort": "low", "temperature": 0.0, "max_tokens": 12_288},
+    "verification": {"reasoning_effort": "low", "temperature": 0.0, "max_tokens": 16_384},
     "research": {"reasoning_effort": "high", "temperature": 0.3, "max_tokens": 16_384},
 }
 
