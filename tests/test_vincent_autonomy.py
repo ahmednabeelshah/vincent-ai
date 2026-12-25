@@ -185,8 +185,8 @@ class JarvisKernel(unittest.TestCase):
         deploy = kernel.run(Plan("jarvis-p3", "deploy", (
             ActionStep("deploy1", "deploy", {}, idempotency_key="deploy-once"),
         )))
-        self.assertEqual(write.reason, "exact_step_approval_required")
-        self.assertEqual(deploy.reason, "exact_step_approval_required")
+        self.assertEqual(write.reason, "exact_plan_step_approval_required")
+        self.assertEqual(deploy.reason, "exact_plan_step_approval_required")
         self.assertEqual(calls, [])
 
     def test_unverified_results_are_not_remembered(self):
