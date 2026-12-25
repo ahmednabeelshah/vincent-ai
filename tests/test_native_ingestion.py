@@ -5,7 +5,7 @@ from vincent.neural_fusion.vincent_native.architecture import HeterogeneousPeerB
 from vincent.model_ingestion.native_ingestion import (
     HTTPRangeSource, MemoryRangeSource, RangeReadError, build_isolated_candidate, build_matched_experiment_spec,
     decode_deepseek_fp4, decode_scale_bytes, evaluate_matched_metrics, extract_axis0,
-    extract_deepseek_expert_projection, extract_qwen4_expert, fit_paired_bridge, read_safetensors_index, split_qwen4_expert, swiglu_expert_forward,
+    align_token_activations, align_token_byte_spans, extract_deepseek_expert_projection, extract_qwen4_expert, fit_paired_bridge, read_safetensors_index, split_qwen4_expert, swiglu_expert_forward,
 )
 
 class HTTPRangeSourceTests(unittest.TestCase):
@@ -49,6 +49,34 @@ class RangeTests(unittest.TestCase):
         self.assertEqual(x.data,bytes(range(8,16)))
         self.assertEqual(s.bytes_read-before,8)
         self.assertEqual(len(x.sha256),64)
+    def test_tokenizer_byte_overlap_handles_different_bpe_boundaries(self):
+        source=[b"hel",b"lo ",b"world"]
+        target=[b"hello",b" ",b"world"]
+        a=align_token_byte_spans(source,target)
+        self.assertEqual(int(a.overlap_bytes.sum()),11)
+        pairs=align_token_activations(source,target,torch.randn(3,4),torch.randn(3,6),example_id="case-1")
+        self.assertEqual(tuple(pairs.source.shape),(4,4))
+        self.assertEqual(tuple(pairs.target.shape),(4,6))
+        self.assertEqual(float(pairs.sample_weights.sum()),11.)
+        self.assertEqual(len(set(pairs.row_ids)),4)
+    def test_tokenizer_byte_overlap_rejects_text_drift(self):
+        with self.assertRaises(ValueError):
+            align_token_byte_spans([b"hello"],[b"hullo"])
+
+    def test_dual_ridge_solver_handles_high_dimensional_peer_inputs(self):
+        torch.manual_seed(13)
+        source=torch.randn(7,20); target=source@torch.randn(20,5)+torch.randn(5)
+        weights=torch.tensor([1.,2.,1.,3.,2.,1.,4.])
+        fit=fit_paired_bridge(source,target,train_count=5,
+            train_ids=[f"train-{i}" for i in range(5)],heldout_ids=["hold-0","hold-1"],
+            sample_weights=weights)
+        self.assertEqual(fit.solver,"dual")
+        self.assertEqual(tuple(fit.weight.shape),(5,20))
+        self.assertTrue(torch.isfinite(fit.weight).all())
+        unweighted=fit_paired_bridge(source,target,train_count=5,
+            train_ids=[f"train-{i}" for i in range(5)],heldout_ids=["hold-0","hold-1"])
+        self.assertEqual(unweighted.solver,"dual")
+
     def test_overlap_rejected(self):
         h={"a":{"dtype":"U8","shape":[4],"data_offsets":[0,4]},"b":{"dtype":"U8","shape":[4],"data_offsets":[2,6]}}
         b=json.dumps(h).encode(); s=MemoryRangeSource(struct.pack("<Q",len(b))+b+bytes(6))
