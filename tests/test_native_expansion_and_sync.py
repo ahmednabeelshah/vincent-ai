@@ -232,3 +232,27 @@ def test_fencing_generation_expiry_and_stale_writer_rejection(tmp_path):
         fencing_generation=l2["fencing_generation"],
     )
     assert m.version == "v0.0.1"
+
+
+
+def test_gradient_pressure_alone_never_authorizes_expansion():
+    from vincent.native_expansion import AdaptiveCapacityAllocator, ExpansionMetrics
+    allocator = AdaptiveCapacityAllocator()
+    metrics = ExpansionMetrics(
+        intelligence_gain_pp=0.0,
+        retention_ce_delta=0.0,
+        template_acc_delta=0.0,
+        cpu_tokens_per_sec=100.0,
+        baseline_tokens_per_sec=100.0,
+        peak_rss_bytes=1024,
+    )
+    decision = allocator.evaluate_expansion(metrics, bank_grad_norms=[100.0], bank_saturation=[1.0])
+    assert decision.action == "HOLD"
+
+
+def test_missing_isolated_rss_fails_closed_for_expansion():
+    from vincent.native_expansion import AdaptiveCapacityAllocator, ExpansionMetrics
+    metrics = ExpansionMetrics(2.0, 0.0, 2.0, 100.0, 100.0, 0)
+    decision = AdaptiveCapacityAllocator().evaluate_expansion(metrics, [10.0], [1.0])
+    assert decision.action == "HOLD"
+    assert "Missing independently measured" in decision.reason
