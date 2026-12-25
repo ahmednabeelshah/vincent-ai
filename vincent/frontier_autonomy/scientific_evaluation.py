@@ -10,7 +10,7 @@ import random
 import statistics
 import time
 from dataclasses import asdict, dataclass
-from typing import Callable, Dict, Iterable, List, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Sequence, Tuple
 
 import torch
 import torch.nn as nn
@@ -161,7 +161,7 @@ def benchmark_inference(
             for inputs, _targets in batches:
                 model(inputs)
                 n += int(inputs.shape[0])
-                token_count += int(inputs.shape[0] * inputs.shape[1]) if inputs.ndim >= 3 else int(inputs.numel())
+                token_count += int(inputs.shape[0] * inputs.shape[1]) if _targets.ndim == 2 and inputs.ndim >= 3 else (int(inputs.numel()) if _targets.ndim == 2 else int(inputs.shape[0]))
             durations.append(time.perf_counter() - start)
             examples = max(examples, n)
             tokens = max(tokens, token_count)
@@ -191,7 +191,7 @@ def _mean_ci(values: Sequence[float]) -> Tuple[float, float, float]:
     if n < 2:
         return mean, float("-inf"), float("inf")
     sd = statistics.stdev(values)
-    # Two-sided 95% Student-t critical values for df 4..9; conservative 1.96 thereafter.
+    # Two-sided 95% Student-t critical values; 2.05 is conservative beyond df 29.
     critical = {
         4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262,
         10: 2.228, 11: 2.201, 12: 2.179, 13: 2.160, 14: 2.145,
