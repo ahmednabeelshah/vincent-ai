@@ -15,7 +15,7 @@ test('patch inserts dedicated module, discoverable read-only tool and scope-chec
   assert.match(patched, /from '.\/checkpoint-read-only\.mjs'/);
   assert.match(patched, /checkpointConsentDefinition,checkpointReadDefinition/);
   assert.match(patched, /checkpointReadTool\(req\.headers\.get\('Authorization'\),cfg,authenticate,env,a\)/);
-  assert.equal((patched.match(/checkpointReadDefinition/g) || []).length, 1);
+  assert.equal((patched.match(/checkpointReadDefinition/g) || []).length, 2);
   assert.equal((patched.match(/checkpointReadTool\(/g) || []).length, 1);
 });
 
