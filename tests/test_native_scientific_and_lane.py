@@ -283,3 +283,28 @@ def test_shared_inferaft_quota_snapshot_reuses_existing_caps():
     assert result["remaining_rolling_5h"] == 1_400_000
     assert result["daily_cap"] == 5_000_000
     assert result["rolling_5h_cap"] == 2_000_000
+
+
+
+def test_preparation_hold_is_remembered_and_deduplicated():
+    base, _ = _adapters()
+    calls = {"prepare": 0}
+    def prepare(_):
+        calls["prepare"] += 1
+        return {"status": "HOLD", "reason": "CHECKPOINT_PERMISSION_MISSING"}
+    held = LaneAdapters(
+        shared_quota_snapshot=base.shared_quota_snapshot,
+        shared_cpu_lease_snapshot=base.shared_cpu_lease_snapshot,
+        deepseek_research=base.deepseek_research,
+        prepare_experiment=prepare,
+        execute_fixture_or_authorized_cpu=base.execute_fixture_or_authorized_cpu,
+        independent_evaluate=base.independent_evaluate,
+        persist_candidate=base.persist_candidate,
+        telegram_report=base.telegram_report,
+        active_campaigns=base.active_campaigns,
+    )
+    first = run_native_research_cycle({}, held, now=1000)
+    assert first["status"] == "HOLD_PREPARATION"
+    second = run_native_research_cycle(first["state"], held, now=2000)
+    assert second["status"] == "DUPLICATE_PREVENTED"
+    assert calls["prepare"] == 1
