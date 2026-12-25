@@ -89,10 +89,13 @@ def make_telegram_report_adapter(bot_token: str, chat_id: str, *, urlopen=None):
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with opener(request, timeout=10) as response:
-            status = int(getattr(response, "status", 200))
-            if status != 200:
-                raise RuntimeError("Telegram reporting failed with HTTP " + str(status))
+        try:
+            with opener(request, timeout=10) as response:
+                status = int(getattr(response, "status", 200))
+                if status != 200:
+                    raise RuntimeError("Telegram reporting failed with HTTP " + str(status))
+        except Exception:
+            raise RuntimeError("Telegram reporting transport failed") from None
 
     return report
 
