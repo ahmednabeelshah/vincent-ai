@@ -5,7 +5,7 @@ import torch
 import torch.nn as nn
 
 from vincent.frontier_autonomy.scientific_evaluation import SeedComparison, evaluate_paired_seed_acceptance, evaluate_task_accuracy, evaluate_retention_cross_entropy, run_matched_seed_comparisons, evaluate_reasoning_tasks
-from vincent.frontier_autonomy.native_research_lane import LaneAdapters, run_native_research_cycle, make_existing_inferaft_research_adapter
+from vincent.frontier_autonomy.native_research_lane import LaneAdapters, run_native_research_cycle, make_existing_inferaft_research_adapter, make_telegram_report_adapter
 
 
 def test_accuracy_and_retention_ce_are_distinct_metrics():
@@ -237,3 +237,27 @@ def test_existing_runner_persists_native_lane_state_without_new_scheduler():
     assert "native_research_lane.json" in store.values
     second = run_native_lane_cycle(store, adapters, now=1200, offline_fixture=True)
     assert second["status"] == "COOLDOWN"
+
+
+
+def test_telegram_adapter_sends_only_sanitized_receipt_fields():
+    from contextlib import nullcontext
+    captured = {}
+    class Response:
+        status = 200
+        def __enter__(self):
+            return self
+        def __exit__(self, *_):
+            return False
+    def opener(request, timeout):
+        import json
+        captured["url"] = request.full_url
+        captured["payload"] = json.loads(request.data.decode())
+        captured["timeout"] = timeout
+        return Response()
+    send = make_telegram_report_adapter("test-token", "test-chat", urlopen=opener)
+    send({"status":"COMPLETED","fingerprint":"abcdef0123456789","evaluation":{"decision":"ACCEPT"},"candidate":{"status":"CANDIDATE"},"private_prompt":"must not be sent"})
+    assert captured["payload"]["chat_id"] == "test-chat"
+    assert "private_prompt" not in captured["payload"]["text"]
+    assert "ACCEPT" in captured["payload"]["text"]
+    assert captured["timeout"] == 10
