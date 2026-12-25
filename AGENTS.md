@@ -354,3 +354,8 @@ This amendment does not authorize Databricks compute, GPU, paid services, a new 
 - Added a fixture verifying DeepSeek packed `w1.weight` and `weight_scale_inv` may resolve from separate Safetensors shard handles. Qwen gate/up and down split-shard extraction is also covered.
 - Latest local CPU verification: 11/11 synthetic tests passed; compileall passed. Latest CI is still the earlier successful run 51748162999 and does not include the cross-shard changes/new test. Do not claim current-head CI green.
 - No real source tensors or hashes imported; parent manifest and existing DeepSeek bank mapping remain unresolved.
+
+
+### Matched experiment metric contract extension (2026-12-25 UTC)
+
+The matched comparison now explicitly requires native-intelligence score, task accuracy, retention score, routing agreement, routing-load skew, interference score, CPU-hours, wall time and peak RSS. Missing metrics fail closed; all quality/retention/routing/interference gates must pass, CPU-hours must improve, and wall/RSS must not regress. Promotion remains disabled. Latest local synthetic suite remains 11/11 passed; this does not replace real paired evaluation.
