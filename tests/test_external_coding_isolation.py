@@ -36,3 +36,13 @@ class Boundary(unittest.TestCase):
             self.assertTrue(result["passed"], result)
             self.assertEqual(result["os_isolation"],"docker-network-none-read-only")
             self.assertFalse((root/"should-not-write").exists())
+
+    @unittest.skipUnless(os.environ.get("VINCENT_EXTERNAL_CPU_CONTAINER"), "Docker image only built in GitHub CPU CI")
+    def test_research_suite_dependencies_run_in_isolated_cpu_image(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        result = _run_command(
+            [sys.executable, "-m", "pytest", "-q", "tests/test_ws_knowledge.py"],
+            repo_root, timeout_seconds=120, max_ram_mb=4096,
+        )
+        self.assertTrue(result["passed"], result)
+        self.assertEqual(result["os_isolation"], "docker-network-none-read-only")

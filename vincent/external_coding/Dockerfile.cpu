@@ -1,4 +1,4 @@
 FROM python:3.12-slim-bookworm
 RUN python3 -m pip install --no-cache-dir --disable-pip-version-check \
-    numpy==2.2.6 PyYAML==6.0.2 pytest==8.4.2 safetensors==0.6.2 torch==2.11.0+cpu \
+    numpy==2.2.6 scipy==1.15.2 PyYAML==6.0.2 pytest==8.4.2 safetensors==0.6.2 torch==2.11.0+cpu \
     --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
