@@ -1,0 +1,71 @@
+import json, struct, unittest
+import torch
+from vincent.model_ingestion.native_ingestion import (
+    MemoryRangeSource, RangeReadError, build_isolated_candidate, build_matched_experiment_spec,
+    decode_deepseek_fp4, decode_scale_bytes, evaluate_matched_metrics, extract_axis0,
+    extract_qwen4_expert, fit_paired_bridge, read_safetensors_index, split_qwen4_expert,
+)
+
+class RangeTests(unittest.TestCase):
+    def test_axis0_reads_only_selected_slice(self):
+        h={"x":{"dtype":"U8","shape":[3,8],"data_offsets":[0,24]}}
+        b=json.dumps(h,separators=(",",":")).encode()
+        s=MemoryRangeSource(struct.pack("<Q",len(b))+b+bytes(range(24)))
+        ix=read_safetensors_index(s); before=s.bytes_read
+        x=extract_axis0(s,ix,"x",1,2)
+        self.assertEqual(x.data,bytes(range(8,16)))
+        self.assertEqual(s.bytes_read-before,8)
+        self.assertEqual(len(x.sha256),64)
+    def test_overlap_rejected(self):
+        h={"a":{"dtype":"U8","shape":[4],"data_offsets":[0,4]},"b":{"dtype":"U8","shape":[4],"data_offsets":[2,6]}}
+        b=json.dumps(h).encode(); s=MemoryRangeSource(struct.pack("<Q",len(b))+b+bytes(6))
+        with self.assertRaises(RangeReadError): read_safetensors_index(s)
+    def test_qwen_extracts_only_one_expert(self):
+        h={"model.language_model.layers.0.mlp.experts.gate_up_proj":{"dtype":"U8","shape":[2,4,3],"data_offsets":[0,24]},
+           "model.language_model.layers.0.mlp.experts.down_proj":{"dtype":"U8","shape":[2,3,2],"data_offsets":[24,36]}}
+        b=json.dumps(h,separators=(",",":")).encode(); s=MemoryRangeSource(struct.pack("<Q",len(b))+b+bytes(range(36)))
+        ix=read_safetensors_index(s); before=s.bytes_read
+        g,d=extract_qwen4_expert(s,ix,layer=0,expert_id=1,num_experts=2,hidden_size=3,intermediate_size=2)
+        self.assertEqual(g.data,bytes(range(12,24))); self.assertEqual(d.data,bytes(range(30,36)))
+        self.assertEqual(s.bytes_read-before,18)
+
+class AdapterTests(unittest.TestCase):
+    def test_deepseek_e2m1_low_nibble_first(self):
+        c=[1,2,3,4]*8; p=bytes(c[i]|(c[i+1]<<4) for i in range(0,32,2))
+        y=decode_deepseek_fp4(p,torch.full((1,1),2.),out_dim=1,in_dim=32)
+        self.assertEqual(y[0,:4].tolist(),[1.,2.,3.,4.])
+    def test_e4m3_scale(self):
+        s=torch.tensor([2.],dtype=torch.float8_e4m3fn)
+        self.assertEqual(decode_scale_bytes(s.view(torch.uint8).numpy().tobytes(),"F8_E4M3",(1,1)).item(),2.)
+    def test_qwen_fused_split(self):
+        g=torch.arange(24.).reshape(1,8,3); d=torch.arange(12.).reshape(1,3,4)
+        out=split_qwen4_expert(g,d,hidden_size=3,intermediate_size=4)
+        self.assertTrue(torch.equal(out["gate_proj.weight"],g[0,:4]))
+        self.assertTrue(torch.equal(out["up_proj.weight"],g[0,4:]))
+    def test_candidate_isolated_and_nonpromotable(self):
+        c=build_isolated_candidate(candidate_id="fixture",source_model="fixture",source_revision="r",
+            parent_manifest=b"parent",tensors={"w":torch.ones(2,3)})
+        self.assertEqual(c.semantic_coefficients,6); self.assertFalse(c.promotable)
+        self.assertEqual(len(c.tensor_hashes["w"]),64)
+
+class CalibrationTests(unittest.TestCase):
+    def test_paired_bridge_heldout(self):
+        torch.manual_seed(3); x=torch.randn(24,3); m=torch.tensor([[2.,0.],[0.,-1.],[.5,.25]])
+        y=x@m+torch.tensor([.2,-.1])
+        f=fit_paired_bridge(x,y,train_count=18,train_ids=[f"t{i}" for i in range(18)],
+                            heldout_ids=[f"h{i}" for i in range(6)])
+        self.assertLess(f.heldout_mse,1e-8)
+    def test_overlap_rejected(self):
+        with self.assertRaises(ValueError):
+            fit_paired_bridge(torch.ones(3,2),torch.ones(3,2),train_count=2,
+                              train_ids=["a","b"],heldout_ids=["b"])
+    def test_matched_experiment_gates(self):
+        spec=build_matched_experiment_spec(parent_manifest=b"p",dataset_manifest=b"d",
+            evaluation_panel=b"e",prompt_manifest=b"q",seeds=[1,2],token_budget=100,max_cpu_hours=.5)
+        self.assertFalse(spec["promotion_enabled"])
+        self.assertEqual(evaluate_matched_metrics({}, {})["verdict"],"INCOMPLETE")
+        b=dict(task_accuracy=.8,retention_score=.9,interference_score=.1,cpu_hours=2.,wall_seconds=100.,peak_rss_bytes=1000)
+        c=dict(task_accuracy=.8,retention_score=.9,interference_score=.1,cpu_hours=1.,wall_seconds=90.,peak_rss_bytes=900)
+        self.assertEqual(evaluate_matched_metrics(b,c)["verdict"],"PASS")
+
+if __name__=="__main__": unittest.main()
