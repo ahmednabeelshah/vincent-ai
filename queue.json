@@ -1,10 +1,10 @@
 {
   "discovery_inventory": {
-    "modules_with_linked_tests": 59,
-    "novel_experiments": 349,
-    "public_modules_inspected": 109,
+    "modules_with_linked_tests": 46,
+    "novel_experiments": 271,
+    "public_modules_inspected": 90,
     "test_files_inspected": 48,
-    "weaknesses_detected": 97
+    "weaknesses_detected": 73
   },
   "schema_version": 1,
   "tasks": [
@@ -2971,6 +2971,61 @@
       "test_ram_mb": 4096,
       "test_timeout_seconds": 600,
       "validation_note": "Fresh authorized low-risk validation task replacing CYCLE_DEADLINE task auto-research-9ff38595189af65bd17999acb1688ad9"
+    },
+    {
+      "context_paths": [
+        "tests/test_ws_knowledge.py",
+        "vincent/knowledge/syllogism.py"
+      ],
+      "editable_paths": [
+        "vincent/knowledge/syllogism.py"
+      ],
+      "experiment_spec": {
+        "experiment": "regression_or_efficiency",
+        "files": {
+          "vincent/knowledge/syllogism.py": "6bd1006ad7b5ebec02d9d40a1f0b18bab9577b08c3f3e3befeee407603a2ec9f"
+        },
+        "scopes": [
+          {
+            "branches": 1,
+            "kind": "function",
+            "loops": 2,
+            "name": "valid_forms",
+            "nodes": 89,
+            "path": "vincent/knowledge/syllogism.py"
+          }
+        ],
+        "test": "tests/test_ws_knowledge.py",
+        "test_sha256": "51a1962838b1323a4a0986c2924949addb30201fbb0c2cae6a9d4dfe968c5b85"
+      },
+      "generate_independent_acceptance_test": true,
+      "logical_base_sha": "d3e80fa5a142224f8f0e33ecfb3561e3f0fc93e5",
+      "opportunity_evidence": "e9c607e50cd9e4bfef3c984ba8645ef8dbc8aa65c04f1a0778cfa055870ce4a8",
+      "opportunity_id": "e9c607e50cd9e4bfef3c984ba8645ef8dbc8aa65c04f1a0778cfa055870ce4a8",
+      "owner_authorization": {
+        "allow_cpu_self_correction": true,
+        "authorized_task_id": "auto-research-e9c607e50cd9e4bfef3c984ba8645ef8",
+        "billing_status": "VERIFIED_FREE",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "owner_authorized": true,
+        "source": "Fresh owner-authorized bootstrap validation task after PR #125 re.compile fix (2026-12-25)"
+      },
+      "owner_authorized_live_cycles_started": 0,
+      "status": "QUEUED",
+      "target_branch": "main",
+      "task": "Independently inspect this evidence-selected research scope: vincent/knowledge/syllogism.py:valid_forms. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
+      "task_id": "auto-research-e9c607e50cd9e4bfef3c984ba8645ef8",
+      "test_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_ws_knowledge.py"
+      ],
+      "test_ram_mb": 4096,
+      "test_timeout_seconds": 600,
+      "validation_note": "Baseline passes validate_python_source(); previous SECURITY_VALIDATION hold preserved."
     }
   ]
 }
