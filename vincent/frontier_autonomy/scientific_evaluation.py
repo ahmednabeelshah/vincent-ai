@@ -44,6 +44,8 @@ class SeedComparison:
     candidate_throughput: float
     baseline_peak_rss_bytes: int
     candidate_peak_rss_bytes: int
+    baseline_retention_accuracy: float = 1.0
+    candidate_retention_accuracy: float = 1.0
 
 
 def _validate_batches(batches: Sequence[Tuple[torch.Tensor, torch.Tensor]]) -> None:
@@ -144,6 +146,7 @@ def evaluate_paired_seed_acceptance(
     *,
     minimum_accuracy_gain: float = 0.01,
     max_retention_ce_delta: float = 0.02,
+    max_retention_accuracy_drop: float = 0.01,
     min_throughput_ratio: float = 0.75,
     max_peak_rss_ratio: float = 1.10,
     minimum_seeds: int = 5,
@@ -159,7 +162,12 @@ def evaluate_paired_seed_acceptance(
         numeric.extend([
             x.baseline_accuracy, x.candidate_accuracy, x.baseline_retention_ce,
             x.candidate_retention_ce, x.baseline_throughput, x.candidate_throughput,
+            x.baseline_retention_accuracy, x.candidate_retention_accuracy,
         ])
+        if not (0.0 <= x.baseline_accuracy <= 1.0 and 0.0 <= x.candidate_accuracy <= 1.0
+                and 0.0 <= x.baseline_retention_accuracy <= 1.0 and 0.0 <= x.candidate_retention_accuracy <= 1.0
+                and x.baseline_retention_ce >= 0.0 and x.candidate_retention_ce >= 0.0):
+            return {"decision": "REJECT_INVALID_EVIDENCE", "reason": "METRIC_OUT_OF_DOMAIN", "seed_count": len(comparisons)}
         if x.baseline_throughput <= 0 or x.candidate_throughput <= 0 or x.baseline_peak_rss_bytes <= 0 or x.candidate_peak_rss_bytes <= 0:
             return {"decision": "REJECT_INVALID_EVIDENCE", "reason": "MISSING_OR_NONPOSITIVE_RESOURCE_METRIC", "seed_count": len(comparisons)}
     if not all(math.isfinite(v) for v in numeric):
@@ -170,11 +178,13 @@ def evaluate_paired_seed_acceptance(
     throughput_ratios = [x.candidate_throughput / x.baseline_throughput for x in comparisons]
     rss_ratios = [x.candidate_peak_rss_bytes / x.baseline_peak_rss_bytes for x in comparisons]
     retention_delta = statistics.mean(ce_deltas)
+    retention_accuracy_drops = [x.baseline_retention_accuracy - x.candidate_retention_accuracy for x in comparisons]
+    max_retention_accuracy_drop = max(retention_accuracy_drops)
     throughput_ratio = statistics.mean(throughput_ratios)
     rss_ratio = statistics.mean(rss_ratios)
     checks = {
         "accuracy_effect": lower > 0.0 and mean_gain >= minimum_accuracy_gain,
-        "retention_noninferiority": max(ce_deltas) <= max_retention_ce_delta,
+        "retention_noninferiority": max(ce_deltas) <= max_retention_ce_delta and max_retention_accuracy_drop <= max_retention_accuracy_drop,
         "throughput_noninferiority": min(throughput_ratios) >= min_throughput_ratio,
         "memory_budget": max(rss_ratios) <= max_peak_rss_ratio,
     }
@@ -185,6 +195,7 @@ def evaluate_paired_seed_acceptance(
         "accuracy_gain_mean": mean_gain,
         "accuracy_gain_ci95": [lower, upper],
         "retention_ce_delta_mean": retention_delta,
+        "retention_accuracy_drop_max": max_retention_accuracy_drop,
         "throughput_ratio_mean": throughput_ratio,
         "peak_rss_ratio_mean": rss_ratio,
         "per_seed_accuracy_gains": gains,
@@ -242,5 +253,7 @@ def run_matched_seed_comparisons(
             candidate_throughput=treatment_bench.examples_per_second,
             baseline_peak_rss_bytes=control_bench.peak_rss_bytes,
             candidate_peak_rss_bytes=treatment_bench.peak_rss_bytes,
+            baseline_retention_accuracy=control_retention.accuracy,
+            candidate_retention_accuracy=treatment_retention.accuracy,
         ))
     return rows
