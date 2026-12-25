@@ -141,6 +141,151 @@ class TestInterruptedRecoveryAndQuotaLeakage(unittest.TestCase):
             self.assertEqual(snap["expired_uncertain_tokens"], DEFAULT_INTERRUPTED_RUN_UNCERTAIN_TOKENS)
             self.assertEqual(snap["vincent_used_tokens"], DEFAULT_INTERRUPTED_RUN_UNCERTAIN_TOKENS)
 
+    def test_claim_recovers_cycle_deadline_once_and_never_retries_security_hold(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            (state / "journal.json").write_text(
+                json.dumps({"schema_version": 1, "entries": {}, "active": None}),
+                encoding="utf-8",
+            )
+            (state / "queue.json").write_text(
+                json.dumps({
+                    "schema_version": 1,
+                    "tasks": [
+                        {
+                            "task_id": "t-sec-hold",
+                            "status": "REVIEW_HOLD",
+                            "last_error_code": "SECURITY_VALIDATION",
+                            "target_branch": "main",
+                            "owner_authorized_live_cycles_started": 1,
+                            "owner_authorization": {
+                                "owner_authorized": True,
+                                "authorized_task_id": "t-sec-hold",
+                                "billing_status": "VERIFIED_FREE",
+                                "cost_risk_accepted": True,
+                                "maximum_live_cycles": 1,
+                            },
+                        },
+                        {
+                            "task_id": "t-deadline-1",
+                            "status": "REVIEW_HOLD",
+                            "last_error_code": "CYCLE_DEADLINE",
+                            "last_patch_sha256": "a" * 64,
+                            "target_branch": "main",
+                            "owner_authorized_live_cycles_started": 1,
+                            "owner_authorization": {
+                                "owner_authorized": True,
+                                "authorized_task_id": "t-deadline-1",
+                                "billing_status": "VERIFIED_FREE",
+                                "cost_risk_accepted": True,
+                                "maximum_live_cycles": 1,
+                            },
+                        },
+                    ],
+                }),
+                encoding="utf-8",
+            )
+            args = argparse.Namespace(state_dir=str(state), run_id="run-dl-1", lease_seconds=900)
+            with mock.patch.dict("os.environ", {"GITHUB_OUTPUT": ""}):
+                rc = worker.command_claim(args)
+            self.assertEqual(rc, 0)
+            q = json.loads((state / "queue.json").read_text(encoding="utf-8"))
+            by_id = {t["task_id"]: t for t in q["tasks"]}
+            # Security hold must never auto-recover.
+            self.assertEqual(by_id["t-sec-hold"]["status"], "REVIEW_HOLD")
+            self.assertEqual(by_id["t-sec-hold"].get("auto_recovery_attempts", 0), 0)
+            # CYCLE_DEADLINE recovers once.
+            self.assertEqual(by_id["t-deadline-1"]["auto_recovery_attempts"], 1)
+            self.assertEqual(by_id["t-deadline-1"]["last_recovered_from"], "CYCLE_DEADLINE")
+            self.assertEqual(by_id["t-deadline-1"]["owner_authorized_live_cycles_started"], 1)
+
+            # Second CYCLE_DEADLINE must NOT auto-recover again.
+            q["tasks"][1]["status"] = "REVIEW_HOLD"
+            q["tasks"][1]["last_error_code"] = "CYCLE_DEADLINE"
+            (state / "queue.json").write_text(json.dumps(q), encoding="utf-8")
+            (state / "journal.json").write_text(
+                json.dumps({"schema_version": 1, "entries": {}, "active": None}),
+                encoding="utf-8",
+            )
+            args2 = argparse.Namespace(state_dir=str(state), run_id="run-dl-2", lease_seconds=900)
+            with mock.patch.dict("os.environ", {"GITHUB_OUTPUT": ""}):
+                worker.command_claim(args2)
+            q2 = json.loads((state / "queue.json").read_text(encoding="utf-8"))
+            by_id2 = {t["task_id"]: t for t in q2["tasks"]}
+            self.assertEqual(by_id2["t-deadline-1"]["status"], "REVIEW_HOLD")
+            self.assertEqual(by_id2["t-deadline-1"]["auto_recovery_attempts"], 1)
+
+    def test_classify_unclaimed_reason_separates_all_statuses(self):
+        now = 1000.0
+        self.assertEqual(
+            worker._classify_unclaimed_reason(items=[], policy=None, policy_status=None, unresolved_quota=True, now=now),
+            "QUOTA_EXHAUSTED",
+        )
+        self.assertEqual(
+            worker._classify_unclaimed_reason(items=[], policy=None, policy_status=None, unresolved_quota=False, now=now),
+            "QUEUE_EMPTY",
+        )
+        self.assertEqual(
+            worker._classify_unclaimed_reason(
+                items=[{"task_id": "t1", "status": "PROVIDER_COOLDOWN", "next_attempt_at": now + 600}],
+                policy=None,
+                policy_status=None,
+                unresolved_quota=False,
+                now=now,
+            ),
+            "PROVIDER_COOLDOWN",
+        )
+        pol = {"validation_task_id": "val-task-1"}
+        self.assertEqual(
+            worker._classify_unclaimed_reason(
+                items=[{"task_id": "val-task-1", "status": "REVIEW_HOLD", "last_error_code": "CYCLE_DEADLINE"}],
+                policy=pol,
+                policy_status="PENDING_LIVE_VALIDATION",
+                unresolved_quota=False,
+                now=now,
+            ),
+            "VALIDATION_TASK_FAILED",
+        )
+        self.assertEqual(
+            worker._classify_unclaimed_reason(
+                items=[{"task_id": "val-task-1", "status": "REVIEW_HOLD", "last_error_code": "SECURITY_VALIDATION"}],
+                policy=pol,
+                policy_status="PENDING_LIVE_VALIDATION",
+                unresolved_quota=False,
+                now=now,
+            ),
+            "SECURITY_OR_PROVIDER_HOLD",
+        )
+        self.assertEqual(
+            worker._classify_unclaimed_reason(
+                items=[],
+                policy=pol,
+                policy_status="PENDING_LIVE_VALIDATION",
+                unresolved_quota=False,
+                now=now,
+            ),
+            "PENDING_LIVE_VALIDATION",
+        )
+
+    def test_standing_dashboard_reflects_verified_free_and_automerge(self):
+        from vincent.external_coding import standing
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            policy = {
+                "schema_version": 3,
+                "policy_id": "vincent-external-research-20261224-v2-deepseek",
+                "enabled": True,
+                "owner_authorized": True,
+                "billing_status": "VERIFIED_FREE",
+                "cost_risk_accepted": True,
+                "validation_task_id": "val-task-1",
+                "discovery_scope": "public-research-python",
+                "auto_merge_low_risk": True,
+            }
+            md = standing.dashboard(state, {"tasks": []}, {"entries": {}}, policy)
+            self.assertIn("Billing: VERIFIED_FREE", md)
+            self.assertIn("Low-risk auto-merge: enabled", md)
+
 
 if __name__ == "__main__":
     unittest.main()

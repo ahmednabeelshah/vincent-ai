@@ -234,6 +234,48 @@ def _validate_task_authorization(task: dict) -> int:
     return max_cycles
 
 
+def _classify_unclaimed_reason(
+    *,
+    items: list,
+    policy: dict | None,
+    policy_status: str | None,
+    unresolved_quota: bool,
+    now: float,
+) -> str:
+    """Return a precise, non-conflated claim rejection reason."""
+    if unresolved_quota:
+        return "QUOTA_EXHAUSTED"
+    if policy and policy_status == "PENDING_LIVE_VALIDATION":
+        val_id = policy.get("validation_task_id")
+        val_task = next(
+            (t for t in items if isinstance(t, dict) and t.get("task_id") == val_id),
+            None,
+        )
+        if val_task is not None:
+            v_status = str(val_task.get("status") or "")
+            v_err = str(val_task.get("last_error_code") or "")
+            if v_status == "PROVIDER_HOLD" or v_err in standing.HOLD_CODES:
+                return "SECURITY_OR_PROVIDER_HOLD"
+            if v_status == "REVIEW_HOLD" and (
+                v_err.startswith("PATCH_")
+                or v_err in ("CYCLE_DEADLINE", "ENGINE_FAILURE", "OWNER_LIVE_CYCLE_LIMIT")
+            ):
+                return "VALIDATION_TASK_FAILED"
+        return "PENDING_LIVE_VALIDATION"
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        if item.get("status") == "PROVIDER_COOLDOWN":
+            try:
+                if float(item.get("next_attempt_at")) > now:
+                    return "PROVIDER_COOLDOWN"
+            except (TypeError, ValueError, OverflowError):
+                return "PROVIDER_COOLDOWN"
+    if any(isinstance(t, dict) and t.get("status") in ("QUEUED", "REPAIR_PENDING") for t in items):
+        return "NO_ELIGIBLE_TASK"
+    return "QUEUE_EMPTY"
+
+
 def command_claim(args) -> int:
     """Serialize admission across concurrent processes sharing the durable state directory.
 
@@ -298,25 +340,36 @@ def _command_claim_with_lock(args) -> int:
         journal["active"] = None
         _write_json(journal_path, journal)
     # Bounded automatic recovery (at most once per task) for VERIFIED_FREE tasks
-    # interrupted by lease expiry or cancellation without producing a patch.
+    # interrupted by lease expiry, cancellation, or CYCLE_DEADLINE.
     # Never retries security, billing, auth, or quota holds, and never replays a run_id.
+    recoverable_incomplete = {"INTERRUPTED_LEASE", "CYCLE_TIMEOUT_CANCELLED", None}
     recovered_any = False
     for item in queue.get("tasks", []):
         if not isinstance(item, dict):
             continue
         auth = item.get("owner_authorization") or {}
-        if (
-            auth.get("billing_status") == "VERIFIED_FREE"
-            and item.get("status") == "HOLD_INCOMPLETE_RECEIPT"
-            and item.get("last_error_code") in ("INTERRUPTED_LEASE", "CYCLE_TIMEOUT_CANCELLED", None)
-            and int(item.get("auto_recovery_attempts", 0) or 0) < 1
+        if auth.get("billing_status") != "VERIFIED_FREE":
+            continue
+        if int(item.get("auto_recovery_attempts", 0) or 0) >= 1:
+            continue
+        if int(item.get("owner_authorized_live_cycles_started", 0) or 0) > 1:
+            continue
+        err = item.get("last_error_code")
+        is_incomplete = (
+            item.get("status") == "HOLD_INCOMPLETE_RECEIPT"
+            and err in recoverable_incomplete
             and not item.get("last_patch_sha256")
-            and int(item.get("owner_authorized_live_cycles_started", 0) or 0) <= 1
-        ):
+        )
+        is_deadline = (
+            item.get("status") == "REVIEW_HOLD"
+            and err == "CYCLE_DEADLINE"
+        )
+        if is_incomplete or is_deadline:
             item["status"] = "QUEUED"
             item["auto_recovery_attempts"] = int(item.get("auto_recovery_attempts", 0) or 0) + 1
             item["owner_authorized_live_cycles_started"] = 0
             item.pop("owner_authorized_live_cycle_completed_at", None)
+            item["last_recovered_from"] = err or "INCOMPLETE_RECEIPT"
             recovered_any = True
     if recovered_any:
         _write_json(queue_path, queue)
@@ -325,8 +378,9 @@ def _command_claim_with_lock(args) -> int:
         try:
             DailyTokenLedger(state).ensure_safe_to_claim(min_tokens=1024)
         except CodingEngineError as exc:
-            print(json.dumps({"claimed": False, "reason": getattr(exc, "code", "QUOTA_STATE_UNAVAILABLE")}))
-            _emit_output(claimed=False, task_id="", target_branch="")
+            reason = getattr(exc, "code", "QUOTA_STATE_UNAVAILABLE")
+            print(json.dumps({"claimed": False, "reason": reason}))
+            _emit_output(claimed=False, task_id="", target_branch="", reason=reason)
             return 0
     # Enforce 15-minute DeepSeek research cadence while controller monitors every 5 minutes (0 tokens).
     min_interval = int(os.environ.get("VINCENT_DEEPSEEK_MIN_INTERVAL_SECONDS", "900") or "900")
@@ -335,18 +389,19 @@ def _command_claim_with_lock(args) -> int:
         if last_claim > 0 and (now - last_claim) < min_interval:
             remaining_s = int(min_interval - (now - last_claim))
             print(json.dumps({"claimed": False, "reason": "DEEPSEEK_CADENCE_COOLDOWN", "retry_in_seconds": remaining_s}))
-            _emit_output(claimed=False, task_id="", target_branch="")
+            _emit_output(claimed=False, task_id="", target_branch="", reason="DEEPSEEK_CADENCE_COOLDOWN")
             return 0
     policy = standing.read_policy(state)
+    policy_status = None
     if policy:
-        status = standing.standing_status(state, queue, journal, policy)
-        if status in ("OWNER_REVOKED", "PROVIDER_OR_SECURITY_HOLD"):
+        policy_status = standing.standing_status(state, queue, journal, policy)
+        if policy_status in ("OWNER_REVOKED", "PROVIDER_OR_SECURITY_HOLD"):
             (state / "DASHBOARD.md").write_text(standing.dashboard(state, queue, journal, policy))
-            print(json.dumps({"claimed": False, "reason": status}))
-            _emit_output(claimed=False, task_id="", target_branch="")
+            print(json.dumps({"claimed": False, "reason": policy_status, "standing_status": policy_status}))
+            _emit_output(claimed=False, task_id="", target_branch="", reason=policy_status)
             return 0
         eligible = {"QUEUED", "REPAIR_PENDING", "PROVIDER_COOLDOWN"}
-        if status == "ACTIVE" and not any(t.get("status") in eligible for t in queue["tasks"]):
+        if policy_status == "ACTIVE" and not any(t.get("status") in eligible for t in queue["tasks"]):
             standing.discover(Path(__file__).resolve().parents[2], queue, policy)
             _write_json(queue_path, queue)
         (state / "DASHBOARD.md").write_text(standing.dashboard(state, queue, journal, policy))
@@ -354,7 +409,7 @@ def _command_claim_with_lock(args) -> int:
     resume_from_cooldown = False
     queue_changed = False
     items = queue.get("tasks", [])
-    if policy and status == "PENDING_LIVE_VALIDATION":
+    if policy and policy_status == "PENDING_LIVE_VALIDATION":
         items = [t for t in items if t.get("task_id") == policy["validation_task_id"]]
     cooldowns = [item for item in items if isinstance(item, dict) and item.get("status") == "PROVIDER_COOLDOWN"]
     unresolved_quota = any(isinstance(item, dict) and item.get("status") == "PROVIDER_HOLD"
@@ -362,11 +417,11 @@ def _command_claim_with_lock(args) -> int:
     for item in ([] if unresolved_quota else (cooldowns if cooldowns else items)):
         if not isinstance(item, dict):
             continue
-        status = item.get("status", "QUEUED")
-        if status in ("QUEUED", "REPAIR_PENDING"):
+        item_status = item.get("status", "QUEUED")
+        if item_status in ("QUEUED", "REPAIR_PENDING"):
             task = item
             break
-        if status == "PROVIDER_COOLDOWN":
+        if item_status == "PROVIDER_COOLDOWN":
             try:
                 deadline = float(item.get("next_attempt_at"))
             except (TypeError, ValueError, OverflowError):
@@ -404,7 +459,7 @@ def _command_claim_with_lock(args) -> int:
             journal["active"] = None
             _write_json(journal_path, journal)
             print(json.dumps({"claimed": False, "reason": "OWNER_AUTHORIZATION_REQUIRED"}))
-            _emit_output(claimed=False, task_id="", target_branch="")
+            _emit_output(claimed=False, task_id="", target_branch="", reason="OWNER_AUTHORIZATION_REQUIRED")
             return 0
         started = int(task.get("owner_authorized_live_cycles_started", 0) or 0)
         cpu_resume = (task.get("status") == "REPAIR_PENDING"
@@ -420,7 +475,7 @@ def _command_claim_with_lock(args) -> int:
                 journal["active"] = None
                 _write_json(journal_path, journal)
                 print(json.dumps({"claimed": False, "reason": "INVALID_COOLDOWN_RESUME"}))
-                _emit_output(claimed=False, task_id="", target_branch="")
+                _emit_output(claimed=False, task_id="", target_branch="", reason="INVALID_COOLDOWN_RESUME")
                 return 0
             if resume_from_cooldown:
                 task["provider_resume_count"] = int(task.get("provider_resume_count", 0) or 0) + 1
@@ -433,7 +488,7 @@ def _command_claim_with_lock(args) -> int:
                 journal["active"] = None
                 _write_json(journal_path, journal)
                 print(json.dumps({"claimed": False, "reason": "OWNER_LIVE_CYCLE_LIMIT"}))
-                _emit_output(claimed=False, task_id="", target_branch="")
+                _emit_output(claimed=False, task_id="", target_branch="", reason="OWNER_LIVE_CYCLE_LIMIT")
                 return 0
             task["owner_authorized_live_cycles_started"] = started + 1
             task["owner_authorized_live_cycle_started_at"] = int(now)
@@ -443,8 +498,20 @@ def _command_claim_with_lock(args) -> int:
         if queue_changed:
             _write_json(queue_path, queue)
         _write_json(journal_path, journal)
-        print(json.dumps({"claimed": False, "reason": "QUEUE_EMPTY_OR_COOLDOWN"}))
-        _emit_output(claimed=False, task_id="", target_branch="")
+        reason = _classify_unclaimed_reason(
+            items=items,
+            policy=policy,
+            policy_status=policy_status,
+            unresolved_quota=unresolved_quota,
+            now=now,
+        )
+        payload: dict[str, Any] = {"claimed": False, "reason": reason}
+        if policy_status:
+            payload["standing_status"] = policy_status
+        if policy and policy_status == "PENDING_LIVE_VALIDATION":
+            payload["validation_task_id"] = policy["validation_task_id"]
+        print(json.dumps(payload, sort_keys=True))
+        _emit_output(claimed=False, task_id="", target_branch="", reason=reason)
         return 0
     if queue_changed or resume_from_cooldown:
         _write_json(queue_path, queue)
@@ -770,7 +837,8 @@ def command_propose(args) -> int:
                     "verification",
                     [{"role": "system", "content": "Output only valid, safe Python pytest code. No prose or fences."},
                      {"role": "user", "content": acc_prompt}],
-                    deadline=min(cycle_started + 120.0, max(cycle_started + 15.0, cycle_deadline - 240.0)),
+                    deadline=min(cycle_started + 90.0, max(cycle_started + 15.0, cycle_deadline - 240.0)),
+                    stream=False,
                 )
                 raw_acc = str(acc_resp.text or "").strip()
                 raw_acc = re.sub(r"^```(?:python)?\s*", "", raw_acc)
