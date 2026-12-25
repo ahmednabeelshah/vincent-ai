@@ -302,8 +302,8 @@ def test_adaptive_expansion_requires_prior_paired_seed_acceptance(tmp_path):
             "seed_count": 5,
             "accuracy_gain_mean": 0.02,
             "retention_ce_delta_mean": 0.001,
-            "candidate_examples_per_sec": 100.0,
-            "baseline_examples_per_sec": 100.0,
+            "candidate_tokens_per_sec": 100.0,
+            "baseline_tokens_per_sec": 100.0,
             "candidate_peak_rss_bytes": 1024,
         },
     )
