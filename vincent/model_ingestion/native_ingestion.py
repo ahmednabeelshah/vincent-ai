@@ -34,7 +34,7 @@ class ExtractedTensor:
 _DTYPE_BYTES = {"BOOL":1,"U8":1,"I8":1,"I16":2,"U16":2,"F16":2,"BF16":2,
  "I32":4,"U32":4,"F32":4,"I64":8,"U64":8,"F64":8,"F8_E4M3":1,
  "F8_E4M3FN":1,"F8_E5M2":1,"F8_E8M0":1,"F8_E8M0FNU":1}
-_CONTENT_RANGE = re.compile(r"^bytes (\\d+)-(\\d+)/(\\d+)$")
+_CONTENT_RANGE = re.compile(r"^bytes (\d+)-(\d+)/(\d+)$")
 
 class HTTPRangeSource:
     """Require exact HTTP 206 responses; never fall back to a full-object GET."""
