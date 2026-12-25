@@ -37,14 +37,14 @@ H-003's native constant-gradient mechanics probe measured FactoredAdamW step tim
 ## Acceptance criteria
 
 Three paired seeds, same immutable checkpoint, training rows, held-out rows, batch order, task prompts and CPU runtime:
-- 95% CI for exact-answer delta contained within [-1.5, +1.5] percentage points;
+- 95% CI lower bound for exact-answer delta >= -1.5 percentage points (non-inferiority; genuine measured improvements are allowed);
 - held-out CE delta <= +0.10;
 - actual optimizer state <= 10% of FP32 AdamW state;
 - candidate training time at least 2% faster than AdamW;
 - finite losses, gradients and parameters;
 - exact checkpoint provenance and inventory verified, zero checkpoint writes, zero publication.
 
-Reject if finite/integrity checks fail, parity CI is outside the gate, retention CE delta exceeds +0.25, state ratio exceeds 0.10, or candidate is slower than baseline. Otherwise leave INCONCLUSIVE unless all acceptance conditions pass. No speed-only acceptance.
+Reject if finite/integrity checks fail, the exact-answer CI lower bound is below -1.5 pp, retention CE delta exceeds +0.25, state ratio exceeds 0.10, or candidate is slower than baseline. Otherwise leave INCONCLUSIVE unless all acceptance conditions pass. No speed-only acceptance.
 
 ## Gate and retry semantics
 
