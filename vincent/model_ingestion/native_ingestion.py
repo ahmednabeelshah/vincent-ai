@@ -290,8 +290,25 @@ def build_matched_experiment_spec(*,parent_manifest:bytes,dataset_manifest:bytes
     return {"parent_sha256":h(parent_manifest),"dataset_sha256":h(dataset_manifest),
       "evaluation_sha256":h(evaluation_panel),"prompt_sha256":h(prompt_manifest),"seeds":list(seeds),
       "token_budget":token_budget,"max_cpu_hours":max_cpu_hours,"baseline":"27-bank-reference",
-      "candidate":"28-bank-isolated-candidate","promotion_enabled":False,"hardware":"authorized-free-cpu-only"}
+      "candidate":"28-bank-isolated-candidate","promotion_enabled":False,"hardware":"authorized-free-cpu-only",\n      "required_metrics":["native_intelligence_score","task_accuracy","retention_score","routing_agreement",\n        "routing_load_skew","interference_score","cpu_hours","wall_seconds","peak_rss_bytes"]}
 
+def evaluate_matched_metrics(baseline:Dict[str,float],candidate:Dict[str,float],*,
+    accuracy_tolerance:float=0.,retention_tolerance:float=0.,interference_tolerance:float=0.,
+    routing_skew_tolerance:float=0.):
+    required={"native_intelligence_score","task_accuracy","retention_score","routing_agreement",
+      "routing_load_skew","interference_score","cpu_hours","wall_seconds","peak_rss_bytes"}
+    if required-baseline.keys() or required-candidate.keys(): return {"verdict":"INCOMPLETE","promotion_enabled":False}
+    checks={"native_intelligence_noninferior":candidate["native_intelligence_score"]>=baseline["native_intelligence_score"],
+      "task_accuracy_noninferior":candidate["task_accuracy"]>=baseline["task_accuracy"]-accuracy_tolerance,
+      "retention_noninferior":candidate["retention_score"]>=baseline["retention_score"]-retention_tolerance,
+      "routing_agreement_noninferior":candidate["routing_agreement"]>=baseline["routing_agreement"],
+      "routing_load_skew_noninferior":candidate["routing_load_skew"]<=baseline["routing_load_skew"]+routing_skew_tolerance,
+      "interference_noninferior":candidate["interference_score"]<=baseline["interference_score"]+interference_tolerance,
+      "cpu_hours_improved":candidate["cpu_hours"]<baseline["cpu_hours"],
+      "wall_time_not_regressed":candidate["wall_seconds"]<=baseline["wall_seconds"],
+      "peak_rss_not_regressed":candidate["peak_rss_bytes"]<=baseline["peak_rss_bytes"]}
+    return {"verdict":"PASS" if all(checks.values()) else "REJECT","checks":checks,
+      "promotion_enabled":False,"independent_review_and_checkpoint_CAS_required":True}
 def evaluate_matched_metrics(baseline:Dict[str,float],candidate:Dict[str,float],*,accuracy_tolerance:float=0.,
     retention_tolerance:float=0.,interference_tolerance:float=0.):
     required={"task_accuracy","retention_score","interference_score","cpu_hours","wall_seconds","peak_rss_bytes"}
