@@ -39,10 +39,10 @@ _CONTENT_RANGE = re.compile(r"^bytes (\d+)-(\d+)/(\d+)$")
 class HTTPRangeSource:
     """Require exact HTTP 206 responses; never fall back to a full-object GET."""
     def __init__(self, url: str, *, timeout: float=30.0, headers: Mapping[str,str]|None=None,
-                 max_range_bytes: int=64*1024*1024):
+                 max_range_bytes: int=128*1024*1024):
         if not url.startswith(("https://","http://")): raise ValueError("Only HTTP(S) sources are supported")
         self.url, self.timeout, self.headers = url, timeout, dict(headers or {})
-        self.max_range_bytes, self.size = max_range_bytes, None
+        self.max_range_bytes, self.size, self.bytes_read = max_range_bytes, None, 0
     def read(self, start: int, length: int) -> bytes:
         if start < 0 or length <= 0 or length > self.max_range_bytes: raise RangeReadError("Invalid or over-budget range")
         end=start+length-1
@@ -55,11 +55,17 @@ class HTTPRangeSource:
                 if not m or tuple(map(int,m.groups()[:2])) != (start,end): raise RangeReadError("Incorrect or missing Content-Range")
                 total=int(m.group(3))
                 if self.size is not None and total != self.size: raise RangeReadError("Remote object size changed")
+                if response.headers.get("Content-Encoding","identity") != "identity":
+                    raise RangeReadError("Encoded range response is not byte-identical")
+                content_length=response.headers.get("Content-Length")
+                if content_length is not None and int(content_length) != length:
+                    raise RangeReadError("Incorrect Content-Length for requested range")
                 self.size=total
                 data=response.read(length+1)
         except urllib.error.HTTPError as exc: raise RangeReadError(f"HTTP range failed: {exc.code}") from exc
         except urllib.error.URLError as exc: raise RangeReadError(f"HTTP range failed: {exc.reason}") from exc
         if len(data) != length: raise RangeReadError("Truncated or oversized range response")
+        self.bytes_read += length
         return data
 
 class MemoryRangeSource:
