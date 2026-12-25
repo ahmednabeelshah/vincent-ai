@@ -1,3 +1,24 @@
+## Batch 3 Monitoring ACL Repair and MCP Access Recovery, 2026-12-25 UTC
+
+- **Root cause of `"Monitoring not authorized"` on Batch 3**: Job `944927129470496` (run `421849029666980`, commit `525ce9a7c35aecff22395fc5ea21b6ee1f9ce230`, `run_as` SP `25bdd244-46f5-4d44-a661-d040d7624235`) was created with `dipsarlife@gmail.com` as `IS_OWNER` and inherited `admins: CAN_MANAGE`, missing the explicit service-principal ACLs present on Batch 2 job `802778021441688` (`Vincent-GPU-Executor` and `Vincent Watcher`).
+- **Live ACL fix applied**: `PATCH /api/2.0/permissions/jobs/944927129470496` returned `200 OK`, granting least-privilege `CAN_VIEW` to `Vincent-GPU-Executor` (`15e99066-240e-4337-9ba3-c3bfdc164ed7`) and `Vincent Watcher` (`dc3a0d31-305f-4a29-8ceb-81025d9f0380`). `dipsarlife@gmail.com` remains `IS_OWNER`. Batch 3 run `421849029666980` remained `RUNNING` with zero duplicate jobs. Primary ChatGPT coordinator live retry after ACL update is still required before declaring MCP monitoring restored end-to-end.
+- **Unity Catalog Volume ACL matrix (live readback)**:
+  - `workspace.default.vincent_parent_readonly`: `Vincent-GPU-Runner` (`25bdd244...`) = `READ_VOLUME` only. Authoritative V9B archive intact (`VINCent_COMPLETE.json` sha256 `7c01060895a799abf779dda3887e5fff8c76903e7d485367b35d0a4234ea9e93`, `manifest_sha256` `bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661`, `645` tensors, `27` peers, `839,101,658` B, `public_distribution: false`).
+  - `workspace.default.vincent_checkpoint_sync`: `vincent-checkpoint-sync` (`18be4dba-8724-4a92-aae1-461d83bb3e1b`) = `READ_VOLUME`, `WRITE_VOLUME`.
+  - `workspace.default.vincent_checkpoints`: `Vincent-GPU-Runner` (`25bdd244...`) and `Vincent-GPU-Executor` (`15e99066...`) = `READ_VOLUME`, `WRITE_VOLUME`.
+  - `workspace.default.vincent_research_state`: `Vincent-GPU-Runner` (`25bdd244...`) = `READ_VOLUME`, `WRITE_VOLUME`.
+  - **Gap**: `vincent-checkpoint-sync` (`18be4dba...`) lacks `READ_VOLUME` on `vincent_parent_readonly` and `vincent_checkpoints`. To enable PR #107's `checkpoint-read-only.mjs` adapter against the private V9B archive, owner must approve/grant `READ_VOLUME` (read-only) to `18be4dba-8724-4a92-aae1-461d83bb3e1b` on `workspace.default.vincent_parent_readonly` (and optionally `vincent_checkpoints`).
+- **Cloudflare Worker (`vincent-general-mcp`) status**:
+  - Patch modules (`checkpoint-authz.mjs`, `checkpoint-read-only.mjs`, `prepare-general-worker.mjs`) remain on PR #107 (`research/native-adaptive-audit-20261225`, `f58e099`). All `16/16` Node tests passed locally.
+  - Baseline: deployment `284ba279-afce-4649-a58c-5a80b51e4d3d`, `general-worker.mjs` SHA-256 `5b11a62cbdad60cd5fb1deaa9afefc15e06c73df3bb94a9061cf75f034f80e27` -> patched `379395975bfd0657b92dee1c4056f865069f8b55bee416aef3ac022edcfb3253` (`42` modules, `57` bindings preserved).
+  - **Deployment blocked in this VM**: `CLOUDFLARE_API_TOKEN` / `CF_API_TOKEN` are unset, and Auth0 RBAC `permissions[]` projection requires Auth0 dashboard configuration (`Add Permissions in the Access Token` on the MCP API audience).
+  - **Exact deployment procedure (run with owner Cloudflare token after Auth0 RBAC toggle and zero-cost confirmation)**:
+    1. Re-fetch live `vincent-general-mcp` modules and verify `general-worker.mjs` SHA-256 matches `5b11a62cbdad60cd5fb1deaa9afefc15e06c73df3bb94a9061cf75f034f80e27`.
+    2. Run `node cloudflare/worker-patches/prepare-general-worker.mjs` from PR #107 to produce patched `general-worker.mjs` (`37939597...`).
+    3. Upload new version with all `41` existing modules + `checkpoint-read-only.mjs` (`1068578c...`), keeping all `57` bindings, compatibility date `2026-12-11`, and routes unchanged.
+    4. Run live MCP discovery (`tools/list`) confirming `vincent_general_checkpoint_read` and `vincent_general_cpu_prepare`, then run a single bounded metadata read on `parent_readonly/native_sampled_recovery_v9b/VINCent_COMPLETE.json`.
+- **Spend**: INR 0.
+
 ## External Coding Recovery v2 (2M/5h Rolling Quota & PR #105 Finding), 2026-12-25 UTC
 
 - Inspected PR #105 (`research/external-coding-recovery-20261224`, head `94e231c`): confirmed `vincent/external_coding/quota.py` has `0` additions and `844` deletions (wiped empty). Do not merge PR #105.
