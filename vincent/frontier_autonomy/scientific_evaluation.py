@@ -25,6 +25,14 @@ class TaskMetrics:
 
 
 @dataclass(frozen=True)
+class ReasoningTaskMetrics:
+    accuracy: float
+    correct: int
+    total: int
+    per_task: List[Dict[str, Any]]
+
+
+@dataclass(frozen=True)
 class InferenceMetrics:
     examples_per_second: float
     mean_latency_ms: float
@@ -52,6 +60,8 @@ def _validate_batches(batches: Sequence[Tuple[torch.Tensor, torch.Tensor]]) -> N
     if not batches:
         raise ValueError("Evaluation batch set must not be empty")
     for logits_x, targets in batches:
+        if targets.numel() == 0:
+            raise ValueError("Evaluation target batch must not be empty")
         if logits_x.ndim < 2 or targets.ndim != 1:
             raise ValueError("Classification batches require features and 1-D class-index targets")
         if targets.dtype not in (torch.int8, torch.int16, torch.int32, torch.int64, torch.uint8):
@@ -75,6 +85,36 @@ def evaluate_task_accuracy(model: nn.Module, batches: Sequence[Tuple[torch.Tenso
         correct += int((logits.argmax(dim=-1) == targets).sum().item())
         total += int(targets.numel())
     return TaskMetrics(accuracy=correct / total, cross_entropy=ce_sum / total, examples=total, tokens=total)
+
+
+
+
+def evaluate_reasoning_tasks(
+    predict: Callable[[Any], str],
+    tasks: Sequence[Dict[str, Any]],
+    *,
+    scorer: Callable[[str, str], bool] | None = None,
+) -> ReasoningTaskMetrics:
+    """Score frozen reasoning tasks by exact answer or an explicit rubric scorer.
+
+    Each task must contain `input` and `expected`. The default scorer is strict
+    case/whitespace-normalized exact match, not a language-model confidence proxy.
+    """
+    if not tasks:
+        raise ValueError("Reasoning task suite must not be empty")
+    score = scorer or (lambda actual, expected: " ".join(actual.casefold().split()) == " ".join(expected.casefold().split()))
+    rows: List[Dict[str, Any]] = []
+    correct = 0
+    for index, task in enumerate(tasks):
+        if not isinstance(task, dict) or "input" not in task or not isinstance(task.get("expected"), str):
+            raise ValueError(f"Invalid reasoning task at index {index}")
+        prediction = predict(task["input"])
+        if not isinstance(prediction, str):
+            raise TypeError("Reasoning predictor must return text")
+        passed = bool(score(prediction, task["expected"]))
+        correct += int(passed)
+        rows.append({"task_id": str(task.get("id", index)), "correct": passed})
+    return ReasoningTaskMetrics(accuracy=correct / len(tasks), correct=correct, total=len(tasks), per_task=rows)
 
 
 def evaluate_retention_cross_entropy(
