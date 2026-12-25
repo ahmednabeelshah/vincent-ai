@@ -333,3 +333,71 @@ def test_benchmark_rejects_process_highwater_as_per_arm_rss():
     )
     assert result["decision"] == "HOLD_BASELINE_INVALID"
     assert "conventional_original" in result["rejected"]
+
+def test_folded_cpu_trainer_preserves_multistep_adamw_trajectory():
+    """The folded path must preserve the original bridge-parameter AdamW trajectory."""
+    from experiments.v9b_r3.cpu_inference_bench import build_bench_model
+    from vincent.neural_fusion.cpu_training import FoldedCPUTrainer
+
+    for seed in (11, 29, 47):
+        torch.manual_seed(seed)
+        reference, _ = build_bench_model(scale=0.03, seed=seed, vocab_size=64, max_seq_len=64)
+        reference = reference.double().train().requires_grad_(True)
+        folded = copy.deepcopy(reference)
+        reference_optimizer = make_cpu_adamw(reference.parameters(), lr=1e-4, foreach=False)
+        folded_optimizer = make_cpu_adamw(folded.parameters(), lr=1e-4, foreach=False)
+        trainer = FoldedCPUTrainer(folded, folded_optimizer, max_grad_norm=None)
+        generator = torch.Generator(device="cpu").manual_seed(seed + 1000)
+
+        try:
+            for step in range(10):
+                tokens = torch.randint(1, 64, (2, 8), generator=generator, dtype=torch.long)
+                rng_state = torch.random.get_rng_state()
+                reference_optimizer.zero_grad(set_to_none=True)
+                reference_loss = reference(tokens, labels=tokens)["loss"]
+                reference_loss.backward()
+                reference_gradients = {
+                    name: None if parameter.grad is None else parameter.grad.detach().clone()
+                    for name, parameter in reference.named_parameters()
+                }
+                reference_optimizer.step()
+                reference_rng_after = torch.random.get_rng_state()
+
+                torch.random.set_rng_state(rng_state)
+                folded_loss = {}
+                def closure():
+                    value = folded(tokens, labels=tokens)["loss"]
+                    folded_loss["value"] = value.detach().clone()
+                    return value
+
+                receipt = trainer.train_step(closure)
+                assert receipt["optimizer_step_completed"]
+                torch.testing.assert_close(
+                    folded_loss["value"], reference_loss.detach(), rtol=1e-8, atol=1e-9,
+                    msg=f"loss mismatch at seed={seed}, step={step}",
+                )
+                assert torch.equal(torch.random.get_rng_state(), reference_rng_after), (
+                    f"RNG consumption mismatch at seed={seed}, step={step}"
+                )
+
+                for (name, reference_parameter), (_, folded_parameter) in zip(
+                    reference.named_parameters(), folded.named_parameters()
+                ):
+                    expected_gradient = reference_gradients[name]
+                    actual_gradient = folded_parameter.grad
+                    assert (expected_gradient is None) == (actual_gradient is None), (
+                        f"gradient inventory mismatch for {name}, seed={seed}, step={step}"
+                    )
+                    if expected_gradient is not None:
+                        torch.testing.assert_close(
+                            actual_gradient, expected_gradient, rtol=1e-7, atol=1e-8,
+                            msg=f"gradient mismatch for {name}, seed={seed}, step={step}",
+                        )
+                    torch.testing.assert_close(
+                        folded_parameter.detach(), reference_parameter.detach(),
+                        rtol=1e-7, atol=1e-8,
+                        msg=f"parameter update mismatch for {name}, seed={seed}, step={step}",
+                    )
+        finally:
+            trainer.close()
+
