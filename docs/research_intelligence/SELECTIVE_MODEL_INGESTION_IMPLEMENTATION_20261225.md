@@ -194,3 +194,23 @@ The two in-memory candidate objects are not saved native banks. The exact parent
 - [Selective ingestion PR check 51758313033](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758313033) completed SUCCESS; the push check 51758305854 also passed.
 - PRs [#120](https://github.com/ahmednabeelshah/vincent-ai/pull/120), [#121](https://github.com/ahmednabeelshah/vincent-ai/pull/121) and [#123](https://github.com/ahmednabeelshah/vincent-ai/pull/123) remain draft/open. No merge, deployment, checkpoint mutation or promotion was performed.
 - Machine-readable candidate inventory: `docs/research_intelligence/NATIVE_BANK_CANDIDATE_INVENTORY_20261225.json`.
+
+
+## Exact V9B custody blocker and minimum owner action
+
+The private release metadata is readable, but the bundle bytes are not. Release: `ahmednabeelshah/vincent-checkpoints`, tag `v9b-bea9feceb327-4224272fc253c015191cfbe4`. The immutable parent manifest is `native_sampled_recovery_v9b/provenance_manifest.json`, SHA-256 `bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661`. The checkpoint's original verified files total 839,101,658 bytes.
+
+GitHub release metadata exposes these six assets:
+
+| Asset | Bytes | SHA-256 |
+|---|---:|---|
+| `v9b-bundle.json` | 3,654 | `4224272fc253c015191cfbe4066bd157938ea57f4fb5ed4fe734990582cc8207` |
+| `v9b-part-000.bin` | 209,715,200 | `fb8d3b773dc8a7ed0026601a4a9c9fae31ef07edde8aa2ee1c4789bb785fa6a2` |
+| `v9b-part-001.bin` | 209,715,200 | `676b60c924965e7bb88e85d65b64754850b33994044c936a331f064fe528919a` |
+| `v9b-part-002.bin` | 209,715,200 | `4a25574d040d7be0cf95576118e1dc9aecf88a08885c2dd3181e18705b2317bb` |
+| `v9b-part-003.bin` | 209,715,200 | `ee67f10e720b7c1fd3934bcda9a9ead6e2ae68566bdc55e983c5aca1c88a95f1` |
+| `v9b-part-004.bin` | 33,385,262 | `d933b6f7e86a3f4ab252555f2d9facbeca652e5bb479b0fbbc1577abdacd35ab` |
+
+The current Library listing contains eight files and only one archive, `Handoff.zip` (70,952,003 bytes); it contains academic Package/Claude archives, not the V9B bundle. None of the six release assets is present. The Databricks checkpoint authorization diagnostic confirms the connected token lacks checkpoint-file permission. Direct asset retrieval did not return bundle bytes. No alternate connector or permission boundary was bypassed.
+
+**Minimum owner action:** restore visibility of these six existing Library assets, or reauthorize the existing Databricks MCP connector for read-only checkpoint-file access. No repackaging, new checkpoint, manual reconstruction, or permission bypass is needed. Once readable, use the existing `bridge/private_v9b_bundle.py unpack` verifier; it validates the immutable manifest, shard hashes, tokenizer/config/index, protected corpus pins, receipt and completion marker before any candidate is attached. No write to the original checkpoint is authorized by this recovery step.
