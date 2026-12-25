@@ -136,7 +136,7 @@ The previous scientific coordinator had defects: MSE was labelled intelligence a
 
 ## Work completed in this continuation
 
-A new regression test is being added to the PR branch: compare conventional training with `FoldedCPUTrainer` for three seeds and ten consecutive AdamW steps on a small CPU fixture. It compares loss, all trainable gradients and updated parameters after every step. This specifically tests whether the current original-parameter/chain-rule implementation repairs the optimizer-trajectory weakness. It is a synthetic engineering test only, not native acceptance.
+Added and passed a regression test on the PR branch: conventional training versus `FoldedCPUTrainer` for three seeds and ten consecutive AdamW steps on a small CPU fixture. It compares loss, all trainable gradients, RNG consumption and updated parameters after every step. GitHub Actions run 51732963302, commit `12f01c5d991a14698affc199406bc771179447cd`, succeeded: 87 Python tests in 14.82s, 16 Node tests, and 16 pinned JARVIS tests (13 kernel plus 3 integration). This verifies the current original-parameter/chain-rule implementation on a synthetic CPU fixture only; it does not establish native 250-step trajectory preservation or a native speedup.
 
 ## Mandatory next steps
 
