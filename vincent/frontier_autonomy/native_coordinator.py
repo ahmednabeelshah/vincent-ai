@@ -42,7 +42,13 @@ class NativeExpandableModelWrapper(nn.Module):
         gate = torch.softmax(self.fusion_gate(x.mean(dim=1) if x.ndim == 3 else x), dim=-1)
         if gate.ndim > 1 and gate.shape[0] != base.shape[0]:
             gate = gate.mean(dim=0, keepdim=True)
-        return sum(branch * gate[..., i:i+1] for i, branch in enumerate(branches))
+        fused = torch.zeros_like(base)
+        for i, branch in enumerate(branches):
+            weight = gate[..., i:i+1]
+            while weight.ndim < branch.ndim:
+                weight = weight.unsqueeze(1)
+            fused = fused + branch * weight
+        return fused
 
     def interference_penalty(self) -> torch.Tensor:
         """Penalize correlated expansion projections to reduce branch interference."""
@@ -120,8 +126,11 @@ def run_native_coordination_step(
     """Run a fixture-backed or explicitly authenticated native candidate step."""
     if not fixture_mode:
         manifest = authenticated_native_manifest or {}
-        if manifest.get("verified") is not True or manifest.get("parent_sha256") != parent_sha256:
-            raise PermissionError("Native mode requires an independently authenticated parent manifest; use fixture_mode=True only for synthetic tests")
+        if (manifest.get("verified") is not True or manifest.get("signature_verified") is not True
+                or manifest.get("custody_verified") is not True or manifest.get("parent_sha256") != parent_sha256
+                or manifest.get("semantic_coefficients") != 617426443
+                or manifest.get("bank_count") != 27 or manifest.get("block_count") != 56):
+            raise PermissionError("Native mode requires authenticated custody, signature, and exact 617,426,443 / 27-bank / 56-block manifest; use fixture_mode=True only for synthetic tests")
     if not parent_sha256 or len(parent_sha256) != 64 or any(c not in "0123456789abcdef" for c in parent_sha256.lower()):
         raise ValueError("parent_sha256 must be a full SHA-256 digest")
     if "block.0.weight_q" not in model_tensors or "block.0.weight_scale" not in model_tensors:
