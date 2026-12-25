@@ -30,15 +30,15 @@ The native mechanisms are **IMPLEMENTED as prototypes**, but actual native-weigh
 
 | Mechanism | Status | Evidence boundary |
 |---|---|---|
-| Adaptive functional fusion / capacity allocator | IMPLEMENTED (offline tests authored; execution pending) | Task-conditioned gates, interference penalty; expansion requires prior paired-seed acceptance and independent RSS |
+| Adaptive functional fusion / capacity allocator | TESTED (synthetic CPU fixtures; no native checkpoint access) | Task-conditioned gates, interference penalty; expansion requires prior paired-seed acceptance and independent RSS |
 | INT8-to-FP32 unfreeze and refreeze | IMPLEMENTED | Conversion/parity code exists; no authenticated native training |
 | Incremental checkpoint protocol and CAS | IMPLEMENTED | Synthetic storage receipts exist; native base custody and ACL not proven |
 | Optimizer/RNG state serialization | IMPLEMENTED | Serialization/restore code exists; native cross-job restoration not proven |
-| Native forward/backward/optimizer path | IMPLEMENTED (synthetic fixture tests authored; execution pending) | Explicit fixture mode; native mode requires authenticated signed custody manifest and exact architecture |
-| Reasoning accuracy and retention CE evaluation | IMPLEMENTED (offline tests authored; execution pending) | Exact-answer/rubric task scoring plus classification accuracy; independent retention token CE |
-| Matched control/treatment throughput, latency and RSS | IMPLEMENTED (offline tests authored; execution pending) | Five-seed paired arm runner; isolated RSS callback required; single-run coordinator remains diagnostic only |
-| Statistical acceptance | IMPLEMENTED (offline tests authored; execution pending) | Five unique paired seeds, Student-t 95% CI, exact reasoning accuracy option, retention CE/accuracy, throughput and RSS gates |
-| 15-minute native research lane | IMPLEMENTED (offline tests authored; execution pending) | Shared 5M/day and 2M/5h quota checks, lease/campaign gates, 900s cadence, dedup, recovery and Telegram adapter; live adapter binding unverified |
+| Native forward/backward/optimizer path | TESTED (synthetic CPU fixtures; no native checkpoint access) | Explicit fixture mode; native mode requires authenticated signed custody manifest and exact architecture |
+| Reasoning accuracy and retention CE evaluation | TESTED (synthetic CPU fixtures; no native checkpoint access) | Exact-answer/rubric task scoring plus classification accuracy; independent retention token CE |
+| Matched control/treatment throughput, latency and RSS | TESTED (synthetic CPU fixtures; no native checkpoint access) | Five-seed paired arm runner; isolated RSS callback required; single-run coordinator remains diagnostic only |
+| Statistical acceptance | TESTED (synthetic CPU fixtures; no native checkpoint access) | Five unique paired seeds, Student-t 95% CI, exact reasoning accuracy option, retention CE/accuracy, throughput and RSS gates |
+| 15-minute native research lane | TESTED (synthetic CPU fixtures; no native checkpoint access) | Shared 5M/day and 2M/5h quota checks, lease/campaign gates, 900s cadence, dedup, recovery and Telegram adapter; live adapter binding unverified |
 | Native weight training | NOT LIVE VERIFIED | No native checkpoint read or training receipt |
 | Scientific acceptance | NOT ESTABLISHED | No valid native matched control/treatment result |
 
@@ -81,4 +81,9 @@ The owner explicitly authorized edits to protected native source, tests, workflo
 
 The branch now adds a dedicated scientific evaluation module and replaces the coordinator's MSE-derived claims with classification accuracy and token-level CE. It adds repeated latency/throughput measurement, an isolated per-arm RSS callback contract, five-seed paired confidence intervals, and fail-closed acceptance. The native coordinator is explicitly fixture-gated unless a signed, custody-verified manifest proves the 617,426,443 coefficients, 27 banks and 56 blocks. Single-run candidates always have `scientific_acceptance=false`; no synthetic receipt is fabricated. Adaptive fusion uses task-conditioned gates and an interference penalty; optimizer policy and complete candidate overlay state are persisted. Expansion now requires held-out accuracy plus resource evidence; gradient pressure alone is insufficient. Checkpoint RNG persistence now includes Python, NumPy and Torch CPU state. The separate 900-second lane has offline orchestration, shared-quota/lease/campaign gates, deduplication, independent evaluation, candidate-only storage and reporting adapters.
 
-**Evidence classification:** implementation present; synthetic fixture tests are authored but the latest-head GitHub Actions run is pending; no native weights were accessed or trained; no live DeepSeek binding, Databricks compute, isolated native RSS or native scientific acceptance is claimed. Missing Databricks checkpoint permission remains a hard stop. Recovery procedure is recorded in HANDOFF.md.
+**Evidence classification:** implementation and fixture tests verified; GitHub Actions run 51711907799 passed 26 tests at commit 214c4f0643722c64d4b11ecb33572c3578f1bb52; no native weights were accessed or trained; no live DeepSeek binding, Databricks compute, isolated native RSS or native scientific acceptance is claimed. Missing Databricks checkpoint permission remains a hard stop. Recovery procedure is recorded in HANDOFF.md.
+
+
+## Final offline verification (2026-12-25)
+
+GitHub Actions workflow **Native adaptive research offline validation**, run [51711907799](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51711907799), completed successfully on commit `214c4f0643722c64d4b11ecb33572c3578f1bb52`: **26 passed in 2.56s**. The job installed CPU-only PyTorch 2.6.0, NumPy 2.2.3 and pytest 8.3.5. These are synthetic fixture tests only. The separate reviewed-research workflow run 51711907770 failed at its immutable CPU notebook trailer check and skipped the downstream notebook admission tests; this branch does not submit a Databricks notebook, so that gate was not bypassed.
