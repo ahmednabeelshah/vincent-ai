@@ -643,7 +643,7 @@ Branch: `research/native-adaptive-audit-20261225`, PR #107. Owner explicitly aut
 - Added `tests/test_native_scientific_and_lane.py` and expanded `tests/test_native_expansion_and_sync.py` for metrics, paired-seed gates, orchestration, deduplication, RNG restoration and expansion rejection.
 
 ### Evidence boundary and remaining blockers
-- All tests in this branch are synthetic fixture tests until GitHub Actions completes. No actual native checkpoint was accessed or trained.
+- GitHub Actions run 51711907799 passed 26 synthetic CPU fixture tests on commit 214c4f0643722c64d4b11ecb33572c3578f1bb52. No actual native checkpoint was accessed or trained.
 - Isolated peak RSS is required by the acceptance API. If no independent per-arm RSS callback is supplied, RSS is explicitly NOT_MEASURED_ISOLATED and the expansion allocator returns HOLD.
 - A paired-seed scientific ACCEPT is a gate result only; promotion remains separately authorized and disabled by default.
 - Databricks diagnostic still reports checkpoint scope present but dedicated checkpoint permission absent. Exact recovery: grant the exact Vincent service principal `READ_VOLUME`, `USE_CATALOG`, and `USE_SCHEMA` on the existing checkpoint volume (do not grant write unless separately approved); refresh the scoped OAuth token; verify the dedicated checkpoint permission claim using the checkpoint authorization diagnostic; then verify immutable release/manifest identity through the authorized read-only route. Do not attempt payload reads until that diagnostic confirms permission and the owner-authorized path is explicit. No Databricks job or checkpoint read was submitted in this work.
@@ -661,3 +661,10 @@ Branch: `research/native-adaptive-audit-20261225`, PR #107. Owner explicitly aut
 
 ### Verification status correction (2026-12-25)
 The new native tests have been authored and wired into PR CI, but no successful Actions run at the final branch head has been observed. Treat all new code as IMPLEMENTED, not TESTED, until a run against the final head completes successfully. Earlier Actions run 51710566929 used an earlier commit and did not include the new native test command; run 51710559919 failed its unrelated reviewed-notebook trailer gate. No native test pass or live verification is claimed.
+
+
+### Final verification receipt (2026-12-25)
+- Native adaptive offline validation run 51711907799: SUCCESS, 26 passed in 2.56s, CPU-only PyTorch 2.6.0, NumPy 2.2.3, pytest 8.3.5. Tested commit: `214c4f0643722c64d4b11ecb33572c3578f1bb52`.
+- Coverage includes task and sequence token CE, exact/rubric reasoning scoring, paired-seed acceptance/rejection, matched control/treatment, isolated RSS callback, forward/backward/optimizer fixture integration, expansion evidence gate, Python/NumPy/Torch RNG restoration, lane cadence/quota/campaign/dedup/recovery, shared Inferaft adapter, Telegram sanitization, and runner state persistence.
+- Reviewed-research workflow run 51711907770 failed its separate exact immutable CPU notebook review-trailer step and skipped notebook-specific regression/admission checks. No notebook submission was intended; no review gate was bypassed.
+- Code is TESTED on synthetic CPU fixtures only. Native weights remain NOT LIVE VERIFIED; no native scientific acceptance or intelligence improvement is claimed.
