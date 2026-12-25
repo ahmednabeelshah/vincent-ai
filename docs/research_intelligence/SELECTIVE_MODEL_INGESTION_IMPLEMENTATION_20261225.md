@@ -63,3 +63,11 @@ The reference inventory remains **27 banks / 617,426,443 semantic coefficients**
 7. Obtain independent review and existing checkpoint CAS authorization before any promotion.
 
 No existing 27-bank asset, Qwen480 reference, checkpoint, optimizer/RNG state, Batch 3 job, scheduler, deployment or custody policy was modified.
+
+
+## Cross-shard correctness addendum (2026-12-25 UTC)
+
+The Safetensors index may map fused Qwen4 gate/up and down projections to different shards (the audited layer-0 mapping does). The initial adapter incorrectly assumed both descriptors were in one shard. This was corrected before any real tensor access: `extract_indexed_tensor` resolves each tensor independently through the index weight_map and a per-shard `(HTTPRangeSource, SafetensorsIndex)` handle. Both Qwen4 fused projections and DeepSeek packed weight/scale pairs can now be read from separate shards. The Qwen4 test fixture now explicitly places the projections in two separate shard sources and confirms only the selected expert slices are read.
+
+- Post-correction local CPU suite: 10/10 synthetic tests passed; compileall passed.
+- GitHub Actions run `51748162999` passed the earlier implementation at head `6bdeac2df6b49bee78e1fb79b700609bd51eff9f`. This run predates the cross-shard correction. The updated PR head `91eb6fc31d9e5db5b1fd886f675c807505a45c05` has not yet received a corresponding CI run; do not describe the earlier success as validation of the latest commit.
