@@ -10,9 +10,9 @@
     "existing_deepseek_peer_mapping_recovered": false
   },
   "actual_extraction": {
-    "github_actions_run": 51758305854,
+    "github_actions_run": 51759073182,
     "github_actions_url": "https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758305854",
-    "code_head": "0d1ae0e868c2ae0ec441317782ed77348179e5da",
+    "code_head": "5655d43f47a15728ab86529c6d0c135decd7851e",
     "cpu_tests_passed": 23,
     "compileall_passed": true,
     "source_payload_tensors_extracted": 8,
@@ -25,7 +25,15 @@
     "batch3_changes": 0,
     "batch3_submissions": 0,
     "gpu_runs": 0,
-    "paid_compute": 0
+    "paid_compute": 0,
+    "adapter_smoke_tests": {
+      "actual_source_weights_loaded_into": "HeterogeneousPeerBranch(kind=swiglu_expert_paired)",
+      "fixture_d_model": 16,
+      "paired_activations": "synthetic deterministic input/output pairs; source expert outputs computed using actual extracted source weights",
+      "source_router_loaded": false,
+      "parent_vincent_model_loaded": false,
+      "candidates_promotable": false
+    }
   },
   "candidates": [
     {
@@ -75,7 +83,26 @@
       "candidate_storage": "ephemeral GitHub Actions runner memory; discarded after job",
       "checkpoint_location": null,
       "promotable": false,
-      "functional_validation": "source expert extraction/decode only; no parent-model integration"
+      "functional_validation": "actual DeepSeek weights loaded into paired expert adapter; finite nonzero branch output verified against zeroed-expert control; synthetic calibration only; no parent-model integration",
+      "adapter_smoke": {
+        "output_shape": [
+          2,
+          16
+        ],
+        "output_sha256": "6a7465935ef5a5fdbc23fcd9e9baca1798bf54d4c63dc8f6db4febd23b1967c8",
+        "contribution_l2_vs_zeroed_expert": 0.5117563605308533,
+        "finite": true,
+        "input_heldout_cosine": 0.7196241389918427,
+        "input_heldout_mse": 0.5524813801001522,
+        "output_heldout_cosine": 0.28575514698242954,
+        "output_heldout_mse": 5.1971910984927225,
+        "int8_rel_l2_error": {
+          "gate": 0.00914980569102622,
+          "up": 0.009162298256876067,
+          "down": 0.008239114744392617
+        },
+        "calibration_status": "synthetic smoke only; held-out output alignment weak; not scientifically accepted"
+      }
     },
     {
       "candidate_id": "qwen4-35b-a3b-layer0-expert0",
@@ -115,7 +142,26 @@
       "candidate_storage": "ephemeral GitHub Actions runner memory; discarded after job",
       "checkpoint_location": null,
       "promotable": false,
-      "functional_validation": "fused tensor extraction/split only; no parent-model integration"
+      "functional_validation": "actual Qwen4 weights loaded into paired expert adapter; finite nonzero branch output verified against zeroed-expert control; synthetic calibration only; no parent-model integration",
+      "adapter_smoke": {
+        "output_shape": [
+          2,
+          16
+        ],
+        "output_sha256": "0fb37ab299af506902d875763ca04ead33ee6ef303606ee8623bb020cf62096e",
+        "contribution_l2_vs_zeroed_expert": 0.28994786739349365,
+        "finite": true,
+        "input_heldout_cosine": 0.7302676547652684,
+        "input_heldout_mse": 0.5381035497105439,
+        "output_heldout_cosine": 0.4319655016045564,
+        "output_heldout_mse": 0.38621284482459917,
+        "int8_rel_l2_error": {
+          "gate": 0.011493207961956181,
+          "up": 0.010557682627868369,
+          "down": 0.00840934961958363
+        },
+        "calibration_status": "synthetic smoke only; held-out output alignment weak; not scientifically accepted"
+      }
     }
   ],
   "tokenizer_alignment": {
