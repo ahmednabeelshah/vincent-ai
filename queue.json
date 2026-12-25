@@ -3166,58 +3166,48 @@
         "test_sha256": "df591b795f6b46758f2bdafaa4b5d6002241f0238138095fb3dc2889745ac34e"
       },
       "generate_independent_acceptance_test": true,
-      "last_error_code": "CYCLE_BUDGET_REACHED",
+      "last_error_code": "PATCH_EMPTY",
       "last_failure_diagnostics": {
-        "error_category": "QUOTA",
+        "error_category": "PATCH_VALIDATION",
         "model_usage": {
           "by_model": {
             "deepseek-v4.1-flash": {
-              "input_tokens": 45023,
-              "output_tokens": 5322,
-              "requests": 5
+              "input_tokens": 28297,
+              "output_tokens": 8718,
+              "requests": 3
             },
             "unknown": {
-              "input_tokens": 27522,
-              "output_tokens": 10681,
-              "requests": 3
-            }
-          },
-          "by_stage": {
-            "acceptance_test": {
-              "input_tokens": 7659,
-              "output_tokens": 2048,
-              "requests": 1
-            },
-            "analysis": {
-              "input_tokens": 8136,
-              "output_tokens": 3274,
-              "requests": 1
-            },
-            "correction": {
-              "input_tokens": 38326,
-              "output_tokens": 4503,
-              "requests": 4
-            },
-            "generation": {
-              "input_tokens": 18424,
-              "output_tokens": 6178,
+              "input_tokens": 17411,
+              "output_tokens": 4084,
               "requests": 2
             }
           },
-          "input_tokens": 72545,
-          "output_tokens": 16003,
-          "request_count": 8
+          "by_stage": {
+            "correction": {
+              "input_tokens": 27434,
+              "output_tokens": 10619,
+              "requests": 3
+            },
+            "generation": {
+              "input_tokens": 18274,
+              "output_tokens": 2183,
+              "requests": 2
+            }
+          },
+          "input_tokens": 45708,
+          "output_tokens": 12802,
+          "request_count": 5
         },
         "patch_format_corrections": 0,
         "patch_sha256": "08c67f980f8caaf7131aa05ec51d8c14806565236732f8fad804edf04c019cdb",
-        "stage": "correction",
+        "stage": "correction_validation",
         "validation_rule": "PATCH_EMPTY"
       },
       "logical_base_sha": "b4e743093aa7699e3908c4ab9c15bb14ce6a6d29",
       "logical_cycle_usage": {
-        "input_tokens": 130274,
-        "output_tokens": 46134,
-        "request_count": 15
+        "input_tokens": 175982,
+        "output_tokens": 58936,
+        "request_count": 20
       },
       "opportunity_evidence": "45861b2a7a85c1583c995ad3c1c94cb49f2af95e7929e1c604401c4a85ab7bd3",
       "opportunity_id": "45861b2a7a85c1583c995ad3c1c94cb49f2af95e7929e1c604401c4a85ab7bd3",
@@ -3230,12 +3220,12 @@
         "owner_authorized": true,
         "source": "Fresh post-PR-135 validation attempt (deferred acceptance test, 12s pacing, no OpenRouter continuation loop)"
       },
+      "owner_authorized_live_cycle_completed_at": 1798203077,
       "owner_authorized_live_cycle_started_at": 1798200870,
       "owner_authorized_live_cycles_started": 1,
       "provider_resume_count": 1,
       "provider_retry_attempts": 1,
-      "resumable_stage": "generation",
-      "status": "QUEUED",
+      "status": "REVIEW_HOLD",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/research/arch/models.py:DecoderLM. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-45861b2a7a85c1583c995ad3c1c94cb4",
