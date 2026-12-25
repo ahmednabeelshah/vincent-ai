@@ -1,5 +1,9 @@
 ## Autonomous Research Recovery Status (2026-12-25 UTC)
 
+## DeepSeek 1214 native-bank upgrade status (2026-12-25)
+
+The 1214 source is verified public/MIT, but no temporary DeepSeek V4.1 native bank identity or current native source manifest was found on main. Do not infer an existing peer from the external Inferaft provider. The 1214 native upgrade is on evidence hold: zero tensors acquired/imported, no candidate checkpoint, no checkpoint writes, and no Batch 3 change. Preserve all 27 banks and original weights. Read [the full compatibility and blocker audit](docs/research_intelligence/DEEPSEEK_1214_NATIVE_BANK_UPGRADE_20261225.md) before any follow-up. No acquisition, code-path change, or promotion until exact bank/parent lineage, tensor mapping, selective shard IDs, source-activation/bridge evidence and the existing scientific gates are verified.
+
 ## Permanent AIM: hardware-independent extreme optimization (owner directive, 2026-12-25)
 
 Maximize verified intelligence and learning quality while minimizing end-to-end training time, inference latency, resource consumption and cost across CPU and GPU hardware. This is a permanent research and commercial objective regardless of whether any particular method has been experimented with or proven; unverified targets must never be presented as achieved. CPU-first remains the current execution strategy, including the Dec 25–26 training focus, not a permanent prohibition on GPU use. Pursue transferable mathematical optimizations plus separately tuned CPU/GPU kernels, precision, memory, batching and parallelism. Validate each on its target hardware with matched quality, retention, numerical stability, wall time, resource usage and cost per successful task. Do not extrapolate CPU speedups to GPU or multiply overlapping gains without evidence.
