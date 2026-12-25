@@ -217,13 +217,14 @@ class ArmResult:
     checkpoint_integrity: bool
     parent_digest: str
     data_order_digest: str
+    rss_scope: str
 
 
 def _as_arm_result(raw: Mapping[str, Any], *, arm: str, seed: int, stage: str, steps: int) -> ArmResult:
     numeric = ("training_seconds", "training_tokens_per_second", "peak_rss_bytes",
                "reasoning_accuracy", "heldout_performance", "retention_cross_entropy",
                "gradient_relative_error")
-    required = numeric + ("checkpoint_integrity", "parent_digest", "data_order_digest")
+    required = numeric + ("checkpoint_integrity", "parent_digest", "data_order_digest", "rss_scope")
     if not isinstance(raw, Mapping) or any(k not in raw for k in required):
         raise ValueError("arm runner omitted a required training/evaluation receipt field")
     values = [float(raw[k]) for k in numeric]
@@ -235,6 +236,8 @@ def _as_arm_result(raw: Mapping[str, Any], *, arm: str, seed: int, stage: str, s
         raise ValueError("arm runner returned out-of-domain metrics")
     if raw["checkpoint_integrity"] is not True:
         raise ValueError("checkpoint integrity verification failed")
+    if raw["rss_scope"] != "ISOLATED_ARM":
+        raise ValueError("per-arm peak RSS must come from an isolated arm process")
     for key in ("parent_digest", "data_order_digest"):
         value = raw[key]
         if (not isinstance(value, str) or len(value) != 64
@@ -242,7 +245,7 @@ def _as_arm_result(raw: Mapping[str, Any], *, arm: str, seed: int, stage: str, s
             raise ValueError(f"{key} must be a SHA-256 hex digest")
     return ArmResult(arm, int(seed), stage, int(steps), seconds, tps, int(rss),
                      accuracy, heldout, retention_ce, grad_error, True,
-                     raw["parent_digest"].lower(), raw["data_order_digest"].lower())
+                     raw["parent_digest"].lower(), raw["data_order_digest"].lower(), raw["rss_scope"])
 
 
 def _mean_familywise_ci(values: Sequence[float], comparisons: int = 3) -> tuple[float, float, float]:

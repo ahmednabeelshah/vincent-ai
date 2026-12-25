@@ -35,7 +35,7 @@ def test_four_arm_matrix_and_fixed_fifty_step_screen():
             "peak_rss_bytes": 64 * 1024 * 1024, "reasoning_accuracy": quality,
             "heldout_performance": quality, "retention_cross_entropy": 0.45 if ARM_SPECS[arm]["retention_aware"] else 0.50,
             "gradient_relative_error": 0.001, "checkpoint_integrity": True,
-            "parent_digest": "a" * 64, "data_order_digest": f"{seed:064x}",
+            "parent_digest": "a" * 64, "data_order_digest": f"{seed:064x}", "rss_scope": "ISOLATED_ARM",
         }
     result = run_staged_cpu_benchmark(run_arm, seeds=(0, 1, 2, 3, 4), validation_steps=100, profile=lambda: {"status": "PROFILED", "top_operators": [{"operator": "aten::mm", "self_cpu_seconds": 0.1}]})
     assert result["decision"] == "ACCEPT"
@@ -54,7 +54,7 @@ def test_speed_alone_never_wins_without_intelligence_gain():
             "reasoning_accuracy": 0.5, "heldout_performance": 0.5,
             "retention_cross_entropy": 0.4, "gradient_relative_error": 0.0,
             "checkpoint_integrity": True, "parent_digest": "a" * 64,
-            "data_order_digest": f"{seed:064x}",
+            "data_order_digest": f"{seed:064x}", "rss_scope": "ISOLATED_ARM",
         }
     result = run_staged_cpu_benchmark(run_arm, validation_steps=50, profile=lambda: {"status": "PROFILED", "top_operators": [{"operator": "aten::mm", "self_cpu_seconds": 0.1}]})
     assert result["decision"] == "INCONCLUSIVE"
@@ -225,7 +225,7 @@ def test_real_tiny_cpu_training_arms_run_fifty_step_screen_and_matched_seeds():
             "retention_cross_entropy": ret_ce,
             "gradient_relative_error": grad_error,
             "checkpoint_integrity": integrity, "parent_digest": parent_hash,
-            "data_order_digest": order_hash,
+            "data_order_digest": order_hash, "rss_scope": "PROCESS_FIXTURE_HIGH_WATER",
         }
 
     probe = torch.nn.Parameter(torch.ones((4, 4)))
@@ -238,13 +238,11 @@ def test_real_tiny_cpu_training_arms_run_fifty_step_screen_and_matched_seeds():
     result = run_staged_cpu_benchmark(
         run_arm, seeds=(0, 1, 2, 3, 4), validation_steps=50, profile=profile,
     )
-    assert result["decision"] in {"ACCEPT", "INCONCLUSIVE"}
-    assert set(result["screening"]) == set(ARM_SPECS)
-    assert "conventional_original" in result["validation"]
-    assert set(result["validation"]) <= set(ARM_SPECS)
-    assert all(len(rows) == 5 for rows in result["validation"].values())
+    assert result["decision"] == "HOLD_BASELINE_INVALID"
+    assert result["validation"] == {}
+    assert set(result["rejected"]) == set(ARM_SPECS)
+    assert all(reason == "SCREEN_ValueError" for reason in result["rejected"].values())
     assert result["profile"]["status"] == "PROFILED"
-    assert result["selection_objective"].startswith("positive paired reasoning/held-out gain")
 
 
 
@@ -316,3 +314,22 @@ def test_optimizer_state_restore_preserves_cpu_foreach_policy():
     optimized = make_cpu_adamw([p], lr=1e-3, foreach=True)
     restore_cpu_optimizer_state(optimized, saved)
     assert all(group["foreach"] is True for group in optimized.param_groups)
+
+
+
+def test_benchmark_rejects_process_highwater_as_per_arm_rss():
+    def run_arm(*, arm, seed, steps, stage):
+        return {
+            "training_seconds": 1.0, "training_tokens_per_second": 100.0,
+            "peak_rss_bytes": 1024, "reasoning_accuracy": 0.8,
+            "heldout_performance": 0.8, "retention_cross_entropy": 0.2,
+            "gradient_relative_error": 0.0, "checkpoint_integrity": True,
+            "parent_digest": "a" * 64, "data_order_digest": f"{seed:064x}",
+            "rss_scope": "PROCESS_HIGH_WATER_NOT_ISOLATED",
+        }
+    result = run_staged_cpu_benchmark(
+        run_arm, validation_steps=50,
+        profile=lambda: {"status": "PROFILED", "top_operators": [{"operator": "aten::mm", "self_cpu_seconds": 0.1}]},
+    )
+    assert result["decision"] == "HOLD_BASELINE_INVALID"
+    assert "conventional_original" in result["rejected"]
