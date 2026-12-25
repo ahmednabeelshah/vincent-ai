@@ -43,7 +43,7 @@ class JarvisKernelTests(unittest.TestCase):
         kernel = JarvisKernel(registry, ExecutionPolicy(frozenset({"docs:write"}), allow_writes=True), Accept())
         plan = Plan("p2", "write a document", (ActionStep("s1", "write_doc", {"path": "a"}, idempotency_key="k1"),))
         receipt = kernel.run(plan)
-        assert receipt.status == "BLOCKED" and receipt.reason == "exact_step_approval_required"
+        assert receipt.status == "BLOCKED" and receipt.reason == "exact_plan_step_approval_required"
         assert calls == []
 
 
@@ -51,7 +51,7 @@ class JarvisKernelTests(unittest.TestCase):
         calls = []
         registry = ToolRegistry([ToolSpec("write_doc", lambda args: calls.append(args) or {"ok": True},
                                           frozenset({"docs:write"}), Risk.WRITE)])
-        policy = ExecutionPolicy(frozenset({"docs:write"}), frozenset({"s1"}), allow_writes=True)
+        policy = ExecutionPolicy(frozenset({"docs:write"}), approved_actions=frozenset({("p3", "s1")}), allow_writes=True)
         kernel = JarvisKernel(registry, policy, Accept())
         plan = Plan("p3", "write a document", (ActionStep("s1", "write_doc", {"path": "a"}, idempotency_key="k1"),))
         assert kernel.run(plan).status == "COMPLETED"
@@ -86,7 +86,7 @@ class JarvisKernelTests(unittest.TestCase):
             ActionStep("s1", "read_doc", idempotency_key="same"),
             ActionStep("s2", "read_doc", idempotency_key="same"),
         )))
-        assert duplicate_ids.reason == "invalid_or_duplicate_step_id"
+        assert duplicate_ids.reason == "duplicate_step_id"
         assert duplicate_keys.reason == "duplicate_or_invalid_idempotency_key"
         invalid_id = kernel.run(Plan("p8b", "x", (ActionStep([], "read_doc"),)))
         assert invalid_id.reason == "invalid_step_id"
@@ -95,7 +95,7 @@ class JarvisKernelTests(unittest.TestCase):
     def test_non_read_actions_require_idempotency_key_and_exact_scope(self):
         registry = ToolRegistry([ToolSpec("external_post", lambda args: {"ok": True},
                                           frozenset({"network:post"}), Risk.EXTERNAL)])
-        policy = ExecutionPolicy(frozenset({"network:post"}), frozenset({"s1"}), allow_external=True)
+        policy = ExecutionPolicy(frozenset({"network:post"}), approved_actions=frozenset({("p9", "s1")}), allow_external=True)
         kernel = JarvisKernel(registry, policy, Accept())
         receipt = kernel.run(Plan("p9", "post", (ActionStep("s1", "external_post"),)))
         assert receipt.reason == "idempotency_key_required"
@@ -104,7 +104,7 @@ class JarvisKernelTests(unittest.TestCase):
     def test_protected_actions_need_separate_protected_policy(self):
         registry = ToolRegistry([ToolSpec("deploy", lambda args: {"ok": True},
                                           frozenset({"deploy"}), Risk.PROTECTED)])
-        policy = ExecutionPolicy(frozenset({"deploy"}), frozenset({"s1"}), allow_protected=False)
+        policy = ExecutionPolicy(frozenset({"deploy"}), approved_actions=frozenset({("p10", "s1")}), allow_protected=False)
         kernel = JarvisKernel(registry, policy, Accept())
         step = ActionStep("s1", "deploy", idempotency_key="deploy-once")
         assert kernel.run(Plan("p10", "deploy", (step,))).reason == "protected_policy_disabled"
@@ -131,6 +131,35 @@ class JarvisKernelTests(unittest.TestCase):
         assert len(calls) == 1
         assert "sensitive" not in repr(receipt)
 
+
+
+    def test_approval_is_bound_to_plan_and_step(self):
+        registry = ToolRegistry([ToolSpec("write_doc", lambda args: {"ok": True},
+                                          frozenset({"docs:write"}), Risk.WRITE)])
+        policy = ExecutionPolicy(frozenset({"docs:write"}),
+                                 approved_actions=frozenset({("approved-plan", "s1")}),
+                                 allow_writes=True)
+        kernel = JarvisKernel(registry, policy, Accept())
+        wrong_plan = kernel.run(Plan("other-plan", "write", (
+            ActionStep("s1", "write_doc", {}, idempotency_key="k1"),
+        )))
+        right_plan = kernel.run(Plan("approved-plan", "write", (
+            ActionStep("s1", "write_doc", {}, idempotency_key="k2"),
+        )))
+        assert wrong_plan.reason == "exact_plan_step_approval_required"
+        assert right_plan.status == "COMPLETED"
+
+    def test_result_sink_exposes_ephemeral_outputs_without_storing_them_in_receipt(self):
+        registry = ToolRegistry([ToolSpec("read_doc", lambda args: {"body": "source text"})])
+        kernel = JarvisKernel(registry, ExecutionPolicy(), Accept())
+        seen = []
+        receipt = kernel.run(
+            Plan("p15", "read", (ActionStep("s1", "read_doc"),)),
+            result_sink=lambda step, result: seen.append((step.step_id, result)),
+        )
+        assert receipt.status == "COMPLETED" and receipt.verified
+        assert seen == [("s1", {"body": "source text"})]
+        assert not hasattr(receipt, "results")
 
     def test_plan_and_result_budgets_are_enforced(self):
         registry = ToolRegistry([ToolSpec("read_doc", lambda args: "x" * 10, max_result_bytes=5)])
