@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import time
+import urllib.request
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, Optional
 
@@ -29,6 +30,41 @@ class LaneAdapters:
     recover_interrupted: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None
 
 
+
+
+
+
+def make_telegram_report_adapter(bot_token: str, chat_id: str, *, urlopen=None):
+    """Create a Telegram reporter that sends sanitized lifecycle receipts only."""
+    if not bot_token or not chat_id:
+        raise ValueError("Telegram bot token and chat ID are required")
+    opener = urlopen or urllib.request.urlopen
+
+    def report(receipt: Dict[str, Any]) -> None:
+        evaluation = receipt.get("evaluation") if isinstance(receipt.get("evaluation"), dict) else {}
+        candidate = receipt.get("candidate") if isinstance(receipt.get("candidate"), dict) else {}
+        payload = {
+            "chat_id": chat_id,
+            "text": (
+                "Vincent native research: " + str(receipt.get("status", "UNKNOWN"))
+                + "\nFingerprint: " + str(receipt.get("fingerprint", "n/a"))[:16]
+                + "\nDecision: " + str(evaluation.get("decision", "n/a"))
+                + "\nCandidate: " + str(candidate.get("version", candidate.get("status", "none")))
+            ),
+            "disable_web_page_preview": True,
+        }
+        request = urllib.request.Request(
+            "https://api.telegram.org/bot" + bot_token + "/sendMessage",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with opener(request, timeout=10) as response:
+            status = int(getattr(response, "status", 200))
+            if status != 200:
+                raise RuntimeError("Telegram reporting failed with HTTP " + str(status))
+
+    return report
 
 
 def make_existing_inferaft_research_adapter(client, *, shared_ledger_verified: bool):
