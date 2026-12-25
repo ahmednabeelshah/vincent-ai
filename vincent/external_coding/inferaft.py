@@ -416,6 +416,8 @@ class InferaftClient:
         default_stream: bool = False,
         context_window: int = INFERAFT_CONTEXT_WINDOW,
         max_output_tokens: int = INFERAFT_MAX_OUTPUT_TOKENS,
+        min_request_interval_seconds: float | None = None,
+        max_request_interval_seconds: float = 30.0,
     ):
         self._token = api_key if api_key is not None else os.environ.get("INFERAFT_API_KEY", "")
         self.base_url = base_url.rstrip("/")
@@ -448,6 +450,15 @@ class InferaftClient:
         self.research_coding_model: str | None = None
         self.cycle_token_budget: int | None = None
         self.cycle_tokens_used: int = 0
+        raw_interval = (
+            min_request_interval_seconds
+            if min_request_interval_seconds is not None
+            else float(os.environ.get("INFERAFT_MIN_REQUEST_INTERVAL_SECONDS", "6.0") or "6.0")
+        )
+        self.min_request_interval_seconds = max(0.0, float(raw_interval))
+        self.max_request_interval_seconds = max(self.min_request_interval_seconds, float(max_request_interval_seconds))
+        self._adaptive_interval_seconds: float = self.min_request_interval_seconds
+        self._last_request_completed_at: float | None = None
 
     def __enter__(self):
         if not self._token:
@@ -659,6 +670,12 @@ class InferaftClient:
                     code="CYCLE_BUDGET_REACHED",
                     retry_eligible=False,
                 )
+            if attempt == 0 and self._last_request_completed_at is not None and self._adaptive_interval_seconds > 0:
+                gap = self._adaptive_interval_seconds - (time.monotonic() - self._last_request_completed_at)
+                if gap > 0:
+                    if deadline is not None and time.monotonic() + gap >= deadline:
+                        raise ProviderError("Cycle continuation deadline reached during pacing", code="CYCLE_DEADLINE")
+                    self._sleep(gap)
             reservation = None
             if self.ledger is not None:
                 reservation = self.ledger.reserve(
@@ -672,6 +689,7 @@ class InferaftClient:
                     "/chat/completions", payload, method="POST", timeout=req_timeout, stream=stream
                 )
             except ProviderError as exc:
+                self._last_request_completed_at = time.monotonic()
                 if reservation is not None and self.ledger is not None:
                     # 401/403/402/404/400 did not consume tokens; timeouts/5xx are uncertain.
                     before_send = exc.status_code in (400, 401, 402, 403, 404, 422, 429)
@@ -698,14 +716,24 @@ class InferaftClient:
                     else:
                         raise
                     continue
-                # Bounded retry on transient rate limits (HTTP 429) with short Retry-After.
+                # Adaptive backoff on transient HTTP 429: widen inter-request interval and honor Retry-After.
+                if isinstance(exc, QuotaExceededError) and exc.status_code == 429:
+                    base = max(self.min_request_interval_seconds, 2.0)
+                    self._adaptive_interval_seconds = min(
+                        self.max_request_interval_seconds,
+                        max(base, self._adaptive_interval_seconds * 2.0),
+                    )
                 if (
                     isinstance(exc, QuotaExceededError)
                     and exc.retry_eligible
                     and attempt < self.max_rate_limit_retries
                     and (exc.retry_after_seconds is None or exc.retry_after_seconds <= MAX_INLINE_RETRY_SLEEP_SECONDS)
                 ):
-                    wait_s = exc.retry_after_seconds if exc.retry_after_seconds is not None else min(4.0, 2.0 ** attempt)
+                    wait_s = (
+                        exc.retry_after_seconds
+                        if exc.retry_after_seconds is not None
+                        else min(MAX_INLINE_RETRY_SLEEP_SECONDS, 5.0 * (2.0 ** attempt))
+                    )
                     if deadline is not None and time.monotonic() + wait_s >= deadline:
                         raise
                     attempt += 1
@@ -713,6 +741,7 @@ class InferaftClient:
                     continue
                 raise
             except Exception:
+                self._last_request_completed_at = time.monotonic()
                 if reservation is not None and self.ledger is not None:
                     self.ledger.reconcile(reservation, failed_before_send=True)
                 if not attempt_charged:
@@ -723,6 +752,12 @@ class InferaftClient:
                     attempt_charged = True
                 raise
 
+            self._last_request_completed_at = time.monotonic()
+            if self._adaptive_interval_seconds > self.min_request_interval_seconds:
+                self._adaptive_interval_seconds = max(
+                    self.min_request_interval_seconds,
+                    self._adaptive_interval_seconds * 0.8,
+                )
             usage = data.get("usage") if isinstance(data.get("usage"), Mapping) else {}
             p_tok = int(usage.get("prompt_tokens") or 0)
             c_tok = int(usage.get("completion_tokens") or 0)
