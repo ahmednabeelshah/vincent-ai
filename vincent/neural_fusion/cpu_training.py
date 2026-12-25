@@ -115,6 +115,29 @@ class BF16ParityReport:
     reasons: tuple[str, ...]
 
 
+
+def restore_cpu_optimizer_state(optimizer: torch.optim.Optimizer, state: Mapping[str, Any]) -> None:
+    """Restore moments while retaining the CPU foreach execution policy."""
+    if not isinstance(optimizer, (torch.optim.AdamW, torch.optim.SGD)):
+        raise TypeError("unsupported CPU optimizer type")
+    foreach = optimizer.defaults.get("foreach")
+    optimizer.load_state_dict(dict(state))
+    if foreach is not None:
+        for group in optimizer.param_groups:
+            group["foreach"] = foreach
+
+
+def measure_peak_rss_bytes() -> int:
+    """Return process high-water RSS in bytes; not an isolated per-arm measurement."""
+    try:
+        import resource
+        import sys
+        value = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+        return value if sys.platform == "darwin" else value * 1024
+    except (ImportError, AttributeError, OSError, ValueError):
+        return 0
+
+
 def assess_bf16_candidate(
     *,
     reference_logits: torch.Tensor,

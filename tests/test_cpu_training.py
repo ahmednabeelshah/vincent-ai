@@ -10,7 +10,7 @@ import torch.nn.functional as F
 
 from vincent.neural_fusion.cpu_training import (
     ARM_SPECS, assess_bf16_candidate, configure_cpu_runtime, profile_cpu_step,
-    make_cpu_adamw, make_cpu_sgd, run_staged_cpu_benchmark,
+    make_cpu_adamw, make_cpu_sgd, restore_cpu_optimizer_state, run_staged_cpu_benchmark,
 )
 
 
@@ -306,3 +306,13 @@ def test_cpu_sgd_foreach_optimizer_is_available():
     (p.square().sum()).backward()
     opt.step()
     assert torch.isfinite(p).all()
+
+
+
+def test_optimizer_state_restore_preserves_cpu_foreach_policy():
+    p = torch.nn.Parameter(torch.tensor([1.0, -1.0]))
+    scalar = torch.optim.AdamW([p], lr=1e-3, foreach=False)
+    saved = scalar.state_dict()
+    optimized = make_cpu_adamw([p], lr=1e-3, foreach=True)
+    restore_cpu_optimizer_state(optimized, saved)
+    assert all(group["foreach"] is True for group in optimized.param_groups)

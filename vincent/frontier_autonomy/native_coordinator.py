@@ -218,15 +218,19 @@ def run_native_coordination_step(
         grad_norm=float(prior.get("grad_norm", 0.0)),
     )
     if restored["optimizer_state"] is not None:
-        optimizer.load_state_dict(restored["optimizer_state"])
+        from ..neural_fusion.cpu_training import restore_cpu_optimizer_state
+        restore_cpu_optimizer_state(optimizer, restored["optimizer_state"])
 
     pre_eval = evaluate_heldout_and_retention(wrapper, heldout_batches, retention_batches)
     baseline_bench = benchmark_inference(wrapper, heldout_batches, warmup=1, repeats=3)
     wrapper.train()
-    from ..neural_fusion.cpu_training import FoldedCPUTrainer
-    folded_trainer = FoldedCPUTrainer(wrapper, optimizer, max_grad_norm=None)
+    from ..neural_fusion.cpu_training import FoldedCPUTrainer, measure_peak_rss_bytes
+    from ..neural_fusion.compiled_artifact_store import CompiledArtifactStore
+    artifact_store = CompiledArtifactStore(work_dir / "compiled-artifacts")
+    folded_trainer = FoldedCPUTrainer(wrapper, optimizer, max_grad_norm=None, artifact_store=artifact_store)
     started = time.perf_counter()
-    total_examples = grad_norm = 0.0
+    total_training_items = total_training_tokens = total_training_examples = 0
+    grad_norm = 0.0
     try:
         for bx, by in train_batches:
             def loss_closure():
@@ -240,10 +244,17 @@ def run_native_coordination_step(
                 return task_loss + unfreeze_mgr.forgetting_penalty() + 1e-4 * wrapper.interference_penalty()
             step_receipt = folded_trainer.train_step(loss_closure)
             grad_norm = float(step_receipt["gradient_norm"])
-            total_examples += int(by.numel())
+            total_training_items += int(by.numel())
+            total_training_examples += int(by.shape[0])
+            if by.ndim == 2:
+                total_training_tokens += int(by.numel())
     finally:
         folded_trainer.close()
+        artifact_store.close()
     train_seconds = max(1e-9, time.perf_counter() - started)
+    training_tokens_per_second = total_training_tokens / train_seconds if total_training_tokens else 0.0
+    training_items_per_second = total_training_items / train_seconds
+    training_peak_rss_bytes = measure_peak_rss_bytes()
 
     post_eval = evaluate_heldout_and_retention(wrapper, heldout_batches, retention_batches)
     candidate_bench = benchmark_inference(wrapper, heldout_batches, warmup=1, repeats=3)
@@ -257,7 +268,7 @@ def run_native_coordination_step(
         template_acc_delta=accuracy_gain_pp,
         cpu_tokens_per_sec=candidate_bench.tokens_per_second,
         baseline_tokens_per_sec=baseline_bench.tokens_per_second,
-        peak_rss_bytes=0,
+        peak_rss_bytes=training_peak_rss_bytes,
     )
     decision = capacity_decision
     q_new, s_new, refreeze_status = unfreeze_mgr.refreeze_block("block.0.weight", retention_ce_delta=max(0.0, retention_ce_delta))
@@ -286,7 +297,10 @@ def run_native_coordination_step(
             "throughput_ratio": throughput_ratio, "baseline_latency_ms": baseline_bench.mean_latency_ms,
             "candidate_latency_ms": candidate_bench.mean_latency_ms, "baseline_peak_rss_bytes": baseline_bench.peak_rss_bytes,
             "candidate_peak_rss_bytes": candidate_bench.peak_rss_bytes, "rss_scope": "NOT_MEASURED_ISOLATED",
-            "training_tokens_per_sec": total_examples / train_seconds, "grad_norm": grad_norm,
+            "training_tokens": total_training_tokens, "training_tokens_per_sec": training_tokens_per_second,
+            "training_items": total_training_items, "training_items_per_sec": training_items_per_second,
+            "training_seconds": train_seconds, "training_peak_rss_bytes": training_peak_rss_bytes,
+            "training_rss_scope": "PROCESS_HIGH_WATER_NOT_ISOLATED", "grad_norm": grad_norm,
             "allocator_decision": decision, "optimizer_policy": optimizer_policy, "scientific_acceptance": False,
         },
     )
@@ -296,6 +310,10 @@ def run_native_coordination_step(
         "parity_passed": parity.passed, "refreeze_status": refreeze_status, "grad_norm": grad_norm,
         "candidate_version": manifest.version, "training_step": manifest.training_step,
         "heldout_accuracy_gain_pp": accuracy_gain_pp, "retention_ce_delta": retention_ce_delta,
-        "throughput_ratio": throughput_ratio, "optimizer_policy": optimizer_policy, "capacity_decision": decision, "scientific_acceptance": False,
+        "throughput_ratio": throughput_ratio, "optimizer_policy": optimizer_policy, "capacity_decision": decision,
+        "training_seconds": train_seconds, "training_tokens": total_training_tokens,
+        "training_tokens_per_second": training_tokens_per_second, "training_items_per_second": training_items_per_second,
+        "training_peak_rss_bytes": training_peak_rss_bytes,
+        "training_rss_scope": "PROCESS_HIGH_WATER_NOT_ISOLATED", "scientific_acceptance": False,
         "live_promotion_enabled": live_promotion_enabled,
     }
