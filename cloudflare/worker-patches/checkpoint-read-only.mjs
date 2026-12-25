@@ -92,16 +92,30 @@ export function createCheckpointReadOnly(env, {
 
   return Object.freeze({
     async listRoot() {
-      const response = await requestRead('/api/2.0/fs/directories' + VOLUME, 1024 * 1024);
-      const bytes = await readBounded(response, 1024 * 1024);
-      const value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-      if (!Array.isArray(value.contents) || value.contents.length > 4096) throw new Error('CHECKPOINT_DIRECTORY_INVALID');
-      return value.contents.map(entry => ({
-        name: typeof entry.name === 'string' ? entry.name : null,
-        is_directory: entry.is_directory === true,
-        file_size: Number.isSafeInteger(entry.file_size) && entry.file_size >= 0 ? entry.file_size : null,
-        last_modified: Number.isSafeInteger(entry.last_modified) ? entry.last_modified : null
-      }));
+      const contents = [];
+      let pageToken = null;
+      for (let page = 0; page < 4; page++) {
+        const query = new URLSearchParams({ page_size: '1000' });
+        if (pageToken) query.set('page_token', pageToken);
+        const response = await requestRead('/api/2.0/fs/directories' + VOLUME + '?' + query.toString(), 1024 * 1024);
+        const bytes = await readBounded(response, 1024 * 1024);
+        const value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+        if (!Array.isArray(value.contents) || contents.length + value.contents.length > 4096)
+          throw new Error('CHECKPOINT_DIRECTORY_INVALID');
+        contents.push(...value.contents);
+        if (!value.next_page_token) {
+          return contents.map(entry => ({
+            name: typeof entry.name === 'string' ? entry.name : null,
+            is_directory: entry.is_directory === true,
+            file_size: Number.isSafeInteger(entry.file_size) && entry.file_size >= 0 ? entry.file_size : null,
+            last_modified: Number.isSafeInteger(entry.last_modified) ? entry.last_modified : null
+          }));
+        }
+        if (typeof value.next_page_token !== 'string' || value.next_page_token.length > 2048)
+          throw new Error('CHECKPOINT_DIRECTORY_INVALID');
+        pageToken = value.next_page_token;
+      }
+      throw new Error('CHECKPOINT_DIRECTORY_PAGINATION_LIMIT');
     },
 
     async readManifest(relativePath) {
