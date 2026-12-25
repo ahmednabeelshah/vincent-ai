@@ -111,9 +111,9 @@ def test_native_model_forward_backward_and_resume(tmp_path):
         "block.0.weight_q": torch.randint(-64, 64, (16, 16), dtype=torch.int8),
         "block.0.weight_scale": torch.tensor(0.02, dtype=torch.float32),
     }
-    train_batches = [(torch.randn(4, 16), torch.randn(4, 16)) for _ in range(2)]
-    heldout_batches = [(torch.randn(4, 16), torch.randn(4, 16))]
-    retention_batches = [(torch.randn(4, 16), torch.randn(4, 16))]
+    train_batches = [(torch.randn(4, 16), torch.randint(0, 16, (4,))) for _ in range(2)]
+    heldout_batches = [(torch.randn(4, 16), torch.randint(0, 16, (4,)))]
+    retention_batches = [(torch.randn(4, 16), torch.randint(0, 16, (4,)))]
 
     res1 = run_native_coordination_step(
         work_dir=tmp_path,
@@ -124,11 +124,16 @@ def test_native_model_forward_backward_and_resume(tmp_path):
         heldout_batches=heldout_batches,
         retention_batches=retention_batches,
         live_promotion_enabled=False,
+        fixture_mode=True,
     )
     assert res1["parity_passed"] is True
     assert res1["grad_norm"] > 0.0
     assert res1["training_step"] == 1
     assert res1["live_promotion_enabled"] is False
+    assert res1["execution_mode"] == "synthetic_fixture"
+    assert res1["scientific_acceptance"] is False
+    assert "heldout_accuracy_gain_pp" in res1
+    assert "retention_ce_delta" in res1
 
     # Resume from v0.0.1 and verify training_step increments to 2
     res2 = run_native_coordination_step(
@@ -141,6 +146,7 @@ def test_native_model_forward_backward_and_resume(tmp_path):
         retention_batches=retention_batches,
         resume_from_version="v0.0.1",
         live_promotion_enabled=False,
+        fixture_mode=True,
     )
     assert res2["training_step"] == 2
     assert res2["candidate_version"] == "v0.0.2"
