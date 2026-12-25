@@ -247,6 +247,39 @@ class NativeContinuationTests(unittest.TestCase):
         optimizer.close()
         self.assertEqual(optimizer.resident, 0)
 
+
+    def test_factored_retry_progress_is_resumeable_only_for_exact_stage_and_script(self):
+        from scripts.vincent_native_v9b_diagnostics import (
+            HYP_PROGRESS_SCHEMA,
+            validate_hypothesis_progress,
+        )
+        progress = {
+            "schema": HYP_PROGRESS_SCHEMA,
+            "status": "PARTIAL_PROGRESS_SAVED",
+            "stage": "H-004-FACTORED",
+            "release_id": 484448688,
+            "script_sha256": "a" * 64,
+            "tested": 3,
+            "completed_count": 1,
+            "resume_attempts": 0,
+            "results": [{"seed": 261213}],
+            "last_parent_run_id": "51525093692",
+            "model_or_data_published": False,
+            "checkpoint_writes": 0,
+        }
+        self.assertTrue(validate_hypothesis_progress(
+            progress, stage="H-004-FACTORED", release_id=484448688,
+            script_sha256="a" * 64,
+        ))
+        self.assertFalse(validate_hypothesis_progress(
+            progress, stage="H-004", release_id=484448688,
+            script_sha256="a" * 64,
+        ))
+        self.assertFalse(validate_hypothesis_progress(
+            progress, stage="H-004-FACTORED", release_id=484448688,
+            script_sha256="b" * 64,
+        ))
+
 if __name__ == "__main__":
     unittest.main()
 
