@@ -141,10 +141,11 @@ def native_stage_to_run(state: dict | None):
     if index == 0:
         return "H-003"
     h003 = _latest_receipt(state, "H-003")
-    if (not _receipt_accepted(h003, "H-003")
-            or str(h003.get("parent_run_id", "")) != str(state.get("last_parent_run_id", ""))):
+    if not _receipt_accepted(h003, "H-003"):
         return None
     if index == 1:
+        if str(h003.get("parent_run_id", "")) != str(state.get("last_parent_run_id", "")):
+            return None
         return "H-004"
     if index == 2:
         latest = (state.get("receipts") or [])[-1]
