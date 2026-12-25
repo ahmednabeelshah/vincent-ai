@@ -1,6 +1,20 @@
 name: Native adaptive research offline validation
 
 on:
+  push:
+    branches:
+      - research/native-adaptive-audit-20261225
+    paths:
+      - 'vincent/frontier_autonomy/native_coordinator.py'
+      - 'vincent/frontier_autonomy/scientific_evaluation.py'
+      - 'vincent/frontier_autonomy/native_research_lane.py'
+      - 'vincent/frontier_autonomy/runner.py'
+      - 'vincent/native_expansion.py'
+      - 'vincent/progressive_unfreeze.py'
+      - 'vincent/checkpoint_sync.py'
+      - 'tests/test_native_expansion_and_sync.py'
+      - 'tests/test_native_scientific_and_lane.py'
+      - '.github/workflows/native-adaptive-validation.yml'
   pull_request:
     paths:
       - 'vincent/frontier_autonomy/native_coordinator.py'
