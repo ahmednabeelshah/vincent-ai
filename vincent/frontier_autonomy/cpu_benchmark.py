@@ -213,10 +213,10 @@ def run_cpu_benchmark(
     prompt_set_sha256 = _sha(_json_bytes([
         {"id": row[0]["id"], "prompt_sha256": row[2], "expected_sha256": row[4]} for row in prepared
     ]))
-    def run_one(rendered: str):
+    def run_one(raw_prompt: str):
         started = clock()
         try:
-            output = generate(model, tokenizer, rendered, max_new_tokens)
+            output = generate(model, tokenizer, raw_prompt, max_new_tokens)
             ids, ttft_ms, elapsed, decode_tps = _collect_output(output, tokenizer, started, clock)
         except Exception:
             raise RuntimeError("generation_failed") from None
@@ -224,8 +224,8 @@ def run_cpu_benchmark(
             raise RuntimeError("generation_token_budget_exceeded")
         return ids, ttft_ms, elapsed, decode_tps
 
-    for _, rendered, _, _, _ in prepared[:warmup_count]:
-        run_one(rendered)
+    for record, _, _, _, _ in prepared[:warmup_count]:
+        run_one(record["prompt"])
 
     rss_values: list[int] = []
     if rss_reader is not None:
@@ -243,7 +243,7 @@ def run_cpu_benchmark(
     input_total = output_total = quality_count = quality_pass_count = 0
 
     for record, rendered, prompt_hash, input_ids, expected_hash in prepared:
-        ids, ttft_ms, elapsed, decode_tps = run_one(rendered)
+        ids, ttft_ms, elapsed, decode_tps = run_one(record["prompt"])
         latency_ms = elapsed * 1000.0
         output_hash = _sha(_json_bytes(list(ids)))
         tps = len(ids) / elapsed
