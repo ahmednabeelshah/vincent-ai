@@ -185,3 +185,12 @@ The separate notebook review workflow was failing on ordinary Python source chan
 ### Remaining hard boundary
 
 The two in-memory candidate objects are not saved native banks. The exact parent manifest content and three V9B ZIP parts are not present in the current Library, and the connected Databricks token lacks checkpoint-file permission. Existing DeepSeek bank mappings, the actual Vincent merge artifact, real paired baseline/student activations, and checkpoint locations therefore remain unavailable. Do not replace the existing DeepSeek peer, persist a 28th bank, or promote either candidate until those inputs and scientific gates are satisfied.
+
+
+## Final workflow state and branch protection
+
+- [Unified continuous research run 51758313103](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758313103) completed SUCCESS at the same code head. Contracts, offline coding isolation/admission/output/publication/receipt passed. Native continuation admission, live Inferaft verification, live claim/cycle/propose/test/publish were skipped. No native checkpoint workflow ran.
+- [Compiled artifact cache CPU contracts 51758312984](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758312984) completed SUCCESS.
+- [Selective ingestion PR check 51758313033](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758313033) completed SUCCESS; the push check 51758305854 also passed.
+- PRs [#120](https://github.com/ahmednabeelshah/vincent-ai/pull/120), [#121](https://github.com/ahmednabeelshah/vincent-ai/pull/121) and [#123](https://github.com/ahmednabeelshah/vincent-ai/pull/123) remain draft/open. No merge, deployment, checkpoint mutation or promotion was performed.
+- Machine-readable candidate inventory: `docs/research_intelligence/NATIVE_BANK_CANDIDATE_INVENTORY_20261225.json`.
