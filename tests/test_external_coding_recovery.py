@@ -334,6 +334,29 @@ class TestInterruptedRecoveryAndQuotaLeakage(unittest.TestCase):
             self.assertEqual(q2["tasks"][0]["status"], "REVIEW_HOLD")
             self.assertEqual(q2["tasks"][0]["last_error_code"], "CYCLE_BUDGET_REACHED")
 
+    def test_validate_python_source_allows_only_unshadowed_re_compile(self):
+        from vincent.external_coding.sandbox import validate_python_source
+        from vincent.external_coding.client import CodingEngineError
+
+        # Safe stdlib re.compile passes.
+        validate_python_source("import re\nPAT = re.compile(r'abc')\n", "vincent/safe.py")
+        # Real logic.py and checks.py baselines pass.
+        for p in ("vincent/knowledge/logic.py", "vincent/datafactory/generators/checks.py"):
+            validate_python_source(Path(p).read_text(encoding="utf-8"), p)
+
+        # Unsafe or shadowed forms MUST still be rejected.
+        for bad in (
+            "compile('1+1', 'x', 'eval')\n",
+            "import builtins\nbuiltins.compile('1+1', 'x', 'eval')\n",
+            "import re\nre = object()\nre.compile('abc')\n",
+            "import re\ndef f(re):\n    return re.compile('abc')\n",
+            "import re\ncompile('1+1', 'x', 'eval')\n",
+            "eval('1+1')\n",
+            "exec('x=1')\n",
+        ):
+            with self.assertRaises(CodingEngineError, msg=f"Should reject: {bad!r}"):
+                validate_python_source(bad, "vincent/bad.py")
+
 
 if __name__ == "__main__":
     unittest.main()

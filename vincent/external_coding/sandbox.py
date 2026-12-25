@@ -47,6 +47,23 @@ def validate_python_source(source: str, path: str) -> None:
         for child in scope.get_children():
             inspect_scope(child)
     inspect_scope(table)
+    re_imported = any(
+        isinstance(n, ast.Import) and any(a.name == "re" and a.asname is None for a in n.names)
+        for n in tree.body
+    )
+    re_shadowed = False
+    if re_imported:
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Name) and n.id == "re" and isinstance(n.ctx, ast.Store):
+                re_shadowed = True
+                break
+            if isinstance(n, ast.arg) and n.arg == "re":
+                re_shadowed = True
+                break
+            if isinstance(n, ast.ImportFrom) and any((a.asname or a.name) == "re" for a in n.names):
+                re_shadowed = True
+                break
+    re_safe = re_imported and not re_shadowed
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -58,6 +75,14 @@ def validate_python_source(source: str, path: str) -> None:
             if root in FORBIDDEN_IMPORTS:
                 raise CodingEngineError(f"Security validation rejected import-from {node.module} in {path}")
         elif isinstance(node, ast.Call):
+            if (
+                re_safe
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "compile"
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "re"
+            ):
+                continue
             name = node.func.id if isinstance(node.func, ast.Name) else (
                 node.func.attr if isinstance(node.func, ast.Attribute) else "")
             if name in FORBIDDEN_CALLS:
