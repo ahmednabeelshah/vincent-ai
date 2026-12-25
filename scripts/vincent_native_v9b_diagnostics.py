@@ -536,7 +536,7 @@ def validate_hypothesis_progress(
         return False
     if progress.get("status") != "PARTIAL_PROGRESS_SAVED":
         return False
-    if stage not in ("H-004", "H-006") or progress.get("stage") != stage:
+    if stage not in ("H-004", "H-004-FACTORED", "H-006") or progress.get("stage") != stage:
         return False
     if progress.get("release_id") != release_id:
         return False
