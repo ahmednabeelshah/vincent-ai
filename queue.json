@@ -3223,7 +3223,6 @@
         "output_tokens": 80431,
         "request_count": 27
       },
-      "next_attempt_at": 1798216222,
       "opportunity_evidence": "45861b2a7a85c1583c995ad3c1c94cb49f2af95e7929e1c604401c4a85ab7bd3",
       "opportunity_id": "45861b2a7a85c1583c995ad3c1c94cb49f2af95e7929e1c604401c4a85ab7bd3",
       "owner_authorization": {
@@ -3237,13 +3236,11 @@
       },
       "owner_authorized_live_cycle_started_at": 1798214032,
       "owner_authorized_live_cycles_started": 1,
-      "provider_resume_count": 1,
-      "provider_resume_status": "QUEUED",
-      "provider_retry_after_seconds": null,
+      "provider_resume_count": 2,
       "provider_retry_attempts": 2,
       "resumable_patch_sha256": "42b95a790b97bb719e91fdfc50a62ad3616d41f9fde77cfbf6329f66001c28c8",
       "resumable_stage": "review",
-      "status": "PROVIDER_COOLDOWN",
+      "status": "QUEUED",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/research/arch/models.py:DecoderLM. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-45861b2a7a85c1583c995ad3c1c94cb4",
