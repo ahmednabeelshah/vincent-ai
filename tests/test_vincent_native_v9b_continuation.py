@@ -279,6 +279,23 @@ class NativeContinuationTests(unittest.TestCase):
             progress, stage="H-004-FACTORED", release_id=484448688,
             script_sha256="b" * 64,
         ))
+        for changes in (
+            {"checkpoint_writes": 1},
+            {"model_or_data_published": True},
+            {"tested": 2},
+            {"completed_count": 2},
+            {"last_parent_run_id": "not-a-run"},
+            {"resume_attempts": MAX_RESUME_ATTEMPTS},
+            {"results": [{"seed": 261214}]},
+            {"status": "COMPLETED"},
+        ):
+            corrupted = dict(progress)
+            corrupted.update(changes)
+            with self.subTest(changes=changes):
+                self.assertFalse(validate_hypothesis_progress(
+                    corrupted, stage="H-004-FACTORED", release_id=484448688,
+                    script_sha256="a" * 64,
+                ))
 
 
     def test_factored_retry_rejects_receipts_not_bound_to_latest_parent(self):
