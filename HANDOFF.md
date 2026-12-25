@@ -786,7 +786,7 @@ Final branch validation: 65 passed in 9.44s (run 51717974884); 2 persistent-cach
 ### CPU benchmark preparation
 
 - Added `vincent/frontier_autonomy/cpu_benchmark.py` and `tests/test_cpu_benchmark.py`. The harness requires exactly 50 prompts, CPU-attested model placement, model/tokenizer/prompt/generation fingerprints, bounded generation, hash-only receipts, optional streaming TTFT/decode throughput, optional quality evaluation, and matched reference/candidate token parity/latency/throughput comparison.
-- Per-arm RSS is accepted only with `rss_scope="ISOLATED_ARM"`; process-wide RSS is rejected. Non-streaming generation reports TTFT as unavailable rather than inventing it. KL/TV is not implemented because the current model adapter does not expose logits.
+- Per-arm RSS is accepted only with `rss_scope="ISOLATED_ARM"`; process-wide RSS is rejected. Non-streaming generation reports TTFT as unavailable rather than inventing it. KL/TV is not yet wired into this harness; the native V9B snapshot captures first-token logits, but a matched distribution comparator and tests remain outstanding.
 - This is an adapter-injected harness only: no model loading, checkpoint I/O, writes, scheduler or actual V9B inference. Integration into protected `scripts/vincent_native_v9b.py` requires separate owner approval. The actual 50-prompt benchmark remains gated by H-004/H-006 and the single-native-lane checks.
 
 ### Autonomous native research integration
