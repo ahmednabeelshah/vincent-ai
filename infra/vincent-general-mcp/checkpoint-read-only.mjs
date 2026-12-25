@@ -69,7 +69,7 @@ export function createCheckpointReadOnly(env, {
       redirect: 'error',
       signal: AbortSignal.timeout(8000)
     });
-    if (!response.ok) { await response.body?.cancel(); throw new Error('CHECKPOINT_EXPORT_AUTH_FAILED'); }
+    if (!response.ok) { const status=response.status; await response.body?.cancel(); throw new Error(`CHECKPOINT_EXPORT_AUTH_HTTP_${status}`); }
     const bytes = await readBounded(response, TOKEN_MAX_BYTES);
     const result = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
     if (!tokenOK(result.access_token) || String(result.token_type).toLowerCase() !== 'bearer'
@@ -89,7 +89,7 @@ export function createCheckpointReadOnly(env, {
       redirect: 'error',
       signal: AbortSignal.timeout(15000)
     });
-    if (!response.ok) { await response.body?.cancel(); throw new Error('CHECKPOINT_VOLUME_READ_FAILED'); }
+    if (!response.ok) { const status=response.status; await response.body?.cancel(); throw new Error(`CHECKPOINT_VOLUME_HTTP_${status}`); }
     const declared = Number(response.headers?.get?.('content-length'));
     if (Number.isFinite(declared) && declared > maxBytes) {
       await response.body?.cancel();
@@ -188,7 +188,9 @@ export async function checkpointReadTool(header, cfg, authenticate, env, args = 
     const reader = readerFactory(env, { volume: args.volume ?? DEFAULT_VOLUME });
     const result = args.action === 'list' ? await reader.listRoot() : await reader.readManifest(args.path);
     return { content: [{ type: 'text', text: JSON.stringify(result) }] };
-  } catch {
-    return { isError: true, content: [{ type: 'text', text: 'Checkpoint read failed; no write operation was attempted.' }] };
+  } catch (error) {
+    const raw = error && typeof error.message === 'string' ? error.message : '';
+    const safe = /^CHECKPOINT_[A-Z0-9_]{1,80}$/.test(raw) ? raw : 'CHECKPOINT_UPSTREAM_UNEXPECTED';
+    return { isError: true, content: [{ type: 'text', text: `Checkpoint read failed (${safe}); no write operation was attempted.` }] };
   }
 }
