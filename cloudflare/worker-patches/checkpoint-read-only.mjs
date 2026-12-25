@@ -57,7 +57,7 @@ export function createCheckpointReadOnly(env, {
         Authorization: 'Basic ' + btoa(id + ':' + secret),
         'Content-Type': 'application/x-www-form-urlencoded'
       },
-      body: 'grant_type=client_credentials&scope=all-apis',
+      body: 'grant_type=client_credentials&scope=files:read',
       redirect: 'error',
       signal: AbortSignal.timeout(8000)
     });
@@ -66,7 +66,7 @@ export function createCheckpointReadOnly(env, {
     const result = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
     if (!tokenOK(result.access_token) || String(result.token_type).toLowerCase() !== 'bearer'
       || !Number.isFinite(result.expires_in) || result.expires_in <= 0 || result.expires_in > 86400
-      || (result.scope !== undefined && result.scope !== 'all-apis'))
+      || (result.scope !== undefined && result.scope !== 'files:read'))
       throw new Error('CHECKPOINT_EXPORT_AUTH_FAILED');
     accessToken = result.access_token;
     expiresAt = clock() + Math.max(0, Math.floor(result.expires_in) - 60) * 1000;
