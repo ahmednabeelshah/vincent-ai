@@ -63,8 +63,8 @@ def _validate_batches(batches: Sequence[Tuple[torch.Tensor, torch.Tensor]]) -> N
     for logits_x, targets in batches:
         if targets.numel() == 0:
             raise ValueError("Evaluation target batch must not be empty")
-        if logits_x.ndim < 2 or targets.ndim != 1:
-            raise ValueError("Classification batches require features and 1-D class-index targets")
+        if logits_x.ndim < 2 or targets.ndim not in (1, 2):
+            raise ValueError("Evaluation batches require feature tensors and 1-D class or 2-D token targets")
         if targets.dtype not in (torch.int8, torch.int16, torch.int32, torch.int64, torch.uint8):
             raise TypeError("Targets must be integer class indices")
 
@@ -74,18 +74,27 @@ def evaluate_task_accuracy(model: nn.Module, batches: Sequence[Tuple[torch.Tenso
     """Exact top-1 task accuracy plus token/example CE on a frozen held-out suite."""
     _validate_batches(batches)
     model.eval()
-    correct = total = 0
+    correct = total = examples = 0
     ce_sum = 0.0
     for inputs, targets in batches:
         logits = model(inputs)
-        if logits.ndim != 2 or logits.shape[0] != targets.shape[0]:
-            raise ValueError("Model must return [batch, classes] logits")
-        if int(targets.max()) >= logits.shape[1] or int(targets.min()) < 0:
+        if targets.ndim == 1:
+            if logits.ndim != 2 or logits.shape[0] != targets.shape[0]:
+                raise ValueError("Classification model must return [batch, classes] logits")
+            vocab = logits.shape[-1]
+        else:
+            if logits.ndim != 3 or logits.shape[:2] != targets.shape:
+                raise ValueError("Language model must return [batch, sequence, vocabulary] logits")
+            vocab = logits.shape[-1]
+        if int(targets.max()) >= vocab or int(targets.min()) < 0:
             raise ValueError("Target class index outside model output vocabulary")
-        ce_sum += float(F.cross_entropy(logits, targets.long(), reduction="sum").item())
-        correct += int((logits.argmax(dim=-1) == targets).sum().item())
-        total += int(targets.numel())
-    return TaskMetrics(accuracy=correct / total, cross_entropy=ce_sum / total, examples=total, tokens=total)
+        flat_logits = logits.reshape(-1, vocab)
+        flat_targets = targets.long().reshape(-1)
+        ce_sum += float(F.cross_entropy(flat_logits, flat_targets, reduction="sum").item())
+        correct += int((flat_logits.argmax(dim=-1) == flat_targets).sum().item())
+        total += int(flat_targets.numel())
+        examples += int(targets.shape[0])
+    return TaskMetrics(accuracy=correct / total, cross_entropy=ce_sum / total, examples=examples, tokens=total)
 
 
 
@@ -151,7 +160,7 @@ def benchmark_inference(
             for inputs, _targets in batches:
                 model(inputs)
                 n += int(inputs.shape[0])
-                token_count += int(inputs.numel())
+                token_count += int(inputs.shape[0] * inputs.shape[1]) if inputs.ndim >= 3 else int(inputs.numel())
             durations.append(time.perf_counter() - start)
             examples = max(examples, n)
             tokens = max(tokens, token_count)
