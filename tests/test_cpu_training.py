@@ -10,7 +10,7 @@ import torch.nn.functional as F
 
 from vincent.neural_fusion.cpu_training import (
     ARM_SPECS, assess_bf16_candidate, configure_cpu_runtime, profile_cpu_step,
-    make_cpu_adamw, run_staged_cpu_benchmark,
+    make_cpu_adamw, make_cpu_sgd, run_staged_cpu_benchmark,
 )
 
 
@@ -296,3 +296,13 @@ def test_staged_benchmark_rejects_unmatched_parent_identity():
     )
     assert result["rejected"]["conventional_optimized"] == "SCREEN_PARENT_OR_DATA_ORDER_MISMATCH"
     assert "conventional_optimized" not in result["validation"]
+
+
+
+def test_cpu_sgd_foreach_optimizer_is_available():
+    p = torch.nn.Parameter(torch.tensor([1.0, -1.0]))
+    opt = make_cpu_sgd([p], lr=0.01, momentum=0.9, foreach=True)
+    assert opt.defaults["foreach"] is True
+    (p.square().sum()).backward()
+    opt.step()
+    assert torch.isfinite(p).all()

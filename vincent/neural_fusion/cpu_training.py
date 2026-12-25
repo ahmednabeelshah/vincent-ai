@@ -73,12 +73,36 @@ def make_cpu_adamw(parameters: Iterable[torch.nn.Parameter], *, lr: float, weigh
     params = list(parameters)
     if not params:
         raise ValueError("AdamW requires at least one parameter")
+    if any(p.device.type != "cpu" for p in params):
+        raise ValueError("CPU AdamW accepts CPU parameters only")
     try:
         return torch.optim.AdamW(params, lr=lr, weight_decay=weight_decay, foreach=bool(foreach))
     except (TypeError, RuntimeError, NotImplementedError):
         if not foreach:
             raise
         return torch.optim.AdamW(params, lr=lr, weight_decay=weight_decay, foreach=False)
+
+
+
+def make_cpu_sgd(parameters: Iterable[torch.nn.Parameter], *, lr: float, momentum: float = 0.9,
+                 weight_decay: float = 0.0, foreach: bool = True) -> torch.optim.SGD:
+    """Use PyTorch's vectorized CPU SGD path with a scalar fallback."""
+    if (not math.isfinite(lr) or lr <= 0 or not math.isfinite(momentum) or momentum < 0
+            or not math.isfinite(weight_decay) or weight_decay < 0):
+        raise ValueError("invalid SGD hyperparameters")
+    params = list(parameters)
+    if not params:
+        raise ValueError("SGD requires at least one parameter")
+    if any(p.device.type != "cpu" for p in params):
+        raise ValueError("CPU SGD accepts CPU parameters only")
+    try:
+        return torch.optim.SGD(params, lr=lr, momentum=momentum, weight_decay=weight_decay,
+                               foreach=bool(foreach))
+    except (TypeError, RuntimeError, NotImplementedError):
+        if not foreach:
+            raise
+        return torch.optim.SGD(params, lr=lr, momentum=momentum, weight_decay=weight_decay,
+                               foreach=False)
 
 
 @dataclass(frozen=True)
@@ -416,6 +440,8 @@ class FoldedCPUTrainer:
                  activation_checkpoint: bool = False, artifact_store: Any = None):
         if not isinstance(model, torch.nn.Module) or not isinstance(optimizer, torch.optim.Optimizer):
             raise TypeError("FoldedCPUTrainer requires a torch model and optimizer")
+        if any(p.device.type != "cpu" for p in model.parameters()) or any(b.device.type != "cpu" for b in model.buffers()):
+            raise ValueError("FoldedCPUTrainer is CPU-only")
         if not any(p.requires_grad for p in model.parameters()):
             raise ValueError("FoldedCPUTrainer requires at least one trainable parameter")
         if max_grad_norm is not None and (not math.isfinite(max_grad_norm) or max_grad_norm <= 0):

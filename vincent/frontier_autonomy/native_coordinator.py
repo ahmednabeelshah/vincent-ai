@@ -114,12 +114,13 @@ def evaluate_heldout_and_retention(model: nn.Module, heldout_batches, retention_
 
 
 def select_adaptive_optimizer(parameters, *, retention_ce_delta: float, grad_norm: float):
-    """Select CPU optimizer and step size from prior retention and gradient evidence."""
+    """Select vectorized CPU optimizer and step size from prior retention/gradient evidence."""
+    from ..neural_fusion.cpu_training import make_cpu_adamw, make_cpu_sgd
     if retention_ce_delta > 0.02 or grad_norm > 10.0:
-        return torch.optim.AdamW(parameters, lr=2.5e-4, weight_decay=0.01), "adamw_retention_conservative"
+        return make_cpu_adamw(parameters, lr=2.5e-4, weight_decay=0.01, foreach=True), "adamw_retention_conservative"
     if 0.0 < grad_norm < 0.1:
-        return torch.optim.SGD(parameters, lr=1e-2, momentum=0.9), "sgd_low_gradient"
-    return torch.optim.AdamW(parameters, lr=1e-3, weight_decay=0.01), "adamw_default"
+        return make_cpu_sgd(parameters, lr=1e-2, momentum=0.9, foreach=True), "sgd_low_gradient"
+    return make_cpu_adamw(parameters, lr=1e-3, weight_decay=0.01, foreach=True), "adamw_default"
 
 
 def run_native_coordination_step(
@@ -222,22 +223,26 @@ def run_native_coordination_step(
     pre_eval = evaluate_heldout_and_retention(wrapper, heldout_batches, retention_batches)
     baseline_bench = benchmark_inference(wrapper, heldout_batches, warmup=1, repeats=3)
     wrapper.train()
+    from ..neural_fusion.cpu_training import FoldedCPUTrainer
+    folded_trainer = FoldedCPUTrainer(wrapper, optimizer, max_grad_norm=None)
     started = time.perf_counter()
     total_examples = grad_norm = 0.0
-    for bx, by in train_batches:
-        optimizer.zero_grad(set_to_none=True)
-        logits = wrapper(bx)
-        if by.ndim == 2:
-            if logits.ndim != 3 or logits.shape[:2] != by.shape:
-                raise ValueError("Sequence training requires [batch, sequence, vocabulary] logits")
-            task_loss = F.cross_entropy(logits.reshape(-1, logits.shape[-1]), by.long().reshape(-1))
-        else:
-            task_loss = F.cross_entropy(logits, by.long())
-        loss = task_loss + unfreeze_mgr.forgetting_penalty() + 1e-4 * wrapper.interference_penalty()
-        loss.backward()
-        grad_norm = float(param.grad.norm().item()) if param.grad is not None else 0.0
-        optimizer.step()
-        total_examples += int(by.numel())
+    try:
+        for bx, by in train_batches:
+            def loss_closure():
+                logits = wrapper(bx)
+                if by.ndim == 2:
+                    if logits.ndim != 3 or logits.shape[:2] != by.shape:
+                        raise ValueError("Sequence training requires [batch, sequence, vocabulary] logits")
+                    task_loss = F.cross_entropy(logits.reshape(-1, logits.shape[-1]), by.long().reshape(-1))
+                else:
+                    task_loss = F.cross_entropy(logits, by.long())
+                return task_loss + unfreeze_mgr.forgetting_penalty() + 1e-4 * wrapper.interference_penalty()
+            step_receipt = folded_trainer.train_step(loss_closure)
+            grad_norm = float(step_receipt["gradient_norm"])
+            total_examples += int(by.numel())
+    finally:
+        folded_trainer.close()
     train_seconds = max(1e-9, time.perf_counter() - started)
 
     post_eval = evaluate_heldout_and_retention(wrapper, heldout_batches, retention_batches)
