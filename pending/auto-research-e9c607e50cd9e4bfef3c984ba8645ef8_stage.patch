@@ -1,0 +1,33 @@
+diff --git a/vincent/knowledge/syllogism.py b/vincent/knowledge/syllogism.py
+--- a/vincent/knowledge/syllogism.py
++++ b/vincent/knowledge/syllogism.py
+@@ -151,10 +151,26 @@
+ 
+ 
+ def valid_forms(existential_import: bool = False) -> List[str]:
+-    out = []
++    key = bool(existential_import)
++    cache = getattr(valid_forms, "_valid_forms_cache", None)
++    if cache is None:
++        cache = {}
++        setattr(valid_forms, "_valid_forms_cache", cache)
++    cached = cache.get(key)
++    if cached is not None:
++        return list(cached)
++
++    out: List[str] = []
+     for mood in itertools.product(FORMS, repeat=3):
+         for fig in (1, 2, 3, 4):
+             prem, concl = syllogism("".join(mood), fig)
+-            if check(prem, concl, existential_import).valid:
++            allst = list(prem) + [concl]
++            enc = MonadicEncoder(_terms(allst), _consts(allst))
++            base = enc.background(key) + [enc.enc(p) for p in prem]
++            concl_formula = enc.enc(concl)
++            if satisfiable(base) is None or satisfiable(base + [Not(concl_formula)]) is None:
+                 out.append(f"{''.join(mood)}-{fig}")
+-    return out
++
++    result = tuple(out)
++    cache[key] = result
++    return list(result)

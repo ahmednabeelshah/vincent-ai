@@ -1,0 +1,33 @@
+{
+  "analysis": "Resumed from verified run 51757979300 artifact (patch fa11bccbf521... passed static validation and review; prior failure was missing scipy in Dockerfile.cpu, fixed in PR #131).",
+  "base_sha": "d3e80fa5a142224f8f0e33ecfb3561e3f0fc93e5",
+  "models": {
+    "coding": "deepseek-v4.1-flash",
+    "reasoning": "deepseek-v4.1-flash",
+    "verification": "deepseek-v4.1-flash"
+  },
+  "patch_sha256": "fa11bccbf521880fda323ddbc6095f00ad865f336278703a26acb8cf691d94e1",
+  "policy_sha256": "d8ecb8b1b912bfa3529c43338fcdccfe1d139fa89569a7c936cac601f511d4e9",
+  "saved_at": 1798194408,
+  "schema_version": 1,
+  "stage": "review",
+  "static_validation_passed": true,
+  "task_id": "auto-research-e9c607e50cd9e4bfef3c984ba8645ef8",
+  "usage": {
+    "coding": {
+      "completion_tokens": 3265,
+      "prompt_tokens": 6866,
+      "requests": 1
+    },
+    "reasoning": {
+      "completion_tokens": 6084,
+      "prompt_tokens": 5640,
+      "requests": 1
+    },
+    "verification": {
+      "completion_tokens": 2996,
+      "prompt_tokens": 6060,
+      "requests": 1
+    }
+  }
+}

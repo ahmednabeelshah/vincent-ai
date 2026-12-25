@@ -36,7 +36,7 @@ No GPU, paid fallback, additional scheduler, or checkpoint changes. Low-risk aut
 | auto-research-e6e024d3789ed814c09fa02716a25b73 | REVIEW_HOLD | PATCH_TRUNCATED_RESPONSE | 1 |
 | auto-research-cb6487c33f9cdedc213c0ed439022377 | REVIEW_HOLD | OWNER_LIVE_CYCLE_COMPLETED | 1 |
 | auto-research-9555f5e8ce373f2a21688c404784bc12 | REVIEW_HOLD | SECURITY_VALIDATION | 1 |
-| auto-research-e9c607e50cd9e4bfef3c984ba8645ef8 | REVIEW_HOLD | OWNER_LIVE_CYCLE_COMPLETED | 1 |
+| auto-research-e9c607e50cd9e4bfef3c984ba8645ef8 | QUEUED | OWNER_LIVE_CYCLE_COMPLETED | 0 |
 
 Discovery inventory: {"modules_with_linked_tests": 46, "novel_experiments": 271, "public_modules_inspected": 90, "test_files_inspected": 48, "weaknesses_detected": 73}
 
