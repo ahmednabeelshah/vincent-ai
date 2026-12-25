@@ -143,6 +143,11 @@ def run_native_coordination_step(
     exp_mgr = NativeExpansionManager(parent_checkpoint_sha256=parent_sha256, hidden_dim=hidden_dim)
     bank = exp_mgr.add_expansion_bank(bottleneck_dim=max(8, hidden_dim // 4), reason="candidate_overlay")
     wrapper = NativeExpandableModelWrapper(base_model, param, [bank])
+    wrapper_state = wrapper.state_dict()
+    for key, value in base_state.items():
+        if key in wrapper_state and wrapper_state[key].shape == value.shape:
+            wrapper_state[key].copy_(value)
+    wrapper.load_state_dict(wrapper_state)
     optimizer = torch.optim.AdamW(wrapper.parameters(), lr=1e-3)
     if restored["optimizer_state"] is not None:
         optimizer.load_state_dict(restored["optimizer_state"])
@@ -181,6 +186,10 @@ def run_native_coordination_step(
     next_patch = int(active_ver.split(".")[-1]) + 1
     cand_ver = f"v0.0.{next_patch}"
     modified = {"block.0.weight_q": q_new, "block.0.weight_scale": s_new}
+    for name, value in wrapper.base_model.state_dict().items():
+        modified[f"base_model.{name}"] = value.detach().cpu().clone()
+    for name, value in wrapper.fusion_gate.state_dict().items():
+        modified[f"fusion_gate.{name}"] = value.detach().cpu().clone()
     expanded = {f"expansion_bank.{bank.bank_id}.{k}": v.detach().cpu().clone() for k, v in bank.state_dict().items()}
     manifest = sync.save_delta_checkpoint(
         version=cand_ver, parent_version=active_ver, modified_tensors=modified,
