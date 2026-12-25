@@ -24,7 +24,7 @@ test('reader is pinned to the dedicated Volume and uses M2M files:read token', a
   assert.equal(calls[0].init.method,'POST');
   assert.equal(calls[0].init.body,'grant_type=client_credentials&scope=files:read');
   assert.equal(calls[1].init.method,'GET');
-  assert.ok(calls[1].url.endsWith('/api/2.0/fs/directories'+CHECKPOINT_VOLUME));
+  assert.ok(calls[1].url.includes('/api/2.0/fs/directories'+CHECKPOINT_VOLUME+'?page_size=1000'));
 });
 
 test('manifest read returns digest and whitelisted metadata, never raw manifest payload', async () => {
