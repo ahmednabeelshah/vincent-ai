@@ -1,0 +1,33 @@
+name: JARVIS kernel offline validation
+
+on:
+  push:
+    branches:
+      - feature/jarvis-kernel-20261225
+    paths:
+      - 'vincent/jarvis/**'
+      - 'tests/test_jarvis_kernel.py'
+      - '.github/workflows/jarvis-kernel-validation.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jarvis-kernel-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout isolated JARVIS branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Compile kernel
+        run: python -m py_compile vincent/jarvis/__init__.py vincent/jarvis/kernel.py
+      - name: Run offline policy and execution tests
+        run: python -m unittest discover -s tests -p 'test_jarvis_kernel.py' -v
