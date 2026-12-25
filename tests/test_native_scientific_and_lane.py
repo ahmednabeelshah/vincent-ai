@@ -124,3 +124,44 @@ def test_matched_seed_runner_uses_identical_initialization_and_separate_rss_arms
     assert len(rows) == 5
     assert all(row.candidate_accuracy > row.baseline_accuracy for row in rows)
     assert all(row.baseline_peak_rss_bytes == row.candidate_peak_rss_bytes == 1024 for row in rows)
+
+
+
+def test_lane_recovers_interrupted_experiment_without_new_research_call():
+    base, reports = _adapters()
+    calls = {"research": 0, "recover": 0}
+    def research(args):
+        calls["research"] += 1
+        return base.deepseek_research(args)
+    failing = LaneAdapters(
+        shared_quota_snapshot=base.shared_quota_snapshot,
+        shared_cpu_lease_snapshot=base.shared_cpu_lease_snapshot,
+        deepseek_research=research,
+        prepare_experiment=base.prepare_experiment,
+        execute_fixture_or_authorized_cpu=lambda _: {"status": "INTERRUPTED"},
+        independent_evaluate=base.independent_evaluate,
+        persist_candidate=base.persist_candidate,
+        telegram_report=base.telegram_report,
+        active_campaigns=base.active_campaigns,
+    )
+    first = run_native_research_cycle({}, failing, now=1000)
+    assert first["status"] == "RECOVERY_REQUIRED"
+    def recover(pending):
+        calls["recover"] += 1
+        return {"status": "COMPLETED", "resumed": True}
+    recovering = LaneAdapters(
+        shared_quota_snapshot=base.shared_quota_snapshot,
+        shared_cpu_lease_snapshot=base.shared_cpu_lease_snapshot,
+        deepseek_research=research,
+        prepare_experiment=base.prepare_experiment,
+        execute_fixture_or_authorized_cpu=base.execute_fixture_or_authorized_cpu,
+        independent_evaluate=base.independent_evaluate,
+        persist_candidate=base.persist_candidate,
+        telegram_report=base.telegram_report,
+        active_campaigns=base.active_campaigns,
+        recover_interrupted=recover,
+    )
+    resumed = run_native_research_cycle(first["state"], recovering, now=2000)
+    assert resumed["status"] == "COMPLETED_RECOVERED"
+    assert calls == {"research": 1, "recover": 1}
+    assert resumed["candidate"]["promotion_allowed"] is False
