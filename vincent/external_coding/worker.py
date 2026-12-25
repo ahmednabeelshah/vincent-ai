@@ -139,6 +139,109 @@ def _load_repair_feedback(state_dir: Path, task: dict) -> tuple[str, str]:
     assert_public_text(feedback, "durable CPU feedback")
     return patch, feedback
 
+
+def _stage_checkpoint_paths(state_dir: Path, task_id: str) -> tuple[Path, Path]:
+    tid = _validate_task_id(task_id)
+    pending = state_dir / "pending"
+    return pending / f"{tid}_stage.json", pending / f"{tid}_stage.patch"
+
+
+def _clear_stage_checkpoint(state_dir: Path, task_id: str) -> None:
+    meta_path, patch_path = _stage_checkpoint_paths(state_dir, task_id)
+    for p in (meta_path, patch_path):
+        try:
+            if p.is_file():
+                p.unlink()
+        except OSError:
+            pass
+
+
+def load_validated_stage_checkpoint(
+    state_dir: Path,
+    task: dict,
+    *,
+    base_sha: str,
+    policy: dict | None,
+) -> dict | None:
+    """Load and strictly revalidate a persisted review-stage checkpoint, or return None."""
+    task_id = _validate_task_id(task.get("task_id"))
+    meta_path, patch_path = _stage_checkpoint_paths(state_dir, task_id)
+    if not meta_path.is_file() or not patch_path.is_file():
+        return None
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        patch = patch_path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError, ValueError):
+        return None
+    if not isinstance(meta, dict):
+        return None
+    expected_policy = standing.policy_digest(policy) if policy else None
+    if (
+        meta.get("schema_version") != 1
+        or meta.get("task_id") != task_id
+        or meta.get("base_sha") != base_sha
+        or meta.get("policy_sha256") != expected_policy
+        or meta.get("stage") != "review"
+        or meta.get("static_validation_passed") is not True
+    ):
+        return None
+    analysis = meta.get("analysis")
+    expected_sha = str(meta.get("patch_sha256") or "")
+    if not isinstance(analysis, str) or not analysis.strip() or not patch.strip():
+        return None
+    if hashlib.sha256(patch.encode("utf-8")).hexdigest() != expected_sha:
+        return None
+    try:
+        assert_public_text(analysis, "stage checkpoint analysis")
+    except CodingEngineError:
+        return None
+    return {
+        "stage": "review",
+        "analysis": analysis,
+        "patch": patch,
+        "patch_sha256": expected_sha,
+        "models": dict(meta.get("models") or {}),
+        "usage": dict(meta.get("usage") or {}),
+    }
+
+
+def save_stage_checkpoint(
+    out_dir: Path,
+    *,
+    task_id: str,
+    base_sha: str | None,
+    policy: dict | None,
+    pipeline: Any,
+) -> bool:
+    """Persist verified analysis + patch + static-validation state for resume from review."""
+    if not base_sha or not getattr(pipeline, "last_static_passed", False):
+        return False
+    patch = str(getattr(pipeline, "last_valid_patch", "") or "")
+    analysis = str(getattr(pipeline, "last_analysis_text", "") or "")
+    patch_sha = str(getattr(pipeline, "last_valid_patch_sha256", "") or "")
+    if not patch.strip() or not analysis.strip():
+        return False
+    actual_sha = hashlib.sha256(patch.encode("utf-8")).hexdigest()
+    if actual_sha != patch_sha:
+        return False
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "stage_checkpoint.patch").write_text(patch, encoding="utf-8")
+    _write_json(out_dir / "stage_checkpoint.json", {
+        "schema_version": 1,
+        "task_id": _validate_task_id(task_id),
+        "base_sha": str(base_sha),
+        "policy_sha256": standing.policy_digest(policy) if policy else None,
+        "stage": "review",
+        "static_validation_passed": True,
+        "patch_sha256": actual_sha,
+        "analysis": analysis,
+        "models": dict(getattr(pipeline, "models", None) or {}),
+        "usage": dict(getattr(pipeline, "usage", None) or {}),
+        "saved_at": int(time.time()),
+    })
+    return True
+
+
 def command_inspect(args) -> int:
     state = Path(args.state_dir)
     active = _active_lease(state)
@@ -809,8 +912,11 @@ def command_propose(args) -> int:
             task_prompt += "\nDiscovered AST weakness findings (prioritize real defects):\n" + json.dumps(
                 weakness_findings[:10], sort_keys=True
             )
+        args._proposal_policy = policy
+        resume_stage = load_validated_stage_checkpoint(state, task, base_sha=base_sha, policy=policy)
         if (
-            task.get("generate_independent_acceptance_test") is True
+            resume_stage is None
+            and task.get("generate_independent_acceptance_test") is True
             and hasattr(client, "complete_role")
             and (cycle_token_budget is None or cycle_token_budget >= 32_000)
         ):
@@ -886,6 +992,7 @@ def command_propose(args) -> int:
                 structured_replacement=({"scopes": experiment["scopes"],
                                          "sources": {p: (repo / p).read_text(encoding="utf-8") for p in editable}}
                                         if experiment else None),
+                resume_stage=resume_stage,
             )
         finally:
             if prev_sigterm is not None:
@@ -1347,6 +1454,32 @@ def command_record(args) -> int:
             cumulative[field] = int(cumulative.get(field, 0)) + count
     if task["status"] not in ("PROVIDER_COOLDOWN", "REPAIR_PENDING"):
         task["owner_authorized_live_cycle_completed_at"] = now
+    if task["status"] == "PROVIDER_COOLDOWN" and getattr(args, "candidate_dir", None):
+        cdir = Path(args.candidate_dir)
+        sc_meta = cdir / "stage_checkpoint.json"
+        sc_patch = cdir / "stage_checkpoint.patch"
+        if sc_meta.is_file() and sc_patch.is_file():
+            try:
+                meta_obj = json.loads(sc_meta.read_text(encoding="utf-8"))
+                patch_text = sc_patch.read_text(encoding="utf-8")
+                if (
+                    isinstance(meta_obj, dict)
+                    and meta_obj.get("task_id") == task_id
+                    and meta_obj.get("static_validation_passed") is True
+                    and hashlib.sha256(patch_text.encode("utf-8")).hexdigest() == meta_obj.get("patch_sha256")
+                ):
+                    dst_meta, dst_patch = _stage_checkpoint_paths(state, task_id)
+                    dst_meta.parent.mkdir(parents=True, exist_ok=True)
+                    dst_patch.write_text(patch_text, encoding="utf-8")
+                    _write_json(dst_meta, meta_obj)
+                    task["resumable_stage"] = "review"
+                    task["resumable_patch_sha256"] = meta_obj.get("patch_sha256")
+            except (OSError, UnicodeError, ValueError):
+                pass
+    elif task["status"] in ("AWAITING_HUMAN_REVIEW", "AUTO_MERGED", "REVIEW_HOLD", "PROVIDER_HOLD"):
+        _clear_stage_checkpoint(state, task_id)
+        task.pop("resumable_stage", None)
+        task.pop("resumable_patch_sha256", None)
     journal["active"] = None
     _write_json(queue_path, queue)
     _write_json(journal_path, journal)
@@ -1630,6 +1763,21 @@ def main(argv=None) -> int:
                         (out_dir / "inferaft-quota.json").write_text(qpath.read_text(encoding="utf-8"), encoding="utf-8")
                     except OSError:
                         pass
+            if (
+                pipeline is not None
+                and safe_code in ("CYCLE_BUDGET_REACHED", "QUOTA_OR_RATE_LIMIT", "CYCLE_DEADLINE", "TEMPORARY_UNAVAILABLE")
+                and getattr(args, "task_id", None)
+            ):
+                try:
+                    save_stage_checkpoint(
+                        out_dir,
+                        task_id=str(args.task_id),
+                        base_sha=getattr(args, "_proposal_base_sha", None),
+                        policy=getattr(args, "_proposal_policy", None),
+                        pipeline=pipeline,
+                    )
+                except (OSError, ValueError, CodingEngineError):
+                    pass
             _write_json(Path(failure_output), {
                 "status":"FAILED", "code":safe_code, "error_type":type(exc).__name__,
                 "base_sha":getattr(args, "_proposal_base_sha", None),

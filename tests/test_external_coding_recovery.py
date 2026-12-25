@@ -357,6 +357,110 @@ class TestInterruptedRecoveryAndQuotaLeakage(unittest.TestCase):
             with self.assertRaises(CodingEngineError, msg=f"Should reject: {bad!r}"):
                 validate_python_source(bad, "vincent/bad.py")
 
+    def test_stage_checkpoint_save_validate_resume_and_reject_corrupt(self):
+        import hashlib
+        from vincent.external_coding import standing
+        from types import SimpleNamespace
+
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            policy = {
+                "schema_version": 3,
+                "policy_id": "vincent-external-research-20261224-v2-deepseek",
+                "enabled": True,
+                "owner_authorized": True,
+                "billing_status": "VERIFIED_FREE",
+                "cost_risk_accepted": True,
+                "validation_task_id": "auto-research-test1",
+                "discovery_scope": "public-research-python",
+                "auto_merge_low_risk": True,
+            }
+            patch = "--- a/vincent/x.py\n+++ b/vincent/x.py\n@@ -1 +1 @@\n-x = 1\n+x = 2\n"
+            patch_sha = hashlib.sha256(patch.encode("utf-8")).hexdigest()
+            pipe = SimpleNamespace(
+                last_static_passed=True,
+                last_valid_patch=patch,
+                last_analysis_text="Concise invariant analysis.",
+                last_valid_patch_sha256=patch_sha,
+                models={"reasoning": "deepseek-v4.1-flash", "coding": "deepseek-v4.1-flash"},
+                usage={"reasoning": {"requests": 1, "prompt_tokens": 10, "completion_tokens": 5}},
+            )
+            out_dir = state / "cand"
+            self.assertTrue(worker.save_stage_checkpoint(
+                out_dir, task_id="task-stage-1", base_sha="a" * 40, policy=policy, pipeline=pipe
+            ))
+            # Persist via command_record on PROVIDER_COOLDOWN.
+            fail_file = out_dir / "failure.json"
+            fail_file.write_text(
+                json.dumps({"code": "CYCLE_BUDGET_REACHED", "stage": "review", "retry_after_seconds": 900}),
+                encoding="utf-8",
+            )
+            (state / "journal.json").write_text(
+                json.dumps({"schema_version": 1, "entries": {}, "active": {"task_id": "task-stage-1", "run_id": "r1"}}),
+                encoding="utf-8",
+            )
+            (state / "queue.json").write_text(
+                json.dumps({"schema_version": 1, "tasks": [{"task_id": "task-stage-1", "status": "QUEUED"}]}),
+                encoding="utf-8",
+            )
+            worker.command_record(argparse.Namespace(
+                state_dir=str(state), task_id="task-stage-1", run_id="r1",
+                candidate_dir=str(out_dir), test_result=None, published=None,
+                auto_merge_result=None, failure=str(fail_file),
+            ))
+            loaded = worker.load_validated_stage_checkpoint(
+                state, {"task_id": "task-stage-1"}, base_sha="a" * 40, policy=policy
+            )
+            self.assertIsNotNone(loaded)
+            self.assertEqual(loaded["stage"], "review")
+            self.assertEqual(loaded["patch_sha256"], patch_sha)
+
+            # Base SHA mismatch MUST fail closed.
+            self.assertIsNone(worker.load_validated_stage_checkpoint(
+                state, {"task_id": "task-stage-1"}, base_sha="b" * 40, policy=policy
+            ))
+            # Policy mismatch MUST fail closed.
+            self.assertIsNone(worker.load_validated_stage_checkpoint(
+                state, {"task_id": "task-stage-1"}, base_sha="a" * 40, policy={**policy, "max_patch_lines": 50}
+            ))
+            # Tampered patch bytes MUST fail closed.
+            _, p_path = worker._stage_checkpoint_paths(state, "task-stage-1")
+            p_path.write_text(patch + "# tampered\n", encoding="utf-8")
+            self.assertIsNone(worker.load_validated_stage_checkpoint(
+                state, {"task_id": "task-stage-1"}, base_sha="a" * 40, policy=policy
+            ))
+
+    def test_adaptive_request_pacing_widens_on_429_and_decays_on_200(self):
+        from vincent.external_coding.inferaft import InferaftClient, ProviderTelemetry
+        from vincent.external_coding.client import QuotaExceededError
+
+        sleeps = []
+        client = InferaftClient(
+            api_key="test-key",
+            min_request_interval_seconds=2.0,
+            max_request_interval_seconds=20.0,
+            max_rate_limit_retries=2,
+            sleep_fn=sleeps.append,
+        )
+        calls = [0]
+
+        def fake_http(*_args, **_kwargs):
+            calls[0] += 1
+            if calls[0] == 1:
+                raise QuotaExceededError("429", status_code=429, code="QUOTA_OR_RATE_LIMIT", retry_eligible=True)
+            return {"choices": [{"finish_reason": "stop", "message": {"content": "ok"}}], "usage": {"prompt_tokens": 5, "completion_tokens": 3}}, ProviderTelemetry()
+
+        client._http_request = fake_http
+        data, _ = client._post_with_compat_and_backoff(
+            {"model": "deepseek-v4.1-flash", "messages": []},
+            timeout=10.0, stream=False, estimated_tokens=20, deadline=None,
+        )
+        self.assertIn("choices", data)
+        # First retry widened interval from 2.0 to 4.0, then decayed by 0.8 on 200 to 3.2.
+        self.assertAlmostEqual(client._adaptive_interval_seconds, 3.2, places=3)
+        self.assertGreaterEqual(len(sleeps), 1)
+        self.assertEqual(sleeps[0], 5.0)
+
 
 if __name__ == "__main__":
     unittest.main()
