@@ -2999,7 +2999,59 @@
         "test_sha256": "51a1962838b1323a4a0986c2924949addb30201fbb0c2cae6a9d4dfe968c5b85"
       },
       "generate_independent_acceptance_test": true,
+      "last_error_code": "CYCLE_BUDGET_REACHED",
+      "last_failure_diagnostics": {
+        "error_category": "QUOTA",
+        "model_usage": {
+          "by_model": {
+            "deepseek-v4.1-flash": {
+              "input_tokens": 25460,
+              "output_tokens": 18180,
+              "requests": 4
+            },
+            "unknown": {
+              "input_tokens": 7281,
+              "output_tokens": 0,
+              "requests": 1
+            }
+          },
+          "by_stage": {
+            "acceptance_test": {
+              "input_tokens": 5995,
+              "output_tokens": 0,
+              "requests": 1
+            },
+            "analysis": {
+              "input_tokens": 5640,
+              "output_tokens": 6629,
+              "requests": 1
+            },
+            "generation": {
+              "input_tokens": 6544,
+              "output_tokens": 11551,
+              "requests": 1
+            },
+            "review": {
+              "input_tokens": 14562,
+              "output_tokens": 0,
+              "requests": 2
+            }
+          },
+          "input_tokens": 32741,
+          "output_tokens": 18180,
+          "request_count": 5
+        },
+        "patch_format_corrections": 0,
+        "patch_sha256": "167828496e45176deec78e783ce8f37667442e1e25f31f24e3a8217ae9cc076d",
+        "stage": "review"
+      },
       "logical_base_sha": "d3e80fa5a142224f8f0e33ecfb3561e3f0fc93e5",
+      "logical_cycle_usage": {
+        "input_tokens": 32741,
+        "output_tokens": 18180,
+        "request_count": 5
+      },
+      "next_attempt_at": 1798188528,
       "opportunity_evidence": "e9c607e50cd9e4bfef3c984ba8645ef8dbc8aa65c04f1a0778cfa055870ce4a8",
       "opportunity_id": "e9c607e50cd9e4bfef3c984ba8645ef8dbc8aa65c04f1a0778cfa055870ce4a8",
       "owner_authorization": {
@@ -3013,7 +3065,10 @@
       },
       "owner_authorized_live_cycle_started_at": 1798187328,
       "owner_authorized_live_cycles_started": 1,
-      "status": "QUEUED",
+      "provider_resume_status": "QUEUED",
+      "provider_retry_after_seconds": null,
+      "provider_retry_attempts": 1,
+      "status": "PROVIDER_COOLDOWN",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/knowledge/syllogism.py:valid_forms. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-e9c607e50cd9e4bfef3c984ba8645ef8",

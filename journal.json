@@ -1,10 +1,5 @@
 {
-  "active": {
-    "claimed_at": 1798187328.9729762,
-    "expires_at": 1798190928.9729762,
-    "run_id": "51755364693",
-    "task_id": "auto-research-e9c607e50cd9e4bfef3c984ba8645ef8"
-  },
+  "active": null,
   "entries": {
     "0b7c95bf4d91552b124341eecb3bcb85b496273d9647ffde12469f10ecafde44": {
       "error_code": "PATCH_VALIDATION",
@@ -814,6 +809,59 @@
       "status": "REVIEW_HOLD",
       "task_id": "auto-research-e6e024d3789ed814c09fa02716a25b73",
       "updated_at": 1798137043
+    },
+    "auto-research-e9c607e50cd9e4bfef3c984ba8645ef8": {
+      "error_code": "CYCLE_BUDGET_REACHED",
+      "failure_diagnostics": {
+        "error_category": "QUOTA",
+        "model_usage": {
+          "by_model": {
+            "deepseek-v4.1-flash": {
+              "input_tokens": 25460,
+              "output_tokens": 18180,
+              "requests": 4
+            },
+            "unknown": {
+              "input_tokens": 7281,
+              "output_tokens": 0,
+              "requests": 1
+            }
+          },
+          "by_stage": {
+            "acceptance_test": {
+              "input_tokens": 5995,
+              "output_tokens": 0,
+              "requests": 1
+            },
+            "analysis": {
+              "input_tokens": 5640,
+              "output_tokens": 6629,
+              "requests": 1
+            },
+            "generation": {
+              "input_tokens": 6544,
+              "output_tokens": 11551,
+              "requests": 1
+            },
+            "review": {
+              "input_tokens": 14562,
+              "output_tokens": 0,
+              "requests": 2
+            }
+          },
+          "input_tokens": 32741,
+          "output_tokens": 18180,
+          "request_count": 5
+        },
+        "patch_format_corrections": 0,
+        "patch_sha256": "167828496e45176deec78e783ce8f37667442e1e25f31f24e3a8217ae9cc076d",
+        "stage": "review"
+      },
+      "retry_at_epoch": 1798188528,
+      "retry_attempt": 1,
+      "status": "PROVIDER_COOLDOWN",
+      "task_id": "auto-research-e9c607e50cd9e4bfef3c984ba8645ef8",
+      "updated_at": 1798187628
     },
     "auto-research-ea4e5ed128475b93dc1fe6c3b4e50554": {
       "error_code": "PATCH_EMPTY",
