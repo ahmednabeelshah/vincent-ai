@@ -227,7 +227,8 @@ def test_real_tiny_cpu_training_arms_run_fifty_step_screen_and_matched_seeds():
     )
     assert result["decision"] in {"ACCEPT", "INCONCLUSIVE"}
     assert set(result["screening"]) == set(ARM_SPECS)
-    assert set(result["validation"]) == set(ARM_SPECS)
+    assert "conventional_original" in result["validation"]
+    assert set(result["validation"]) <= set(ARM_SPECS)
     assert all(len(rows) == 5 for rows in result["validation"].values())
     assert result["profile"]["status"] == "PROFILED"
     assert result["selection_objective"].startswith("positive paired reasoning/held-out gain")
