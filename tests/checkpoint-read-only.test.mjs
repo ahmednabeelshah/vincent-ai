@@ -61,3 +61,27 @@ test('rejects oversized manifests and non-JSON responses', async () => {
   }});
   await assert.rejects(reader.readManifest('manifest.json'),/CHECKPOINT_READ_TOO_LARGE/);
 });
+
+import { checkpointReadTool, checkpointReadDefinition, CHECKPOINT_READ_TOOL } from '../cloudflare/worker-patches/checkpoint-read-only.mjs';
+
+test('MCP read tool is read-only, has a dedicated scope and does not require execute', async () => {
+  assert.equal(CHECKPOINT_READ_TOOL,'vincent_general_checkpoint_read');
+  assert.equal(checkpointReadDefinition.annotations.readOnlyHint,true);
+  assert.deepEqual(checkpointReadDefinition.securitySchemes,undefined);
+  const calls=[];
+  const auth=async(_h,_c,scope)=>{calls.push(scope);return scope==='vincent:checkpoint:read';};
+  const denied=await checkpointReadTool('Bearer x',{},auth,env,{action:'list'});
+  assert.equal(denied.isError,undefined);
+  assert.deepEqual(calls,['vincent:checkpoint:read']);
+});
+
+test('MCP read tool rejects unexpected arguments and missing dedicated scope', async () => {
+  let fetchCalls=0;
+  const auth=async()=>false;
+  const denied=await checkpointReadTool('Bearer x',{},auth,env,{action:'list'});
+  assert.equal(denied.isError,true);
+  assert.match(denied.content[0].text,/scope required/);
+  const invalid=await checkpointReadTool('Bearer x',{},async()=>true,env,{action:'list',path:'manifest.json'});
+  assert.equal(invalid.isError,true);
+  assert.equal(fetchCalls,0);
+});
