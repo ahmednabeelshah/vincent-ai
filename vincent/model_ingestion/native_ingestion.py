@@ -248,9 +248,18 @@ class CandidateBank:
     promotable:bool=False
 
 def build_isolated_candidate(*,candidate_id:str,source_model:str,source_revision:str,
-                             parent_manifest:bytes,tensors:Dict[str,torch.Tensor])->CandidateBank:
-    if not all((candidate_id,source_model,source_revision,parent_manifest)) or not tensors:
-        raise ValueError("Candidate requires identity, pinned source and immutable parent manifest")
+                             tensors:Dict[str,torch.Tensor],parent_manifest:bytes|None=None,
+                             parent_manifest_sha256:str|None=None)->CandidateBank:
+    if not all((candidate_id,source_model,source_revision)) or not tensors:
+        raise ValueError("Candidate requires identity, pinned source and tensors")
+    if parent_manifest is not None:
+        digest=hashlib.sha256(parent_manifest).hexdigest()
+        if parent_manifest_sha256 is not None and parent_manifest_sha256 != digest:
+            raise ValueError("Parent manifest bytes do not match supplied digest")
+    else:
+        digest=parent_manifest_sha256
+        if not isinstance(digest,str) or not re.fullmatch(r"[0-9a-f]{64}",digest):
+            raise ValueError("Candidate requires a verified immutable parent-manifest digest")
     copied,hashes,count={},{},0
     for name,value in tensors.items():
         if not isinstance(value,torch.Tensor) or not value.numel() or not torch.isfinite(value).all():
@@ -259,7 +268,7 @@ def build_isolated_candidate(*,candidate_id:str,source_model:str,source_revision
         domain=f"{t.dtype}:{tuple(t.shape)}:".encode()
         hashes[name]=hashlib.sha256(domain+t.view(torch.uint8).numpy().tobytes()).hexdigest()
         count+=t.numel()
-    return CandidateBank(candidate_id,source_model,source_revision,hashlib.sha256(parent_manifest).hexdigest(),
+    return CandidateBank(candidate_id,source_model,source_revision,digest,
                          copied,hashes,count,False)
 
 @dataclass(frozen=True)
