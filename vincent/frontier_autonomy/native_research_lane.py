@@ -26,6 +26,7 @@ class LaneAdapters:
     persist_candidate: Callable[[Dict[str, Any]], Dict[str, Any]]
     telegram_report: Callable[[Dict[str, Any]], None]
     active_campaigns: Callable[[], Dict[str, Any]]
+    recover_interrupted: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None
 
 
 def _fingerprint(hypothesis: Dict[str, Any]) -> str:
@@ -58,6 +59,28 @@ def run_native_research_cycle(
     if not offline_fixture and lease.get("owner_authorized_cpu") is not True:
         return {"status": "HOLD_CPU_AUTHORIZATION"}
 
+    pending = journal.get("pending_experiment")
+    if isinstance(pending, dict):
+        if adapters.recover_interrupted is None:
+            return {"status": "HOLD_RECOVERY_ADAPTER_MISSING", "state": journal}
+        recovered = adapters.recover_interrupted(pending)
+        if recovered.get("status") != "COMPLETED":
+            report = {"status": "HOLD_RECOVERY", "fingerprint": pending.get("fingerprint"), "recovery": recovered, "state": journal}
+            adapters.telegram_report({"status": report["status"], "recovery": recovered})
+            return report
+        evaluation = adapters.independent_evaluate({"hypothesis": pending["hypothesis"], "execution": recovered})
+        if evaluation.get("independent") is not True or evaluation.get("decision") not in {"ACCEPT", "REJECT", "INCONCLUSIVE", "REJECT_INVALID_EVIDENCE"}:
+            evaluation = {"decision": "REJECT_INVALID_EVIDENCE", "independent": False}
+        candidate = adapters.persist_candidate({"hypothesis": pending["hypothesis"], "execution": recovered, "evaluation": evaluation, "promotion_allowed": False}) if evaluation["decision"] == "ACCEPT" else None
+        memory = list(journal.get("research_memory", []))
+        memory.append({"fingerprint": pending["fingerprint"], "hypothesis": pending["hypothesis"], "evaluation": evaluation, "candidate": candidate, "recovered": True})
+        seen = set(journal.get("experiment_fingerprints", []))
+        seen.add(pending["fingerprint"])
+        journal.update({"pending_experiment": None, "experiment_fingerprints": sorted(seen), "research_memory": memory[-200:], "last_status": evaluation["decision"]})
+        report = {"status": "COMPLETED_RECOVERED", "fingerprint": pending["fingerprint"], "evaluation": evaluation, "candidate": candidate, "state": journal}
+        adapters.telegram_report({k: v for k, v in report.items() if k != "state"})
+        return report
+
     # Claim cadence before calling the provider; persist this state even on failure.
     journal["last_deepseek_claim_at"] = current
     journal["last_native_research_at"] = current
@@ -83,8 +106,9 @@ def run_native_research_cycle(
         return report
     execution = adapters.execute_fixture_or_authorized_cpu({"prepared": prepared, "offline_fixture": offline_fixture})
     if execution.get("status") != "COMPLETED":
-        report = {"status": "RECOVERY_REQUIRED", "fingerprint": fingerprint, "execution": execution}
-        adapters.telegram_report(report)
+        journal["pending_experiment"] = {"fingerprint": fingerprint, "hypothesis": hypothesis, "prepared": prepared, "last_execution": execution, "created_at": current}
+        report = {"status": "RECOVERY_REQUIRED", "fingerprint": fingerprint, "execution": execution, "state": journal}
+        adapters.telegram_report({"status": report["status"], "fingerprint": fingerprint, "execution": execution})
         return report
     evaluation = adapters.independent_evaluate({"hypothesis": hypothesis, "execution": execution})
     if evaluation.get("independent") is not True or evaluation.get("decision") not in {"ACCEPT", "REJECT", "INCONCLUSIVE", "REJECT_INVALID_EVIDENCE"}:
