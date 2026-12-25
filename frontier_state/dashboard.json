@@ -660,7 +660,7 @@
     "hypothesis_generation": "deterministic_evidence_driven_orchestration",
     "vincent_native_617m_intelligence_gain_claimed": false
   },
-  "commit_sha": "6fbafafdfef2690e5437381f20b1fbf326890299",
+  "commit_sha": "917bbbb28478b1d1a22834b9735700460617f47c",
   "current_blockers": [
     "Private 617M Databricks execution remains strictly separated on Claude's controller (zero Databricks usage here).",
     "543.84M persistent coefficients are frozen INT8 buffers; reversible trainable conversion requires separate reviewed experiment.",
@@ -674,7 +674,7 @@
     "permanent_fingerprints": 49,
     "reclaimed_interrupted": 0,
     "replications_allowed": 13,
-    "semantic_duplicates_prevented": 4378
+    "semantic_duplicates_prevented": 4398
   },
   "experiments_completed": 39,
   "experiments_queued": 0,
@@ -766,18 +766,17 @@
   "resources": {
     "consecutive_meaningful_cycles": 13,
     "cpu_hours_consumed": 0.251411,
-    "cycles_completed": 231,
+    "cycles_completed": 232,
     "peak_ram_bytes": 875667456,
     "peak_ram_mib": 835.1,
-    "runner_cpu_model": "Intel(R) Xeon(R) 6973P-C",
-    "runner_mem_available_mib": 14799.5,
+    "runner_cpu_model": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+    "runner_mem_available_mib": 14847.0,
     "runner_simd_flags": [
       "sse4_2",
       "avx2",
       "fma",
       "avx512f",
-      "avx512_vnni",
-      "avx512_bf16"
+      "avx512_vnni"
     ],
     "runner_visible_cpus": 4,
     "throughput_seeds_per_cpu_min": 12.66
@@ -793,6 +792,6 @@
     "paid_compute": false
   },
   "status": "IDLE",
-  "updated_at_utc": "2026-12-25T04:00:58.574916+00:00",
-  "workflow_run_id": "51721059957"
+  "updated_at_utc": "2026-12-25T04:15:54.865243+00:00",
+  "workflow_run_id": "51722952991"
 }
