@@ -648,6 +648,15 @@ class InferaftClient:
             if deadline is not None and time.monotonic() >= deadline:
                 raise ProviderError("Cycle continuation deadline reached", code="CYCLE_DEADLINE")
             req_timeout = timeout if deadline is None else min(timeout, max(1.0, deadline - time.monotonic()))
+            cycle_budget = getattr(self, "cycle_token_budget", None)
+            cycle_used = int(getattr(self, "cycle_tokens_used", 0) or 0)
+            if cycle_budget is not None and cycle_used + estimated_tokens > int(cycle_budget):
+                raise QuotaExceededError(
+                    "Adaptive cycle token budget reached",
+                    status_code=429,
+                    code="CYCLE_BUDGET_REACHED",
+                    retry_eligible=False,
+                )
             reservation = None
             if self.ledger is not None:
                 reservation = self.ledger.reserve(
@@ -709,6 +718,10 @@ class InferaftClient:
                     completion_tokens=c_tok,
                     telemetry=telemetry,
                 )
+            used_now = p_tok + c_tok
+            self.cycle_tokens_used = int(getattr(self, "cycle_tokens_used", 0) or 0) + (
+                used_now if used_now > 0 else int(estimated_tokens)
+            )
             return data, telemetry
 
     def complete(

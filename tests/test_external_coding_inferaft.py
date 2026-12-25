@@ -119,6 +119,122 @@ class DailyTokenLedgerTests(unittest.TestCase):
         self.assertEqual(snap["rolling_5h_used_tokens"], 0)
         self.assertEqual(snap["safe_remaining_tokens"], 2_000_000)
 
+    def test_midnight_rollover_preserves_rolling_5h_and_reservations(self):
+        # 2026-12-24T23:00:00Z
+        before_midnight = 1_798_153_200.0
+        t = [before_midnight]
+        led = DailyTokenLedger(self.state, clock=lambda: t[0])
+        # Completed usage 1h before midnight
+        r1 = led.reserve(600_000, run_id="late-run")
+        led.reconcile(r1, prompt_tokens=400_000, completion_tokens=200_000)
+        # Active reservation expiring AFTER midnight
+        r_active = led.reserve(100_000, run_id="cross-midnight")
+        # Stale reservation expiring BEFORE check after midnight
+        r_stale = led.reserve(50_000, run_id="stale-pre-midnight")
+        # Manually age r_stale expiration inside file to just after midnight
+        data = json.loads((self.state / "inferaft-quota.json").read_text(encoding="utf-8"))
+        data["reservations"][r_stale.reservation_id]["expires_at"] = before_midnight + 1800
+        data["reservations"][r_active.reservation_id]["expires_at"] = before_midnight + 7200
+        (self.state / "inferaft-quota.json").write_text(json.dumps(data), encoding="utf-8")
+
+        # Advance to 2026-12-25T00:30:00Z (90m later: inside 5h window)
+        t[0] = before_midnight + 5400
+        snap = led.snapshot()
+        self.assertEqual(snap["date_utc"], "2026-12-25")
+        self.assertEqual(snap["expired_uncertain_tokens"], 50_000)
+        self.assertEqual(snap["active_reserved_tokens"], 100_000)
+        # 600k completed + 50k reclaimed uncertain remain inside rolling 5h window
+        self.assertEqual(snap["rolling_5h_used_tokens"], 650_000)
+        self.assertEqual(snap["safe_remaining_tokens"], 2_000_000 - 650_000 - 100_000)
+
+    def test_historical_v1_migration_does_not_undercount_rolling_5h(self):
+        now = 1_798_200_000.0
+        legacy = {
+            "schema_version": 1,
+            "provider": "inferaft",
+            "date_utc": "2026-12-25",
+            "reset_at_epoch": 1_798_243_200,
+            "vincent_used_tokens": 800_000,
+            "vincent_prompt_tokens": 500_000,
+            "vincent_completion_tokens": 300_000,
+            "external_used_tokens": 0,
+            "expired_uncertain_tokens": 0,
+            "request_count": 4,
+            "billing_blocked": False,
+            "reservations": {},
+            "last_updated_at": now - 600,
+        }
+        (self.state / "inferaft-quota.json").write_text(json.dumps(legacy), encoding="utf-8")
+        led = DailyTokenLedger(self.state, clock=lambda: now)
+        snap = led.snapshot()
+        self.assertEqual(snap["rolling_5h_used_tokens"], 800_000)
+        self.assertEqual(snap["safe_remaining_tokens"], 1_200_000)
+
+    def test_malformed_rolling_records_fail_closed(self):
+        now = 1_798_200_000.0
+        for bad_events in (
+            "not-a-list",
+            [[now]],
+            [[now, -5]],
+            [[now, True]],
+            [["bad-ts", 100]],
+        ):
+            payload = {
+                "schema_version": 2,
+                "provider": "inferaft",
+                "date_utc": "2026-12-25",
+                "vincent_used_tokens": 0,
+                "vincent_prompt_tokens": 0,
+                "vincent_completion_tokens": 0,
+                "external_used_tokens": 0,
+                "expired_uncertain_tokens": 0,
+                "request_count": 0,
+                "billing_blocked": False,
+                "reservations": {},
+                "rolling_events": bad_events,
+            }
+            (self.state / "inferaft-quota.json").write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaises(QuotaExceededError) as ctx:
+                DailyTokenLedger(self.state, clock=lambda: now).snapshot()
+            self.assertEqual(ctx.exception.code, "QUOTA_STATE_UNAVAILABLE")
+
+    def test_claim_enforces_15m_deepseek_cadence_zero_tokens(self):
+        import argparse
+        import time as _time
+        from vincent.external_coding import worker
+        now = _time.time()
+        led = DailyTokenLedger(self.state)
+        r = led.reserve(100, run_id="seed")
+        led.reconcile(r, failed_before_send=True)
+        (self.state / "journal.json").write_text(
+            json.dumps({"schema_version": 1, "entries": {}, "active": None, "last_deepseek_claim_at": now - 120}),
+            encoding="utf-8",
+        )
+        (self.state / "queue.json").write_text(
+            json.dumps({"schema_version": 1, "tasks": [{"task_id": "t-cadence", "status": "QUEUED"}]}),
+            encoding="utf-8",
+        )
+        args = argparse.Namespace(state_dir=str(self.state), run_id="run-too-soon", lease_seconds=900)
+        with patch.dict("os.environ", {"GITHUB_OUTPUT": "", "VINCENT_DEEPSEEK_MIN_INTERVAL_SECONDS": "900"}):
+            rc = worker.command_claim(args)
+        self.assertEqual(rc, 0)
+        j = json.loads((self.state / "journal.json").read_text(encoding="utf-8"))
+        self.assertIsNone(j["active"])
+
+    def test_inferaft_client_enforces_cycle_token_budget(self):
+        client = InferaftClient(api_key="test-key", ledger=self._ledger())
+        client.cycle_token_budget = 500
+        client.cycle_tokens_used = 450
+        with self.assertRaises(QuotaExceededError) as ctx:
+            client._post_with_compat_and_backoff(
+                {"model": "deepseek-v4.1-flash", "messages": []},
+                timeout=5.0,
+                stream=False,
+                estimated_tokens=100,
+                deadline=None,
+            )
+        self.assertEqual(ctx.exception.code, "CYCLE_BUDGET_REACHED")
+
     def test_rejects_cap_plus_reserve_exceeding_allowance(self):
         with self.assertRaises(ValueError):
             DailyTokenLedger(self.state, daily_allowance=5_000_000, vincent_cap=3_500_000, personal_reserve=2_000_000)

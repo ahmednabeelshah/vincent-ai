@@ -371,6 +371,22 @@ class DailyTokenLedger:
                 v = item.get(k, 0)
                 if isinstance(v, bool) or not isinstance(v, int) or v < 0:
                     return False
+        if "rolling_5h_cap" in data:
+            r_cap = data["rolling_5h_cap"]
+            if isinstance(r_cap, bool) or not isinstance(r_cap, int) or r_cap <= 0:
+                return False
+        if "rolling_events" in data:
+            events = data["rolling_events"]
+            if not isinstance(events, list):
+                return False
+            for entry in events:
+                if not isinstance(entry, list) or len(entry) != 2:
+                    return False
+                ts_val, tok_val = entry
+                if isinstance(ts_val, bool) or not isinstance(ts_val, (int, float)) or not math.isfinite(ts_val) or ts_val < 0:
+                    return False
+                if isinstance(tok_val, bool) or not isinstance(tok_val, int) or tok_val <= 0:
+                    return False
         if not isinstance(data.get("billing_blocked"), bool):
             return False
         if not isinstance(data.get("reservations"), dict):
@@ -386,14 +402,26 @@ class DailyTokenLedger:
                 return False
         return True
 
-    def _normalize_v2(self, data: dict[str, Any]) -> dict[str, Any]:
-        """Upgrade a validated v1 ledger dict to v2 without losing prior usage."""
+    def _normalize_v2(self, data: dict[str, Any], now: float | None = None) -> dict[str, Any]:
+        """Upgrade a validated v1/legacy ledger dict to v2 without losing prior usage."""
         out = dict(data)
         if out.get("schema_version") == 1 or "run_usage" not in out:
             out["schema_version"] = self.SCHEMA_VERSION
             out.setdefault("run_usage", {})
             if "base_used_tokens" not in out:
                 out["base_used_tokens"] = int(out.get("vincent_used_tokens", 0))
+        if "rolling_5h_cap" not in out:
+            out["rolling_5h_cap"] = self.rolling_5h_cap
+        if "rolling_events" not in out:
+            prior_used = int(out.get("vincent_used_tokens", 0))
+            if prior_used > 0:
+                # Conservatively attribute historical usage to last_updated_at (or now)
+                # so migration never undercounts the rolling 5-hour window.
+                raw_ts = out.get("last_updated_at")
+                ts = float(raw_ts) if isinstance(raw_ts, (int, float)) and not isinstance(raw_ts, bool) and math.isfinite(raw_ts) and raw_ts >= 0 else (time.time() if now is None else float(now))
+                out["rolling_events"] = [[ts, prior_used]]
+            else:
+                out["rolling_events"] = []
         return out
 
     def _record_run_usage(
@@ -439,10 +467,26 @@ class DailyTokenLedger:
             return {}, True
         if not self._validate_state(data):
             return {}, True
-        data = self._normalize_v2(data)
+        data = self._normalize_v2(data, now=now)
         if data["date_utc"] != today:
             # Automatic UTC midnight reset; keep sanitized previous day summary.
-            # billing_blocked carries forward so a billing block is never silently bypassed.
+            # Reclaim expired reservations first so uncertain charges are preserved.
+            prev_reservations = dict(data.get("reservations") or {})
+            expired_uncertain = 0
+            active_reservations: dict[str, Any] = {}
+            cutoff = now - self.rolling_5h_window_seconds
+            carried_events = [
+                [float(e[0]), int(e[1])]
+                for e in (data.get("rolling_events") or [])
+                if float(e[0]) >= cutoff and int(e[1]) > 0
+            ]
+            for rid, entry in prev_reservations.items():
+                if float(entry.get("expires_at", 0)) <= now:
+                    tok = int(entry.get("reserved_tokens", 0))
+                    expired_uncertain += tok
+                    carried_events.append([float(now), tok])
+                else:
+                    active_reservations[rid] = entry
             prev_summary = {
                 "date_utc": data["date_utc"],
                 "vincent_used_tokens": data["vincent_used_tokens"],
@@ -452,7 +496,15 @@ class DailyTokenLedger:
                 "billing_blocked": data["billing_blocked"],
             }
             fresh = self._fresh_day(today, now, previous_day=prev_summary)
+            # Carry forward sticky billing_blocked, active reservations, expired
+            # uncertain charges, and rolling 5-hour history across UTC midnight.
             fresh["billing_blocked"] = bool(data.get("billing_blocked", False))
+            fresh["reservations"] = active_reservations
+            fresh["rolling_events"] = carried_events
+            if expired_uncertain > 0:
+                fresh["expired_uncertain_tokens"] += expired_uncertain
+                fresh["vincent_used_tokens"] += expired_uncertain
+                fresh["base_used_tokens"] += expired_uncertain
             self._save_unlocked(fresh)
             return fresh, False
         return data, False
