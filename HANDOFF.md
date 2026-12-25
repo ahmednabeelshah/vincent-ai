@@ -1,3 +1,23 @@
+## Permanent MCP Access Repair (Hardened Registration + Unified Worker Patcher), 2026-12-25 UTC
+
+- **Live baseline verified by ChatGPT** ([Issue #86 comment 8057598792](https://github.com/ahmednabeelshah/vincent-ai/issues/86#issuecomment-8057598792)): Batch 3 run `421849029666980` appended to `VINCENT_GENERAL_MONITOR_RUN_IDS`, `VincentGpuJournal` SQLite DO export declared (no migration/deletion), `56/56` bindings preserved, live MCP `run_status` returned `RUNNING` (task `843526776960209`, duration `1155667ms`).
+- **Source path note (resolves HTTP 404)**: `infra/vincent-general-mcp/general-worker.mjs` lives on branch `infra/opencode-oauth-pkce-20261222` (SHA-256 `fe758971b999...`), not on `main`. Deployed Worker v138 (`general-worker.mjs`) is pinned at `5b11a62cbdad60cd5fb1deaa9afefc15e06c73df3bb94a9061cf75f034f80e27`.
+- **All 3 security defects in `dec5749` fixed** in `infra/vincent-general-mcp/run-registration.mjs`:
+  1. Immutable Git commit verification: requires full 40-char lowercase hex SHA in `VINCENT_AUTHORIZED_CPU_COMMITS` (`parseAuthorizedCommits`) or a trusted `verifyCommit(commit, notebookPaths)` verifier; fails closed (`UNVERIFIED_GIT_COMMIT` / `COMMIT_NOT_AUTHORIZED`).
+  2. Mandatory confirmed durable persistence: `registerAuthorizedRun` requires `persist` function returning `true` or `{ok: true}`; fails closed (`PERSISTENCE_REQUIRED` / `PERSISTENCE_FAILED`) and never reports `REGISTERED` without persistence confirmation.
+  3. Actual CPU-only compute check: rejects non-`CPU` `hardware_accelerator`, `existing_cluster_id`, GPU node tokens (`gpu`, `g4dn`, `g5`, `g6`, `p3-p5`, `a10`, `a100`, `h100`, `l4`, `t4`, `v100`, `rtx`, `nc/nd/nv`), unknown `environment_key`, GPU environment specs, and non-`GIT` notebook sources.
+- **Unified deployment bundle staged** on `fix/mcp-monitoring-recovery-20261225`:
+  - `infra/vincent-general-mcp/run-registration.mjs` + `run-registration.test.mjs` (**7/7 Node tests passed** in 156ms).
+  - `cloudflare/worker-patches/checkpoint-authz.mjs`, `checkpoint-read-only.mjs` (SHA-256 `1068578c76a00a491b99ffe4adcc913341efb4fdd154bfd05880510872c33c5b`), `prepare-general-worker.mjs` (from PR #107).
+  - `cloudflare/worker-patches/prepare-unified-general-worker.mjs`: single byte-pinned patcher adding both `checkpointReadDefinition` / `vincent_general_checkpoint_read` and `registerRunDefinition` / `vincent_general_register_run`. Dry-run verified (`DRY_PATCH_OK`, +890 bytes, all anchors matched once).
+- **Exact deployment handoff for ChatGPT (Cloudflare token absent in this VM)**:
+  1. Re-fetch live `vincent-general-mcp` modules (`56` bindings + `VincentGpuJournal` SQLite DO preserved).
+  2. Run `prepareUnifiedGeneralWorker(liveGeneralWorkerSource)` and verify pinned SHA-256 `5b11a62cbdad60cd5fb1deaa9afefc15e06c73df3bb94a9061cf75f034f80e27`.
+  3. Wire `journal.registerExternalRun(id, meta)` on the existing `VincentGpuJournal` SQLite DO, add `VINCENT_AUTHORIZED_CPU_COMMITS` JSON SHA array, and upload `checkpoint-read-only.mjs` + `run-registration.mjs` + patched `general-worker.mjs` preserving all bindings/routes/DO namespace.
+  4. Rollback target: deployment `284ba279-afce-4649-a58c-5a80b51e4d3d` / version `e25953dd-14d1-46a7-9153-21c059b05f1b`.
+  5. Note: `vincent-checkpoint-sync` (`18be4dba...`) still needs owner `READ_VOLUME` grant on `workspace.default.vincent_parent_readonly` before live checkpoint metadata reads succeed.
+- **Spend**: INR 0.
+
 ## Batch 3 Monitoring ACL Repair and MCP Access Recovery, 2026-12-25 UTC
 
 - **Root cause of `"Monitoring not authorized"` on Batch 3**: Job `944927129470496` (run `421849029666980`, commit `525ce9a7c35aecff22395fc5ea21b6ee1f9ce230`, `run_as` SP `25bdd244-46f5-4d44-a661-d040d7624235`) was created with `dipsarlife@gmail.com` as `IS_OWNER` and inherited `admins: CAN_MANAGE`, missing the explicit service-principal ACLs present on Batch 2 job `802778021441688` (`Vincent-GPU-Executor` and `Vincent Watcher`).
