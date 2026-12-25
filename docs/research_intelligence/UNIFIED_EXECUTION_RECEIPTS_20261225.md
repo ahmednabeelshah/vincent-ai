@@ -81,3 +81,26 @@ Summary of verified execution across Workstreams 1, 2, 3, and Batch 3 recovery. 
 1. Review & merge **PR #137** (WS1) and run 3/3 live productive DeepSeek cycles on GitHub Actions.
 2. Review & merge **PR #123** (WS3 ingestion primitives) and **PR #138** (this receipts PR).
 3. Update `AGENTS.md`/`HANDOFF.md`/roadmap references after PR merge; schedule longer amortized-retention native training runs before any promotion.
+
+## 6. Post-PR #137 / #138 Continuation: Persistent Restore, Exact Bridge Folding, and Adaptive-Routing 2-Seed Validation
+
+- Synced `main` at `96c72802` (PR #137 `35f35d93`, PR #138 `96c72802`).
+- Live scanner check: dispatched `vincent-autonomous-controller.yml` run `51807657898` (`workflow_dispatch`, `96c72802`). `scan` and `external-coding-claim` succeeded; `queue.json` currently has `0` pending tasks (`auto-research-45861b2a7a85c1583c995ad3c1c94cb4` remains in `REVIEW_HOLD` from pre-PR-#137 run `51787147084`). Live 3/3 DeepSeek cycles await owner/ChatGPT requeue or fresh task admission on `research/vincent-external-coding-state`.
+- Persistent candidate restoration verified (SHA-256 + metadata + finiteness):
+  - `deepseek_1214_replaces_1017_l0_p6.safetensors` (`7e7510bd368633dc6320b9980ab87b017562d6a573f5bd6bfc309fcdb2ef4b8a`): `replaces_repo: deepseek-ai/DeepSeek-V4.1-Flash-1017`, `layer=0`, `peer_idx=6`.
+  - `qwen4_35b_bank28_l0_p8.safetensors` (`7328e709e1a5ed3fe11b740882be2768f3d8173a0753f535259eaa4e27890f6e`): `role: append_bank_28`, `layer=0`, `peer_idx=8`.
+- **Exact bridge folding parity & speedup** (46 prompts cached once in `53.64 s`):
+  - Exact hidden-state parity vs live forward: **`exact_max_diff = 0.0e+00`**.
+  - Inner training loop speed: **`429.1 - 827.2 steps/s`** (`8,610 - 16,610 tok/s`) vs unfolded baseline `0.40 steps/s` (amortized end-to-end incl. one-time fold over 320 steps = **`5.9 steps/s`**, ~**14.7x** net wall-time speedup).
+- **Adaptive input-conditioned routing + amortized retention replay (KL every 4 steps, weight `2.0`), full 4-arm × 2-seed validation (8/8 runs completed, peak RSS `1,439.4 MiB`)**:
+  - Learned gate selectivity (eval vs anchor): DS `0.1621` vs `0.0593` (seed 0, **2.7x** suppression on anchors), Qwen4 `0.1546` vs `0.0576` (**2.7x**), Combined seed 1 DS `0.1220` vs `0.0434` (**2.8x**), Qwen4 `0.1278` vs `0.0423` (**3.0x**).
+
+| Arm (2-seed mean, 40 steps) | Eval CE | Δ Eval CE | Eval Acc | Δ Eval Acc | Ret CE | Δ Ret CE | Folded Steps/s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `original_27bank` | 6.9172 | 0.0000 | 0.1401 | 0.0000 | 8.1106 | 0.0000 | 827.2 |
+| `deepseek_1214_only` | 6.8894 | **-0.0278** | 0.1352 | -0.0049 | 8.1128 | **+0.0022** | 589.4 |
+| `qwen4_bank28_only` | 6.8927 | **-0.0245** | 0.1352 | -0.0049 | 8.1144 | **+0.0038** | 634.1 |
+| `combined_ds_plus_qw4` | 6.8798 | **-0.0374** | 0.1352 | -0.0049 | 8.1168 | **+0.0062** | 429.1 |
+
+- Verdict (**`promoted: false`**): adaptive routing + amortized retention slashed retention drift **4.3-5.5x** (`+0.0022` to `+0.0062` vs prior `+0.012` to `+0.027`) while delivering strong held-out CE gains (`-0.0245` to `-0.0374`) across **all 8/8 runs**. Because `eval_acc` dipped `-0.49pp` (`0.1401 -> 0.1352`), promotion remains fail-closed pending larger evaluation panels and token-accuracy-aligned fine-tuning.
+- Batch 3 (`421849029666980`): confirmed no newer run exists on job `944927129470496`. PR #123 remains `OPEN` / isolated.
