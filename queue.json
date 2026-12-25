@@ -2957,8 +2957,8 @@
         "owner_authorized": true,
         "source": "Explicit owner-authorized bootstrap validation task (2026-12-25)"
       },
-      "owner_authorized_live_cycle_started_at": 1798180943,
-      "owner_authorized_live_cycles_started": 0,
+      "owner_authorized_live_cycle_started_at": 1798183809,
+      "owner_authorized_live_cycles_started": 1,
       "provider_retry_attempts": 1,
       "status": "QUEUED",
       "target_branch": "main",
