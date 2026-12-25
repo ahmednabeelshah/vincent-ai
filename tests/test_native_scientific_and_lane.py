@@ -5,7 +5,7 @@ import torch
 import torch.nn as nn
 
 from vincent.frontier_autonomy.scientific_evaluation import SeedComparison, evaluate_paired_seed_acceptance, evaluate_task_accuracy, evaluate_retention_cross_entropy, run_matched_seed_comparisons, evaluate_reasoning_tasks
-from vincent.frontier_autonomy.native_research_lane import LaneAdapters, run_native_research_cycle, make_existing_inferaft_research_adapter, make_telegram_report_adapter
+from vincent.frontier_autonomy.native_research_lane import LaneAdapters, run_native_research_cycle, make_existing_inferaft_research_adapter, make_telegram_report_adapter, snapshot_existing_inferaft_quota
 
 
 def test_accuracy_and_retention_ce_are_distinct_metrics():
@@ -261,3 +261,25 @@ def test_telegram_adapter_sends_only_sanitized_receipt_fields():
     assert "private_prompt" not in captured["payload"]["text"]
     assert "ACCEPT" in captured["payload"]["text"]
     assert captured["timeout"] == 10
+
+
+
+def test_shared_inferaft_quota_snapshot_reuses_existing_caps():
+    class Ledger:
+        provider = "inferaft"
+        def snapshot(self):
+            return {
+                "vincent_cap": 5_000_000,
+                "rolling_5h_cap": 2_000_000,
+                "rolling_5h_used_tokens": 500_000,
+                "active_reserved_tokens": 100_000,
+                "safe_remaining_tokens": 1_400_000,
+                "billing_blocked": False,
+                "quota_basis": "LOCAL_ACCOUNTING",
+                "telemetry_present": False,
+            }
+    result = snapshot_existing_inferaft_quota(Ledger(), shared_ledger_verified=True)
+    assert result["healthy"] is True
+    assert result["remaining_rolling_5h"] == 1_400_000
+    assert result["daily_cap"] == 5_000_000
+    assert result["rolling_5h_cap"] == 2_000_000
