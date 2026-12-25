@@ -342,15 +342,3 @@ def evaluate_matched_metrics(baseline:Dict[str,float],candidate:Dict[str,float],
       "peak_rss_not_regressed":candidate["peak_rss_bytes"]<=baseline["peak_rss_bytes"]}
     return {"verdict":"PASS" if all(checks.values()) else "REJECT","checks":checks,
       "promotion_enabled":False,"independent_review_and_checkpoint_CAS_required":True}
-def evaluate_matched_metrics(baseline:Dict[str,float],candidate:Dict[str,float],*,accuracy_tolerance:float=0.,
-    retention_tolerance:float=0.,interference_tolerance:float=0.):
-    required={"task_accuracy","retention_score","interference_score","cpu_hours","wall_seconds","peak_rss_bytes"}
-    if required-baseline.keys() or required-candidate.keys(): return {"verdict":"INCOMPLETE","promotion_enabled":False}
-    checks={"task_accuracy_noninferior":candidate["task_accuracy"]>=baseline["task_accuracy"]-accuracy_tolerance,
-      "retention_noninferior":candidate["retention_score"]>=baseline["retention_score"]-retention_tolerance,
-      "interference_noninferior":candidate["interference_score"]<=baseline["interference_score"]+interference_tolerance,
-      "cpu_hours_improved":candidate["cpu_hours"]<baseline["cpu_hours"],
-      "wall_time_not_regressed":candidate["wall_seconds"]<=baseline["wall_seconds"],
-      "peak_rss_not_regressed":candidate["peak_rss_bytes"]<=baseline["peak_rss_bytes"]}
-    return {"verdict":"PASS" if all(checks.values()) else "REJECT","checks":checks,
-      "promotion_enabled":False,"independent_review_and_checkpoint_CAS_required":True}
