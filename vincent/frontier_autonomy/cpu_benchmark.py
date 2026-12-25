@@ -4,6 +4,8 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import sys
+from array import array
 import re
 import statistics
 import time
@@ -17,9 +19,10 @@ PROMPT_COUNT = 50
 
 @dataclass(frozen=True)
 class BenchmarkResult:
-    """Sanitized receipt plus ephemeral token IDs used only for in-memory parity comparison."""
+    """Sanitized receipt plus ephemeral token/distribution data for in-memory parity comparison."""
     receipt: Mapping[str, Any]
     token_sequences: tuple[tuple[int, ...], ...] = field(repr=False, compare=False)
+    distribution_vectors: tuple[bytes, ...] = field(default=(), repr=False, compare=False)
 
     def to_receipt(self) -> dict[str, Any]:
         return json.loads(json.dumps(dict(self.receipt), sort_keys=True))
@@ -144,6 +147,53 @@ def _percentile(values: Sequence[float], percentile: float) -> float | None:
     return round(ordered[index], 3)
 
 
+
+
+def _probability_vector(logits: Any) -> tuple[bytes, str, int]:
+    if hasattr(logits, "detach"):
+        logits = logits.detach().cpu().float()
+    if hasattr(logits, "tolist"):
+        logits = logits.tolist()
+    if isinstance(logits, (list, tuple)) and logits and isinstance(logits[0], (list, tuple)):
+        if len(logits) != 1:
+            raise ValueError("distribution_batch_invalid")
+        logits = logits[0]
+    if not isinstance(logits, (list, tuple)) or len(logits) < 2:
+        raise ValueError("distribution_logits_invalid")
+    try:
+        values = [float(x) for x in logits]
+    except (TypeError, ValueError):
+        raise ValueError("distribution_logits_invalid") from None
+    if any(isinstance(x, bool) or not math.isfinite(x) for x in logits):
+        raise ValueError("distribution_logits_non_finite")
+    peak = max(values)
+    exponentials = [math.exp(x - peak) for x in values]
+    denominator = math.fsum(exponentials)
+    if not math.isfinite(denominator) or denominator <= 0:
+        raise ValueError("distribution_softmax_invalid")
+    probabilities = [x / denominator for x in exponentials]
+    packed = array("f", probabilities)
+    if sys.byteorder != "little":
+        packed.byteswap()
+    return packed.tobytes(), _sha(_json_bytes([round(x, 8) for x in values])), len(values)
+
+
+def _kl_tv(left_blob: bytes, right_blob: bytes) -> tuple[float, float, float]:
+    left, right = array("f"), array("f")
+    left.frombytes(left_blob)
+    right.frombytes(right_blob)
+    if sys.byteorder != "little":
+        left.byteswap()
+        right.byteswap()
+    if len(left) != len(right) or len(left) < 2:
+        raise ValueError("unmatched_distribution_vocab")
+    epsilon = 1e-12
+    kl_lr = math.fsum(p * math.log(max(p, epsilon) / max(q, epsilon)) for p, q in zip(left, right) if p > 0)
+    kl_rl = math.fsum(q * math.log(max(q, epsilon) / max(p, epsilon)) for p, q in zip(left, right) if q > 0)
+    total_variation = 0.5 * math.fsum(abs(p - q) for p, q in zip(left, right))
+    return max(0.0, kl_lr), max(0.0, kl_rl), total_variation
+
+
 def run_cpu_benchmark(
     model: Any,
     tokenizer: Any,
@@ -158,6 +208,7 @@ def run_cpu_benchmark(
     prompt_renderer: Callable[[Any, str], str] | None = None,
     generate_fn: Callable[[Any, Any, str, int], Any] | None = None,
     quality_fn: Callable[[Mapping[str, Any], tuple[int, ...]], bool | None] | None = None,
+    distribution_fn: Callable[[Any, Any, str], Any] | None = None,
     rss_reader: Callable[[], int] | None = None,
     rss_scope: str | None = None,
     clock: Callable[[], float] = time.perf_counter,
@@ -236,6 +287,7 @@ def run_cpu_benchmark(
 
     records: list[dict[str, Any]] = []
     token_sequences: list[tuple[int, ...]] = []
+    distribution_vectors: list[bytes] = []
     latencies: list[float] = []
     ttfts: list[float] = []
     throughputs: list[float] = []
@@ -247,6 +299,18 @@ def run_cpu_benchmark(
         latency_ms = elapsed * 1000.0
         output_hash = _sha(_json_bytes(list(ids)))
         tps = len(ids) / elapsed
+        logits_hash = None
+        distribution_vocab_size = None
+        distribution_probe_ms = None
+        if distribution_fn is not None:
+            distribution_started = clock()
+            try:
+                logits = distribution_fn(model, tokenizer, rendered)
+                probability_blob, logits_hash, distribution_vocab_size = _probability_vector(logits)
+            except Exception:
+                raise RuntimeError("distribution_probe_failed") from None
+            distribution_probe_ms = round(max(0.0, (clock() - distribution_started) * 1000.0), 3)
+            distribution_vectors.append(probability_blob)
         quality_pass = None
         if quality_fn is not None:
             try:
@@ -269,6 +333,9 @@ def run_cpu_benchmark(
             "ttft_ms": None if ttft_ms is None else round(ttft_ms, 3),
             "output_tokens_per_second": round(tps, 3),
             "decode_tokens_per_second": None if decode_tps is None else round(decode_tps, 3),
+            "logits_sha256": logits_hash,
+            "distribution_vocab_size": distribution_vocab_size,
+            "distribution_probe_ms": distribution_probe_ms,
             "quality_pass": quality_pass,
         })
         token_sequences.append(ids)
@@ -318,9 +385,13 @@ def run_cpu_benchmark(
             "quality_pass_count": quality_pass_count,
         },
         "prompts": records,
-        "distribution_metrics_available": False,
+        "distribution_metrics_available": distribution_fn is not None,
     }
-    return BenchmarkResult(receipt=receipt, token_sequences=tuple(token_sequences))
+    return BenchmarkResult(
+        receipt=receipt,
+        token_sequences=tuple(token_sequences),
+        distribution_vectors=tuple(distribution_vectors),
+    )
 
 
 def _edit_similarity(left: Sequence[int], right: Sequence[int]) -> float:
@@ -354,6 +425,21 @@ def compare_cpu_benchmarks(reference: BenchmarkResult, candidate: BenchmarkResul
     ref_metrics, cand_metrics = a["metrics"], b["metrics"]
     ref_latency, cand_latency = ref_metrics["mean_latency_ms"], cand_metrics["mean_latency_ms"]
     ref_tps, cand_tps = ref_metrics["mean_output_tokens_per_second"], cand_metrics["mean_output_tokens_per_second"]
+    has_ref_distribution = bool(reference.distribution_vectors)
+    has_cand_distribution = bool(candidate.distribution_vectors)
+    if has_ref_distribution != has_cand_distribution:
+        raise ValueError("unmatched_distribution_metrics")
+    kl_lr_values: list[float] = []
+    kl_rl_values: list[float] = []
+    tv_values: list[float] = []
+    if has_ref_distribution:
+        if len(reference.distribution_vectors) != PROMPT_COUNT or len(candidate.distribution_vectors) != PROMPT_COUNT:
+            raise ValueError("distribution_vectors_missing")
+        for left, right in zip(reference.distribution_vectors, candidate.distribution_vectors):
+            kl_lr, kl_rl, tv = _kl_tv(left, right)
+            kl_lr_values.append(kl_lr)
+            kl_rl_values.append(kl_rl)
+            tv_values.append(tv)
     return {
         "schema": "vincent-cpu-benchmark-comparison-v1",
         "prompt_count": PROMPT_COUNT,
@@ -366,5 +452,9 @@ def compare_cpu_benchmarks(reference: BenchmarkResult, candidate: BenchmarkResul
         "mean_latency_speedup": None if not cand_latency else round(ref_latency / cand_latency, 4),
         "mean_throughput_ratio": None if not ref_tps else round(cand_tps / ref_tps, 4),
         "quality_pass_delta": cand_metrics["quality_pass_count"] - ref_metrics["quality_pass_count"],
-        "distribution_metrics_available": False,
+        "distribution_metrics_available": has_ref_distribution,
+        "mean_kl_reference_to_candidate": None if not kl_lr_values else round(statistics.fmean(kl_lr_values), 8),
+        "mean_kl_candidate_to_reference": None if not kl_rl_values else round(statistics.fmean(kl_rl_values), 8),
+        "mean_symmetric_kl": None if not kl_lr_values else round(statistics.fmean((x + y) / 2 for x, y in zip(kl_lr_values, kl_rl_values)), 8),
+        "mean_total_variation": None if not tv_values else round(statistics.fmean(tv_values), 8),
     }
