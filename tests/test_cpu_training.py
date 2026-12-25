@@ -1,7 +1,10 @@
-import math
+import copy
+import resource
+import time
 
 import pytest
 import torch
+import torch.nn.functional as F
 
 from vincent.neural_fusion.cpu_training import (
     ARM_SPECS, assess_bf16_candidate, configure_cpu_runtime, profile_cpu_step,
@@ -138,3 +141,93 @@ def test_staged_benchmark_holds_without_a_profile_receipt():
         raise AssertionError("screening must not begin without a profile")
     result = run_staged_cpu_benchmark(run_arm, validation_steps=50)
     assert result["decision"] == "HOLD_PROFILE_REQUIRED"
+
+
+
+def test_real_tiny_cpu_training_arms_run_fifty_step_screen_and_matched_seeds():
+    def make_data(seed, rows=48):
+        generator = torch.Generator().manual_seed(seed)
+        x = torch.randn(rows, 8, generator=generator)
+        teacher = torch.tensor([
+            [1.0, -0.5, 0.2], [0.4, 0.8, -0.7], [-0.6, 0.3, 0.9],
+            [0.7, -0.2, 0.5], [-0.3, 0.9, -0.4], [0.8, 0.1, -0.6],
+            [0.2, -0.8, 0.7], [-0.5, 0.6, 0.3],
+        ])
+        y = (x @ teacher).argmax(dim=-1)
+        return x, y
+
+    def run_arm(*, arm, seed, steps, stage):
+        optimized = ARM_SPECS[arm]["optimized_runtime"]
+        retention = ARM_SPECS[arm]["retention_aware"]
+        train_x, train_y = make_data(seed + 1)
+        held_x, held_y = make_data(seed + 101)
+        ret_x, ret_y = make_data(seed + 201)
+        torch.manual_seed(seed)
+        initial = torch.nn.Sequential(torch.nn.Linear(8, 16), torch.nn.Tanh(), torch.nn.Linear(16, 3))
+        ref = copy.deepcopy(initial)
+        candidate = copy.deepcopy(initial)
+        def objective(model):
+            loss = F.cross_entropy(model(train_x[:16]), train_y[:16])
+            if retention:
+                loss = loss + 0.2 * F.cross_entropy(model(ret_x[:16]), ret_y[:16])
+            return loss
+        torch.set_num_threads(2)
+        objective(ref).backward()
+        ref_grads = [p.grad.detach().clone() for p in ref.parameters()]
+        torch.set_num_threads(1 if optimized else 2)
+        objective(candidate).backward()
+        grad_error = max(
+            float((a - b.grad).norm()) / max(float(a.norm()), 1e-12)
+            for a, b in zip(ref_grads, candidate.parameters())
+        )
+        model = copy.deepcopy(initial)
+        optimizer = make_cpu_adamw(model.parameters(), lr=0.02, foreach=optimized)
+        rng = torch.Generator().manual_seed(seed + 1000)
+        started = time.perf_counter()
+        for _ in range(steps):
+            idx = torch.randint(0, train_x.shape[0], (16,), generator=rng)
+            optimizer.zero_grad(set_to_none=True)
+            loss = F.cross_entropy(model(train_x[idx]), train_y[idx])
+            if retention:
+                ridx = torch.randint(0, ret_x.shape[0], (16,), generator=rng)
+                loss = loss + 0.2 * F.cross_entropy(model(ret_x[ridx]), ret_y[ridx])
+            loss.backward()
+            optimizer.step()
+        elapsed = max(time.perf_counter() - started, 1e-9)
+        model.eval()
+        with torch.no_grad():
+            held_logits = model(held_x)
+            ret_logits = model(ret_x)
+            accuracy = float((held_logits.argmax(-1) == held_y).float().mean())
+            ret_ce = float(F.cross_entropy(ret_logits, ret_y))
+        restored = copy.deepcopy(initial)
+        restored.load_state_dict(model.state_dict())
+        integrity = all(torch.equal(model.state_dict()[k], restored.state_dict()[k]) for k in model.state_dict())
+        rss = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024)
+        return {
+            "training_seconds": elapsed,
+            "training_tokens_per_second": (steps * 16 * 8) / elapsed,
+            "peak_rss_bytes": max(rss, 1),
+            "reasoning_accuracy": accuracy,
+            "heldout_performance": accuracy,
+            "retention_cross_entropy": ret_ce,
+            "gradient_relative_error": grad_error,
+            "checkpoint_integrity": integrity,
+        }
+
+    probe = torch.nn.Parameter(torch.ones((4, 4)))
+    probe_opt = torch.optim.SGD([probe], lr=0.01)
+    def profile_step():
+        probe_opt.zero_grad(set_to_none=True)
+        (probe @ probe).sum().backward()
+        probe_opt.step()
+    profile = lambda: profile_cpu_step(profile_step, warmup=1, steps=2)
+    result = run_staged_cpu_benchmark(
+        run_arm, seeds=(0, 1, 2, 3, 4), validation_steps=50, profile=profile,
+    )
+    assert result["decision"] in {"ACCEPT", "INCONCLUSIVE"}
+    assert set(result["screening"]) == set(ARM_SPECS)
+    assert set(result["validation"]) == set(ARM_SPECS)
+    assert all(len(rows) == 5 for rows in result["validation"].values())
+    assert result["profile"]["status"] == "PROFILED"
+    assert result["selection_objective"].startswith("positive paired reasoning/held-out gain")
