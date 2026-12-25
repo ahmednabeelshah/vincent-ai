@@ -14,13 +14,14 @@ Status: reusable harness implemented and offline-tested; no actual V9B benchmark
 - Reference/candidate comparison checks the same 50-prompt corpus, tokenizer, generation config, warm-up count and token budget; computes exact output matches, in-memory token edit similarity, latency speedup and throughput ratio.
 - Receipts contain hashes and aggregate/per-prompt metrics only. Raw prompts, expected answers, outputs and token IDs are not serialized. Token IDs remain only in the returned in-memory comparison object.
 - No model loader, checkpoint I/O, writes, scheduler, provider, GPU, or external package was added. The harness is adapter-injected and can be wired into the protected native V9B workflow only after owner approval.
+- KL/TV is not yet wired into this harness. The existing native V9B snapshot captures first-token logits, but no matched distribution comparator is integrated; do not report KL/TV until that adapter and its tests exist.
 
 ## Verification
 
-Native adaptive validation [run 51729424628](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51729424628) succeeded:
-- 80 Python tests passed, including the CPU benchmark tests.
+Native adaptive validation [run 51730177988](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51730177988) succeeded:
+- 81 Python tests passed, including the CPU benchmark tests.
 - 16 Node tests passed, including checkpoint OAuth, bounded read-only adapter and Worker patch tests.
-- 13 JARVIS kernel tests passed from pinned isolated commit `239ad14`.
+- 16 JARVIS tests passed from pinned isolated commit `239ad14` (13 kernel plus 3 integration-contract tests).
 
 ## Execution gates
 
