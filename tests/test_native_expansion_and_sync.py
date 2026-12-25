@@ -276,3 +276,52 @@ def test_native_mode_rejects_missing_authenticated_manifest(tmp_path):
             retention_batches=[],
             fixture_mode=False,
         )
+
+
+
+def test_adaptive_expansion_requires_prior_paired_seed_acceptance(tmp_path):
+    model = nn.Linear(16, 16, bias=False)
+    tensors = {
+        "block.0.weight_q": torch.randint(-32, 32, (16, 16), dtype=torch.int8),
+        "block.0.weight_scale": torch.tensor(0.01),
+    }
+    train = [(torch.randn(4, 16), torch.randint(0, 16, (4,)))]
+    heldout = [(torch.randn(4, 16), torch.randint(0, 16, (4,)))]
+    result = run_native_coordination_step(
+        work_dir=tmp_path,
+        parent_sha256="b" * 64,
+        base_model=model,
+        model_tensors=tensors,
+        train_batches=train,
+        heldout_batches=heldout,
+        retention_batches=heldout,
+        fixture_mode=True,
+        recent_metrics={
+            "scientifically_accepted": True,
+            "decision": "ACCEPT",
+            "seed_count": 5,
+            "accuracy_gain_mean": 0.02,
+            "retention_ce_delta_mean": 0.001,
+            "candidate_examples_per_sec": 100.0,
+            "baseline_examples_per_sec": 100.0,
+            "candidate_peak_rss_bytes": 1024,
+        },
+    )
+    assert result["capacity_decision"] == "EXPAND_BLOCK"
+    assert result["decision"] == "CANDIDATE_ONLY"
+    assert result["scientific_acceptance"] is False
+
+
+def test_task_gated_fusion_and_expansion_bank_forward_backward():
+    from vincent.frontier_autonomy.native_coordinator import NativeExpandableModelWrapper
+    from vincent.native_expansion import ZeroInitResidualBank
+    base = nn.Linear(4, 4, bias=False)
+    param = nn.Parameter(torch.eye(4))
+    bank = ZeroInitResidualBank(hidden_dim=4, bottleneck_dim=2, bank_id=27)
+    model = NativeExpandableModelWrapper(base, param, [bank])
+    inputs = torch.randn(3, 4)
+    output = model(inputs)
+    assert output.shape == (3, 4)
+    output.square().mean().backward()
+    assert model.fusion_gate.weight.grad is not None
+    assert bank.up.weight.grad is not None
