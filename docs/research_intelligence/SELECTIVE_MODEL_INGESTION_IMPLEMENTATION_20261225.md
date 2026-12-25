@@ -1,0 +1,65 @@
+# Selective model ingestion implementation
+
+Date: 2026-12-25 UTC
+Branch: `research/model-ingestion-selective-adapters-20261225`
+Base: `0a13eff423c75667715708fecb7cc62be06e6c56`
+Status: **Implementation primitives and synthetic tests added; real model import remains evidence-blocked**
+
+## Implemented
+
+- `vincent/model_ingestion/native_ingestion.py`: HTTP byte-range source requiring exact HTTP 206 + Content-Range; Safetensors header validation; dtype/shape/offset/non-overlap checks; axis-0 expert-slice extraction; source SHA-256 receipts; tensor-to-shard mapping validation. HTTP 200/full-file fallback is rejected.
+- DeepSeek V4.1 FP4: E2M1 nibble decoder uses the official 16-entry lookup table and low-nibble-first ordering from [official inference/convert.py](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/blob/main/inference/convert.py). Scales are decoded only from explicitly declared E4M3/E8M0/F32 formats and applied per 32 K-elements. A selected expert's w1/w3/w2 packed weights and scale tensors can be range-read and mapped to Vincent gate/up/down slots.
+- Qwen4: range extraction selects one expert from fused `gate_up_proj` and `down_proj` tensors; adapter splits gate/up and preserves supported BF16/FP16/FP32 source precision. Expected shapes are validated, not inferred or transposed silently.
+- Paired activation bridge: ridge-regression affine fit requires disjoint, unique calibration/held-out sample IDs and reports held-out MSE/cosine.
+- Candidate overlay: in-memory candidate requires a pinned parent-manifest byte string, hashes all tensors, counts logical coefficients, and is permanently marked non-promotable. It performs no checkpoint write.
+- Matched experiment spec/gates: binds baseline/candidate to the same parent, dataset, evaluation panel, prompt set, seeds, token budget and CPU-hour budget; checks task accuracy, retention, interference, CPU-hours, wall time and peak RSS. Promotion remains disabled.
+
+## Local verification
+
+Command: `python -m unittest -v tests/test_native_ingestion.py`
+
+Result: **10/10 passed** on local CPU with PyTorch 2.10.0+cpu. `compileall` also passed. Tests cover range-only slice byte accounting, malformed/overlapping headers, Qwen fused extraction/splitting, DeepSeek E2M1 decoding and E4M3 scales, paired bridge held-out fit, split leakage rejection, isolated candidate metadata and fail-closed matched metrics.
+
+These tests use synthetic fixtures. They do not validate real Qwen/DeepSeek payload bytes, source hashes, full model forward semantics, bank routing, retention, intelligence, or training speed. No automated GitHub Actions result is claimed yet.
+
+## Checkpoint custody and source acquisition
+
+- Exact authorized V9B custody object located: immutable release ID `484448688`, tag `v9b-bea9feceb327-4224272fc253c015191cfbe4`.
+- Release asset metadata exposes `v9b-bundle.json` SHA-256 `4224272fc253c015191cfbe4066bd157938ea57f4fb5ed4fe734990582cc8207`, but the GitHub connector could not retrieve the asset payload. The manifest contents and immutable parent manifest therefore remain unverified.
+- Other release `485707276` was observed but not read or used; it is outside the exact V9B read authorization.
+- No DeepSeek bank identity, existing DeepSeek tensor mapping, or model-source manifest was recovered from accessible authorized custody. Do not infer a bank from external model names or report shape-derived coefficients as imported.
+- The V9B exception authorizes read-only access to that exact release on free GitHub-hosted CPU runners until 2027-01-01 00:00 IST. No checkpoint bytes were read in this implementation session.
+
+## Actual evidence
+
+| Measure | Result |
+|---|---:|
+| Implementation files added | 3 |
+| Synthetic CPU unit tests | 10 passed |
+| Source model shards/tensors acquired | 0 / 0 |
+| DeepSeek tensors imported | 0 |
+| Qwen4 tensors imported | 0 |
+| Imported logical coefficients | **0** |
+| Source tensor SHA-256 receipts | None |
+| Candidate banks created from real weights | 0 |
+| Candidate checkpoint writes | 0 |
+| Existing checkpoint reads/writes | 0 / 0 |
+| Existing 27-bank inventory changes | 0 |
+| Batch 3 changes/submissions | 0 / 0 |
+| GPU / paid compute | 0 / 0 |
+| Real functional, routing, interference, retention or intelligence tests | Not run |
+| Real training-efficiency benchmark | Not run |
+
+The reference inventory remains **27 banks / 617,426,443 semantic coefficients**. No 28th bank is claimed.
+
+## Remaining blockers
+
+1. Retrieve the exact authorized V9B bundle and immutable parent manifest through the approved custody channel; verify its SHA-256 and parent lineage.
+2. Recover the actual DeepSeek peer ID and existing tensor-to-peer mapping, if one exists, from that manifest. The current public repository does not establish this identity.
+3. Obtain a zero-cost, authorized way to access official model shard headers and selected byte ranges. The range reader is implemented but has not been exercised against Hugging Face model payloads in this session.
+4. Run real tensor shape/hash/numerical checks, then build candidate overlays from source-derived tensors. Until then candidate counts remain zero.
+5. Obtain paired source/student activations from an authorized source execution path; a tensor transplant or SVD basis alone does not prove functional retention.
+6. Run matched 27-vs-28 native intelligence, retention, routing/interference and training-efficiency experiments on the existing authorized CPU lane after its H-004/H-006 and single-lane admission gates clear.
+7. Obtain independent review and existing checkpoint CAS authorization before any promotion.
+
+No existing 27-bank asset, Qwen480 reference, checkpoint, optimizer/RNG state, Batch 3 job, scheduler, deployment or custody policy was modified.
