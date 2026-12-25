@@ -390,6 +390,7 @@ def _script_sha256(bridge_dir):
     paths = [
         here,
         here.with_name("vincent_native_v9b_diagnostics.py"),
+        Path(__file__).resolve().parents[1] / "experiments" / "v9b_r3" / "native_factored_optimizer.py",
         Path(bridge_dir) / "native_recovery.py",
     ]
     h = hashlib.sha256()
@@ -1443,7 +1444,15 @@ def _arm(kind, model, tokenizer, batches, heldout, prompts, expected, engine_dir
     model.eval()
     original = engine_train.Adam
     learning_rate = 0.02 if kind == "muon" else 0.0003
-    chosen = ReferenceAdam if kind == "adam" else (_Muon if kind == "muon" else _Int8AdamW)
+    if kind == "adam":
+        chosen = ReferenceAdam
+    elif kind == "muon":
+        chosen = _Muon
+    elif kind == "factored":
+        from experiments.v9b_r3.native_factored_optimizer import FactoredRMSAdapter
+        chosen = FactoredRMSAdapter
+    else:
+        chosen = _Int8AdamW
     engine_train.Adam = chosen
     try:
         start = time.perf_counter()
@@ -1603,7 +1612,11 @@ def run_hypothesis(
         del model_ref, tok_ref
         model_cand, tok_cand, _, _ = _restore_fast(checkpoint, engine_dir, bridge_dir)
         graph(model_cand)
-        candidate_kind = "muon" if kind == "H-004" else "int8"
+        candidate_kind = (
+            "muon" if kind == "H-004"
+            else "factored" if kind == "H-004-FACTORED"
+            else "int8"
+        )
         candidate = _arm(candidate_kind, model_cand, tok_cand, batches, heldout,
                          prompts, truths, engine_dir)
         del model_cand, tok_cand
@@ -1683,6 +1696,21 @@ def run_hypothesis(
                 or abs(mean) > 1.5 or summary["retention_ce_delta_mean"] > 0.25):
             summary["status"] = "REJECTED"
         elif parity_ci and retention_ok:
+            summary["status"] = "ACCEPTED"
+        else:
+            summary["status"] = "INCONCLUSIVE"
+    elif kind == "H-004-FACTORED":
+        ratio = summary["optimizer_state_ratio_vs_fp32_adam"]
+        retention_ok = summary["retention_ce_delta_mean"] <= 0.10
+        parity_ci = ci[0] >= -1.5 and ci[1] <= 1.5
+        speed_ratio = summary["candidate_cpu_seconds"] / max(
+            summary["baseline_cpu_seconds_mean"], 1e-9
+        )
+        summary["training_speed_ratio_vs_adam"] = round(speed_ratio, 6)
+        if (not summary["finite"] or ratio > 0.10 or not parity_ci
+                or summary["retention_ce_delta_mean"] > 0.25 or speed_ratio > 1.0):
+            summary["status"] = "REJECTED"
+        elif retention_ok and speed_ratio <= 0.98:
             summary["status"] = "ACCEPTED"
         else:
             summary["status"] = "INCONCLUSIVE"
@@ -1873,26 +1901,18 @@ def main():
         print(json.dumps({"status": "DUPLICATE_PARENT_RUN", "actual_model": False,
                           "parent_run_id": parent_run_id}), flush=True)
         return 0
-    stages = ["H-003", "H-004", "H-006"]
-    index = int(state.get("stage_index", 0))
-    if index >= len(stages):
-        print(json.dumps({"status": "NATIVE_SEQUENCE_COMPLETE", "actual_model": False}))
+    index = state.get("stage_index", 0)
+    from vincent_native_v9b_continuation import native_stage_to_run
+    stage = native_stage_to_run(state)
+    if stage is None:
+        print(json.dumps({
+            "status": "PREVIOUS_NATIVE_STAGE_NOT_ACCEPTED",
+            "actual_model": False,
+            "blocked_stage": "H-006" if index in (2, 3) else "UNKNOWN",
+            "completed_stages": index,
+            "checkpoint_writes": 0,
+        }, sort_keys=True), flush=True)
         return 0
-    if index > 0:
-        from vincent_native_v9b_continuation import stage_chain_accepted
-        if not stage_chain_accepted(state, index):
-            if index == 1 and any(r.get("stage") == "H-003" for r in state.get("receipts", []) if isinstance(r, dict)):
-                index = 0
-            else:
-                print(json.dumps({
-                    "status": "PREVIOUS_NATIVE_STAGE_NOT_ACCEPTED",
-                    "actual_model": False,
-                    "blocked_stage": stages[index],
-                    "completed_stages": index,
-                    "checkpoint_writes": 0,
-                }, sort_keys=True), flush=True)
-                return 0
-    stage = stages[index]
     _CURRENT_PHASE = "release_download"
     provenance = download_release(bundle_dir)
     model = tokenizer = None
@@ -1994,7 +2014,16 @@ def main():
         result["checkpoint_writes"] = 0
         result["model_or_data_published"] = False
         result["status"] = str(result["status"])
-        next_index = index + 1 if (stage != "H-003" or result["status"] == "BASELINE_MATCH") else 0
+        if stage == "H-003":
+            next_index = 1 if result["status"] == "BASELINE_MATCH" else 0
+        elif stage == "H-004":
+            next_index = 2
+        elif stage == "H-004-FACTORED":
+            next_index = 3 if result["status"] == "ACCEPTED" else 2
+        elif stage == "H-006":
+            next_index = 4
+        else:
+            raise RuntimeError("unknown_native_stage_transition")
         new_state = {
             "stage_index": next_index,
             "last_parent_run_id": parent_run_id,
