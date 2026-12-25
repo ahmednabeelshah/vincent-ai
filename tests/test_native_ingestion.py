@@ -1,10 +1,11 @@
 import json, struct, unittest, threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import torch
+from vincent.neural_fusion.vincent_native.architecture import HeterogeneousPeerBranch
 from vincent.model_ingestion.native_ingestion import (
     HTTPRangeSource, MemoryRangeSource, RangeReadError, build_isolated_candidate, build_matched_experiment_spec,
     decode_deepseek_fp4, decode_scale_bytes, evaluate_matched_metrics, extract_axis0,
-    extract_deepseek_expert_projection, extract_qwen4_expert, fit_paired_bridge, read_safetensors_index, split_qwen4_expert,
+    extract_deepseek_expert_projection, extract_qwen4_expert, fit_paired_bridge, read_safetensors_index, split_qwen4_expert, swiglu_expert_forward,
 )
 
 class HTTPRangeSourceTests(unittest.TestCase):
@@ -88,6 +89,29 @@ class AdapterTests(unittest.TestCase):
         c=[1,2,3,4]*8; p=bytes(c[i]|(c[i+1]<<4) for i in range(0,32,2))
         y=decode_deepseek_fp4(p,torch.full((1,1),2.),out_dim=1,in_dim=32)
         self.assertEqual(y[0,:4].tolist(),[1.,2.,3.,4.])
+    def test_e8m0_scale_decodes_exact_power_of_two_values(self):
+        s=torch.tensor([1.,2.,4.,0.5],dtype=torch.float8_e8m0fnu)
+        raw=s.view(torch.uint8).numpy().tobytes()
+        got=decode_scale_bytes(raw,"F8_E8M0",(1,4))
+        self.assertEqual(got.tolist(),[1.,2.,4.,0.5])
+
+    def test_fp4_all_codes_match_official_e2m1_table(self):
+        codes=list(range(16))*2
+        packed=bytes(codes[i] | (codes[i+1]<<4) for i in range(0,32,2))
+        got=decode_deepseek_fp4(packed,torch.ones((1,1)),out_dim=1,in_dim=32)
+        table=[0.,.5,1.,1.5,2.,3.,4.,6.,0.,-.5,-1.,-1.5,-2.,-3.,-4.,-6.]
+        self.assertEqual(got[0,:16].tolist(),table)
+
+    def test_deepseek_swiglu_limit_matches_source_formula(self):
+        x=torch.tensor([[20.,-20.]])
+        gate=torch.eye(2); up=torch.tensor([[2.,0.],[0.,-2.]])
+        down=torch.eye(2)
+        got=swiglu_expert_forward(x,gate,up,down,swiglu_limit=10.)
+        expected=torch.nn.functional.linear(
+            torch.nn.functional.silu(torch.nn.functional.linear(x,gate).clamp(max=10.))
+            * torch.nn.functional.linear(x,up).clamp(-10.,10.),down)
+        self.assertTrue(torch.equal(got,expected))
+
     def test_e4m3_scale(self):
         s=torch.tensor([2.],dtype=torch.float8_e4m3fn)
         self.assertEqual(decode_scale_bytes(s.view(torch.uint8).numpy().tobytes(),"F8_E4M3",(1,1)).item(),2.)
@@ -101,6 +125,42 @@ class AdapterTests(unittest.TestCase):
             parent_manifest=b"parent",tensors={"w":torch.ones(2,3)})
         self.assertEqual(c.semantic_coefficients,6); self.assertFalse(c.promotable)
         self.assertEqual(len(c.tensor_hashes["w"]),64)
+
+class PairedBranchTests(unittest.TestCase):
+    def test_paired_expert_bridge_calibrates_and_contributes(self):
+        torch.manual_seed(9)
+        spec={"repo":"deepseek-ai/DeepSeek-V4.1-Flash-1214","revision":"8108c1f477ea07125394e8be834696f6f9b13cfe",
+              "kind":"swiglu_expert_paired","in_dim":3,"mid_dim":2,"out_dim":3,"swiglu_limit":10.0}
+        branch=HeterogeneousPeerBranch(spec,4,use_int8=False)
+        vin=torch.randn(24,4); A=torch.randn(3,4); bi=torch.randn(3)
+        sin=vin@A.T+bi
+        sout=torch.randn(24,3); B=torch.randn(4,3); bo=torch.randn(4)
+        vout=sout@B.T+bo
+        pairs={"vincent_input":vin,"source_input":sin,"source_output":sout,"vincent_output":vout,
+               "train_count":18,"train_ids":[f"t{i}" for i in range(18)],
+               "heldout_ids":[f"h{i}" for i in range(6)]}
+        weights={"gate_proj.weight":torch.randn(2,3),"up_proj.weight":torch.randn(2,3),
+                 "down_proj.weight":torch.randn(3,2)}
+        stats=branch.load_peer_tensors(weights,paired_activations=pairs)
+        self.assertLess(stats["paired_alignment"]["input_heldout_mse"],1e-8)
+        self.assertLess(stats["paired_alignment"]["output_heldout_mse"],1e-8)
+        out=branch(torch.randn(5,4))
+        self.assertEqual(tuple(out.shape),(5,4))
+        self.assertTrue(torch.isfinite(out).all())
+        self.assertGreater(float(out.abs().sum()),0.)
+
+    def test_paired_branch_requires_calibration(self):
+        spec={"repo":"qwen/Qwen4-35B-A3B","revision":"c93e56b88723044caa5fb44d752795e41f7a0cc8",
+              "kind":"swiglu_expert_paired","in_dim":3,"mid_dim":2,"out_dim":3}
+        branch=HeterogeneousPeerBranch(spec,4,use_int8=False)
+        weights={"gate_proj.weight":torch.ones(2,3),"up_proj.weight":torch.ones(2,3),
+                 "down_proj.weight":torch.ones(3,2)}
+        with self.assertRaises(ValueError): branch.load_peer_tensors(weights)
+
+    def test_legacy_expert_state_schema_has_no_new_offsets(self):
+        spec={"repo":"fixture","revision":"r","kind":"swiglu_expert","in_dim":3,"mid_dim":2,"out_dim":3}
+        branch=HeterogeneousPeerBranch(spec,4,use_int8=False)
+        self.assertFalse(any("bridge_offset" in k for k in branch.state_dict()))
 
 class CalibrationTests(unittest.TestCase):
     def test_paired_bridge_heldout(self):
