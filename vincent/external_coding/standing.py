@@ -275,13 +275,17 @@ def refresh_guard(state: Path, expected: dict, task_id: str, run_id: str) -> Non
 
 
 def dashboard(state: Path, queue: dict, journal: dict, policy: dict) -> str:
+    billing = str(policy.get("billing_status") or "UNVERIFIED")
+    auto_merge = bool(policy.get("auto_merge_low_risk"))
     lines = ["# Vincent external research dashboard", "",
              "Standing mode: **" + standing_status(state, queue, journal, policy) + "**",
-             "", "Billing: UNVERIFIED (owner accepts existing inference pricing uncertainty).",
-             "No GPU, paid fallback, additional scheduler, checkpoint changes, or automatic candidate merges.",
-             "", "| Task | Status | Logical cycles |", "|---|---|---:|"]
+             "",
+             f"Billing: {billing} ({'strict INR 0 free cap enforced' if billing == 'VERIFIED_FREE' else 'owner accepts existing inference pricing uncertainty'}).",
+             f"No GPU, paid fallback, additional scheduler, or checkpoint changes. Low-risk auto-merge: {'enabled (rollback-protected)' if auto_merge else 'disabled'}.",
+             "", "| Task | Status | Last Error | Logical cycles |", "|---|---|---|---:|"]
     for task in queue["tasks"]:
         lines.append("| " + str(task.get("task_id")) + " | " + str(task.get("status"))
+                     + " | " + str(task.get("last_error_code") or "-")
                      + " | " + str(task.get("owner_authorized_live_cycles_started", "historical/unknown")) + " |")
     lines += ["", "Discovery inventory: " + json.dumps(queue.get("discovery_inventory", {}), sort_keys=True), "", "Persistent queue, journal and per-run receipts are the authoritative research memory.",
               "Dynamic source/test inventory is re-evaluated each eligible cycle; exact attempted evidence is not repeated.",
