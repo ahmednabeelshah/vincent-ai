@@ -93,3 +93,8 @@ The experiment gate now requires and evaluates native-intelligence score, task a
 ## CI syntax failure and correction
 
 The later metric-contract CI run [51748923013](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51748923013) failed during import: a literal escaped newline was inserted into the required-metric list. This was corrected in `9d1587a46cd9f5790208c12550cfa3c79f59f8c6`; the test now asserts the routing metric contract in `afc15b57d9250804a3132dd0e4eb87b8d3abbf77`. Post-fix local verification is 11/11 synthetic CPU tests plus compileall. No latest-head CI result is yet available; the failed run remains a failure and is not represented as green.
+
+
+## Latest-head CI green receipt
+
+The corrected implementation head `90da2697b6c09a20c32fd3af3a1b231d0d222831` passed [Selective model ingestion CPU contracts run 51749155148](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51749155148). The `synthetic-cpu-contracts` job completed SUCCESS, including CPU-only dependency installation, all 11 synthetic tests and compileall. This is the first green run that includes the corrected matched-metric specification and cross-shard fixtures. Earlier run 51748923013 remains a recorded failure on the pre-fix syntax-error commit. The separate unified PR workflow 51749155204 was still in progress at this handoff; its live Inferaft and native continuation jobs were skipped.
