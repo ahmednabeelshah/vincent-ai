@@ -755,6 +755,7 @@ class InferaftClient:
         temperature: float | None = None,
         max_output_tokens: int | None = None,
         max_tool_rounds: int = DEFAULT_MAX_TOOL_ROUNDS,
+        allow_continuations: bool = True,
     ) -> ExtendedModelResponse:
         target_model = model or self.model
         use_stream = self.default_stream if stream is None else bool(stream)
@@ -962,7 +963,7 @@ class InferaftClient:
                         reasoning_present=reasoning_seen,
                         structured_valid=structured_ok,
                     )
-                if requests >= 4:
+                if not allow_continuations or requests >= 4:
                     raise ProviderError("Maximum length continuations exceeded", code="INCOMPLETE_RESPONSE")
                 conversation.append(
                     {
@@ -972,7 +973,7 @@ class InferaftClient:
                 )
                 continue
 
-            if reasoning_seen and requests < 3:
+            if allow_continuations and reasoning_seen and requests < 3:
                 self._record_diag(
                     model=target_model,
                     http_status=self.last_http_status,
@@ -1011,10 +1012,15 @@ class InferaftClient:
         response_format: Mapping[str, Any] | None = None,
         tools: Sequence[Mapping[str, Any]] | None = None,
         tool_executor: SafeToolExecutor | None = None,
+        max_output_tokens: int | None = None,
+        allow_continuations: bool = True,
     ) -> ExtendedModelResponse:
         if role not in REASONING_PROFILES:
             raise ConfigurationError("Unknown model role")
         profile = REASONING_PROFILES[role]
+        cap = profile["max_tokens"] if max_output_tokens is None else min(
+            int(profile["max_tokens"]), max(1, int(max_output_tokens))
+        )
         return self.complete(
             self.model,
             messages,
@@ -1025,5 +1031,6 @@ class InferaftClient:
             tool_executor=tool_executor,
             reasoning_effort=profile["reasoning_effort"],
             temperature=profile["temperature"],
-            max_output_tokens=profile["max_tokens"],
+            max_output_tokens=cap,
+            allow_continuations=allow_continuations,
         )

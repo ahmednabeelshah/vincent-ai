@@ -809,14 +809,20 @@ def command_propose(args) -> int:
             task_prompt += "\nDiscovered AST weakness findings (prioritize real defects):\n" + json.dumps(
                 weakness_findings[:10], sort_keys=True
             )
-        if task.get("generate_independent_acceptance_test") is True and hasattr(client, "complete_role"):
+        if (
+            task.get("generate_independent_acceptance_test") is True
+            and hasattr(client, "complete_role")
+            and (cycle_token_budget is None or cycle_token_budget >= 32_000)
+        ):
             # Generate acceptance test BEFORE proposing any patch so the test is
             # strictly blind to the candidate implementation. Use primary provider
             # directly so an optional test timeout never burns a fallback call.
+            # Reserve >=80% of cycle_token_budget for analysis/generation/review.
             acc_client = client
             providers = getattr(client, "providers", None)
             if isinstance(providers, list) and providers and hasattr(providers[0], "complete_role"):
                 acc_client = providers[0]
+            prior_acc_budget = getattr(acc_client, "cycle_token_budget", None)
             try:
                 from .automerge import validate_acceptance_test_source
                 acc_prompt = (
@@ -831,6 +837,10 @@ def command_propose(args) -> int:
                 )
                 acc_client.current_stage = "acceptance_test"
                 client.current_stage = "acceptance_test"
+                if cycle_token_budget is not None:
+                    used_before = int(getattr(client, "cycle_tokens_used", 0) or 0)
+                    acc_cap = min(16_384, max(4_096, int(cycle_token_budget * 0.20)))
+                    acc_client.cycle_token_budget = min(cycle_token_budget, used_before + acc_cap)
                 if policy and hasattr(acc_client, "request_guard"):
                     acc_client.request_guard = client.request_guard
                 acc_resp = acc_client.complete_role(
@@ -839,6 +849,8 @@ def command_propose(args) -> int:
                      {"role": "user", "content": acc_prompt}],
                     deadline=min(cycle_started + 90.0, max(cycle_started + 15.0, cycle_deadline - 240.0)),
                     stream=False,
+                    max_output_tokens=2048,
+                    allow_continuations=False,
                 )
                 raw_acc = str(acc_resp.text or "").strip()
                 raw_acc = re.sub(r"^```(?:python)?\s*", "", raw_acc)
@@ -851,6 +863,9 @@ def command_propose(args) -> int:
                 acceptance_test_source = ""
                 acceptance_test_sha256 = None
             finally:
+                if cycle_token_budget is not None:
+                    acc_client.cycle_token_budget = prior_acc_budget
+                    client.cycle_token_budget = cycle_token_budget
                 if acc_client is not client and hasattr(client, "_sync_from"):
                     try:
                         client._sync_from(acc_client)
@@ -1286,8 +1301,14 @@ def command_record(args) -> int:
                                 "patch_sha256": candidate.get("patch_sha256"), "updated_at": now}
     elif failure:
         code = str(failure.get("code", "ENGINE_FAILURE"))
-        retry_eligible = (code == "TEMPORARY_UNAVAILABLE" or
-                          (code == "QUOTA_OR_RATE_LIMIT" and failure.get("retry_eligible") is True))
+        prior_retries = int(task.get("provider_retry_attempts", 0) or 0)
+        is_transient_429 = (
+            code == "CYCLE_BUDGET_REACHED"
+            or (code == "QUOTA_OR_RATE_LIMIT" and failure.get("retry_eligible") is True)
+        )
+        retry_eligible = (
+            code == "TEMPORARY_UNAVAILABLE" or is_transient_429
+        ) and prior_retries < 3
         if retry_eligible:
             resume = task.get("provider_resume_status", task.get("status", "QUEUED"))
             if resume not in ("QUEUED", "REPAIR_PENDING"):
