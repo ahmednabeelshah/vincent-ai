@@ -48,13 +48,15 @@ def run_native_research_cycle(
     if current - last < MIN_INTERVAL_SECONDS:
         return {"status": "COOLDOWN", "retry_after_seconds": max(0, int(MIN_INTERVAL_SECONDS - (current - last)))}
     campaigns = adapters.active_campaigns()
-    if campaigns.get("claude_active") or campaigns.get("antigravity_native_owned"):
+    if campaigns.get("claude_active") or campaigns.get("antigravity_native_owned") or campaigns.get("deepseek_active"):
         return {"status": "HOLD_ACTIVE_EXTERNAL_CAMPAIGN"}
     quota = adapters.shared_quota_snapshot()
-    if quota.get("healthy") is not True or quota.get("shared_ledger") is not True or quota.get("remaining_rolling_5h", 0) <= 0:
+    if (quota.get("healthy") is not True or quota.get("shared_ledger") is not True
+            or quota.get("remaining_rolling_5h", 0) <= 0 or quota.get("remaining_daily", 1) <= 0):
         return {"status": "HOLD_SHARED_QUOTA_UNAVAILABLE"}
     lease = adapters.shared_cpu_lease_snapshot()
-    if lease.get("healthy") is not True or lease.get("busy") is True:
+    if (lease.get("healthy") is not True or lease.get("busy") is True
+            or lease.get("available_cpu_cores", 1) <= 0 or lease.get("available_memory_bytes", 1) <= 0):
         return {"status": "HOLD_CPU_LEASE"}
     if not offline_fixture and lease.get("owner_authorized_cpu") is not True:
         return {"status": "HOLD_CPU_AUTHORIZATION"}
@@ -71,7 +73,7 @@ def run_native_research_cycle(
         evaluation = adapters.independent_evaluate({"hypothesis": pending["hypothesis"], "execution": recovered})
         if evaluation.get("independent") is not True or evaluation.get("decision") not in {"ACCEPT", "REJECT", "INCONCLUSIVE", "REJECT_INVALID_EVIDENCE"}:
             evaluation = {"decision": "REJECT_INVALID_EVIDENCE", "independent": False}
-        candidate = adapters.persist_candidate({"hypothesis": pending["hypothesis"], "execution": recovered, "evaluation": evaluation, "promotion_allowed": False}) if evaluation["decision"] == "ACCEPT" else None
+        candidate = adapters.persist_candidate({"hypothesis": pending["hypothesis"], "execution": recovered, "evaluation": evaluation, "scientific_acceptance": evaluation["decision"] == "ACCEPT", "promotion_allowed": False}) if evaluation["decision"] != "REJECT_INVALID_EVIDENCE" else None
         memory = list(journal.get("research_memory", []))
         memory.append({"fingerprint": pending["fingerprint"], "hypothesis": pending["hypothesis"], "evaluation": evaluation, "candidate": candidate, "recovered": True})
         seen = set(journal.get("experiment_fingerprints", []))
@@ -114,8 +116,8 @@ def run_native_research_cycle(
     if evaluation.get("independent") is not True or evaluation.get("decision") not in {"ACCEPT", "REJECT", "INCONCLUSIVE", "REJECT_INVALID_EVIDENCE"}:
         evaluation = {"decision": "REJECT_INVALID_EVIDENCE", "independent": False}
     candidate = None
-    if evaluation["decision"] == "ACCEPT":
-        candidate = adapters.persist_candidate({"hypothesis": hypothesis, "execution": execution, "evaluation": evaluation, "promotion_allowed": False})
+    if evaluation["decision"] != "REJECT_INVALID_EVIDENCE":
+        candidate = adapters.persist_candidate({"hypothesis": hypothesis, "execution": execution, "evaluation": evaluation, "scientific_acceptance": evaluation["decision"] == "ACCEPT", "promotion_allowed": False})
     memory = list(journal.get("research_memory", []))
     memory.append({"fingerprint": fingerprint, "hypothesis": hypothesis, "evaluation": evaluation, "candidate": candidate})
     journal.update({
