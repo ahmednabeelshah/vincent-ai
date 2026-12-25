@@ -1902,9 +1902,12 @@ def main():
                           "parent_run_id": parent_run_id}), flush=True)
         return 0
     index = state.get("stage_index", 0)
-    from vincent_native_v9b_continuation import native_stage_to_run
+    from vincent_native_v9b_continuation import (
+        native_stage_to_run, stage_chain_accepted,
+    )
     stage = native_stage_to_run(state)
-    if stage is None:
+    chain_ok = stage_chain_accepted(state, index) if index > 0 else True
+    if stage is None or (not chain_ok and stage != "H-004-FACTORED"):
         print(json.dumps({
             "status": "PREVIOUS_NATIVE_STAGE_NOT_ACCEPTED",
             "actual_model": False,
