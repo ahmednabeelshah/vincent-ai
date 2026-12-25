@@ -78,3 +78,8 @@ The Safetensors index may map fused Qwen4 gate/up and down projections to differ
 - Selective ingestion Actions run [51748162999](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51748162999): SUCCESS, including CPU dependency installation, selective ingestion tests and compileall, at head `6bdeac2df6b49bee78e1fb79b700609bd51eff9f`. This is the initial implementation before the cross-shard resolver correction.
 - Unified PR workflow [51748162989](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51748162989): SUCCESS for contracts and offline CPU-only validation. Live Inferaft, native continuation admission and live external-coding stages were skipped.
 - Latest cross-shard correction was locally retested: 10/10 synthetic CPU tests and compileall passed. No CI run for that later head is currently recorded. Latest-head CI status is therefore **not yet verified**.
+
+
+## DeepSeek cross-shard test extension
+
+The fixture suite now also verifies that a DeepSeek packed `w1.weight` tensor and its `weight_scale_inv` scale can be resolved from two different Safetensors shards. The current local CPU suite is **11/11 passed** after this addition; compileall passed. This test is synthetic and does not validate the actual model index or payload bytes. The latest GitHub Actions run still predates the cross-shard correction and the added test.
