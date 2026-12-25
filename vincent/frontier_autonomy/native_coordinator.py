@@ -17,7 +17,7 @@ import torch.nn.functional as F
 
 from vincent.checkpoint_sync import (
     CheckpointStorageAdapter, IncrementalCheckpointSync, LocalFixtureStorageAdapter,
-    capture_rng_state, restore_rng_state,
+    capture_rng_state, restore_rng_state, _tensor_dict_sha256,
 )
 from vincent.native_expansion import AdaptiveCapacityAllocator, ExpansionMetrics, NativeExpansionManager, ZeroInitResidualBank
 from vincent.progressive_unfreeze import ProgressiveUnfreezeManager
@@ -110,9 +110,11 @@ def evaluate_heldout_and_retention(model: nn.Module, heldout_batches, retention_
 
 
 def select_adaptive_optimizer(parameters, *, retention_ce_delta: float, grad_norm: float):
-    """Select conservative CPU optimizer settings from measured retention/gradient state."""
-    if retention_ce_delta > 0.01 or grad_norm > 10.0:
+    """Select CPU optimizer and step size from prior retention and gradient evidence."""
+    if retention_ce_delta > 0.02 or grad_norm > 10.0:
         return torch.optim.AdamW(parameters, lr=2.5e-4, weight_decay=0.01), "adamw_retention_conservative"
+    if 0.0 < grad_norm < 0.1:
+        return torch.optim.SGD(parameters, lr=1e-2, momentum=0.9), "sgd_low_gradient"
     return torch.optim.AdamW(parameters, lr=1e-3, weight_decay=0.01), "adamw_default"
 
 
@@ -122,6 +124,7 @@ def run_native_coordination_step(
     heldout_batches, retention_batches, adapter: Optional[CheckpointStorageAdapter] = None,
     resume_from_version: Optional[str] = None, live_promotion_enabled: bool = False,
     fixture_mode: bool = False, authenticated_native_manifest: Optional[Dict[str, Any]] = None,
+    recent_metrics: Optional[Dict[str, float]] = None,
 ) -> Dict[str, Any]:
     """Run a fixture-backed or explicitly authenticated native candidate step."""
     if not fixture_mode:
@@ -129,8 +132,13 @@ def run_native_coordination_step(
         if (manifest.get("verified") is not True or manifest.get("signature_verified") is not True
                 or manifest.get("custody_verified") is not True or manifest.get("parent_sha256") != parent_sha256
                 or manifest.get("semantic_coefficients") != 617426443
-                or manifest.get("bank_count") != 27 or manifest.get("block_count") != 56):
-            raise PermissionError("Native mode requires authenticated custody, signature, and exact 617,426,443 / 27-bank / 56-block manifest; use fixture_mode=True only for synthetic tests")
+                or manifest.get("bank_count") != 27 or manifest.get("block_count") != 56
+                or manifest.get("tensor_count") != len(model_tensors)
+                or manifest.get("tensor_inventory_sha256") != _tensor_dict_sha256(model_tensors)
+                or manifest.get("model_state_sha256") != _tensor_dict_sha256({k: v.detach().cpu() for k, v in base_model.state_dict().items()})):
+            raise PermissionError("Native mode requires authenticated custody, signed parent, exact architecture and matching complete tensor/model digests; use fixture_mode=True only for synthetic tests")
+        if adapter is None or resume_from_version is None:
+            raise PermissionError("Native mode requires an explicitly configured authorized checkpoint adapter and existing parent version")
     if not parent_sha256 or len(parent_sha256) != 64 or any(c not in "0123456789abcdef" for c in parent_sha256.lower()):
         raise ValueError("parent_sha256 must be a full SHA-256 digest")
     if "block.0.weight_q" not in model_tensors or "block.0.weight_scale" not in model_tensors:
@@ -164,7 +172,12 @@ def run_native_coordination_step(
         if key in wrapper_state and wrapper_state[key].shape == value.shape:
             wrapper_state[key].copy_(value)
     wrapper.load_state_dict(wrapper_state)
-    optimizer, optimizer_policy = select_adaptive_optimizer(wrapper.parameters(), retention_ce_delta=0.0, grad_norm=0.0)
+    prior = recent_metrics or {}
+    optimizer, optimizer_policy = select_adaptive_optimizer(
+        wrapper.parameters(),
+        retention_ce_delta=float(prior.get("retention_ce_delta", 0.0)),
+        grad_norm=float(prior.get("grad_norm", 0.0)),
+    )
     if restored["optimizer_state"] is not None:
         optimizer.load_state_dict(restored["optimizer_state"])
 
