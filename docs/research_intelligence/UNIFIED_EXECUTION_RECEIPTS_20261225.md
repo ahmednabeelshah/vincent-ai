@@ -1,0 +1,83 @@
+# Unified Execution and Research Integration Receipts (2026-12-25 UTC)
+
+Summary of verified execution across Workstreams 1, 2, 3, and Batch 3 recovery. Strict INR 0 additional spend, authorized free CPU only, zero original checkpoint mutation, zero production promotion, zero quota bypass.
+
+## 1. Workstream 1: 15-Minute Autonomous Research Scanner (PR #137)
+
+- Reviewed PR #135 (`b4e7430`), PR #136 (`9824921`), issue #108, live run `51783366326`, and resume run `51787147084` (`auto-research-45861b2a7a85c1583c995ad3c1c94cb4`, `vincent/research/arch/models.py:DecoderLM`).
+- Fixes on **PR #137** (`fix/ws1-scanner-budget-and-patch-20261225`, head `88403b7`, `MERGEABLE`/`CLEAN`):
+  - `vincent/external_coding/providers.py`: re-raise `CYCLE_BUDGET_REACHED` and `CYCLE_DEADLINE` immediately without failing over to `openrouter/free`.
+  - `vincent/external_coding/inferaft.py`: adaptively clamp `payload["max_tokens"]` to remaining `cycle_token_budget` (`>=512`) before raising `CYCLE_BUDGET_REACHED`.
+  - `vincent/external_coding/pipeline.py`: targeted regeneration hints for `PATCH_TRUNCATED_RESPONSE` and `PATCH_EMPTY`.
+  - `tests/test_external_coding_inferaft.py`: added budget-boundary (`511` raises / `512` clamps), `CYCLE_DEADLINE` non-fallback, and regeneration-hint regression tests (**39/39 passed**; baseline `engine`+`inferaft` **113/113 passed**).
+  - Prior PR #137 CI (`1c4c927`): 100% green including `external-coding-offline-isolation`.
+- Blocker: `vincent/external_coding/` is protected from autonomous merges; `INFERAFT_API_KEY` is absent in this VM. Owner/ChatGPT review & merge of PR #137 is required to run 3/3 live productive DeepSeek cycles on GitHub Actions.
+
+## 2. Workstream 2: Native Checkpoint Retrieval and Complete Shard Hashes
+
+- Source: Databricks Unity Catalog Volume `workspace.default.vincent_parent_readonly/native_sampled_recovery_v9b` (read-only).
+- Complete verified inventory (**11/11 files, 839,101,658 bytes**):
+  - `VINCent_COMPLETE.json`: `7c01060895a799abf779dda3887e5fff8c76903e7d485367b35d0a4234ea9e93`
+  - `provenance_manifest.json`: `bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661`
+  - `model.safetensors.index.json`: `1bc3cbdd405c242ab84085e58834869e6ee12a89a68ba2bbea828b14a0a5a28a`
+  - `config.json`: `d8a37229d40c5836f7e3876cbcadc9d00640b8882716aa81b61ff07339cec8a3`
+  - `tokenizer.json`: `5083ce762a0366350a031623d85ee34f2324dc10f8771608ab6ec83d3a138e81`
+  - `model-00001.safetensors` (`127,701,196` B): `63c294b8c9a4ab7544fcd75e9cba0defc21cb4e9202734797cacccb59ba48af5`
+  - `model-00002.safetensors` (`133,838,288` B): `2045482099406f3eb7f3dfc2005c955dbf4dc1cb38be010eafbc6a0124fe445e`
+  - `model-00003.safetensors` (`128,870,668` B): `6f8cbded6f37cb196491007b389617b43252d3d70053ed8916e93a808d57d387`
+  - `model-00004.safetensors` (`131,039,664` B): `81258318bc794a4b1b4f87c1aa60bc9450b5d924b3f6ae2151cf02b439ffce32`
+  - `model-00005.safetensors` (`132,877,836` B): `ebf8e8548341e4c524a6d6aea233a0397f831eee71867568eb42d904608d5f24`
+  - `model-00006.safetensors` (`126,494,928` B): `43f9fe1a91ead13e17bf5abb5caad1bc13456049a367f21ff30f754152377315`
+  - `model-00007.safetensors` (`58,142,420` B): `38f151b5c306770168bb137b4d280354731fd34730367e75794325c42b1a7acb`
+- Restoration receipt (`bridge.native_recovery.restore_streamed`, `expanded_fusion.py` from `origin/research/adaptive-functional-fusion-20261216`):
+  - **645 tensors**, **617,604,400 total elements** (`177,957` FP32 scale buffers, **617,426,443 semantic coefficients**), `27` peer banks, `56` blocks (`linear_projection_slice: 40`, `swiglu_expert: 10`, `kimi_situ_expert: 6`).
+  - Restore time: **9.229 s**; deterministic FP32 inference (`repeat_max_abs_diff: 0.0`, `finite: true`, `peak_rss_mb: 1,309.3 MiB`).
+- Cross-session secure access: read-only Databricks Files API (`/api/2.0/fs/files/Volumes/workspace/default/vincent_parent_readonly/native_sampled_recovery_v9b/<file>`) with environment-variable auth into `chmod 700` ephemeral temp dir; verify every shard SHA-256 against `VINCent_COMPLETE.json` before use; never commit weights or print credentials.
+
+## 3. Batch 3 Terminal Receipt and Remaining Unit Strategy
+
+- Job `944927129470496`, run `421849029666980`, task `843526776960209`: **`TERMINATED` / `SUCCESS`** (`elapsed_s: 29708.021`, `units_run: 4`, `work_remaining: 1`, `records_total: 18`, `fold_verdict: 6`, `noise_verdict: 1`, `promotion_allowed: false`, `quality_claim_allowed: false`). No newer run exists on job `944927129470496`.
+- Per-unit breakdown:
+  - `u0` (control, seed=1, step=750): `21.08 s/step`, `content=0.5333`, `copy=0.4571`, `derive=0.3896`, `ret_ce=3.9013`, `tf_ce=0.3900`
+  - `u1` (retention, seed=0, step=1250): `28.483 s/step`, `content=0.5842`, `copy=0.4467`, `derive=0.5566`, `ret_ce=0.9615`, `tf_ce=0.3978`
+  - `u2` (control, seed=0, step=1250): `20.552 s/step`, `content=0.6099`, `copy=0.4959`, `derive=0.5959`, `ret_ce=3.6811`, `tf_ce=0.3261`
+  - `u3` (retention, seed=1, step=1000): `28.20 s/step`, `content=0.5528`, `copy=0.4265`, `derive=0.5357`, `ret_ce=0.7292`, `tf_ce=0.4214`
+- Evidence-based finding: retention anchoring reduces `ret_ce` by **4.0-5.3x** (`~3.8 -> ~0.8`) at a **+35-39%** wall-time/step penalty (`20.6s -> 28.4s`) and minor `tf_ce`/`copy_acc` trade-off. Remaining unit (`work_remaining: 1`) corresponds to completing the `u3`/retention-vs-control horizon. Next training strategy: **amortized retention replay (every N steps) + exact bridge folding** to preserve `ret_ce < 1.0` while recovering `~20.5 s/step` throughput. Job completion is NOT treated as an intelligence promotion.
+
+## 4. Workstream 3: Exact Bank Mapping, PR #123, Improved Calibration, and 2-Seed Native Experiments
+
+- **PR #123** (`research/model-ingestion-selective-adapters-20261225`, `abcc0ea`): verified **`MERGEABLE` / `CLEAN`** with **100% green CI** (`synthetic-cpu-contracts`, `synthetic-cache-tests`, `contracts`, `external-coding-offline-isolation`), zero merge conflicts, `tests/test_native_ingestion.py` **23/23 passed**.
+- **Exact existing DeepSeek bank mapping in V9B (`config.json`)**:
+  - `layer=0, peer_idx=2`: `deepseek-ai/DeepSeek-V3.2` (`rev=a7e62ac04ecb`, 2 `linear_projection_slice` blocks)
+  - **`layer=0, peer_idx=6`: `deepseek-ai/DeepSeek-V4.1-Flash-1017`** (`rev=08c8657f0229`, 2 `linear_projection_slice` blocks: `rows:layers.24.attn.indexer.wq_b.weight:2112:128`, `:2240:128`) -> **exact replacement target for `deepseek-ai/DeepSeek-V4.1-Flash-1214`**
+  - `layer=2, peer_idx=1`: `deepseek-ai/DeepSeek-V3.1` (`rev=c0781d039fb7`, 2 `linear_projection_slice` blocks)
+  - **28th neural bank (`Qwen/Qwen4-35B-A3B`)**: appended slot `layer=0, peer_idx=8` (original 27 banks untouched).
+- **Real HTTP 206 range-only tensor retrieval** (zero full-shard downloads, `peak_rss_mb: 656.1 MiB`):
+  - `deepseek-ai/DeepSeek-V4.1-Flash-1214` (`layers.0.ffn.experts.0`, `model-00003-of-00048.safetensors`): **18,800,640 B** (`6.72 s`), **35,389,440** FP4-decoded coefficients, `all_finite: true`.
+  - `Qwen/Qwen4-35B-A3B` (`model.language_model.layers.0.mlp.experts`, expert `0`, cross-shard `model-00011/00012-of-00033.safetensors`): **6,291,456 B** (`3.44 s`), **3,145,728** BF16 coefficients, `all_finite: true`.
+- **Improved adapter calibration (PCA-aligned projection + 4-fold CV dual ridge on strictly disjoint prompts: `482` cal / `323` unseen eval tokens)**:
+  - `DeepSeek-V4.1-Flash-1214`: held-out cosine **`0.5370 -> 0.9149`** (+0.3779), 4-fold CV `0.8578`, `R² = 0.8499`, `RMSE = 0.3747` (`best_ridge=200.0`).
+  - `Qwen4-35B-A3B`: held-out cosine **`0.3771 -> 0.8819`** (+0.5048), 4-fold CV `0.8175`, `R² = 0.7797`, `RMSE = 0.4539` (`best_ridge=200.0`).
+- **Persistent isolated candidate overlays** (original parent untouched):
+  - `deepseek_1214_replaces_1017_l0_p6.safetensors` (`5.1 MiB`): `7e7510bd368633dc6320b9980ab87b017562d6a573f5bd6bfc309fcdb2ef4b8a`
+  - `qwen4_35b_bank28_l0_p8.safetensors` (`2.1 MiB`): `7328e709e1a5ed3fe11b740882be2768f3d8173a0753f535259eaa4e27890f6e`
+- **Matched 4-arm × 2-seed native experiments** (restored 617M V9B backbone, 8 steps, amortized retention KL every 3 steps, explicit warmup before inference timing):
+
+| Seed | Arm | Eval CE | Eval Acc | Retention CE | Train (st/s) | Warmed Inf (tok/s) |
+|---:|---|---:|---:|---:|---:|---:|
+| 0 | `original_27bank` | 7.2569 | 0.1433 | 8.3440 | 0.384 | 11.39 |
+| 0 | `deepseek_1214_only` | 7.2552 (-0.0017) | 0.1401 | 8.3564 (+0.0124) | 0.463 | 12.76 |
+| 0 | `qwen4_bank28_only` | 7.2551 (-0.0018) | 0.1401 | 8.3613 (+0.0173) | 0.410 | 10.75 |
+| 0 | `combined_ds_plus_qw4` | 7.2518 (-0.0051) | 0.1401 | 8.3706 (+0.0266) | 0.431 | 10.83 |
+| 1 | `original_27bank` | 7.2338 | 0.1433 | 8.2932 | 0.350 | 10.59 |
+| 1 | `deepseek_1214_only` | 7.2319 (-0.0019) | 0.1401 | 8.3050 (+0.0118) | 0.369 | 11.85 |
+| 1 | `qwen4_bank28_only` | 7.2318 (-0.0020) | 0.1401 | 8.3099 (+0.0167) | 0.459 | 10.02 |
+
+- Note: `seed=1 combined_ds_plus_qw4` hit the 10-minute command timeout before completion.
+- Scientific verdict (**`promoted: false`**): both adapters consistently lowered held-out `eval_ce` across both seeds (`-0.0017/-0.0019` DS, `-0.0018/-0.0020` Qwen4, `-0.0051` combined seed 0), **but** `eval_acc` dipped slightly (`0.1433 -> 0.1401`, 1 token) and `retention_ce` increased slightly (`+0.012` to `+0.027`). Neither candidate passes a strict zero-regression promotion gate without longer joint training + retention anchoring.
+
+## 5. Next Owner / Coordinator Actions
+
+1. Review & merge **PR #137** (WS1) and run 3/3 live productive DeepSeek cycles on GitHub Actions.
+2. Review & merge **PR #123** (WS3 ingestion primitives) and **PR #138** (this receipts PR).
+3. Update `AGENTS.md`/`HANDOFF.md`/roadmap references after PR merge; schedule longer amortized-retention native training runs before any promotion.
