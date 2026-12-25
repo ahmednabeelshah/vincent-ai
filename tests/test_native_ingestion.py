@@ -1,10 +1,42 @@
-import json, struct, unittest
+import json, struct, unittest, threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import torch
 from vincent.model_ingestion.native_ingestion import (
-    MemoryRangeSource, RangeReadError, build_isolated_candidate, build_matched_experiment_spec,
+    HTTPRangeSource, MemoryRangeSource, RangeReadError, build_isolated_candidate, build_matched_experiment_spec,
     decode_deepseek_fp4, decode_scale_bytes, evaluate_matched_metrics, extract_axis0,
     extract_deepseek_expert_projection, extract_qwen4_expert, fit_paired_bridge, read_safetensors_index, split_qwen4_expert,
 )
+
+class HTTPRangeSourceTests(unittest.TestCase):
+    def _server(self, ignore_range=False):
+        payload=bytes(range(32))
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                if ignore_range:
+                    self.send_response(200); self.send_header("Content-Length",str(len(payload))); self.end_headers()
+                    self.wfile.write(payload); return
+                start,end=map(int,self.headers.get("Range","").removeprefix("bytes=").split("-"))
+                body=payload[start:end+1]
+                self.send_response(206); self.send_header("Content-Range",f"bytes {start}-{end}/{len(payload)}")
+                self.send_header("Content-Length",str(len(body))); self.end_headers(); self.wfile.write(body)
+            def log_message(self,*args): pass
+        server=HTTPServer(("127.0.0.1",0),Handler)
+        thread=threading.Thread(target=server.serve_forever,daemon=True); thread.start()
+        return server,thread,f"http://127.0.0.1:{server.server_port}/weights.safetensors",payload
+    def test_exact_http_206_range(self):
+        server,thread,url,payload=self._server()
+        try:
+            source=HTTPRangeSource(url)
+            self.assertEqual(source.read(4,5),payload[4:9]); self.assertEqual(source.size,len(payload))
+        finally:
+            server.shutdown(); thread.join(); server.server_close()
+    def test_http_200_full_response_is_rejected(self):
+        server,thread,url,_=self._server(ignore_range=True)
+        try:
+            with self.assertRaises(RangeReadError): HTTPRangeSource(url).read(0,8)
+        finally:
+            server.shutdown(); thread.join(); server.server_close()
+
 
 class RangeTests(unittest.TestCase):
     def test_axis0_reads_only_selected_slice(self):
