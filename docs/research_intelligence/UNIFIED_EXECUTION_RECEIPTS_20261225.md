@@ -1,74 +1,83 @@
 # Unified Execution and Research Integration Receipts (2026-12-25 UTC)
 
-Summary of verified execution across Workstreams 1, 2, 3, and Batch 3 recovery. Zero additional spend (INR 0), CPU-only, zero original checkpoint mutation, zero production promotion.
+Summary of verified execution across Workstreams 1, 2, 3, and Batch 3 recovery. Strict INR 0 additional spend, authorized free CPU only, zero original checkpoint mutation, zero production promotion, zero quota bypass.
 
-## 1. Workstream 1: 15-Minute Autonomous Research Scanner
+## 1. Workstream 1: 15-Minute Autonomous Research Scanner (PR #137)
 
-- Reviewed PR #135 (`b4e7430`), PR #136 (`9824921`), issue #108, live run `51783366326`, and subsequent live resume run `51787147084` (`auto-research-45861b2a7a85c1583c995ad3c1c94cb4`, `vincent/research/arch/models.py:DecoderLM`).
-- Root causes identified:
-  1. `FallbackCodingClient.complete_role()` (`vincent/external_coding/providers.py`) did not re-raise `CYCLE_BUDGET_REACHED` or `CYCLE_DEADLINE`, causing unintended `openrouter/free` fallback calls in both `51783366326` and `51787147084`.
-  2. `InferaftClient._post_with_compat_and_backoff()` (`vincent/external_coding/inferaft.py`) raised `CYCLE_BUDGET_REACHED` instead of adaptively clamping `payload["max_tokens"]` to the remaining cycle budget when feasible.
-  3. Regeneration prompts in `vincent/external_coding/pipeline.py` lacked targeted guidance for `PATCH_TRUNCATED_RESPONSE` and `PATCH_EMPTY`.
-- Fix submitted in **PR #137** (branch `fix/ws1-scanner-budget-and-patch-20261225`, commit `1c4c927`):
-  - Re-raise `CYCLE_BUDGET_REACHED` and `CYCLE_DEADLINE` immediately without fallback.
-  - Adaptively clamp `max_tokens` down to remaining budget (`>=512`) before raising `CYCLE_BUDGET_REACHED`.
-  - Add targeted regeneration hints for `PATCH_TRUNCATED_RESPONSE` and `PATCH_EMPTY`.
-  - Unit tests: `tests/test_external_coding_inferaft.py` **37/37 passed** (plus baseline `tests/test_external_coding_engine.py` **113/113 passed**).
-- Status/blocker: `vincent/external_coding/` is protected from autonomous merges; PR #137 awaits owner/ChatGPT review and merge. `INFERAFT_API_KEY` is not exported in this VM, so live 3/3 productive DeepSeek cycles remain pending on GitHub Actions after PR #137 merge.
+- Reviewed PR #135 (`b4e7430`), PR #136 (`9824921`), issue #108, live run `51783366326`, and resume run `51787147084` (`auto-research-45861b2a7a85c1583c995ad3c1c94cb4`, `vincent/research/arch/models.py:DecoderLM`).
+- Fixes on **PR #137** (`fix/ws1-scanner-budget-and-patch-20261225`, head `88403b7`, `MERGEABLE`/`CLEAN`):
+  - `vincent/external_coding/providers.py`: re-raise `CYCLE_BUDGET_REACHED` and `CYCLE_DEADLINE` immediately without failing over to `openrouter/free`.
+  - `vincent/external_coding/inferaft.py`: adaptively clamp `payload["max_tokens"]` to remaining `cycle_token_budget` (`>=512`) before raising `CYCLE_BUDGET_REACHED`.
+  - `vincent/external_coding/pipeline.py`: targeted regeneration hints for `PATCH_TRUNCATED_RESPONSE` and `PATCH_EMPTY`.
+  - `tests/test_external_coding_inferaft.py`: added budget-boundary (`511` raises / `512` clamps), `CYCLE_DEADLINE` non-fallback, and regeneration-hint regression tests (**39/39 passed**; baseline `engine`+`inferaft` **113/113 passed**).
+  - Prior PR #137 CI (`1c4c927`): 100% green including `external-coding-offline-isolation`.
+- Blocker: `vincent/external_coding/` is protected from autonomous merges; `INFERAFT_API_KEY` is absent in this VM. Owner/ChatGPT review & merge of PR #137 is required to run 3/3 live productive DeepSeek cycles on GitHub Actions.
 
-## 2. Workstream 2: Native Checkpoint Retrieval and Restoration
+## 2. Workstream 2: Native Checkpoint Retrieval and Complete Shard Hashes
 
-- Source: Databricks Unity Catalog Volume `workspace.default.vincent_parent_readonly/native_sampled_recovery_v9b` (strictly read-only).
-- Files downloaded and SHA-256 verified: **11/11**, **839,101,658 bytes** total:
+- Source: Databricks Unity Catalog Volume `workspace.default.vincent_parent_readonly/native_sampled_recovery_v9b` (read-only).
+- Complete verified inventory (**11/11 files, 839,101,658 bytes**):
   - `VINCent_COMPLETE.json`: `7c01060895a799abf779dda3887e5fff8c76903e7d485367b35d0a4234ea9e93`
-  - `provenance_manifest.json`: `bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661` (exact match to target digest)
+  - `provenance_manifest.json`: `bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661`
   - `model.safetensors.index.json`: `1bc3cbdd405c242ab84085e58834869e6ee12a89a68ba2bbea828b14a0a5a28a`
   - `config.json`: `d8a37229d40c5836f7e3876cbcadc9d00640b8882716aa81b61ff07339cec8a3`
   - `tokenizer.json`: `5083ce762a0366350a031623d85ee34f2324dc10f8771608ab6ec83d3a138e81`
-  - `model-00001.safetensors`..`model-00007.safetensors`: all 7 shard SHA-256 digests verified (`match=True`).
-- Tensor inventory verified: **645 tensors**, **617,604,400 total elements** (`177,957` FP32 scale buffer elements, **617,426,443 semantic coefficients**), `27` peer banks, `56` expansion blocks (`linear_projection_slice: 40`, `swiglu_expert: 10`, `kimi_situ_expert: 6`).
-- Full model restoration via `bridge.native_recovery.restore_streamed` (`expanded_fusion.py` loaded from `origin/research/adaptive-functional-fusion-20261216`):
-  - Restore elapsed: **9.229 s**
-  - FP32 baseline inference: `logits_shape: [1, 7, 777]`, `finite: true`, `repeat_max_abs_diff: 0.0`
-  - Prefill: `54` tokens in `7,718.29 ms` (`7.0 tok/s`)
-  - Greedy 8-token decode: `11,780.61 ms` (`0.68 tok/s`)
-  - Peak RSS: **1,309.3 MiB**
-- Calibration activations captured from `layers.{0,1,2}.moe_norm`: `[54, 128]` per layer (ephemeral only, never committed).
+  - `model-00001.safetensors` (`127,701,196` B): `63c294b8c9a4ab7544fcd75e9cba0defc21cb4e9202734797cacccb59ba48af5`
+  - `model-00002.safetensors` (`133,838,288` B): `2045482099406f3eb7f3dfc2005c955dbf4dc1cb38be010eafbc6a0124fe445e`
+  - `model-00003.safetensors` (`128,870,668` B): `6f8cbded6f37cb196491007b389617b43252d3d70053ed8916e93a808d57d387`
+  - `model-00004.safetensors` (`131,039,664` B): `81258318bc794a4b1b4f87c1aa60bc9450b5d924b3f6ae2151cf02b439ffce32`
+  - `model-00005.safetensors` (`132,877,836` B): `ebf8e8548341e4c524a6d6aea233a0397f831eee71867568eb42d904608d5f24`
+  - `model-00006.safetensors` (`126,494,928` B): `43f9fe1a91ead13e17bf5abb5caad1bc13456049a367f21ff30f754152377315`
+  - `model-00007.safetensors` (`58,142,420` B): `38f151b5c306770168bb137b4d280354731fd34730367e75794325c42b1a7acb`
+- Restoration receipt (`bridge.native_recovery.restore_streamed`, `expanded_fusion.py` from `origin/research/adaptive-functional-fusion-20261216`):
+  - **645 tensors**, **617,604,400 total elements** (`177,957` FP32 scale buffers, **617,426,443 semantic coefficients**), `27` peer banks, `56` blocks (`linear_projection_slice: 40`, `swiglu_expert: 10`, `kimi_situ_expert: 6`).
+  - Restore time: **9.229 s**; deterministic FP32 inference (`repeat_max_abs_diff: 0.0`, `finite: true`, `peak_rss_mb: 1,309.3 MiB`).
+- Cross-session secure access: read-only Databricks Files API (`/api/2.0/fs/files/Volumes/workspace/default/vincent_parent_readonly/native_sampled_recovery_v9b/<file>`) with environment-variable auth into `chmod 700` ephemeral temp dir; verify every shard SHA-256 against `VINCent_COMPLETE.json` before use; never commit weights or print credentials.
 
-## 3. Batch 3 Terminal Receipt Recovery
+## 3. Batch 3 Terminal Receipt and Remaining Unit Strategy
 
-- Databricks run `421849029666980` (job `944927129470496`, task `843526776960209`): **`TERMINATED` / `SUCCESS`** (`elapsed_s: 29708.021`, `execution_device: cpu`).
-- Summary metrics: `units_run: 4`, `records_total: 18`, `fold_verdict: 6`, `noise_verdict: 1`, `work_remaining: 1`, `d_content_acc: 0.0145`, `d_copy_acc: 0.0154`, `d_derive_acc: 0.0189`, `d_ret_ce: 0.042`, `d_template_acc: 0.0016`, `d_tf_ce: 0.0017`, `promotion_allowed: false`, `quality_claim_allowed: false`.
+- Job `944927129470496`, run `421849029666980`, task `843526776960209`: **`TERMINATED` / `SUCCESS`** (`elapsed_s: 29708.021`, `units_run: 4`, `work_remaining: 1`, `records_total: 18`, `fold_verdict: 6`, `noise_verdict: 1`, `promotion_allowed: false`, `quality_claim_allowed: false`). No newer run exists on job `944927129470496`.
+- Per-unit breakdown:
+  - `u0` (control, seed=1, step=750): `21.08 s/step`, `content=0.5333`, `copy=0.4571`, `derive=0.3896`, `ret_ce=3.9013`, `tf_ce=0.3900`
+  - `u1` (retention, seed=0, step=1250): `28.483 s/step`, `content=0.5842`, `copy=0.4467`, `derive=0.5566`, `ret_ce=0.9615`, `tf_ce=0.3978`
+  - `u2` (control, seed=0, step=1250): `20.552 s/step`, `content=0.6099`, `copy=0.4959`, `derive=0.5959`, `ret_ce=3.6811`, `tf_ce=0.3261`
+  - `u3` (retention, seed=1, step=1000): `28.20 s/step`, `content=0.5528`, `copy=0.4265`, `derive=0.5357`, `ret_ce=0.7292`, `tf_ce=0.4214`
+- Evidence-based finding: retention anchoring reduces `ret_ce` by **4.0-5.3x** (`~3.8 -> ~0.8`) at a **+35-39%** wall-time/step penalty (`20.6s -> 28.4s`) and minor `tf_ce`/`copy_acc` trade-off. Remaining unit (`work_remaining: 1`) corresponds to completing the `u3`/retention-vs-control horizon. Next training strategy: **amortized retention replay (every N steps) + exact bridge folding** to preserve `ret_ce < 1.0` while recovering `~20.5 s/step` throughput. Job completion is NOT treated as an intelligence promotion.
 
-## 4. Workstream 3: DeepSeek-V4.1-Flash-1214 and Qwen4-35B-A3B Integration
+## 4. Workstream 3: Exact Bank Mapping, PR #123, Improved Calibration, and 2-Seed Native Experiments
 
-- Recovered PR #123 (`research/model-ingestion-selective-adapters-20261225`, head `abcc0ea`): `tests/test_native_ingestion.py` **23/23 passed** in `0.57 s`.
-- Executed **real HTTP 206 range-only tensor retrieval** (zero full-shard downloads):
-  - `deepseek-ai/DeepSeek-V4.1-Flash-1214` (`layers.0.ffn.experts.0`, shard `model-00003-of-00048.safetensors`): **18,800,640 bytes** read in `6.72 s`, decoded **35,389,440 logical coefficients** (`hidden=5120`, `intermediate=2304`, FP4 E2M1 + `F8_E8M0` scales), `all_finite: true`.
-    - `gate_proj.weight`: packed `2705331f29b3390271162614bcb648752133d1fb1cf99006e083a5ae4244754d`, decoded `1897433b886b3a1f4615bc719cba2905e5104a7fa51729e20d9ddb775fb89e1c`
-    - `up_proj.weight`: packed `11ee277097b65e23ed159a906c09af0d9f0287aee44be6281d3b10522be74811`, decoded `4b900a20a33253eb98ed0b59f4303f8fbc8509784984666de9011d3430b21e59`
-    - `down_proj.weight`: packed `4876a5ac180aad5d6a83057a378d26843512dae7c9e8e6741f3b977f459207ef`, decoded `5f2a74b4d8f356ade7bc1f8be26c30778a3ba6f25643460b7042ea8027ec7a35`
-  - `Qwen/Qwen4-35B-A3B` (`model.language_model.layers.0.mlp.experts`, expert `0`, cross-shard `model-00011-of-00033.safetensors` & `model-00012-of-00033.safetensors`): **6,291,456 bytes** read in `3.44 s`, split **3,145,728 logical coefficients** (`hidden=2048`, `intermediate=512`, BF16), `all_finite: true`.
-    - `gate_up_proj`: `c03b9964c6d474a463af26caabfc2dbdd97ff95eb196eba5a3357400b0ad9409`
-    - `down_proj`: `f16463b89c4fecdf56cc288823d6720712624355f2ee428eb17259cf8b31b784`
-  - Retrieval peak RSS: **656.1 MiB**.
-- Adapter calibration on **real Vincent V9B layer-0 activations** (`[54, 128]`, disjoint `37` train / `17` held-out):
-  - `DeepSeek-V4.1-Flash-1214`: `calibrate_seconds: 0.045`, `heldout_cosine_sim: 0.53703`, `finite: true`. Overlay SHA-256: `b396a49bd10a291f10530fdd3c9e9c6c50e5edc1676f5785f7c00bb4497a695e` (`5,243,268` bytes).
-  - `Qwen4-35B-A3B`: `calibrate_seconds: 0.009`, `heldout_cosine_sim: 0.37714`, `finite: true`. Overlay SHA-256: `e7033980ddb873ec0e88eef5cd3b877f73f71a507e6e2c9f2ee62f3b909a6446` (`2,097,516` bytes).
-- Matched 4-arm comparison on restored 617M V9B (48 tokens, residual gate `0.01`, `peak_rss_mb: 1,464.1`):
+- **PR #123** (`research/model-ingestion-selective-adapters-20261225`, `abcc0ea`): verified **`MERGEABLE` / `CLEAN`** with **100% green CI** (`synthetic-cpu-contracts`, `synthetic-cache-tests`, `contracts`, `external-coding-offline-isolation`), zero merge conflicts, `tests/test_native_ingestion.py` **23/23 passed**.
+- **Exact existing DeepSeek bank mapping in V9B (`config.json`)**:
+  - `layer=0, peer_idx=2`: `deepseek-ai/DeepSeek-V3.2` (`rev=a7e62ac04ecb`, 2 `linear_projection_slice` blocks)
+  - **`layer=0, peer_idx=6`: `deepseek-ai/DeepSeek-V4.1-Flash-1017`** (`rev=08c8657f0229`, 2 `linear_projection_slice` blocks: `rows:layers.24.attn.indexer.wq_b.weight:2112:128`, `:2240:128`) -> **exact replacement target for `deepseek-ai/DeepSeek-V4.1-Flash-1214`**
+  - `layer=2, peer_idx=1`: `deepseek-ai/DeepSeek-V3.1` (`rev=c0781d039fb7`, 2 `linear_projection_slice` blocks)
+  - **28th neural bank (`Qwen/Qwen4-35B-A3B`)**: appended slot `layer=0, peer_idx=8` (original 27 banks untouched).
+- **Real HTTP 206 range-only tensor retrieval** (zero full-shard downloads, `peak_rss_mb: 656.1 MiB`):
+  - `deepseek-ai/DeepSeek-V4.1-Flash-1214` (`layers.0.ffn.experts.0`, `model-00003-of-00048.safetensors`): **18,800,640 B** (`6.72 s`), **35,389,440** FP4-decoded coefficients, `all_finite: true`.
+  - `Qwen/Qwen4-35B-A3B` (`model.language_model.layers.0.mlp.experts`, expert `0`, cross-shard `model-00011/00012-of-00033.safetensors`): **6,291,456 B** (`3.44 s`), **3,145,728** BF16 coefficients, `all_finite: true`.
+- **Improved adapter calibration (PCA-aligned projection + 4-fold CV dual ridge on strictly disjoint prompts: `482` cal / `323` unseen eval tokens)**:
+  - `DeepSeek-V4.1-Flash-1214`: held-out cosine **`0.5370 -> 0.9149`** (+0.3779), 4-fold CV `0.8578`, `R² = 0.8499`, `RMSE = 0.3747` (`best_ridge=200.0`).
+  - `Qwen4-35B-A3B`: held-out cosine **`0.3771 -> 0.8819`** (+0.5048), 4-fold CV `0.8175`, `R² = 0.7797`, `RMSE = 0.4539` (`best_ridge=200.0`).
+- **Persistent isolated candidate overlays** (original parent untouched):
+  - `deepseek_1214_replaces_1017_l0_p6.safetensors` (`5.1 MiB`): `7e7510bd368633dc6320b9980ab87b017562d6a573f5bd6bfc309fcdb2ef4b8a`
+  - `qwen4_35b_bank28_l0_p8.safetensors` (`2.1 MiB`): `7328e709e1a5ed3fe11b740882be2768f3d8173a0753f535259eaa4e27890f6e`
+- **Matched 4-arm × 2-seed native experiments** (restored 617M V9B backbone, 8 steps, amortized retention KL every 3 steps, explicit warmup before inference timing):
 
-| Arm | Wall (ms) | Tok/s | Max Logit Diff | Mean Logit Diff | KL vs Base | Argmax Agree | Finite |
-|---|---:|---:|---:|---:|---:|---:|---|
-| `original_27bank` | 8938.73 | 5.37 | 0.0 | 0.0 | 0.0 | 1.0 | true |
-| `deepseek_1214_only` | 8211.41 | 5.85 | 0.024356 | 0.002191 | 4e-6 | 1.0 | true |
-| `qwen4_bank28_only` | 7776.65 | 6.17 | 0.039604 | 0.003631 | 1e-5 | 1.0 | true |
-| `combined_ds_plus_qw4` | 6316.46 | 7.60 | 0.062693 | 0.005122 | 2.1e-5 | 1.0 | true |
+| Seed | Arm | Eval CE | Eval Acc | Retention CE | Train (st/s) | Warmed Inf (tok/s) |
+|---:|---|---:|---:|---:|---:|---:|
+| 0 | `original_27bank` | 7.2569 | 0.1433 | 8.3440 | 0.384 | 11.39 |
+| 0 | `deepseek_1214_only` | 7.2552 (-0.0017) | 0.1401 | 8.3564 (+0.0124) | 0.463 | 12.76 |
+| 0 | `qwen4_bank28_only` | 7.2551 (-0.0018) | 0.1401 | 8.3613 (+0.0173) | 0.410 | 10.75 |
+| 0 | `combined_ds_plus_qw4` | 7.2518 (-0.0051) | 0.1401 | 8.3706 (+0.0266) | 0.431 | 10.83 |
+| 1 | `original_27bank` | 7.2338 | 0.1433 | 8.2932 | 0.350 | 10.59 |
+| 1 | `deepseek_1214_only` | 7.2319 (-0.0019) | 0.1401 | 8.3050 (+0.0118) | 0.369 | 11.85 |
+| 1 | `qwen4_bank28_only` | 7.2318 (-0.0020) | 0.1401 | 8.3099 (+0.0167) | 0.459 | 10.02 |
 
-- Methodological caveat: Wall-time decrease across sequential arms reflects CPU cache/warmup effects, NOT adapter speedup. No intelligence gain or native training speedup is claimed (`quality_claim: ADAPTER_CALIBRATION_AND_PARITY_ONLY_NO_NATIVE_TRAINING_YET`, `promoted: false`).
+- Note: `seed=1 combined_ds_plus_qw4` hit the 10-minute command timeout before completion.
+- Scientific verdict (**`promoted: false`**): both adapters consistently lowered held-out `eval_ce` across both seeds (`-0.0017/-0.0019` DS, `-0.0018/-0.0020` Qwen4, `-0.0051` combined seed 0), **but** `eval_acc` dipped slightly (`0.1433 -> 0.1401`, 1 token) and `retention_ce` increased slightly (`+0.012` to `+0.027`). Neither candidate passes a strict zero-regression promotion gate without longer joint training + retention anchoring.
 
-## 5. Remaining Blockers and Next Steps
+## 5. Next Owner / Coordinator Actions
 
-1. Review/merge **PR #137** (WS1 fixes) and run 3/3 live productive DeepSeek cycles on GitHub Actions.
-2. Review/merge **PR #123** (WS3 ingestion primitives).
-3. Run matched native training/retention panels (with warm-up-controlled multi-seed timing) on isolated DeepSeek-1214 and Qwen4-35B-A3B candidate checkpoints before any promotion consideration.
-4. No checkpoint files, credentials, or raw tensors were committed to GitHub.
+1. Review & merge **PR #137** (WS1) and run 3/3 live productive DeepSeek cycles on GitHub Actions.
+2. Review & merge **PR #123** (WS3 ingestion primitives) and **PR #138** (this receipts PR).
+3. Update `AGENTS.md`/`HANDOFF.md`/roadmap references after PR merge; schedule longer amortized-retention native training runs before any promotion.
