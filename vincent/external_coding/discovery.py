@@ -43,6 +43,9 @@ def inventory(repo):
             source = path.read_text(encoding="utf-8")
             assert_public_text(source, "trusted discovery source")
             tree = ast.parse(source)
+            if not is_test:
+                from .sandbox import validate_python_source
+                validate_python_source(source, relative)
         except (OSError, UnicodeError, SyntaxError, CodingEngineError):
             continue
         record = {"path": relative, "sha256": hashlib.sha256(source.encode()).hexdigest(),

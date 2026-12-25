@@ -494,6 +494,19 @@ class ExternalCodingPipeline:
                     if (function_replacement is not None or structured_replacement is not None) and str(exc).startswith("Security validation rejected"):
                         exc.code = "SECURITY_VALIDATION"
                         self.failure_stage = "static_validation"
+                        msg = str(exc).lower()
+                        if "import-from" in msg:
+                            self.validation_rule = "SECURITY_VALIDATION_IMPORT_FROM"
+                        elif "import" in msg:
+                            self.validation_rule = "SECURITY_VALIDATION_IMPORT"
+                        elif "call" in msg:
+                            self.validation_rule = "SECURITY_VALIDATION_CALL"
+                        elif "attribute" in msg:
+                            self.validation_rule = "SECURITY_VALIDATION_ATTRIBUTE"
+                        elif "introspective" in msg:
+                            self.validation_rule = "SECURITY_VALIDATION_INTROSPECTION"
+                        else:
+                            self.validation_rule = "SECURITY_VALIDATION_POLICY"
                         raise
                     static_error = str(exc)
                     assert_public_text(static_error, "static validation feedback")
