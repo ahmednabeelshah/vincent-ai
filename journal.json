@@ -1,10 +1,5 @@
 {
-  "active": {
-    "claimed_at": 1798217268.5341952,
-    "expires_at": 1798220868.5341952,
-    "run_id": "51816962062",
-    "task_id": "auto-research-45861b2a7a85c1583c995ad3c1c94cb4"
-  },
+  "active": null,
   "entries": {
     "0b7c95bf4d91552b124341eecb3bcb85b496273d9647ffde12469f10ecafde44": {
       "error_code": "PATCH_VALIDATION",
@@ -254,39 +249,49 @@
         "model_usage": {
           "by_model": {
             "deepseek-v4.1-flash": {
-              "input_tokens": 27257,
-              "output_tokens": 11822,
-              "requests": 3
+              "input_tokens": 34091,
+              "output_tokens": 8915,
+              "requests": 4
             },
             "unknown": {
-              "input_tokens": 9056,
-              "output_tokens": 8192,
+              "input_tokens": 8040,
+              "output_tokens": 7258,
               "requests": 1
             }
           },
           "by_stage": {
-            "correction": {
-              "input_tokens": 19237,
-              "output_tokens": 8192,
+            "acceptance_test": {
+              "input_tokens": 8212,
+              "output_tokens": 0,
+              "requests": 1
+            },
+            "analysis": {
+              "input_tokens": 16819,
+              "output_tokens": 7258,
               "requests": 2
             },
+            "generation": {
+              "input_tokens": 8681,
+              "output_tokens": 2771,
+              "requests": 1
+            },
             "review": {
-              "input_tokens": 17076,
-              "output_tokens": 11822,
-              "requests": 2
+              "input_tokens": 8419,
+              "output_tokens": 6144,
+              "requests": 1
             }
           },
-          "input_tokens": 36313,
-          "output_tokens": 20014,
-          "request_count": 4
+          "input_tokens": 42131,
+          "output_tokens": 16173,
+          "request_count": 5
         },
         "patch_format_corrections": 0,
-        "patch_sha256": "42b95a790b97bb719e91fdfc50a62ad3616d41f9fde77cfbf6329f66001c28c8",
-        "stage": "correction"
+        "patch_sha256": "1b8407f78c538259b4cb6be2b72ffd1b85763a911ebc83afe96508eb91cb5594",
+        "stage": "review"
       },
       "status": "REVIEW_HOLD",
       "task_id": "auto-research-45861b2a7a85c1583c995ad3c1c94cb4",
-      "updated_at": 1798216743
+      "updated_at": 1798217754
     },
     "auto-research-473ba8a2418e32705e11ae1ab3175e1d": {
       "error_code": "PATCH_EMPTY",
