@@ -189,21 +189,48 @@ def _as_arm_result(raw: Mapping[str, Any], *, arm: str, seed: int, stage: str, s
                      accuracy, heldout, retention_ce, grad_error, True)
 
 
-def _mean_ci(values: Sequence[float]) -> tuple[float, float, float]:
+def _mean_familywise_ci(values: Sequence[float], comparisons: int = 3) -> tuple[float, float, float]:
+    """Two-sided familywise 95% interval using Bonferroni-adjusted Student-t."""
     if not values:
         return 0.0, float("-inf"), float("inf")
     mean = statistics.mean(values)
     if len(values) < 2:
         return mean, float("-inf"), float("inf")
     sd = statistics.stdev(values)
-    # Conservative two-sided 95% Student-t critical values.
-    critical = {4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262,
-                10: 2.228, 11: 2.201, 12: 2.179, 13: 2.160, 14: 2.145,
-                15: 2.131, 16: 2.120, 17: 2.110, 18: 2.101, 19: 2.093,
-                20: 2.086, 21: 2.080, 22: 2.074, 23: 2.069, 24: 2.064,
-                25: 2.060, 26: 2.056, 27: 2.052, 28: 2.048, 29: 2.045}.get(len(values) - 1, 2.05)
+    # t critical for alpha/(2*3), conservative for the three non-control arms.
+    critical = {4: 3.747, 5: 3.163, 6: 2.969, 7: 2.841, 8: 2.752, 9: 2.685,
+                10: 2.634, 11: 2.593, 12: 2.560, 13: 2.533, 14: 2.510,
+                15: 2.490, 16: 2.473, 17: 2.457, 18: 2.443, 19: 2.430,
+                20: 2.418, 21: 2.408, 22: 2.398, 23: 2.390, 24: 2.381,
+                25: 2.374, 26: 2.367, 27: 2.360, 28: 2.354, 29: 2.348}.get(len(values) - 1, 2.35)
     half = critical * sd / math.sqrt(len(values))
     return mean, mean - half, mean + half
+
+
+def profile_cpu_step(step: Callable[[], Any], *, warmup: int = 2, steps: int = 5) -> Dict[str, Any]:
+    """Profile disposable CPU training-step state and return measured hot operators."""
+    if warmup < 0 or steps < 1:
+        raise ValueError("profile requires nonnegative warmup and at least one measured step")
+    for _ in range(warmup):
+        step()
+    with torch.profiler.profile(
+        activities=[torch.profiler.ProfilerActivity.CPU],
+        record_shapes=True,
+        profile_memory=True,
+    ) as profiler:
+        for _ in range(steps):
+            with torch.profiler.record_function("vincent_optimizer_training_step"):
+                step()
+    rows = []
+    for event in profiler.key_averages():
+        rows.append({
+            "operator": str(event.key),
+            "self_cpu_seconds": float(event.self_cpu_time_total) / 1_000_000.0,
+            "cpu_seconds": float(event.cpu_time_total) / 1_000_000.0,
+            "calls": int(event.count),
+        })
+    rows.sort(key=lambda row: row["self_cpu_seconds"], reverse=True)
+    return {"status": "PROFILED", "steps": steps, "top_operators": rows[:12]}
 
 
 def run_staged_cpu_benchmark(
@@ -230,7 +257,17 @@ def run_staged_cpu_benchmark(
         raise ValueError("validation_steps must be at least screening_steps")
     if len(seeds) < minimum_seeds or len(set(seeds)) != len(seeds):
         raise ValueError("validation requires the configured number of unique matched seeds")
-    profile_receipt = dict(profile() or {}) if profile is not None else {}
+    if profile is None:
+        return {"decision": "HOLD_PROFILE_REQUIRED", "profile": {}, "screening": {},
+                "validation": {}, "rejected": {}, "winner": None}
+    try:
+        profile_receipt = dict(profile() or {})
+    except Exception as exc:
+        return {"decision": "HOLD_PROFILE_FAILED", "profile": {"error_type": type(exc).__name__},
+                "screening": {}, "validation": {}, "rejected": {}, "winner": None}
+    if profile_receipt.get("status") != "PROFILED" or not isinstance(profile_receipt.get("top_operators"), list):
+        return {"decision": "HOLD_PROFILE_INVALID", "profile": profile_receipt,
+                "screening": {}, "validation": {}, "rejected": {}, "winner": None}
     screening: dict[str, ArmResult] = {}
     rejected: dict[str, str] = {}
     for arm in ARM_SPECS:
@@ -291,7 +328,7 @@ def run_staged_cpu_benchmark(
         heldout_delta = [b.heldout_performance - a.heldout_performance for a, b in matched]
         retention_delta = [b.retention_cross_entropy - a.retention_cross_entropy for a, b in matched]
         quality_delta = [(x + y) / 2.0 for x, y in zip(accuracy_delta, heldout_delta)]
-        mean_gain, ci_low, ci_high = _mean_ci(quality_delta)
+        mean_gain, ci_low, ci_high = _mean_familywise_ci(quality_delta)
         mean_ce = statistics.mean(retention_delta)
         max_ce = max(retention_delta)
         mean_seconds = statistics.mean(r.training_seconds for _, r in matched)
@@ -323,7 +360,7 @@ def run_staged_cpu_benchmark(
         summaries[arm] = {
             "seed_count": len(matched), "reasoning_accuracy_gain_mean": statistics.mean(accuracy_delta),
             "heldout_gain_mean": statistics.mean(heldout_delta), "quality_gain_mean": mean_gain,
-            "quality_gain_95ci": [ci_low, ci_high], "retention_ce_delta_mean": mean_ce,
+            "quality_gain_familywise_95ci": [ci_low, ci_high], "retention_ce_delta_mean": mean_ce,
             "retention_ce_delta_max": max_ce, "training_speedup": speedup,
             "peak_rss_ratio": rss_ratio, "mean_training_seconds": mean_seconds,
             "intelligence_gain_per_cpu_hour": score,
@@ -340,5 +377,5 @@ def run_staged_cpu_benchmark(
         "screening": {k: asdict(v) for k, v in screening.items()},
         "validation": {k: [asdict(v) for v in v] for k, v in validation.items()},
         "summaries": summaries, "rejected": rejected, "winner": winner,
-        "selection_objective": "positive paired reasoning/held-out gain per measured CPU-hour; speed alone cannot win",
+        "selection_objective": "positive paired reasoning/held-out gain per measured CPU-hour; Bonferroni familywise 95% CI; speed alone cannot win",
     }

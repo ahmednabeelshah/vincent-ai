@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from vincent.neural_fusion.cpu_training import (
-    ARM_SPECS, assess_bf16_candidate, configure_cpu_runtime,
+    ARM_SPECS, assess_bf16_candidate, configure_cpu_runtime, profile_cpu_step,
     make_cpu_adamw, run_staged_cpu_benchmark,
 )
 
@@ -31,7 +31,7 @@ def test_four_arm_matrix_and_fixed_fifty_step_screen():
             "heldout_performance": quality, "retention_cross_entropy": 0.45 if ARM_SPECS[arm]["retention_aware"] else 0.50,
             "gradient_relative_error": 0.001, "checkpoint_integrity": True,
         }
-    result = run_staged_cpu_benchmark(run_arm, seeds=(0, 1, 2, 3, 4), validation_steps=100)
+    result = run_staged_cpu_benchmark(run_arm, seeds=(0, 1, 2, 3, 4), validation_steps=100, profile=lambda: {"status": "PROFILED", "top_operators": [{"operator": "aten::mm", "self_cpu_seconds": 0.1}]})
     assert result["decision"] == "ACCEPT"
     assert result["winner"] == "retention_aware_optimized"
     assert len([c for c in calls if c[3] == "screen" and c[2] == 50]) == 4
@@ -48,7 +48,7 @@ def test_speed_alone_never_wins_without_intelligence_gain():
             "retention_cross_entropy": 0.4, "gradient_relative_error": 0.0,
             "checkpoint_integrity": True,
         }
-    result = run_staged_cpu_benchmark(run_arm, validation_steps=50)
+    result = run_staged_cpu_benchmark(run_arm, validation_steps=50, profile=lambda: {"status": "PROFILED", "top_operators": [{"operator": "aten::mm", "self_cpu_seconds": 0.1}]})
     assert result["decision"] == "INCONCLUSIVE"
     assert result["winner"] is None
 
@@ -116,3 +116,25 @@ def test_cpu_runtime_and_foreach_adamw_keep_fp32_master_weights():
     opt.step()
     assert torch.isfinite(p).all()
     torch.set_num_threads(old)
+
+
+
+def test_profiler_reports_measured_cpu_operators():
+    weight = torch.nn.Parameter(torch.ones((8, 8)))
+    opt = torch.optim.SGD([weight], lr=0.01)
+    def step():
+        opt.zero_grad(set_to_none=True)
+        weight.square().sum().backward()
+        opt.step()
+    report = profile_cpu_step(step, warmup=1, steps=2)
+    assert report["status"] == "PROFILED"
+    assert report["steps"] == 2
+    assert report["top_operators"]
+    assert all(row["self_cpu_seconds"] >= 0 for row in report["top_operators"])
+
+
+def test_staged_benchmark_holds_without_a_profile_receipt():
+    def run_arm(**kwargs):
+        raise AssertionError("screening must not begin without a profile")
+    result = run_staged_cpu_benchmark(run_arm, validation_steps=50)
+    assert result["decision"] == "HOLD_PROFILE_REQUIRED"
