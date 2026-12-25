@@ -1,7 +1,7 @@
 {
   "discovery_inventory": {
     "modules_with_linked_tests": 59,
-    "novel_experiments": 350,
+    "novel_experiments": 349,
     "public_modules_inspected": 109,
     "test_files_inspected": 48,
     "weaknesses_detected": 97
@@ -2871,6 +2871,63 @@
           "severity": 6
         }
       ]
+    },
+    {
+      "context_paths": [
+        "tests/test_ws_knowledge.py",
+        "vincent/knowledge/logic.py"
+      ],
+      "editable_paths": [
+        "vincent/knowledge/logic.py"
+      ],
+      "experiment_spec": {
+        "experiment": "regression_or_efficiency",
+        "files": {
+          "vincent/knowledge/logic.py": "901e6214791d37eea39659821415d1105bd79974d49ae3eda72e17b226aa6e23"
+        },
+        "scopes": [
+          {
+            "branches": 1,
+            "kind": "function",
+            "loops": 5,
+            "name": "brute_force_sat",
+            "nodes": 103,
+            "path": "vincent/knowledge/logic.py"
+          }
+        ],
+        "test": "tests/test_ws_knowledge.py",
+        "test_sha256": "51a1962838b1323a4a0986c2924949addb30201fbb0c2cae6a9d4dfe968c5b85"
+      },
+      "generate_independent_acceptance_test": true,
+      "logical_base_sha": "f5bc237ede4f7af73be1d9b740840aec175f4a18",
+      "opportunity_evidence": "9555f5e8ce373f2a21688c404784bc1216c8f7688840928f3594bb60d4c6c867",
+      "opportunity_id": "9555f5e8ce373f2a21688c404784bc1216c8f7688840928f3594bb60d4c6c867",
+      "owner_authorization": {
+        "allow_cpu_self_correction": true,
+        "authorized_task_id": "auto-research-9555f5e8ce373f2a21688c404784bc12",
+        "billing_status": "VERIFIED_FREE",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "owner_authorized": true,
+        "source": "Durable owner authorization after verified genuine live validation",
+        "standing_policy_id": "vincent-external-research-20261224-v2-deepseek",
+        "standing_policy_sha256": "8399c7fc750f4896b2e53f63874751ec172ade5fc8715a5321dcfc0505027152"
+      },
+      "owner_authorized_live_cycles_started": 0,
+      "status": "QUEUED",
+      "target_branch": "main",
+      "task": "Independently inspect this evidence-selected research scope: vincent/knowledge/logic.py:brute_force_sat. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
+      "task_id": "auto-research-9555f5e8ce373f2a21688c404784bc12",
+      "test_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_ws_knowledge.py"
+      ],
+      "test_ram_mb": 4096,
+      "test_timeout_seconds": 600,
+      "validation_note": "Fresh authorized low-risk validation task replacing CYCLE_DEADLINE task auto-research-9ff38595189af65bd17999acb1688ad9"
     }
   ]
 }
