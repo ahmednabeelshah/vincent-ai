@@ -56,6 +56,18 @@ Reject if finite/integrity checks fail, the exact-answer CI lower bound is below
 - H-003 must remain accepted; the exact release ID, asset count, coefficient count, bank/block inventory, parent run binding, authorization expiry, checkpoint immutability and ephemeral cleanup checks remain mandatory.
 - The existing workflow is reused. No new scheduler, runner, checkpoint, data source, cache, artifact, deployment or Databricks job is introduced.
 
+
+## Verification receipt
+
+- Code/test commit: `d80a1701a209253b120a22b0094af3890694bcc7`.
+- GitHub Actions PR run `51735183380`: SUCCESS.
+- Contracts job: SUCCESS. Native continuation suite: 20/20 tests; H-003/native budget suite: 8/8 tests. All other repository contract suites in that job passed.
+- Offline isolation, output, admission, publish and receipt jobs: SUCCESS.
+- Native continuation admission and native checkpoint work were correctly skipped on the PR event. This run is not a native-weight experiment.
+- Push-side reviewed-research run `51735178678` stopped at the required “exactly one immutable CPU notebook review trailer” gate; frozen regression and authorization checks were skipped. No review trailer was fabricated.
+- Main remains at `17398418c3261cb3055dd06bd778d9bb35cb638b`; native state remains at stage index 2 with H-004 `INCONCLUSIVE`. No native H-004-FACTORED receipt exists yet.
+- The PR remains draft and unmerged. Native execution can occur only after protected-path review/merge, through the existing authorized main workflow and the existing V9B lease.
+
 ## Implementation and verification
 
 Files changed on this branch:
