@@ -37,6 +37,15 @@ const existingWorker=createWorker({standaloneFactory:standalone,researchFactory,
 
 export {VincentGeneralReadinessEvidence} from './general-readiness-evidence.mjs';
 
-export default {async fetch(req,env,ctx){if(new URL(req.url).pathname==='/v1/standalone'){
+export default {async scheduled(_event,env,ctx){ctx.waitUntil(sharedJournal(env).tickAutonomous());},async fetch(req,env,ctx){if(new URL(req.url).pathname==='/v1/autonomous-feedback'){
+ if(req.method!=='GET')return new Response(null,{status:405,headers:{Allow:'GET'}});
+ // A read-only bounded public metrics endpoint; no execution or private state.
+ const url=new URL(req.url);url.search='';url.hash='';
+ const key=new Request(url.toString(),{method:'GET'}),cache=caches.default;
+ const hit=await cache.match(key);if(hit)return hit;
+ const obj=await sharedJournal(env).nativeAutonomousPublicFeedback();
+ const response=Response.json(obj,{headers:{'Cache-Control':'public, max-age=60','X-Content-Type-Options':'nosniff'}});
+ ctx.waitUntil(cache.put(key,response.clone()).catch(()=>{}));return response;
+}if(new URL(req.url).pathname==='/v1/standalone'){
  try{return await standalone(env).receive(req);}catch{return new Response(null,{status:400});}
 }if(new URL(req.url).pathname==='/v1/notebook-bridge')return handleBridge(req,env);if(new URL(req.url).pathname==='/v1/notebook-telemetry')return handleNotebookTelemetry(req,env);return existingWorker.fetch(req,env,ctx);}};
