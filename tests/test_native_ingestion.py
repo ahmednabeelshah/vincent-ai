@@ -120,6 +120,16 @@ class AdapterTests(unittest.TestCase):
         out=split_qwen4_expert(g,d,hidden_size=3,intermediate_size=4)
         self.assertTrue(torch.equal(out["gate_proj.weight"],g[0,:4]))
         self.assertTrue(torch.equal(out["up_proj.weight"],g[0,4:]))
+    def test_candidate_accepts_verified_parent_digest_without_manifest_bytes(self):
+        digest="bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661"
+        c=build_isolated_candidate(candidate_id="d",source_model="m",source_revision="r",
+            parent_manifest_sha256=digest,tensors={"w":torch.ones(2,2)})
+        self.assertEqual(c.parent_manifest_sha256,digest)
+        self.assertFalse(c.promotable)
+        with self.assertRaises(ValueError):
+            build_isolated_candidate(candidate_id="d",source_model="m",source_revision="r",
+                parent_manifest=b"x",parent_manifest_sha256=digest,tensors={"w":torch.ones(2,2)})
+
     def test_candidate_isolated_and_nonpromotable(self):
         c=build_isolated_candidate(candidate_id="fixture",source_model="fixture",source_revision="r",
             parent_manifest=b"parent",tensors={"w":torch.ones(2,3)})
@@ -183,5 +193,11 @@ class CalibrationTests(unittest.TestCase):
         c=dict(native_intelligence_score=.8,task_accuracy=.8,retention_score=.9,routing_agreement=.95,
                routing_load_skew=.2,interference_score=.1,cpu_hours=1.,wall_seconds=90.,peak_rss_bytes=900)
         self.assertEqual(evaluate_matched_metrics(b,c)["verdict"],"PASS")
+        bad=dict(c); bad["native_intelligence_score"]=.79
+        self.assertEqual(evaluate_matched_metrics(b,bad)["verdict"],"REJECT")
+        bad=dict(c); bad["routing_load_skew"]=.21
+        self.assertEqual(evaluate_matched_metrics(b,bad)["verdict"],"REJECT")
+        missing=dict(c); missing.pop("routing_agreement")
+        self.assertEqual(evaluate_matched_metrics(b,missing)["verdict"],"INCOMPLETE")
 
 if __name__=="__main__": unittest.main()
