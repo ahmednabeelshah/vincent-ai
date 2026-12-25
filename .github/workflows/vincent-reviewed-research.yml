@@ -61,7 +61,8 @@ jobs:
           python -m unittest discover -s experiments/v9b_programs -v
       - name: Private V9B archive unavailable in repository
         if: ${{ steps.review.outputs.workflow_only != 'true' && hashFiles('Vincent_V9B_R1.zip') == '' }}
-        run: echo 'Archive integrity test not run: Vincent_V9B_R1.zip is not present in this repository checkout; private checkpoint custody remains a separate read-only access gate.'
+        run: |
+          echo 'Archive integrity test not run: Vincent_V9B_R1.zip is not present in this repository checkout; private checkpoint custody remains a separate read-only access gate.'
       - name: Authorization and executor regression
         run: |
           node --test vincent/neural_fusion/executor/*.test.mjs
