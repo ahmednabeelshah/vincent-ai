@@ -1,0 +1,45 @@
+name: Selective model ingestion CPU contracts
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'vincent/model_ingestion/**'
+      - 'tests/test_native_ingestion.py'
+      - '.github/workflows/model-ingestion-tests.yml'
+  push:
+    branches: [research/model-ingestion-selective-adapters-20261225]
+    paths:
+      - 'vincent/model_ingestion/**'
+      - 'tests/test_native_ingestion.py'
+      - '.github/workflows/model-ingestion-tests.yml'
+permissions:
+  contents: read
+concurrency:
+  group: model-ingestion-cpu-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  CUDA_VISIBLE_DEVICES: ''
+  PYTHONPATH: .
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+jobs:
+  synthetic-cpu-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Install pinned CPU-only PyTorch
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/model-ingestion"
+          "$RUNNER_TEMP/model-ingestion/bin/pip" install --disable-pip-version-check --no-cache-dir \
+            --index-url https://download.pytorch.org/whl/cpu \
+            --extra-index-url https://pypi.org/simple \
+            'torch==2.11.0+cpu'
+      - name: Run selective ingestion tests
+        run: |
+          "$RUNNER_TEMP/model-ingestion/bin/python" -m unittest discover -s tests -p 'test_native_ingestion.py' -v
+          "$RUNNER_TEMP/model-ingestion/bin/python" -m compileall -q vincent/model_ingestion tests/test_native_ingestion.py
