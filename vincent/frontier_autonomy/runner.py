@@ -26,6 +26,7 @@ from . import literature
 from . import safety
 from . import self_repair as SR
 from . import native_coordinator as NC
+from .native_research_lane import LaneAdapters, run_native_research_cycle
 from .store import GitHubStateStore, LocalStateStore
 
 
@@ -47,6 +48,31 @@ def _persist_all(store, registry: Dict[str, Any], memory: Dict[str, Any], hw: Di
     store.write_json("dashboard.json", dash, message=f"Frontier dashboard: run {run_id}")
     store.write_bytes("DASHBOARD.md", md.encode("utf-8"), message=f"Frontier dashboard markdown: run {run_id}")
     return dash
+
+
+def run_native_lane_cycle(
+    store,
+    adapters: LaneAdapters,
+    *,
+    now: float | None = None,
+    offline_fixture: bool = True,
+) -> Dict[str, Any]:
+    """Run/persist one 15-minute native lane pass from the existing controller.
+
+    The caller supplies existing DeepSeek, quota, lease, execution and reporting
+    adapters. State is stored in the same durable frontier store, not a new
+    scheduler or quota ledger. The lane enforces its own 900-second claim gate.
+    """
+    state = store.read_json("native_research_lane.json") or {}
+    result = run_native_research_cycle(state, adapters, now=now, offline_fixture=offline_fixture)
+    next_state = result.get("state")
+    if isinstance(next_state, dict):
+        store.write_json(
+            "native_research_lane.json",
+            next_state,
+            message=f"Native research lane state: {result.get('status', 'UNKNOWN')}",
+        )
+    return result
 
 
 def run_cycle(
