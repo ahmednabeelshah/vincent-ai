@@ -1,7 +1,12 @@
 // Read-only Databricks Files API adapter for the dedicated checkpoint export principal.
 // This module never writes, promotes, deletes, or returns checkpoint tensor bytes.
 const HOST = 'https://dbc-4f65fcb3-c7e8.cloud.databricks.com';
-const VOLUME = '/Volumes/workspace/default/vincent_checkpoint_sync';
+const VOLUMES = Object.freeze({
+  checkpoint_sync: '/Volumes/workspace/default/vincent_checkpoint_sync',
+  checkpoints: '/Volumes/workspace/default/vincent_checkpoints',
+  parent_readonly: '/Volumes/workspace/default/vincent_parent_readonly'
+});
+const DEFAULT_VOLUME = 'checkpoint_sync';
 const MAX_MANIFEST_BYTES = 4 * 1024 * 1024;
 const TOKEN_MAX_BYTES = 64 * 1024;
 const tokenOK = x => typeof x === 'string' && x.length > 0 && x.length <= 16384 && !/\\s/.test(x);
@@ -38,10 +43,13 @@ function safeManifestName(name) {
 }
 
 export function createCheckpointReadOnly(env, {
+  volume = DEFAULT_VOLUME,
   fetcher = (...args) => globalThis.fetch(...args),
   cryptoImpl = globalThis.crypto,
   clock = Date.now
 } = {}) {
+  const volumePath = VOLUMES[volume];
+  if (!volumePath) throw new Error('CHECKPOINT_VOLUME_DENIED');
   let accessToken = null;
   let expiresAt = 0;
 
@@ -97,7 +105,7 @@ export function createCheckpointReadOnly(env, {
       for (let page = 0; page < 4; page++) {
         const query = new URLSearchParams({ page_size: '1000' });
         if (pageToken) query.set('page_token', pageToken);
-        const response = await requestRead('/api/2.0/fs/directories' + VOLUME + '?' + query.toString(), 1024 * 1024);
+        const response = await requestRead('/api/2.0/fs/directories' + volumePath + '?' + query.toString(), 1024 * 1024);
         const bytes = await readBounded(response, 1024 * 1024);
         const value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
         if (!Array.isArray(value.contents) || contents.length + value.contents.length > 4096)
@@ -121,7 +129,7 @@ export function createCheckpointReadOnly(env, {
     async readManifest(relativePath) {
       if (!safeManifestName(relativePath)) throw new Error('CHECKPOINT_MANIFEST_PATH_DENIED');
       const encoded = relativePath.split('/').map(encodeURIComponent).join('/');
-      const response = await requestRead('/api/2.0/fs/files' + VOLUME + '/' + encoded, MAX_MANIFEST_BYTES);
+      const response = await requestRead('/api/2.0/fs/files' + volumePath + '/' + encoded, MAX_MANIFEST_BYTES);
       const bytes = await readBounded(response, MAX_MANIFEST_BYTES);
       const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
       let manifest;
@@ -147,17 +155,19 @@ export function createCheckpointReadOnly(env, {
   });
 }
 
-export const CHECKPOINT_VOLUME = VOLUME;
+export const CHECKPOINT_VOLUME = VOLUMES[DEFAULT_VOLUME];
+export const CHECKPOINT_VOLUMES = Object.freeze(Object.keys(VOLUMES));
 
 export const CHECKPOINT_READ_TOOL = 'vincent_general_checkpoint_read';
 export const checkpointReadDefinition = Object.freeze({
   name: CHECKPOINT_READ_TOOL,
-  description: 'Read-only inventory and bounded manifest digest from the dedicated checkpoint Volume. Requires vincent:checkpoint:read only; no execution, upload, promotion or deletion.',
+  description: 'Read-only inventory and bounded manifest digest from one of three allowlisted checkpoint Volumes (sync, original checkpoints, or read-only parent vault). Requires vincent:checkpoint:read only; no execution, upload, promotion or deletion.',
   inputSchema: {
     type: 'object',
     properties: {
       action: { type: 'string', enum: ['list', 'read_manifest'] },
-      path: { type: 'string', maxLength: 240 }
+      path: { type: 'string', maxLength: 240 },
+      volume: { type: 'string', enum: ['checkpoint_sync', 'checkpoints', 'parent_readonly'] }
     },
     required: ['action'],
     additionalProperties: false
@@ -170,12 +180,12 @@ export const checkpointReadDefinition = Object.freeze({
 export async function checkpointReadTool(header, cfg, authenticate, env, args = {}, readerFactory = createCheckpointReadOnly) {
   if (!args || Array.isArray(args) || typeof args !== 'object') return { isError: true, content: [{ type: 'text', text: 'Invalid arguments' }] };
   const keys = Object.keys(args).sort().join(',');
-  if (args.action === 'list' && keys !== 'action') return { isError: true, content: [{ type: 'text', text: 'Invalid arguments' }] };
-  if (args.action === 'read_manifest' && keys !== 'action,path') return { isError: true, content: [{ type: 'text', text: 'Invalid arguments' }] };
+  if (args.action === 'list' && !['action', 'action,volume'].includes(keys)) return { isError: true, content: [{ type: 'text', text: 'Invalid arguments' }] };
+  if (args.action === 'read_manifest' && !['action,path', 'action,path,volume'].includes(keys)) return { isError: true, content: [{ type: 'text', text: 'Invalid arguments' }] };
   if (!['list', 'read_manifest'].includes(args.action)) return { isError: true, content: [{ type: 'text', text: 'Invalid arguments' }] };
   if (!await authenticate(header, cfg, 'vincent:checkpoint:read')) return { isError: true, content: [{ type: 'text', text: 'Checkpoint read scope required' }] };
   try {
-    const reader = readerFactory(env);
+    const reader = readerFactory(env, { volume: args.volume ?? DEFAULT_VOLUME });
     const result = args.action === 'list' ? await reader.listRoot() : await reader.readManifest(args.path);
     return { content: [{ type: 'text', text: JSON.stringify(result) }] };
   } catch {
