@@ -244,7 +244,7 @@ def run_native_coordination_step(
     return {
         "decision": "CANDIDATE_ONLY" if decision.action != "HOLD" else "HOLD",
         "execution_mode": "synthetic_fixture" if fixture_mode else "authenticated_native",
-        "parity_passed": parity.passed, "refreeze_status": refreeze_status,
+        "parity_passed": parity.passed, "refreeze_status": refreeze_status, "grad_norm": grad_norm,
         "candidate_version": manifest.version, "training_step": manifest.training_step,
         "heldout_accuracy_gain_pp": accuracy_gain_pp, "retention_ce_delta": retention_ce_delta,
         "throughput_ratio": throughput_ratio, "optimizer_policy": optimizer_policy, "scientific_acceptance": False,
