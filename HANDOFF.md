@@ -1,5 +1,16 @@
 ## Autonomous Research Recovery (PR #112 & PR #114), 2026-12-25 UTC
 
+## Qwen4-35B-A3B isolated native-bank audit (2026-12-25 UTC)
+
+- Owner explicitly authorizes research toward one additional isolated Qwen4 bank (target 28); this supersedes the earlier no-Qwen instruction only for this separate candidate. Existing 27 banks, Qwen480 assets, original weights, immutable checkpoints and Batch 3 remain protected.
+- Official model: `Qwen/Qwen4-35B-A3B`, Apache-2.0, revision `c93e56b88723044caa5fb44d752795e41f7a0cc8`. Official model weights exist as Transformers Safetensors; index total size `113,646,523,896` bytes, 33 shards.
+- Architecture: 40 layers, hidden 2,048, 256 routed experts, top-8 plus shared, intermediate 512, 3 Gated DeltaNet layers per 4-layer cycle plus Qwen Sparse Attention, 4-way gated residual, PLE, MTP, 1M context, vision encoder. Qwen tokenizer is its own reference BPE (248,320 padded vocab); VincentNeutralTokenizer is different.
+- Official index stores fused per-layer `gate_up_proj` and `down_proj` expert tensors. Layer 0 maps these to shards 11 and 12, each about 3.84 GB. A selected expert slice is estimated at 3,145,728 coefficients (derived from config, not byte-verified). Whole-model or whole-shard download was not attempted.
+- Current native loader supports separate SwiGLU gate/up/down tensors and SVD-initialized bridges, but lacks fused Qwen expert parsing, a verified remote HTTP-range extractor, Qwen source-activation bridge calibration, Qwen router/GDN/QSA/PLE/hyper-connection semantics and Qwen tokenizer alignment.
+- No source tensors downloaded/acquired, 0 imported coefficients, no Qwen candidate peer or 28th-bank checkpoint, no tensor SHA-256 receipts, no checkpoint reads/writes, no Batch 3 changes/submissions, no other bank changes, no GPU or spend. No functional, interference, retention, intelligence or matched CPU benchmark was run.
+- Full audit: [Qwen4 native-bank compatibility and extraction audit](docs/research_intelligence/QWEN4_NATIVE_BANK_AUDIT_20261225.md).
+- Current verified inventory remains 27 banks / 617,426,443 semantic coefficients. Target 28 is not achieved. Do not claim native integration or intelligence gain until a real isolated tensor candidate passes the established scientific and checkpoint gates.
+
 ## Permanent AIM: hardware-independent extreme optimization (owner directive, 2026-12-25)
 
 Maximize verified intelligence and learning quality while minimizing end-to-end training time, inference latency, resource consumption and cost across CPU and GPU hardware. This is a permanent research and commercial objective regardless of whether any particular method has been experimented with or proven; unverified targets must never be presented as achieved. CPU-first remains the current execution strategy, including the Dec 25–26 training focus, not a permanent prohibition on GPU use. Pursue transferable mathematical optimizations plus separately tuned CPU/GPU kernels, precision, memory, batching and parallelism. Validate each on its target hardware with matched quality, retention, numerical stability, wall time, resource usage and cost per successful task. Do not extrapolate CPU speedups to GPU or multiply overlapping gains without evidence.
