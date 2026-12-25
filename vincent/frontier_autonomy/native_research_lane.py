@@ -224,7 +224,12 @@ def run_native_research_cycle(
     journal["last_deepseek_claim_at"] = current
     journal["last_native_research_at"] = current
     # DeepSeek is invoked only through the existing quota-aware route supplied by the caller.
-    research = adapters.deepseek_research({"shared_quota": quota, "recent_memory": journal.get("research_memory", []), "quota_ledger": "shared"})
+    try:
+        research = adapters.deepseek_research({"shared_quota": quota, "recent_memory": journal.get("research_memory", [])[-20:], "quota_ledger": "shared"})
+    except Exception as exc:
+        report = {"status": "HOLD_RESEARCH_PROVIDER", "error_type": type(exc).__name__, "state": journal}
+        adapters.telegram_report({"status": report["status"], "error_type": report["error_type"]})
+        return report
     if research.get("quota_ledger") != "shared" or research.get("provider") != "inferaft":
         adapters.telegram_report({"status": "HOLD_UNVERIFIED_RESEARCH_ROUTE"})
         return {"status": "HOLD_UNVERIFIED_RESEARCH_ROUTE", "state": journal}
@@ -238,12 +243,22 @@ def run_native_research_cycle(
         adapters.telegram_report({"status": "DUPLICATE_PREVENTED", "fingerprint": fingerprint})
         return {"status": "DUPLICATE_PREVENTED", "fingerprint": fingerprint, "state": journal}
 
-    prepared = adapters.prepare_experiment({"hypothesis": hypothesis, "fingerprint": fingerprint, "offline_fixture": offline_fixture})
+    try:
+        prepared = adapters.prepare_experiment({"hypothesis": hypothesis, "fingerprint": fingerprint, "offline_fixture": offline_fixture})
+    except Exception as exc:
+        prepared = {"status": "HOLD", "error_type": type(exc).__name__}
     if prepared.get("status") != "READY":
-        report = {"status": "HOLD_PREPARATION", "detail": prepared, "state": journal}
-        adapters.telegram_report({"status": report["status"], "detail": prepared})
+        seen.add(fingerprint)
+        memory = list(journal.get("research_memory", []))
+        memory.append({"fingerprint": fingerprint, "hypothesis": hypothesis, "status": "PREPARED_HOLD", "detail": prepared})
+        journal.update({"experiment_fingerprints": sorted(seen), "research_memory": memory[-200:], "last_status": "PREPARED_HOLD"})
+        report = {"status": "HOLD_PREPARATION", "detail": prepared, "fingerprint": fingerprint, "state": journal}
+        adapters.telegram_report({"status": report["status"], "detail": prepared, "fingerprint": fingerprint})
         return report
-    execution = adapters.execute_fixture_or_authorized_cpu({"prepared": prepared, "offline_fixture": offline_fixture})
+    try:
+        execution = adapters.execute_fixture_or_authorized_cpu({"prepared": prepared, "offline_fixture": offline_fixture})
+    except Exception as exc:
+        execution = {"status": "INTERRUPTED", "error_type": type(exc).__name__}
     if execution.get("status") != "COMPLETED":
         journal["pending_experiment"] = {"fingerprint": fingerprint, "hypothesis": hypothesis, "prepared": prepared, "last_execution": execution, "created_at": current}
         report = {"status": "RECOVERY_REQUIRED", "fingerprint": fingerprint, "execution": execution, "state": journal}
