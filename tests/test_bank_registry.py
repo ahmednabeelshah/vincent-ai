@@ -10,6 +10,7 @@ from pathlib import Path
 import torch
 import torch.nn as nn
 
+from vincent.neural_fusion.vincent_native.architecture import apply_training_exploration_floor
 from vincent.model_ingestion.bank_registry import (
     DEEPSEEK_1214_REPLACEMENT_SPEC,
     PINNED_PARENT_MANIFEST_SHA256,
@@ -117,6 +118,9 @@ class BankRegistryHardenedTests(unittest.TestCase):
             self.assertIsInstance(m1.peer_ids, tuple)
             self.assertEqual(info2["replaced_count"], 1)
             self.assertEqual(info2["appended_count"], 1)
+            self.assertEqual(m1.layers[0].training_exploration_peer_idx, 9)
+            self.assertEqual(m1.layers[0].training_exploration_eps, 0.05)
+            self.assertTrue(info1["training_exploration"]["0"]["training_only"])
 
             with torch.no_grad():
                 self.assertTrue(torch.allclose(m1(x), m2(x), atol=1e-6))
@@ -128,8 +132,31 @@ class BankRegistryHardenedTests(unittest.TestCase):
             self.assertEqual(m1.layers[0].router.out_features, 9)
             self.assertEqual(m1.layers[0].peers[6].repo, "deepseek-ai/DeepSeek-V4.1-Flash-1017")
             self.assertIsInstance(m1.peer_ids, tuple)
+            self.assertFalse(hasattr(m1.layers[0], "training_exploration_peer_idx"))
+            self.assertFalse(hasattr(m1.layers[0], "training_exploration_eps"))
             with torch.no_grad():
                 self.assertTrue(torch.allclose(m1(x), y_parent, atol=1e-6))
+
+    def test_qwen_training_route_floor_is_differentiable_and_normalized(self):
+        logits = torch.tensor([[3.0, 1.0, -4.0], [1.0, 2.0, -3.0]], requires_grad=True)
+        probs = torch.softmax(logits, dim=-1)
+        gates = torch.zeros_like(probs)
+        gates.scatter_(-1, probs.argmax(dim=-1, keepdim=True), 1.0)
+
+        explored = apply_training_exploration_floor(gates, probs, target_idx=2, epsilon=0.05)
+        self.assertTrue(torch.all(explored[..., 2] >= 0.05))
+        self.assertTrue(torch.allclose(explored.sum(dim=-1), torch.ones(2), atol=1e-6))
+        explored[..., 2].sum().backward()
+        self.assertIsNotNone(logits.grad)
+        self.assertGreater(float(logits.grad[..., 2].abs().sum()), 0.0)
+
+        self.assertTrue(torch.equal(apply_training_exploration_floor(gates, probs, 2, 0.0), gates))
+        only_target = torch.tensor([[0.0, 0.0, 1.0]])
+        target_probs = torch.tensor([[0.2, 0.3, 0.5]])
+        self.assertTrue(torch.equal(
+            apply_training_exploration_floor(only_target, target_probs, 2, 0.05),
+            only_target,
+        ))
 
     def test_transactional_auto_rollback_on_mid_apply_failure(self):
         ds = _tiny_bank(DEEPSEEK_1214_REPLACEMENT_SPEC)
