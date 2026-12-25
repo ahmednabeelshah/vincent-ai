@@ -273,7 +273,14 @@ jobs:
           if [ -d external-state/receipts ]; then git -C external-state add receipts; fi
           if ! git -C external-state diff --cached --quiet; then
             git -C external-state commit -m "Claim external coding task"
-            git -C external-state push origin HEAD:research/vincent-external-coding-state
+            for attempt in 1 2 3; do
+              if git -C external-state push origin HEAD:research/vincent-external-coding-state; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then exit 1; fi
+              git -C external-state fetch origin research/vincent-external-coding-state
+              git -C external-state rebase origin/research/vincent-external-coding-state
+            done
           fi
 
   external-coding-propose:
@@ -548,7 +555,14 @@ jobs:
           if [ -d external-state/pending ]; then git -C external-state add pending; fi
           if ! git -C external-state diff --cached --quiet; then
             git -C external-state commit -m "Record external coding cycle receipt"
-            git -C external-state push origin HEAD:research/vincent-external-coding-state
+            for attempt in 1 2 3; do
+              if git -C external-state push origin HEAD:research/vincent-external-coding-state; then
+                break
+              fi
+              if [ "$attempt" -eq 3 ]; then exit 1; fi
+              git -C external-state fetch origin research/vincent-external-coding-state
+              git -C external-state rebase origin/research/vincent-external-coding-state
+            done
           fi
       - name: Surface incomplete or rejected execution after persisting receipt
         if: always()

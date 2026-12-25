@@ -1,7 +1,6 @@
 // Permanent fail-closed run registration and monitoring authorization helper
-// for vincent-general-mcp. Enables authorized external Vincent-CPU-* runs
-// (such as Batch 3 run 421849029666980 / job 944927129470496) to be monitored
-// and durably registered without manual Cloudflare allowlist edits.
+// for vincent-general-mcp. Requires immutable run-level commit identity,
+// authoritative CPU-only execution metadata, and confirmed durable DO persistence.
 
 export const PINNED_RUNNER_SP = '25bdd244-46f5-4d44-a661-d040d7624235';
 export const PINNED_REPO_URL = 'https://github.com/ahmednabeelshah/vincent-ai';
@@ -15,7 +14,7 @@ const validId = n => Number.isSafeInteger(n) && n > 0;
 
 export const registerRunDefinition = Object.freeze({
   name: REGISTER_RUN_TOOL,
-  description: 'Verify immutable commit, actual CPU-only config, and idempotently register an authorized Vincent CPU research run in durable storage. Never creates or submits jobs.',
+  description: 'Verify immutable run-level commit, authoritative CPU-only execution metadata, and atomically register an authorized Vincent CPU research run in VincentGpuJournal. Never creates or submits jobs.',
   inputSchema: {
     type: 'object',
     properties: { run_id: { type: 'integer', minimum: 1 } },
@@ -40,6 +39,65 @@ export function parseAuthorizedCommits(env) {
   }
 }
 
+/**
+ * Creates a GitHub-backed commit verifier that checks commit presence,
+ * exact Vincent-Review trailer, and passing review workflow CI without manual allowlist edits.
+ */
+export function makeGitHubReviewedCommitVerifier({ token, fetcher = globalThis.fetch, repo = 'ahmednabeelshah/vincent-ai' } = {}) {
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'vincent-general-mcp/1',
+    ...(typeof token === 'string' && token ? { Authorization: 'Bearer ' + token } : {}),
+  };
+  return async function verifyCommit(commit, notebookPaths = []) {
+    if (!FULL_GIT_SHA_RE.test(commit || '')) return { ok: false, reason: 'INVALID_COMMIT_SHA' };
+    try {
+      const cRes = await fetcher(`https://api.github.com/repos/${repo}/commits/${commit}`, { headers, redirect: 'error', signal: AbortSignal.timeout(8000) });
+      if (!cRes.ok) return { ok: false, reason: 'COMMIT_LOOKUP_FAILED' };
+      const cData = await cRes.json();
+      const msg = typeof cData?.commit?.message === 'string' ? cData.commit.message : '';
+      const hasReviewTrailer = /^Vincent-Review:\s+notebooks\/research\/cpu_[A-Za-z0-9_./-]+\s+[0-9a-f]{64}$/m.test(msg);
+      if (!hasReviewTrailer) return { ok: false, reason: 'MISSING_REVIEW_TRAILER' };
+      const rRes = await fetcher(`https://api.github.com/repos/${repo}/commits/${commit}/check-runs`, { headers, redirect: 'error', signal: AbortSignal.timeout(8000) });
+      if (!rRes.ok) return { ok: false, reason: 'CHECK_RUNS_LOOKUP_FAILED' };
+      const rData = await rRes.json();
+      const runs = Array.isArray(rData?.check_runs) ? rData.check_runs : [];
+      const green = runs.some(r => r?.conclusion === 'success' && /review/i.test(String(r?.name || '')));
+      if (!green) return { ok: false, reason: 'REVIEW_CI_NOT_GREEN' };
+      return { ok: true, reason: null, notebook_paths: notebookPaths };
+    } catch {
+      return { ok: false, reason: 'COMMIT_VERIFICATION_ERROR' };
+    }
+  };
+}
+
+function resolveImmutableCommit(run, jobSettings) {
+  const runSnapshotCommit = run?.git_snapshot?.used_commit ?? null;
+  const runSourceCommit = run?.git_source?.git_commit ?? null;
+  const jobSourceCommit = jobSettings?.git_source?.git_commit ?? null;
+
+  // Prefer immutable run-level commit identity; fail closed on any disagreement.
+  const candidates = [runSnapshotCommit, runSourceCommit, jobSourceCommit].filter(x => x !== null && x !== undefined);
+  if (candidates.length === 0) return { ok: false, reason: 'UNVERIFIED_GIT_COMMIT' };
+  for (const c of candidates) {
+    if (typeof c !== 'string' || !FULL_GIT_SHA_RE.test(c)) {
+      return { ok: false, reason: 'UNVERIFIED_GIT_COMMIT' };
+    }
+  }
+  const runLevel = runSnapshotCommit ?? runSourceCommit;
+  if (runLevel === null) {
+    // Only job-level commit was present; require exact run-level identity unless explicitly allowed.
+    return { ok: false, reason: 'MISSING_RUN_LEVEL_COMMIT' };
+  }
+  if (runSnapshotCommit && runSourceCommit && runSnapshotCommit !== runSourceCommit) {
+    return { ok: false, reason: 'COMMIT_IDENTITY_MISMATCH' };
+  }
+  if (jobSourceCommit && runLevel !== jobSourceCommit) {
+    return { ok: false, reason: 'MUTABLE_JOB_COMMIT_DRIFT' };
+  }
+  return { ok: true, commit: runLevel, source: runSnapshotCommit ? 'run.git_snapshot.used_commit' : 'run.git_source.git_commit' };
+}
+
 function isTaskCpuOnly(task, environmentsByKey) {
   if (!task || typeof task !== 'object') return { ok: false, reason: 'INVALID_TASK' };
   const accel = task.compute?.hardware_accelerator;
@@ -49,6 +107,12 @@ function isTaskCpuOnly(task, environmentsByKey) {
   if (task.existing_cluster_id) {
     return { ok: false, reason: 'UNVERIFIED_EXISTING_CLUSTER' };
   }
+  if (task.cluster_instance && task.cluster_instance.cluster_id) {
+    const node = task.cluster_instance.node_type_id ?? task.new_cluster?.node_type_id;
+    if (typeof node === 'string' && GPU_NODE_TOKEN_RE.test(node)) {
+      return { ok: false, reason: 'GPU_NOT_ALLOWED' };
+    }
+  }
   const nodeType = task.new_cluster?.node_type_id;
   if (typeof nodeType === 'string' && GPU_NODE_TOKEN_RE.test(nodeType)) {
     return { ok: false, reason: 'GPU_NOT_ALLOWED' };
@@ -57,6 +121,7 @@ function isTaskCpuOnly(task, environmentsByKey) {
   if (typeof driverType === 'string' && GPU_NODE_TOKEN_RE.test(driverType)) {
     return { ok: false, reason: 'GPU_NOT_ALLOWED' };
   }
+  // Authoritative serverless CPU environment check
   if (task.environment_key !== undefined) {
     const envSpec = environmentsByKey.get(task.environment_key);
     if (!envSpec) return { ok: false, reason: 'UNKNOWN_ENVIRONMENT_KEY' };
@@ -68,6 +133,9 @@ function isTaskCpuOnly(task, environmentsByKey) {
     if (typeof envClient === 'string' && GPU_NODE_TOKEN_RE.test(envClient)) {
       return { ok: false, reason: 'GPU_NOT_ALLOWED' };
     }
+  } else if (!task.compute && !task.new_cluster) {
+    // Ambiguous compute configuration with neither environment_key nor explicit CPU spec fails closed.
+    return { ok: false, reason: 'AMBIGUOUS_COMPUTE_CONFIGURATION' };
   }
   const nbPath = task.notebook_task?.notebook_path;
   if (typeof nbPath !== 'string' || !CPU_NOTEBOOK_RE.test(nbPath)) {
@@ -80,7 +148,7 @@ function isTaskCpuOnly(task, environmentsByKey) {
 }
 
 /**
- * Strictly validates that a Databricks run (+ parent job settings) belongs to
+ * Strictly validates that a Databricks run (+ optional job settings) belongs to
  * an authorized immutable Vincent CPU research commit with CPU-only compute.
  */
 export function isAuthorizedExternalCPURun(run, jobSettings = null, opts = {}) {
@@ -98,19 +166,24 @@ export function isAuthorizedExternalCPURun(run, jobSettings = null, opts = {}) {
   if (typeof runName !== 'string' || !EXTERNAL_CPU_RUN_NAME_RE.test(runName)) {
     return { ok: false, reason: 'UNRECOGNIZED_RUN_NAME' };
   }
-  const runAsSp = run.run_as?.service_principal_name ?? jobSettings?.run_as?.service_principal_name ?? null;
-  if (runAsSp !== runnerSp) {
+  // Prefer run-level identity; fail closed if run-level is present and mismatches pinned SP.
+  const runLevelSp = run.run_as?.service_principal_name ?? run.creator_user_name ?? null;
+  const jobLevelSp = jobSettings?.run_as?.service_principal_name ?? null;
+  if (runLevelSp !== runnerSp) {
     return { ok: false, reason: 'UNTRUSTED_RUNNER_SP' };
+  }
+  if (jobLevelSp && jobLevelSp !== runnerSp) {
+    return { ok: false, reason: 'RUNNER_SP_MISMATCH' };
   }
   const gitUrl = run.git_source?.git_url ?? jobSettings?.git_source?.git_url ?? null;
   if (gitUrl !== repoUrl) {
     return { ok: false, reason: 'UNTRUSTED_GIT_SOURCE' };
   }
-  const gitCommit = run.git_source?.git_commit ?? jobSettings?.git_source?.git_commit ?? null;
-  if (typeof gitCommit !== 'string' || !FULL_GIT_SHA_RE.test(gitCommit)) {
-    return { ok: false, reason: 'UNVERIFIED_GIT_COMMIT' };
+  const commitCheck = resolveImmutableCommit(run, jobSettings);
+  if (!commitCheck.ok) {
+    return { ok: false, reason: commitCheck.reason };
   }
-  if (requireCommitAllowlist && !authorizedCommits.has(gitCommit)) {
+  if (requireCommitAllowlist && !authorizedCommits.has(commitCheck.commit)) {
     return { ok: false, reason: 'COMMIT_NOT_AUTHORIZED' };
   }
 
@@ -119,11 +192,9 @@ export function isAuthorizedExternalCPURun(run, jobSettings = null, opts = {}) {
   for (const e of envs) {
     if (e && typeof e.environment_key === 'string') environmentsByKey.set(e.environment_key, e);
   }
-  const tasks = Array.isArray(run.tasks) && run.tasks.length > 0
-    ? run.tasks
-    : (Array.isArray(jobSettings?.tasks) ? jobSettings.tasks : []);
+  const tasks = Array.isArray(run.tasks) && run.tasks.length > 0 ? run.tasks : [];
   if (tasks.length === 0) {
-    return { ok: false, reason: 'MISSING_TASKS' };
+    return { ok: false, reason: 'MISSING_RUN_TASKS' };
   }
 
   const notebookPaths = [];
@@ -140,9 +211,10 @@ export function isAuthorizedExternalCPURun(run, jobSettings = null, opts = {}) {
       run_id: run.run_id,
       job_id: validId(run.job_id) ? run.job_id : null,
       run_name: runName,
-      git_commit: gitCommit,
+      git_commit: commitCheck.commit,
+      commit_source: commitCheck.source,
       git_url: gitUrl,
-      runner_sp: runAsSp,
+      runner_sp: runLevelSp,
       notebook_paths: notebookPaths,
       cpu_only_verified: true,
       registration: 'verified-external-cpu',
@@ -151,11 +223,45 @@ export function isAuthorizedExternalCPURun(run, jobSettings = null, opts = {}) {
 }
 
 /**
- * Authorizes read-only monitoring for:
- *  1. Static env allowlist (registeredEnvIds)
- *  2. Worker Durable Object research journal (journalIds)
- *  3. Verified external Vincent-CPU-* runs with immutable commit verification
+ * Atomic, idempotent external-run store adapter for Cloudflare SQLite Durable Objects
+ * (VincentGpuJournal ctx.storage). Performs write + readback verification inside a transaction.
  */
+export function makeDurableExternalRunStore(storage, { keyPrefix = 'external-run-v1:', indexKey = 'external-run-index-v1' } = {}) {
+  return {
+    async listIds() {
+      const idx = await storage.get(indexKey);
+      return Array.isArray(idx) ? idx.filter(validId) : [];
+    },
+    async getRun(runId) {
+      if (!validId(runId)) return null;
+      return (await storage.get(keyPrefix + String(runId))) ?? null;
+    },
+    async registerExternalRun(runId, metadata) {
+      if (!validId(runId) || !metadata || typeof metadata !== 'object' || metadata.cpu_only_verified !== true || !FULL_GIT_SHA_RE.test(metadata.git_commit || '')) {
+        return { ok: false, reason: 'INVALID_EXTERNAL_RUN_RECORD' };
+      }
+      return storage.transaction(async tx => {
+        const key = keyPrefix + String(runId);
+        const existing = await tx.get(key);
+        if (existing && existing.run_id === runId) {
+          return { ok: true, status: 'ALREADY_REGISTERED', run_id: runId, duplicate_prevented: true, record: existing };
+        }
+        const record = { ...metadata, run_id: runId, registered_at: Date.now() };
+        const rawIdx = await tx.get(indexKey);
+        const idx = Array.isArray(rawIdx) ? rawIdx.filter(validId) : [];
+        if (!idx.includes(runId)) idx.push(runId);
+        await tx.put(key, record);
+        await tx.put(indexKey, idx);
+        const readback = await tx.get(key);
+        if (!readback || readback.run_id !== runId || readback.git_commit !== metadata.git_commit) {
+          return { ok: false, reason: 'READBACK_VERIFICATION_FAILED' };
+        }
+        return { ok: true, status: 'REGISTERED', run_id: runId, duplicate_prevented: false, record: readback };
+      });
+    },
+  };
+}
+
 export async function authorizeRunForMonitoring(runId, {
   registeredEnvIds = [],
   journalIds = [],
@@ -209,10 +315,6 @@ export async function authorizeRunForMonitoring(runId, {
   return { authorized: true, source: 'verified-external-cpu', run, metadata: check.metadata };
 }
 
-/**
- * Scope-gated idempotent registration handler for vincent_general_register_run.
- * Fails closed unless immutable commit is verified AND durable persist() succeeds.
- */
 export async function registerAuthorizedRun({
   args,
   authHeader,
@@ -269,15 +371,18 @@ export async function registerAuthorizedRun({
   if (!persisted) {
     return { isError: true, content: [{ type: 'text', text: 'PERSISTENCE_FAILED' }] };
   }
+  const already = persistResult && typeof persistResult === 'object' && persistResult.status === 'ALREADY_REGISTERED';
   return {
     content: [{
       type: 'text',
       text: JSON.stringify({
-        status: 'REGISTERED',
+        status: already ? 'ALREADY_REGISTERED' : 'REGISTERED',
         run_id: runId,
         job_id: authz.metadata.job_id,
         git_commit: authz.metadata.git_commit,
+        commit_source: authz.metadata.commit_source,
         cpu_only_verified: true,
+        duplicate_prevented: already,
         registration: authz.source,
         persisted: true,
       }),

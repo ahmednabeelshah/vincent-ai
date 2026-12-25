@@ -1,3 +1,17 @@
+## Permanent MCP Repair, Push-Race Fix, and Commercial Roadmap, 2026-12-25 UTC
+
+- **MCP permanent registration (`infra/vincent-general-mcp/run-registration.mjs`)**: **Implemented & Tested (`6/6` Node tests passed)**, **NOT deployed** (Cloudflare token absent in this VM).
+  - Run-level immutable commit identity (`run.git_snapshot.used_commit` / `run.git_source.git_commit`); fails closed on missing run-level commit, run-vs-job drift (`MUTABLE_JOB_COMMIT_DRIFT`), or snapshot mismatch (`COMMIT_IDENTITY_MISMATCH`).
+  - Authoritative CPU-only check: rejects `AMBIGUOUS_COMPUTE_CONFIGURATION`, non-`CPU` accelerator, `existing_cluster_id`, GPU node tokens, unknown/GPU `environment_key`, non-`GIT` notebook.
+  - `makeGitHubReviewedCommitVerifier`: verifies `Vincent-Review:` trailer + green review CI without manual Cloudflare allowlist edits.
+  - `makeDurableExternalRunStore`: atomic SQLite DO transaction write + readback verification + idempotency for `VincentGpuJournal`.
+  - Rollback target: `vincent-general-mcp` version `e25953dd-14d1-46a7-9153-21c059b05f1b` (deployment `284ba279-afce-4649-a58c-5a80b51e4d3d`).
+- **Autonomous queue push-race fix**: `.github/workflows/vincent-unified-experiment-queue.yml` lines 276 & 551 wrapped in 3-attempt `fetch + rebase` retry loop resolving `51740652872` push rejection (`research/vincent-external-coding-state`). **Implemented & YAML-checked**, awaiting merge to `main` for live cycles.
+- **Commercial-scale roadmap**: Added [`docs/research/COMMERCIAL_SCALE_ROADMAP.md`](docs/research/COMMERCIAL_SCALE_ROADMAP.md) covering quality-first native foundation, CPU optimization, licensing audit, multi-tenant security, concurrency/scaling, cost per 1M tokens & task, margins, commercial hosting migration, and launch independent of 1T parameters.
+- **Batch 3 (`421849029666980`, job `944927129470496`)**: Verified `RUNNING` (`task 843526776960209`, untouched, zero duplicates). Next native batch follows merged PR #115 [`CPU_OPTIMIZATION_ROADMAP.md`](docs/research/CPU_OPTIMIZATION_ROADMAP.md) P0/P1 once Batch 3 completes.
+- **Remaining genuine blockers**: (1) Cloudflare Worker deploy requires authenticated token (ChatGPT/owner). (2) `vincent-checkpoint-sync` (`18be4dba...`) requires owner `READ_VOLUME` grant on `workspace.default.vincent_parent_readonly` for live checkpoint metadata reads. (3) Auth0 RBAC `permissions[]` toggle remains owner-dashboard-only.
+- **Spend**: INR 0.
+
 ## Permanent MCP Access Repair (Hardened Registration + Unified Worker Patcher), 2026-12-25 UTC
 
 - **Live baseline verified by ChatGPT** ([Issue #86 comment 8057598792](https://github.com/ahmednabeelshah/vincent-ai/issues/86#issuecomment-8057598792)): Batch 3 run `421849029666980` appended to `VINCENT_GENERAL_MONITOR_RUN_IDS`, `VincentGpuJournal` SQLite DO export declared (no migration/deletion), `56/56` bindings preserved, live MCP `run_status` returned `RUNNING` (task `843526776960209`, duration `1155667ms`).
