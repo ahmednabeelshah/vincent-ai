@@ -177,3 +177,14 @@ def test_reasoning_task_accuracy_uses_exact_or_explicit_rubric_scoring():
     assert exact.accuracy == 0.5
     rubric = evaluate_reasoning_tasks(lambda prompt: "Delhi, India" if prompt == "capital" else "4", tasks, scorer=lambda actual, expected: expected in actual)
     assert rubric.accuracy == 1.0
+
+
+
+def test_sequence_retention_evaluation_counts_tokens_not_examples():
+    model = nn.Sequential(nn.Linear(4, 4), nn.Linear(4, 7))
+    inputs = torch.randn(2, 3, 4)
+    targets = torch.randint(0, 7, (2, 3))
+    metrics = evaluate_retention_cross_entropy(model, [(inputs, targets)])
+    assert metrics.examples == 2
+    assert metrics.tokens == 6
+    assert metrics.cross_entropy > 0.0
