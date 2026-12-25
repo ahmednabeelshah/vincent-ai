@@ -55,12 +55,21 @@ jobs:
         with:
           python-version: '3.11'
           cache: pip
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ahmednabeelshah/vincent-ai
+          ref: 957dec79aaf5c074a188f443831b72f6526f76b5
+          path: v9b-engine
+          persist-credentials: false
+          lfs: false
+          submodules: false
       - name: Install CPU-only test dependencies
         run: |
           python -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
           python -m pip install --disable-pip-version-check numpy==2.2.3 pytest==8.3.5 safetensors==0.5.3
       - name: Run native architecture, checkpoint and scientific fixtures
         env:
+          PYTHONPATH: ${{ github.workspace }}/v9b-engine:${{ github.workspace }}
           CUDA_VISIBLE_DEVICES: ''
           OMP_NUM_THREADS: '1'
           MKL_NUM_THREADS: '1'
