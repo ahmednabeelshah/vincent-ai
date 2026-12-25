@@ -286,6 +286,54 @@ class TestInterruptedRecoveryAndQuotaLeakage(unittest.TestCase):
             self.assertIn("Billing: VERIFIED_FREE", md)
             self.assertIn("Low-risk auto-merge: enabled", md)
 
+    def test_record_puts_cycle_budget_reached_in_bounded_cooldown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            cand_dir = state / "cand"
+            cand_dir.mkdir()
+            fail_file = state / "fail.json"
+            fail_file.write_text(
+                json.dumps({"code": "CYCLE_BUDGET_REACHED", "stage": "generation", "retry_after_seconds": 900}),
+                encoding="utf-8",
+            )
+            (state / "journal.json").write_text(
+                json.dumps({"schema_version": 1, "entries": {}, "active": {"task_id": "t-429", "run_id": "r1"}}),
+                encoding="utf-8",
+            )
+            (state / "queue.json").write_text(
+                json.dumps({"schema_version": 1, "tasks": [{"task_id": "t-429", "status": "QUEUED"}]}),
+                encoding="utf-8",
+            )
+            args = argparse.Namespace(
+                state_dir=str(state),
+                task_id="t-429",
+                run_id="r1",
+                candidate_dir=str(cand_dir),
+                test_result=None,
+                published=None,
+                auto_merge_result=None,
+                failure=str(fail_file),
+            )
+            worker.command_record(args)
+            q = json.loads((state / "queue.json").read_text(encoding="utf-8"))
+            self.assertEqual(q["tasks"][0]["status"], "PROVIDER_COOLDOWN")
+            self.assertEqual(q["tasks"][0]["provider_retry_attempts"], 1)
+            self.assertEqual(q["tasks"][0]["last_error_code"], "CYCLE_BUDGET_REACHED")
+
+            # After 3 prior retries, must stop cooling down and hold for review.
+            q["tasks"][0]["status"] = "QUEUED"
+            q["tasks"][0]["provider_retry_attempts"] = 3
+            (state / "queue.json").write_text(json.dumps(q), encoding="utf-8")
+            (state / "journal.json").write_text(
+                json.dumps({"schema_version": 1, "entries": {}, "active": {"task_id": "t-429", "run_id": "r2"}}),
+                encoding="utf-8",
+            )
+            args.run_id = "r2"
+            worker.command_record(args)
+            q2 = json.loads((state / "queue.json").read_text(encoding="utf-8"))
+            self.assertEqual(q2["tasks"][0]["status"], "REVIEW_HOLD")
+            self.assertEqual(q2["tasks"][0]["last_error_code"], "CYCLE_BUDGET_REACHED")
+
 
 if __name__ == "__main__":
     unittest.main()

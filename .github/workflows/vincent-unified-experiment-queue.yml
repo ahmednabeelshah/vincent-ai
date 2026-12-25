@@ -240,7 +240,7 @@ jobs:
     permissions:
       contents: write
     outputs:
-      claimed: ${{ steps.claim.outputs.claimed }}
+      claimed: ${{ steps.persist.outputs.claimed }}
       task_id: ${{ steps.claim.outputs.task_id }}
       target_branch: ${{ steps.claim.outputs.target_branch }}
       target_ref: ${{ steps.claim.outputs.target_ref }}
@@ -265,7 +265,12 @@ jobs:
           GITHUB_RUN_ID: ${{ github.run_id }}
         run: python3 -m vincent.external_coding.worker claim --state-dir external-state --run-id "$GITHUB_RUN_ID" --lease-seconds 3600
       - name: Persist task lease (state branch only)
+        id: persist
+        env:
+          CLAIMED: ${{ steps.claim.outputs.claimed }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
         run: |
+          EFFECTIVE_CLAIMED="$CLAIMED"
           git -C external-state config user.name "Vincent External Coding Engine"
           git -C external-state config user.email "vincent-ai@users.noreply.github.com"
           git -C external-state add queue.json journal.json
@@ -273,8 +278,14 @@ jobs:
           if [ -d external-state/receipts ]; then git -C external-state add receipts; fi
           if ! git -C external-state diff --cached --quiet; then
             git -C external-state commit -m "Claim external coding task"
-            git -C external-state push origin HEAD:research/vincent-external-coding-state
+            if ! git -C external-state push origin HEAD:research/vincent-external-coding-state; then
+              # Concurrent claim race: if another run won the lease, yield cleanly instead of failing the unified cycle.
+              git -C external-state fetch origin research/vincent-external-coding-state
+              echo "Concurrent claim push race detected; yielding to winning run."
+              EFFECTIVE_CLAIMED="false"
+            fi
           fi
+          echo "claimed=$EFFECTIVE_CLAIMED" >> "$GITHUB_OUTPUT"
 
   external-coding-propose:
     if: always() && needs.external-coding-claim.result == 'success' && needs.external-coding-claim.outputs.claimed == 'true'
