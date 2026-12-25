@@ -214,7 +214,26 @@ def opportunities(repo, queue):
                 # Estimate complexity, concrete AST weaknesses, test association, and
                 # historical outcomes; never mistake heuristics for measured speedup.
                 weakness_bonus = min(30, mod_weakness_score)
-                score = (40 if special else 0) + weakness_bonus + sum(d["loops"]*12+d["branches"]*3+min(d["nodes"], 1000)/20 for d in scope) - 20*failures - 15*measured - 5*len(prior_module)
+                total_loops = sum(d["loops"] for d in scope)
+                total_nodes = sum(d["nodes"] for d in scope)
+                domain_bonus = 0
+                if any(k in path for k in ("/optim", "/engine", "/kernel", "/train", "/fusion", "/math", "/fold", "/quant")):
+                    domain_bonus = 25
+                elif any(k in path for k in ("/infer", "/memory", "/cache", "/serv", "/kv", "/compress")):
+                    domain_bonus = 20
+                elif any(k in path for k in ("/reasoning", "/knowledge", "/benchmark", "/research", "/collab")):
+                    domain_bonus = 15
+                low_leverage_penalty = 20 if (not special and total_loops == 0 and total_nodes < 120) else 0
+                score = (
+                    (40 if special else 0)
+                    + domain_bonus
+                    + weakness_bonus
+                    + sum(d["loops"] * 12 + d["branches"] * 3 + min(d["nodes"], 1000) / 20 for d in scope)
+                    - low_leverage_penalty
+                    - 20 * failures
+                    - 15 * measured
+                    - 5 * len(prior_module)
+                )
                 observations.append((score, evidence, payload, context))
     stats = {"public_modules_inspected": len(modules), "test_files_inspected": len(tests),
              "modules_with_linked_tests": sum(bool(x) for x in tests_for.values()),

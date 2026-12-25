@@ -414,6 +414,7 @@ class ExternalCodingPipeline:
                 self.last_analysis_text = r_analysis
                 self.last_valid_patch = patch
                 self.last_valid_patch_sha256 = patch_sha
+                self.stage_status["generation"] = True
                 output_contract = "Return one complete unified git diff only."
                 resumed = True
         if not resumed:
@@ -427,7 +428,14 @@ class ExternalCodingPipeline:
             else:
                 analysis=self._call("analysis","reasoning",[
                     {"role":"system","content":system},
-                    {"role":"user","content":f"Give concise mathematical/architectural assumptions, invariants, edge cases, measurable acceptance criteria. No code.\nTask:\n{task}\nContext:\n{context}"}],deadline=deadline)
+                    {"role":"user","content":(
+                        "Before any code, give concise structured analysis with: "
+                        "(1) exact measurable bottleneck (hot loop, O(n^2) step, redundant allocation/copy, or real bug); "
+                        "(2) concrete baseline target (either >=10% paired wall-time reduction on the full test suite or turning a reproducible failure into pass); "
+                        "(3) invariants and edge cases that must remain identical; "
+                        "(4) one distinct alternative hypothesis if the primary idea cannot clear the >=10% gate. No code.\n"
+                        f"Task:\n{task}\nContext:\n{context}"
+                    )}],deadline=deadline)
                 models["reasoning"]=analysis.model; usage["reasoning"]=_usage(analysis)
                 self.models=dict(models); self.usage=dict(usage)
             assert_public_text(analysis.text,"model analysis")
