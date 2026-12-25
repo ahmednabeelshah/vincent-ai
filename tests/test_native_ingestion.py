@@ -86,8 +86,10 @@ class CalibrationTests(unittest.TestCase):
             evaluation_panel=b"e",prompt_manifest=b"q",seeds=[1,2],token_budget=100,max_cpu_hours=.5)
         self.assertFalse(spec["promotion_enabled"])
         self.assertEqual(evaluate_matched_metrics({}, {})["verdict"],"INCOMPLETE")
-        b=dict(task_accuracy=.8,retention_score=.9,interference_score=.1,cpu_hours=2.,wall_seconds=100.,peak_rss_bytes=1000)
-        c=dict(task_accuracy=.8,retention_score=.9,interference_score=.1,cpu_hours=1.,wall_seconds=90.,peak_rss_bytes=900)
+        b=dict(native_intelligence_score=.8,task_accuracy=.8,retention_score=.9,routing_agreement=.95,
+               routing_load_skew=.2,interference_score=.1,cpu_hours=2.,wall_seconds=100.,peak_rss_bytes=1000)
+        c=dict(native_intelligence_score=.8,task_accuracy=.8,retention_score=.9,routing_agreement=.95,
+               routing_load_skew=.2,interference_score=.1,cpu_hours=1.,wall_seconds=90.,peak_rss_bytes=900)
         self.assertEqual(evaluate_matched_metrics(b,c)["verdict"],"PASS")
 
 if __name__=="__main__": unittest.main()
