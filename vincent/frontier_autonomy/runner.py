@@ -50,12 +50,31 @@ def _persist_all(store, registry: Dict[str, Any], memory: Dict[str, Any], hw: Di
     return dash
 
 
+def _unconfigured_native_lane_adapters() -> LaneAdapters:
+    """Fail-closed default: no provider, quota, campaign or compute adapter is guessed."""
+    def unavailable(*_args, **_kwargs):
+        raise RuntimeError("native_lane_adapter_unconfigured")
+
+    return LaneAdapters(
+        shared_quota_snapshot=lambda: {"healthy": False, "shared_ledger": False},
+        shared_cpu_lease_snapshot=lambda: {"healthy": False, "busy": True, "available_cpu_cores": 0,
+                                           "available_memory_bytes": 0, "owner_authorized_cpu": False},
+        deepseek_research=unavailable,
+        prepare_experiment=unavailable,
+        execute_fixture_or_authorized_cpu=unavailable,
+        independent_evaluate=unavailable,
+        persist_candidate=unavailable,
+        telegram_report=lambda _receipt: None,
+        active_campaigns=lambda: {"global_visibility_attested": False},
+    )
+
+
 def run_native_lane_cycle(
     store,
-    adapters: LaneAdapters,
+    adapters: LaneAdapters | None = None,
     *,
     now: float | None = None,
-    offline_fixture: bool = True,
+    offline_fixture: bool = False,
 ) -> Dict[str, Any]:
     """Run/persist one 15-minute native lane pass from the existing controller.
 
@@ -64,7 +83,9 @@ def run_native_lane_cycle(
     scheduler or quota ledger. The lane enforces its own 900-second claim gate.
     """
     state = store.read_json("native_research_lane.json") or {}
-    result = run_native_research_cycle(state, adapters, now=now, offline_fixture=offline_fixture)
+    result = run_native_research_cycle(
+        state, adapters or _unconfigured_native_lane_adapters(), now=now, offline_fixture=offline_fixture
+    )
     next_state = result.get("state")
     if isinstance(next_state, dict):
         store.write_json(
@@ -308,6 +329,12 @@ def main(argv=None) -> int:
         allow_arxiv=args.allow_arxiv,
         post_issue_receipt=args.post_receipt,
     )
+    native_lane = run_native_lane_cycle(store, offline_fixture=False)
+    out["native_lane"] = {
+        "status": native_lane.get("status", "UNKNOWN"),
+        "retry_after_seconds": native_lane.get("retry_after_seconds"),
+        "reason": native_lane.get("reason"),
+    }
     print(json.dumps(out, sort_keys=True))
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
