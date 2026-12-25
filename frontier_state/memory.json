@@ -1,7 +1,117 @@
 {
-  "consecutive_meaningful_cycles": 13,
-  "cpu_hours_total": 0.25141058,
-  "cycles_completed": 241,
+  "backlog": [
+    {
+      "kind": "repair",
+      "mechanism": "net2net_progressive_rank_growth_scaled_gain",
+      "optimizer": "adamw",
+      "parent_hypothesis_id": "AUTO-DYNAMI-CA7019",
+      "priority": 0.9,
+      "tier": "tier2_multistep_ood",
+      "track": "dynamic_growth"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "combo_muon_nullspace_orthogonal",
+      "optimizer": "muon_lite",
+      "parent_hypothesis_id": null,
+      "priority": 0.89,
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
+    },
+    {
+      "kind": "repair",
+      "mechanism": "null_bypass_sparse_top1_routing_ret_anchor_repair",
+      "optimizer": "adamw",
+      "parent_hypothesis_id": "H-001-NULL-BYPASS-SPARSE",
+      "priority": 0.88,
+      "tier": "tier1_modular",
+      "track": "adaptive_fusion"
+    },
+    {
+      "kind": "repair",
+      "mechanism": "halting_gated_recursive_depth_highpower_ret_anchor_repair",
+      "optimizer": "adamw",
+      "parent_hypothesis_id": "H-011-ADAPTIVE-HALT-PONDER-CONF",
+      "priority": 0.88,
+      "tier": "tier2_multistep_ood",
+      "track": "adaptive_computation"
+    },
+    {
+      "kind": "repair",
+      "mechanism": "replay_anchor_orthogonal_readout_highpower_ret_anchor_repair",
+      "optimizer": "adamw",
+      "parent_hypothesis_id": "H-014-REPLAY-NULLSPACE-CONTINUAL-CONF",
+      "priority": 0.88,
+      "tier": "tier2_multistep_ood",
+      "track": "continual_retention"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "muon_ns5_orthogonal_step",
+      "optimizer": "muon_lite",
+      "parent_hypothesis_id": null,
+      "priority": 0.87,
+      "tier": "tier2_multistep_ood",
+      "track": "novel_arch_learning"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "null_bypass_sparse_top1_low_temp",
+      "optimizer": "adamw",
+      "parent_hypothesis_id": null,
+      "priority": 0.86,
+      "tier": "tier2_multistep_ood",
+      "track": "adaptive_fusion"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "combo_muon_kd_nullspace_plain",
+      "optimizer": "muon_lite",
+      "parent_hypothesis_id": null,
+      "priority": 0.86,
+      "tier": "tier1_modular",
+      "track": "scientific_discovery"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "net2net_rank_growth_extended",
+      "optimizer": "adamw",
+      "parent_hypothesis_id": null,
+      "priority": 0.86,
+      "tier": "tier2_multistep_ood",
+      "track": "dynamic_growth"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "int8_adamw_block16_tight_clip",
+      "optimizer": "int8_adamw",
+      "parent_hypothesis_id": null,
+      "priority": 0.85,
+      "tier": "tier2_multistep_ood",
+      "track": "efficiency_cpu"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "combo_int8_replay_nullspace",
+      "optimizer": "int8_adamw",
+      "parent_hypothesis_id": null,
+      "priority": 0.85,
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "factored_adamw_high_lr_parity",
+      "optimizer": "factored_adamw",
+      "parent_hypothesis_id": null,
+      "priority": 0.84,
+      "tier": "tier1_modular",
+      "track": "efficiency_cpu"
+    }
+  ],
+  "consecutive_meaningful_cycles": 14,
+  "cpu_hours_total": 0.28427364,
+  "cycles_completed": 242,
   "error_corrections": [],
   "escalations": [
     {
@@ -47,7 +157,13 @@
       "trigger": "H-013-CODE-EXEC-SELF-REPAIR"
     }
   ],
-  "generated_counter": 43,
+  "expansion_cursor": 4,
+  "explored_configs": [
+    "62b1926d86a9d191",
+    "df4f28bc3591a194",
+    "348ecc27f0dbddde"
+  ],
+  "generated_counter": 47,
   "hypotheses": {
     "AUTO-ADAPTI-CEFD8D": {
       "ablation_target": null,
@@ -584,6 +700,85 @@
       "status": "INCONCLUSIVE",
       "steps": 160,
       "tier": "tier1_modular",
+      "topology": "compact_native_lm",
+      "track": "scientific_discovery",
+      "weakness_id": null
+    },
+    "EXP-SCIENT-0E8989": {
+      "ablation_target": null,
+      "created_at": 1798180293.7918923,
+      "expected_gain_pp": 3.0,
+      "external_ai_used": false,
+      "fingerprint": "472db194090b5d777210de831482daccd33baf4ead7f90b2bfbcf77a72f90ea3",
+      "id": "EXP-SCIENT-0E8989",
+      "kind": "novel",
+      "literature_priors": [
+        "2212.01251"
+      ],
+      "mechanism": "combo_muon_nullspace_orthogonal",
+      "optimizer": "muon_lite",
+      "origin": "deterministic_hypothesis_engine",
+      "params": {
+        "grad_clip": 0.75,
+        "lr": 0.02,
+        "ns_steps": 3,
+        "rank": 6,
+        "replay_weight": 1.5
+      },
+      "parent_hypothesis_id": null,
+      "priority": 0.89,
+      "seeds": [
+        1206,
+        1213,
+        1220,
+        1227,
+        1234
+      ],
+      "split_policy": "ood_range_v1",
+      "statement": "Combining Muon Newton-Schulz momentum with retention-nullspace orthogonal readout improves OOD reasoning without forgetting.",
+      "status": "INCONCLUSIVE",
+      "steps": 220,
+      "tier": "tier2_multistep_ood",
+      "topology": "compact_native_lm",
+      "track": "scientific_discovery",
+      "weakness_id": null
+    },
+    "EXP-SCIENT-0E8989-CONF": {
+      "ablation_target": null,
+      "created_at": 1798180380.8821313,
+      "expected_gain_pp": 3.0,
+      "external_ai_used": false,
+      "fingerprint": "1ddcff58a9aa7ed1cf8e594923c11dcf70d854da697274f30c238d9c81047c68",
+      "id": "EXP-SCIENT-0E8989-CONF",
+      "kind": "confirmation",
+      "literature_priors": [
+        "2212.01251"
+      ],
+      "mechanism": "combo_muon_nullspace_orthogonal_highpower",
+      "optimizer": "muon_lite",
+      "origin": "deterministic_hypothesis_engine",
+      "params": {
+        "confirmation_round": 2,
+        "grad_clip": 0.75,
+        "lr": 0.02,
+        "ns_steps": 3,
+        "rank": 6,
+        "replay_weight": 1.5
+      },
+      "parent_hypothesis_id": "EXP-SCIENT-0E8989",
+      "priority": 0.81,
+      "seeds": [
+        131,
+        151,
+        173,
+        193,
+        211
+      ],
+      "split_policy": "ood_range_v1",
+      "statement": "Higher-power fresh-seed confirmation of inconclusive EXP-SCIENT-0E8989 (mean delta=+0.89pp).",
+      "status": "QUEUED",
+      "steps": 280,
+      "tier": "tier2_multistep_ood",
       "topology": "compact_native_lm",
       "track": "scientific_discovery",
       "weakness_id": null
@@ -1698,10 +1893,92 @@
       "topology": "compact_native_lm",
       "track": "nonstandard_training",
       "weakness_id": "W4-CPU-TRAINING-THROUGHPUT-RAM"
+    },
+    "REP-ADAPTI-28AC87": {
+      "ablation_target": null,
+      "created_at": 1798180293.7921453,
+      "expected_gain_pp": 3.0,
+      "external_ai_used": false,
+      "fingerprint": "4c738755511952af0aca0d0dd007a5caffa0cfdd884604b327ca5adaa22e7e4c",
+      "id": "REP-ADAPTI-28AC87",
+      "kind": "repair",
+      "literature_priors": [
+        "2401.04088",
+        "2408.15664"
+      ],
+      "mechanism": "null_bypass_sparse_top1_routing_ret_anchor_repair",
+      "optimizer": "adamw",
+      "origin": "deterministic_hypothesis_engine",
+      "params": {
+        "base_prior": 0.1,
+        "grad_clip": 0.5,
+        "lr": 0.008,
+        "params_budget": 216,
+        "ret_weight": 2.5,
+        "tau": 0.5
+      },
+      "parent_hypothesis_id": "H-001-NULL-BYPASS-SPARSE",
+      "priority": 0.88,
+      "seeds": [
+        1219,
+        1226,
+        1233,
+        1240,
+        1247
+      ],
+      "split_policy": "group_disjoint_v1",
+      "statement": "Repair H-001-NULL-BYPASS-SPARSE (RETENTION_REGRESSION, retention=0.911) using stronger retention anchoring and clipped updates to satisfy retention>=0.95.",
+      "status": "REJECTED",
+      "steps": 180,
+      "tier": "tier1_modular",
+      "topology": "compact_native_lm",
+      "track": "adaptive_fusion",
+      "weakness_id": "W1-RETENTION-UNDER-SPARSE-ROUTING"
+    },
+    "REP-DYNAMI-EB5337": {
+      "ablation_target": null,
+      "created_at": 1798180293.7914534,
+      "expected_gain_pp": 3.0,
+      "external_ai_used": false,
+      "fingerprint": "89d7150e650060add9cb76ddc3ab0f7f8284aa8f9710e0527cb6297bb658ed24",
+      "id": "REP-DYNAMI-EB5337",
+      "kind": "repair",
+      "literature_priors": [
+        "1511.05641",
+        "2307.05695"
+      ],
+      "mechanism": "net2net_progressive_rank_growth_scaled_gain",
+      "optimizer": "adamw",
+      "origin": "deterministic_hypothesis_engine",
+      "params": {
+        "grad_clip": 0.75,
+        "grow_frac": 0.4,
+        "lr": 0.0084,
+        "params_budget": 528,
+        "rank_end": 6,
+        "rank_start": 3
+      },
+      "parent_hypothesis_id": "AUTO-DYNAMI-CA7019",
+      "priority": 0.9,
+      "seeds": [
+        1193,
+        1200,
+        1207,
+        1214,
+        1221
+      ],
+      "split_policy": "ood_range_v1",
+      "statement": "Repair AUTO-DYNAMI-CA7019 (INSUFFICIENT_EFFECT_SIZE, delta=+1.61pp with positive CI) by tightening grad_clip=0.75, scaling LR, and extending training budget to overcome 2.5pp gate.",
+      "status": "INCONCLUSIVE",
+      "steps": 260,
+      "tier": "tier2_multistep_ood",
+      "topology": "compact_native_lm",
+      "track": "dynamic_growth",
+      "weakness_id": null
     }
   },
-  "last_cycle_at": 1798180240.916267,
-  "last_cycle_run_id": "51739774933",
+  "last_cycle_at": 1798180434.5617554,
+  "last_cycle_run_id": "51739933533",
   "literature_cache": {
     "adaptive_fusion": [
       {
@@ -1756,8 +2033,8 @@
     "active_checkpoint_version": null,
     "discovered_hypotheses": [
       {
-        "cycle": 240,
-        "id": "NAT-NATIVE-4FA884",
+        "cycle": 241,
+        "id": "NAT-NATIVE-BDAEA5",
         "mechanism": "adaptive_residual_bank_growth",
         "optimizer": "muon_lite",
         "params": {
@@ -1768,11 +2045,160 @@
         "track": "native_expansion"
       }
     ],
-    "fencing_generation": 80,
+    "fencing_generation": 81,
     "protocol_version": "1.1.0"
   },
   "peak_rss_bytes": 875667456,
-  "queue": [],
+  "queue": [
+    "EXP-SCIENT-0E8989-CONF"
+  ],
+  "rejection_taxonomy": {
+    "counts": {
+      "EXACT_REGRESSION": 5,
+      "INSUFFICIENT_EFFECT_SIZE": 1,
+      "NEGATIVE_DELTA": 7,
+      "RETENTION_REGRESSION": 4
+    },
+    "items": [
+      {
+        "id": "AUTO-ALGORI-B60F30",
+        "mean_delta_pp": -1.295,
+        "mechanism": "sandboxed_ast_loss_program_search",
+        "reason": "NEGATIVE_DELTA",
+        "retention_ratio": 0.9742,
+        "track": "algorithm_discovery"
+      },
+      {
+        "id": "AUTO-DYNAMI-CA7019",
+        "mean_delta_pp": 1.607,
+        "mechanism": "net2net_progressive_rank_growth",
+        "reason": "INSUFFICIENT_EFFECT_SIZE",
+        "retention_ratio": 1.026,
+        "track": "dynamic_growth"
+      },
+      {
+        "id": "AUTO-META_S-B8BDB8",
+        "mean_delta_pp": -0.312,
+        "mechanism": "algebraic_symmetry_ssl_consistency",
+        "reason": "NEGATIVE_DELTA",
+        "retention_ratio": 0.9638,
+        "track": "meta_self_supervised"
+      },
+      {
+        "id": "AUTO-NONSTA-80F87B",
+        "mean_delta_pp": -3.259,
+        "mechanism": "mezo_spsa_memory_free_finetune",
+        "reason": "EXACT_REGRESSION",
+        "retention_ratio": 1.0552,
+        "track": "nonstandard_training"
+      },
+      {
+        "id": "AUTO-SCIENT-C51412",
+        "mean_delta_pp": -1.339,
+        "mechanism": "functional_logit_kd_nullspace_plain_sum",
+        "reason": "NEGATIVE_DELTA",
+        "retention_ratio": 1.1163,
+        "track": "scientific_discovery"
+      },
+      {
+        "id": "H-001-NULL-BYPASS-SPARSE",
+        "mean_delta_pp": -2.283,
+        "mechanism": "null_bypass_sparse_top1_routing",
+        "reason": "RETENTION_REGRESSION",
+        "retention_ratio": 0.9111,
+        "track": "adaptive_fusion"
+      },
+      {
+        "id": "H-002-KD-NULLSPACE-PLAIN",
+        "mean_delta_pp": -0.543,
+        "mechanism": "functional_logit_kd_nullspace_plain_sum",
+        "reason": "NEGATIVE_DELTA",
+        "retention_ratio": 1.0,
+        "track": "scientific_discovery"
+      },
+      {
+        "id": "H-005-SYMMETRY-SSL-CONSISTENCY-CONF",
+        "mean_delta_pp": -1.848,
+        "mechanism": "algebraic_symmetry_ssl_consistency_highpower",
+        "reason": "EXACT_REGRESSION",
+        "retention_ratio": 1.0044,
+        "track": "meta_self_supervised"
+      },
+      {
+        "id": "H-007-FOURIER-PHASE-OOD",
+        "mean_delta_pp": -0.536,
+        "mechanism": "fourier_phase_attention_bias_ood",
+        "reason": "NEGATIVE_DELTA",
+        "retention_ratio": 1.0066,
+        "track": "math_reasoning"
+      },
+      {
+        "id": "H-008-MEZO-ZEROTH-ORDER",
+        "mean_delta_pp": -7.5,
+        "mechanism": "mezo_spsa_memory_free_finetune",
+        "reason": "EXACT_REGRESSION",
+        "retention_ratio": 1.0,
+        "track": "nonstandard_training"
+      },
+      {
+        "id": "H-009-ALGO-DISCOVERY-LOSS-AST-CONF",
+        "mean_delta_pp": -0.109,
+        "mechanism": "sandboxed_ast_loss_program_search_highpower",
+        "reason": "NEGATIVE_DELTA",
+        "retention_ratio": 0.9868,
+        "track": "algorithm_discovery"
+      },
+      {
+        "id": "H-010-KV-SLOT-MEMORY-CONF",
+        "mean_delta_pp": -0.543,
+        "mechanism": "associative_kv_slot_memory_retention_highpower",
+        "reason": "NEGATIVE_DELTA",
+        "retention_ratio": 1.0,
+        "track": "hierarchical_memory"
+      },
+      {
+        "id": "H-011-ADAPTIVE-HALT-PONDER-CONF",
+        "mean_delta_pp": -3.259,
+        "mechanism": "halting_gated_recursive_depth_highpower",
+        "reason": "RETENTION_REGRESSION",
+        "retention_ratio": 0.7474,
+        "track": "adaptive_computation"
+      },
+      {
+        "id": "H-012-DYNAMIC-RANK-GROWTH-CONF",
+        "mean_delta_pp": -3.696,
+        "mechanism": "net2net_progressive_rank_growth_highpower",
+        "reason": "EXACT_REGRESSION",
+        "retention_ratio": 1.0088,
+        "track": "dynamic_growth"
+      },
+      {
+        "id": "H-014-REPLAY-NULLSPACE-CONTINUAL-CONF",
+        "mean_delta_pp": -0.446,
+        "mechanism": "replay_anchor_orthogonal_readout_highpower",
+        "reason": "RETENTION_REGRESSION",
+        "retention_ratio": 0.9301,
+        "track": "continual_retention"
+      },
+      {
+        "id": "H-015-LOCAL-FWD-FWD",
+        "mean_delta_pp": -1.957,
+        "mechanism": "local_layerwise_goodness_update",
+        "reason": "EXACT_REGRESSION",
+        "retention_ratio": 0.9609,
+        "track": "nonstandard_training"
+      },
+      {
+        "id": "REP-ADAPTI-28AC87",
+        "mean_delta_pp": -1.739,
+        "mechanism": "null_bypass_sparse_top1_routing_ret_anchor_repair",
+        "reason": "RETENTION_REGRESSION",
+        "retention_ratio": 0.8646,
+        "track": "adaptive_fusion"
+      }
+    ],
+    "total": 17
+  },
   "schema": 1,
   "verdicts": {
     "AUTO-ADAPTI-CEFD8D": {
@@ -3104,6 +3530,117 @@
       "trainable_cand": 528,
       "trainable_ctrl": 528,
       "wall_s": 21.867
+    },
+    "EXP-SCIENT-0E8989": {
+      "actual_model": false,
+      "cand_reasoning_mean": 0.30089,
+      "cand_retention_mean": 0.55714,
+      "checks": {
+        "exact_reg_le_1_5pp": true,
+        "fold_err_ok": true,
+        "gain_ge_2_5pp": false,
+        "parent_untouched": true,
+        "positive_seeds_ge_4": false,
+        "retention_ge_95pct_ctrl": false,
+        "t_ci_lower_gt_0": false
+      },
+      "commit_sha": "f5bc237ede4f7af73be1d9b740840aec175f4a18",
+      "completed_seeds": 5,
+      "cpu_s": 29.801,
+      "ctrl_reasoning_mean": 0.29196,
+      "ctrl_retention_mean": 0.61964,
+      "exact_delta_pp": 3.839,
+      "fingerprint": "472db194090b5d777210de831482daccd33baf4ead7f90b2bfbcf77a72f90ea3",
+      "id": "EXP-SCIENT-0E8989",
+      "max_fold_err": 3.815e-06,
+      "mean_delta_pp": 0.893,
+      "mechanism": "combo_muon_nullspace_orthogonal",
+      "n_seeds": 5,
+      "opt_bytes_ratio": 0.4981,
+      "optimizer": "muon_lite",
+      "peak_rss_bytes": 326963200,
+      "positive_seeds": 3,
+      "resumed_seeds": 0,
+      "retention_ratio": 0.8991,
+      "run_id": "51739933533",
+      "scope": "PUBLIC_SYNTHETIC_CPU_ONLY",
+      "seeds_summary": [
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.30357,
+          "cand_reasoning": 0.30804,
+          "cand_retention": 0.47321,
+          "cpu_s": 5.989,
+          "ctrl_exact": 0.24107,
+          "ctrl_reasoning": 0.29018,
+          "ctrl_retention": 0.54464,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 1206
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.27902,
+          "cand_reasoning": 0.28348,
+          "cand_retention": 0.41071,
+          "cpu_s": 6.031,
+          "ctrl_exact": 0.28348,
+          "ctrl_reasoning": 0.29687,
+          "ctrl_retention": 0.76786,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 1213
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.28125,
+          "cand_reasoning": 0.28348,
+          "cand_retention": 0.71429,
+          "cpu_s": 5.928,
+          "ctrl_exact": 0.25,
+          "ctrl_reasoning": 0.28795,
+          "ctrl_retention": 0.63393,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 1220
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.30804,
+          "cand_reasoning": 0.30804,
+          "cand_retention": 0.58036,
+          "cpu_s": 5.943,
+          "ctrl_exact": 0.2433,
+          "ctrl_reasoning": 0.28795,
+          "ctrl_retention": 0.53571,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 1227
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.31027,
+          "cand_reasoning": 0.32143,
+          "cand_retention": 0.60714,
+          "cpu_s": 5.91,
+          "ctrl_exact": 0.27232,
+          "ctrl_reasoning": 0.29687,
+          "ctrl_retention": 0.61607,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 1234
+        }
+      ],
+      "status": "INCONCLUSIVE",
+      "t_ci95_pp": [
+        -1.19,
+        2.976
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery",
+      "trainable_cand": 528,
+      "trainable_ctrl": 528,
+      "wall_s": 35.585
     },
     "H-001-NULL-BYPASS-SPARSE": {
       "actual_model": false,
@@ -6034,6 +6571,228 @@
       "trainable_cand": 528,
       "trainable_ctrl": 528,
       "wall_s": 25.754
+    },
+    "REP-ADAPTI-28AC87": {
+      "actual_model": false,
+      "cand_reasoning_mean": 0.38043,
+      "cand_retention_mean": 0.86087,
+      "checks": {
+        "exact_reg_le_1_5pp": false,
+        "fold_err_ok": true,
+        "gain_ge_2_5pp": false,
+        "parent_untouched": true,
+        "positive_seeds_ge_4": false,
+        "retention_ge_95pct_ctrl": false,
+        "t_ci_lower_gt_0": false
+      },
+      "commit_sha": "f5bc237ede4f7af73be1d9b740840aec175f4a18",
+      "completed_seeds": 5,
+      "cpu_s": 46.493,
+      "ctrl_reasoning_mean": 0.39783,
+      "ctrl_retention_mean": 0.99565,
+      "exact_delta_pp": -2.609,
+      "fingerprint": "4c738755511952af0aca0d0dd007a5caffa0cfdd884604b327ca5adaa22e7e4c",
+      "id": "REP-ADAPTI-28AC87",
+      "max_fold_err": 0.0,
+      "mean_delta_pp": -1.739,
+      "mechanism": "null_bypass_sparse_top1_routing_ret_anchor_repair",
+      "n_seeds": 5,
+      "opt_bytes_ratio": null,
+      "optimizer": "adamw",
+      "peak_rss_bytes": 328667136,
+      "positive_seeds": 2,
+      "resumed_seeds": 0,
+      "retention_ratio": 0.8646,
+      "run_id": "51739933533",
+      "scope": "PUBLIC_SYNTHETIC_CPU_ONLY",
+      "seeds_summary": [
+        {
+          "active_blocks_eval": 0.83423912525177,
+          "cand_exact": 0.3913,
+          "cand_reasoning": 0.40217,
+          "cand_retention": 0.8913,
+          "cpu_s": 9.291,
+          "ctrl_exact": 0.38587,
+          "ctrl_reasoning": 0.38587,
+          "ctrl_retention": 0.97826,
+          "discovered_loss": null,
+          "null_bypass_rate": 0.16576086729764938,
+          "seed": 1219
+        },
+        {
+          "active_blocks_eval": 0.85326087474823,
+          "cand_exact": 0.28261,
+          "cand_reasoning": 0.29891,
+          "cand_retention": 0.8913,
+          "cpu_s": 9.341,
+          "ctrl_exact": 0.32609,
+          "ctrl_reasoning": 0.32609,
+          "ctrl_retention": 1.0,
+          "discovered_loss": null,
+          "null_bypass_rate": 0.14673913270235062,
+          "seed": 1226
+        },
+        {
+          "active_blocks_eval": 0.6875,
+          "cand_exact": 0.43478,
+          "cand_reasoning": 0.43478,
+          "cand_retention": 0.78261,
+          "cpu_s": 9.27,
+          "ctrl_exact": 0.47283,
+          "ctrl_reasoning": 0.47283,
+          "ctrl_retention": 1.0,
+          "discovered_loss": null,
+          "null_bypass_rate": 0.3125,
+          "seed": 1233
+        },
+        {
+          "active_blocks_eval": 0.8315217196941376,
+          "cand_exact": 0.34239,
+          "cand_reasoning": 0.35326,
+          "cand_retention": 0.76087,
+          "cpu_s": 9.326,
+          "ctrl_exact": 0.35326,
+          "ctrl_reasoning": 0.35326,
+          "ctrl_retention": 1.0,
+          "discovered_loss": null,
+          "null_bypass_rate": 0.16847825422883034,
+          "seed": 1240
+        },
+        {
+          "active_blocks_eval": 0.7581521570682526,
+          "cand_exact": 0.40217,
+          "cand_reasoning": 0.41304,
+          "cand_retention": 0.97826,
+          "cpu_s": 9.265,
+          "ctrl_exact": 0.44565,
+          "ctrl_reasoning": 0.45109,
+          "ctrl_retention": 1.0,
+          "discovered_loss": null,
+          "null_bypass_rate": 0.24184782803058624,
+          "seed": 1247
+        }
+      ],
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -4.772,
+        1.294
+      ],
+      "tier": "tier1_modular",
+      "track": "adaptive_fusion",
+      "trainable_cand": 240,
+      "trainable_ctrl": 192,
+      "wall_s": 52.365
+    },
+    "REP-DYNAMI-EB5337": {
+      "actual_model": false,
+      "cand_reasoning_mean": 0.28214,
+      "cand_retention_mean": 0.48036,
+      "checks": {
+        "exact_reg_le_1_5pp": true,
+        "fold_err_ok": true,
+        "gain_ge_2_5pp": false,
+        "parent_untouched": true,
+        "positive_seeds_ge_4": true,
+        "retention_ge_95pct_ctrl": false,
+        "t_ci_lower_gt_0": false
+      },
+      "commit_sha": "f5bc237ede4f7af73be1d9b740840aec175f4a18",
+      "completed_seeds": 5,
+      "cpu_s": 42.013,
+      "ctrl_reasoning_mean": 0.28125,
+      "ctrl_retention_mean": 0.50893,
+      "exact_delta_pp": 0.134,
+      "fingerprint": "89d7150e650060add9cb76ddc3ab0f7f8284aa8f9710e0527cb6297bb658ed24",
+      "id": "REP-DYNAMI-EB5337",
+      "max_fold_err": 4.768e-06,
+      "mean_delta_pp": 0.089,
+      "mechanism": "net2net_progressive_rank_growth_scaled_gain",
+      "n_seeds": 5,
+      "opt_bytes_ratio": 1.0,
+      "optimizer": "adamw",
+      "peak_rss_bytes": 324280320,
+      "positive_seeds": 4,
+      "resumed_seeds": 0,
+      "retention_ratio": 0.9439,
+      "run_id": "51739933533",
+      "scope": "PUBLIC_SYNTHETIC_CPU_ONLY",
+      "seeds_summary": [
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.14732,
+          "cand_reasoning": 0.24777,
+          "cand_retention": 0.50893,
+          "cpu_s": 8.45,
+          "ctrl_exact": 0.16964,
+          "ctrl_reasoning": 0.25893,
+          "ctrl_retention": 0.50893,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 1193
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.22991,
+          "cand_reasoning": 0.29018,
+          "cand_retention": 0.44643,
+          "cpu_s": 8.556,
+          "ctrl_exact": 0.21652,
+          "ctrl_reasoning": 0.28795,
+          "ctrl_retention": 0.55357,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 1200
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.23438,
+          "cand_reasoning": 0.27232,
+          "cand_retention": 0.40179,
+          "cpu_s": 8.354,
+          "ctrl_exact": 0.19866,
+          "ctrl_reasoning": 0.27009,
+          "ctrl_retention": 0.36607,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 1207
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.32366,
+          "cand_reasoning": 0.33482,
+          "cand_retention": 0.5,
+          "cpu_s": 8.297,
+          "ctrl_exact": 0.32366,
+          "ctrl_reasoning": 0.32589,
+          "ctrl_retention": 0.54464,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 1214
+        },
+        {
+          "active_blocks_eval": null,
+          "cand_exact": 0.20982,
+          "cand_reasoning": 0.26562,
+          "cand_retention": 0.54464,
+          "cpu_s": 8.356,
+          "ctrl_exact": 0.22991,
+          "ctrl_reasoning": 0.26339,
+          "ctrl_retention": 0.57143,
+          "discovered_loss": null,
+          "null_bypass_rate": null,
+          "seed": 1221
+        }
+      ],
+      "status": "INCONCLUSIVE",
+      "t_ci95_pp": [
+        -0.822,
+        1.0
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "dynamic_growth",
+      "trainable_cand": 528,
+      "trainable_ctrl": 528,
+      "wall_s": 48.769
     }
   },
   "weaknesses": [
