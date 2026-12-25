@@ -1,0 +1,27 @@
+diff --git a/vincent/research/arch/models.py b/vincent/research/arch/models.py
+--- a/vincent/research/arch/models.py
++++ b/vincent/research/arch/models.py
+@@ -72,6 +72,8 @@
+         c = self.cfg
+         n = c.unique_blocks if c.unique_blocks > 0 else c.layers
+         self.blocks = nn.ModuleList(Block(c, c.pattern[i % len(c.pattern)], moe=c.n_experts > 0) for i in range(n))
++        self._schedule = [self.blocks[i % n] for i in range(c.layers)] if n > 0 else []
++        self._moes = [b.ffn for b in self.blocks if isinstance(b.ffn, MoEFFN)] if c.n_experts else []
+ 
+     def _aux_flag(self) -> int:
+         return self.cfg.n_experts
+@@ -90,11 +92,10 @@
+ 
+     def trunk(self, x: torch.Tensor, pos: torch.Tensor) -> torch.Tensor:
+         """Residual stack + final norm -> normed hidden states [B,T,D]."""
+-        nb = len(self.blocks)
+-        for i in range(self.cfg.layers):
+-            x = self.blocks[i % nb](x, pos)
++        for blk in self._schedule:
++            x = blk(x, pos)
+         if self.cfg.n_experts:
+-            moes = [b.ffn for b in self.blocks if isinstance(b.ffn, MoEFFN)]
++            moes = self._moes
+             self.aux_loss = sum(m.aux for m in moes) / len(moes)
+             self._stats["expert_load_max"] = float(torch.stack([m.load for m in moes]).max())
+         return self.nf(x)

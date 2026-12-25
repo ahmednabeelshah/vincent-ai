@@ -1,0 +1,285 @@
+{
+  "acceptance_test_receipt": null,
+  "auto_merge": {
+    "reasons": [
+      "CANDIDATE_NOT_PUBLISHED"
+    ],
+    "status": "NOT_ELIGIBLE"
+  },
+  "candidate_branch": null,
+  "error_category": "QUOTA",
+  "execution_diagnostics": {
+    "correction_completed": true,
+    "fallback_events": [
+      {
+        "error_code": "TIMEOUT",
+        "from_provider": "inferaft",
+        "stage": "generation",
+        "to_provider": "openrouter"
+      }
+    ],
+    "generation_completed": true,
+    "input_tokens": 61562,
+    "model_usage": {
+      "by_model": {
+        "deepseek-v4.1-flash": {
+          "input_tokens": 52550,
+          "output_tokens": 15515,
+          "requests": 6
+        },
+        "unknown": {
+          "input_tokens": 9012,
+          "output_tokens": 5980,
+          "requests": 1
+        }
+      },
+      "by_stage": {
+        "acceptance_test": {
+          "input_tokens": 7659,
+          "output_tokens": 2048,
+          "requests": 1
+        },
+        "analysis": {
+          "input_tokens": 8136,
+          "output_tokens": 8212,
+          "requests": 1
+        },
+        "correction": {
+          "input_tokens": 9061,
+          "output_tokens": 4492,
+          "requests": 1
+        },
+        "generation": {
+          "input_tokens": 18981,
+          "output_tokens": 5980,
+          "requests": 2
+        },
+        "review": {
+          "input_tokens": 17725,
+          "output_tokens": 763,
+          "requests": 2
+        }
+      },
+      "input_tokens": 61562,
+      "output_tokens": 21495,
+      "request_count": 7
+    },
+    "output_tokens": 21495,
+    "patch_regeneration_attempts": 1,
+    "patch_regeneration_rules": [
+      "PATCH_EMPTY"
+    ],
+    "quota_snapshot": {
+      "active_reserved_tokens": 0,
+      "billing_blocked": false,
+      "daily_allowance": 5000000,
+      "date_utc": "2026-12-25",
+      "expired_uncertain_tokens": 184649,
+      "external_used_tokens": 0,
+      "personal_reserve": 0,
+      "provider": "inferaft",
+      "quota_basis": "LOCAL_ACCOUNTING",
+      "request_count": 26,
+      "reset_at_epoch": 1798243200,
+      "rolling_5h_cap": 2000000,
+      "rolling_5h_used_tokens": 91637,
+      "safe_remaining_tokens": 1908363,
+      "telemetry_present": false,
+      "vincent_cap": 5000000,
+      "vincent_completion_tokens": 103777,
+      "vincent_prompt_tokens": 159398,
+      "vincent_used_tokens": 447824
+    },
+    "request_count": 7,
+    "requests": [
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 8136,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 8212,
+        "provider": "inferaft",
+        "stage": "analysis"
+      },
+      {
+        "completion_status": "FAILED",
+        "error_category": "MODEL_RESPONSE",
+        "http_status": 200,
+        "input_tokens": 7659,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 2048,
+        "provider": "inferaft",
+        "stage": "acceptance_test"
+      },
+      {
+        "completion_status": "FAILED",
+        "error_category": "TRANSPORT",
+        "http_status": null,
+        "input_tokens": 9969,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 0,
+        "provider": "inferaft",
+        "stage": "generation"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 9012,
+        "model": "openrouter/free",
+        "output_tokens": 5980,
+        "provider": "openrouter",
+        "stage": "generation"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 9061,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 4492,
+        "provider": "inferaft",
+        "stage": "correction"
+      },
+      {
+        "completion_status": "NO_FINAL_TEXT_CONTINUATION",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 8529,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 763,
+        "provider": "inferaft",
+        "stage": "review"
+      },
+      {
+        "completion_status": "FAILED",
+        "error_category": "QUOTA",
+        "http_status": 200,
+        "input_tokens": 9196,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 0,
+        "provider": "inferaft",
+        "stage": "review"
+      }
+    ],
+    "review_completed": false
+  },
+  "failure_code": "CYCLE_BUDGET_REACHED",
+  "failure_diagnostics": {
+    "error_category": "QUOTA",
+    "model_usage": {
+      "by_model": {
+        "deepseek-v4.1-flash": {
+          "input_tokens": 52550,
+          "output_tokens": 15515,
+          "requests": 6
+        },
+        "unknown": {
+          "input_tokens": 9012,
+          "output_tokens": 5980,
+          "requests": 1
+        }
+      },
+      "by_stage": {
+        "acceptance_test": {
+          "input_tokens": 7659,
+          "output_tokens": 2048,
+          "requests": 1
+        },
+        "analysis": {
+          "input_tokens": 8136,
+          "output_tokens": 8212,
+          "requests": 1
+        },
+        "correction": {
+          "input_tokens": 9061,
+          "output_tokens": 4492,
+          "requests": 1
+        },
+        "generation": {
+          "input_tokens": 18981,
+          "output_tokens": 5980,
+          "requests": 2
+        },
+        "review": {
+          "input_tokens": 17725,
+          "output_tokens": 763,
+          "requests": 2
+        }
+      },
+      "input_tokens": 61562,
+      "output_tokens": 21495,
+      "request_count": 7
+    },
+    "patch_format_corrections": 0,
+    "patch_sha256": "42b95a790b97bb719e91fdfc50a62ad3616d41f9fde77cfbf6329f66001c28c8",
+    "stage": "review"
+  },
+  "failure_stage": "review",
+  "fallback_events": [
+    {
+      "error_code": "TIMEOUT",
+      "from_provider": "inferaft",
+      "stage": "generation",
+      "to_provider": "openrouter"
+    }
+  ],
+  "fingerprint": "",
+  "models": {
+    "coding": "openrouter/free",
+    "reasoning": "deepseek-v4.1-flash"
+  },
+  "patch_sha256": "42b95a790b97bb719e91fdfc50a62ad3616d41f9fde77cfbf6329f66001c28c8",
+  "primary_provider": "inferaft",
+  "quota_merge_error": null,
+  "quota_snapshot": {
+    "active_reserved_tokens": 0,
+    "billing_blocked": false,
+    "daily_allowance": 5000000,
+    "date_utc": "2026-12-25",
+    "expired_uncertain_tokens": 184649,
+    "external_used_tokens": 0,
+    "personal_reserve": 0,
+    "provider": "inferaft",
+    "quota_basis": "LOCAL_ACCOUNTING",
+    "request_count": 26,
+    "reset_at_epoch": 1798243200,
+    "rolling_5h_cap": 2000000,
+    "rolling_5h_used_tokens": 91637,
+    "safe_remaining_tokens": 1908363,
+    "telemetry_present": false,
+    "vincent_cap": 5000000,
+    "vincent_completion_tokens": 103777,
+    "vincent_prompt_tokens": 159398,
+    "vincent_used_tokens": 447824
+  },
+  "research_experiment": null,
+  "run_id": "51810281058",
+  "status": "PROVIDER_COOLDOWN",
+  "task_id": "auto-research-45861b2a7a85c1583c995ad3c1c94cb4",
+  "test_metrics": {
+    "benchmark_baseline_throughput_per_second": null,
+    "benchmark_candidate_throughput_per_second": null,
+    "benchmark_throughput_change_percent": null,
+    "cpu_seconds": null,
+    "os_isolation": null,
+    "peak_child_rss_bytes": null,
+    "wall_seconds": null
+  },
+  "test_passed": null,
+  "updated_at": 1798214422,
+  "usage": {
+    "coding": {
+      "completion_tokens": 10472,
+      "prompt_tokens": 18073,
+      "requests": 2
+    },
+    "reasoning": {
+      "completion_tokens": 8212,
+      "prompt_tokens": 8136,
+      "requests": 1
+    }
+  },
+  "validation_rule": null
+}
