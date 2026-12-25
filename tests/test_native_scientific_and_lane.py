@@ -55,3 +55,29 @@ def test_lane_cadence_dedup_and_end_to_end_fixture():
     again = run_native_research_cycle(result["state"], adapters, now=2000, offline_fixture=True)
     assert again["status"] == "DUPLICATE_PREVENTED"
     assert reports
+
+
+
+def test_lane_respects_legacy_cadence_and_shared_campaign_holds():
+    adapters, _ = _adapters()
+    cooldown = run_native_research_cycle({"last_native_research_at": 950}, adapters, now=1000)
+    assert cooldown["status"] == "COOLDOWN"
+    blocked = LaneAdapters(
+        shared_quota_snapshot=adapters.shared_quota_snapshot,
+        shared_cpu_lease_snapshot=adapters.shared_cpu_lease_snapshot,
+        deepseek_research=adapters.deepseek_research,
+        prepare_experiment=adapters.prepare_experiment,
+        execute_fixture_or_authorized_cpu=adapters.execute_fixture_or_authorized_cpu,
+        independent_evaluate=adapters.independent_evaluate,
+        persist_candidate=adapters.persist_candidate,
+        telegram_report=adapters.telegram_report,
+        active_campaigns=lambda: {"claude_active": True},
+    )
+    assert run_native_research_cycle({}, blocked, now=1000)["status"] == "HOLD_ACTIVE_EXTERNAL_CAMPAIGN"
+
+
+def test_paired_seed_gate_rejects_duplicate_seed_and_invalid_metrics():
+    duplicate = [SeedComparison(1, .5, .6, 1.0, 1.0, 10, 10, 100, 100)] * 5
+    assert evaluate_paired_seed_acceptance(duplicate)["reason"] == "DUPLICATE_SEEDS"
+    invalid = [SeedComparison(i, .5, .6, 1.0, 1.0, 0, 10, 100, 100) for i in range(5)]
+    assert evaluate_paired_seed_acceptance(invalid)["reason"] == "MISSING_OR_NONPOSITIVE_RESOURCE_METRIC"
