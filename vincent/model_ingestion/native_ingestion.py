@@ -291,7 +291,8 @@ def build_matched_experiment_spec(*,parent_manifest:bytes,dataset_manifest:bytes
       "evaluation_sha256":h(evaluation_panel),"prompt_sha256":h(prompt_manifest),"seeds":list(seeds),
       "token_budget":token_budget,"max_cpu_hours":max_cpu_hours,"baseline":"27-bank-reference",
       "candidate":"28-bank-isolated-candidate","promotion_enabled":False,"hardware":"authorized-free-cpu-only",
-      "required_metrics":["native_intelligence_score","task_accuracy","retention_score","routing_agreement",\n        "routing_load_skew","interference_score","cpu_hours","wall_seconds","peak_rss_bytes"]}
+      "required_metrics":["native_intelligence_score","task_accuracy","retention_score","routing_agreement",
+        "routing_load_skew","interference_score","cpu_hours","wall_seconds","peak_rss_bytes"]}
 
 def evaluate_matched_metrics(baseline:Dict[str,float],candidate:Dict[str,float],*,
     accuracy_tolerance:float=0.,retention_tolerance:float=0.,interference_tolerance:float=0.,
