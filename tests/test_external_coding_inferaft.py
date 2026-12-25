@@ -1032,6 +1032,96 @@ class FallbackRouterAndStandingTests(unittest.TestCase):
         self.assertEqual(cand.review_verdict, "PASS")
         self.assertTrue(any("concise and minimal" in p for p in prompts))
 
+    def test_inferaft_budget_boundary_511_raises_512_clamps(self):
+        client = InferaftClient(api_key="test-key", ledger=None, min_request_interval_seconds=0.0)
+        # est_prompt = 4100 - 4000 = 100. Remaining = 611 -> clamped_max = 511 (< 512) -> must raise.
+        client.cycle_token_budget = 1_611
+        client.cycle_tokens_used = 1_000
+        with self.assertRaises(QuotaExceededError) as ctx:
+            client._post_with_compat_and_backoff(
+                {"model": "deepseek-v4.1-flash", "messages": [{"role": "user", "content": "x"}], "max_tokens": 4_000},
+                timeout=30.0,
+                stream=False,
+                estimated_tokens=4_100,
+                deadline=None,
+            )
+        self.assertEqual(ctx.exception.code, "CYCLE_BUDGET_REACHED")
+
+        # Remaining = 612 -> clamped_max = 512 (>= 512) -> must clamp cleanly to 512.
+        seen_payloads = []
+        def fake_http(path, payload, *, method="POST", timeout=30.0, stream=False):
+            seen_payloads.append(dict(payload))
+            data = {
+                "id": "cmp-512",
+                "model": "deepseek-v4.1-flash",
+                "choices": [{"message": {"role": "assistant", "content": "ok"}, "finish_reason": "stop"}],
+                "usage": {"prompt_tokens": 100, "completion_tokens": 10, "total_tokens": 110},
+            }
+            return data, ProviderTelemetry()
+
+        client.cycle_token_budget = 1_612
+        client.cycle_tokens_used = 1_000
+        with patch.object(client, "_http_request", side_effect=fake_http):
+            client._post_with_compat_and_backoff(
+                {"model": "deepseek-v4.1-flash", "messages": [{"role": "user", "content": "x"}], "max_tokens": 4_000},
+                timeout=30.0,
+                stream=False,
+                estimated_tokens=4_100,
+                deadline=None,
+            )
+        self.assertEqual(len(seen_payloads), 1)
+        self.assertEqual(seen_payloads[0]["max_tokens"], 512)
+
+    def test_fallback_router_does_not_failover_on_cycle_deadline(self):
+        class DeadlineProvider:
+            provider_name = "inferaft"
+            verified_free = True
+            supports_extended_options = True
+            request_diagnostics = []
+            cycle_tokens_used = 0
+            cycle_token_budget = 10_000
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                pass
+
+            def close(self):
+                pass
+
+            def complete_role(self, *args, **kwargs):
+                raise ProviderError("deadline", code="CYCLE_DEADLINE")
+
+        class FallbackShouldNotRun:
+            provider_name = "openrouter"
+            verified_free = True
+            supports_extended_options = True
+            request_diagnostics = []
+            called = False
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                pass
+
+            def close(self):
+                pass
+
+            def complete_role(self, *args, **kwargs):
+                self.called = True
+                raise AssertionError("Fallback provider must not be called on CYCLE_DEADLINE")
+
+        fb = FallbackShouldNotRun()
+        router = FallbackCodingClient([DeadlineProvider(), fb], require_verified_free=True)
+        with router:
+            with self.assertRaises(ProviderError) as ctx:
+                router.complete_role("coding", [{"role": "user", "content": "hi"}])
+        self.assertEqual(ctx.exception.code, "CYCLE_DEADLINE")
+        self.assertFalse(fb.called)
+        self.assertEqual(router.fallback_events, [])
+
 
 if __name__ == "__main__":
     unittest.main()
