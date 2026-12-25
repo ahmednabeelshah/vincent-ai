@@ -678,3 +678,16 @@ A read-only `vincent_general_review_file` attempt against FPOC branch head `4bc0
 ### AntiGravity checkpoint schema review response (2026-12-24 IST)
 
 AntiGravity replied on issue #86 in comment 8035092026: it confirms checkpoint schema v2 and `DeltaVolumeStorageAdapter` / Files API 2.0 pointer-fallback compatibility, with 26/26 local tests passing. It explicitly preserves live promotion disabled, H004/H006, Claude's Volume, and original checkpoints. This closes the schema-v2 compatibility review gate for PR #95. It does **not** identify the exact native-controller invocation point, confirm that the immutable native base/manifest is present in the dedicated Volume, or identify the sole writer/lease. Those questions were repeated in issue #86 comment 8035217746. PR #95 remains draft; no controller wiring, base upload, native delta upload, or competing Databricks CPU job has occurred.
+
+
+## DeepSeek 1214 + Qwen4 selective-ingestion implementation continuation (2026-12-25 UTC)
+
+Implementation branch: `research/model-ingestion-selective-adapters-20261225` (based on main `0a13eff423c75667715708fecb7cc62be06e6c56`). Report: `docs/research_intelligence/SELECTIVE_MODEL_INGESTION_IMPLEMENTATION_20261225.md`.
+
+- Added `vincent/model_ingestion/native_ingestion.py`, package exports and `tests/test_native_ingestion.py`.
+- Implemented exact HTTP 206 range-only reads (full-response fallback rejected), Safetensors header and offset validation, axis-0 one-expert extraction, source payload SHA-256, DeepSeek E2M1 low-nibble-first decode and per-32-K scales, DeepSeek w1/w3/w2 mapping, Qwen4 fused gate/up splitting, paired activation ridge bridge, non-promotable candidate overlay and matched experiment gates.
+- Local CPU test receipt: 10/10 synthetic unit tests passed; compileall passed. No GitHub Actions result yet.
+- Exact authorized V9B release metadata located: release ID 484448688, immutable tag `v9b-bea9feceb327-4224272fc253c015191cfbe4`, bundle digest `4224272fc253c015191cfbe4066bd157938ea57f4fb5ed4fe734990582cc8207`. The GitHub connector could not retrieve the bundle asset bytes. Immutable parent manifest contents and exact DeepSeek bank mapping remain unrecovered. Do not use release 485707276; it is outside the authorization.
+- Real model shards/tensors acquired/imported: 0/0; DeepSeek/Qwen tensors imported: 0/0; imported coefficients: 0; source tensor hashes: none; real candidate banks/checkpoints: 0; checkpoint reads/writes: 0/0; Batch 3 changes/submissions: 0/0; GPU/paid compute: 0/0.
+- Inventory remains 27 banks / 617,426,443 semantic coefficients. No Qwen4 28th bank is claimed.
+- Next: recover authorized V9B bundle and immutable parent manifest; recover actual DeepSeek peer ID/mapping; test range reads against exact pinned source revisions; verify real tensor shapes/hashes and numerical decoding; collect paired source/student activations; then use existing admitted CPU lane for matched 27-vs-28 intelligence, retention, routing/interference and efficiency experiments. H-004/H-006 and single-lane gates remain binding. Do not alter Batch 3, Qwen480, existing banks, checkpoints, optimizer/RNG state or promotion controls.
