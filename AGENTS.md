@@ -283,3 +283,8 @@ Hard gates before first native delta:
 - Do not use Files API 3.0 until its availability in this Free Edition workspace is explicitly verified. No Databricks CPU job may be submitted while Claude's Batch 2/shared lease is active or unresolved.
 
 This amendment does not authorize Databricks compute, GPU, paid services, a new scheduler, inference, or any extension of the temporary read-only V9B GitHub workflow exception beyond its 2027-01-01 00:00 IST expiry. The original checkpoint remains immutable and private.
+
+
+## Branch-scoped owner authorization: native adaptive research implementation (2026-12-25)
+
+The repository owner explicitly authorizes ChatGPT to modify native architecture source, scientific evaluators, tests, configurations, controller workflows, AGENTS.md and HANDOFF.md on the isolated branch `research/native-adaptive-audit-20261225`, commit and push changes, run offline tests and GitHub Actions, and update draft PR #107. This authorization supersedes human-review prerequisites for development changes on this branch only. It does not authorize checkpoint payload access, Databricks job submission, live compute, checkpoint promotion, production deployment, merge to main, or changes to Claude-owned and AntiGravity-owned work. Keep checkpoint custody fail-closed and preserve zero additional spend / CPU-only limits.
