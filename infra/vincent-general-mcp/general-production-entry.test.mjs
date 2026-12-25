@@ -8,7 +8,7 @@ test('preserves the active autonomous scheduled tick', async () => {
   const match = source.match(/async scheduled\(_event,env,ctx\)\{[^}]+\}/);
   assert.ok(match, 'scheduled handler must remain in the production entry');
   const fnSource = match[0].replace('async scheduled', 'async function scheduled');
-  const handler = new Function('return (' + fnSource + ')')();
+  const handler = new Function('sharedJournal', 'return (' + fnSource + ')')(env => env.VINCENT_GPU_JOURNAL.getByName('vincent-secondary-gpu'));
 
   let tickCount = 0;
   let waited = null;
