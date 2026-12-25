@@ -6,7 +6,7 @@ export const CHECKPOINT_SCOPE = 'vincent:checkpoint:read';
 
 export function checkpointAuthorizationStatus(payload, verifiedCheckpointScope) {
   const scopeList = typeof payload?.scope === 'string'
-    ? payload.scope.split(/\\s+/).filter(Boolean)
+    ? payload.scope.split(/\s+/).filter(Boolean)
     : [];
   const scopeClaimPresent = scopeList.includes(CHECKPOINT_SCOPE);
   const permissionsClaimPresent = Array.isArray(payload?.permissions)
