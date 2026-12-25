@@ -277,6 +277,41 @@ class HeterogeneousPeerBranch(nn.Module):
         return self.branch_scale * self.branch_norm(projected)
 
 
+def apply_training_exploration_floor(
+    gates: torch.Tensor,
+    probs: torch.Tensor,
+    target_idx: int,
+    epsilon: float,
+) -> torch.Tensor:
+    """Give one newly appended peer a differentiable minimum route during training.
+
+    Existing sparse gates are renormalized over non-target peers. The target's
+    route is epsilon + (1-epsilon)*softmax_probability, so the target always
+    receives a gradient-bearing path even when top-k initially excludes it.
+    """
+    if gates.shape != probs.shape or gates.ndim < 2:
+        raise ValueError("gates and probs must have the same [..., peers] shape")
+    if not 0 <= target_idx < gates.shape[-1]:
+        raise ValueError("target_idx is outside the peer dimension")
+    if not 0.0 <= epsilon < 1.0:
+        raise ValueError("epsilon must be in [0, 1)")
+    if epsilon == 0.0:
+        return gates
+
+    target_mask = F.one_hot(
+        torch.full(gates.shape[:-1], target_idx, device=gates.device, dtype=torch.long),
+        num_classes=gates.shape[-1],
+    ).to(dtype=gates.dtype)
+    other_gates = gates * (1.0 - target_mask)
+    other_mass = other_gates.sum(dim=-1, keepdim=True)
+    target_prob = probs[..., target_idx : target_idx + 1].clamp(0.0, 1.0)
+    target_gate = epsilon + (1.0 - epsilon) * target_prob
+    redistributed = other_gates / other_mass.clamp_min(1e-8) * (1.0 - target_gate)
+    explored = redistributed + target_mask * target_gate
+    # If top-k=1 already selected the target, preserve the original unit gate.
+    return torch.where(other_mass > 1e-8, explored, gates)
+
+
 class HeterogeneousPeerMoELayer(nn.Module):
     """Native Transformer block: VincentLatentAttention + Learned Peer MoE Routing."""
 
@@ -308,6 +343,17 @@ class HeterogeneousPeerMoELayer(nn.Module):
         self.num_peers = len(self.peers)
         self.top_k = min(top_k, self.num_peers) if top_k is not None else self.num_peers
         self.router = nn.Linear(d_model, self.num_peers, bias=False)
+        self.training_exploration_peer_idx: Optional[int] = None
+        self.training_exploration_eps = 0.0
+
+    def set_training_exploration(self, peer_idx: Optional[int], epsilon: float = 0.0) -> None:
+        """Configure a route floor that is active only while this layer is training."""
+        if peer_idx is not None and not 0 <= peer_idx < self.num_peers:
+            raise ValueError("training exploration peer index is outside the layer")
+        if not 0.0 <= epsilon < 1.0:
+            raise ValueError("training exploration epsilon must be in [0, 1)")
+        self.training_exploration_peer_idx = peer_idx
+        self.training_exploration_eps = float(epsilon) if peer_idx is not None else 0.0
 
     def forward(
         self,
@@ -335,6 +381,17 @@ class HeterogeneousPeerMoELayer(nn.Module):
             mean_prob = probs.mean(dim=(0, 1))
             top1_frac = F.one_hot(probs.argmax(dim=-1), num_classes=self.num_peers).float().mean(dim=(0, 1))
             aux_loss = self.num_peers * torch.sum(mean_prob * top1_frac)
+
+        target_idx = self.training_exploration_peer_idx
+        if (
+            self.training
+            and target_idx is not None
+            and self.training_exploration_eps > 0.0
+            and (omit_peer is None or self.peer_ids[target_idx] != omit_peer)
+        ):
+            gates = apply_training_exploration_floor(
+                gates, probs, target_idx, self.training_exploration_eps
+            )
 
         mixed = torch.zeros_like(h)
         routing_weights: Dict[str, float] = {}
