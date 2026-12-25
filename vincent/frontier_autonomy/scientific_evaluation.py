@@ -258,6 +258,9 @@ def run_matched_seed_comparisons(
     heldout_batches: Sequence[Tuple[torch.Tensor, torch.Tensor]],
     retention_batches: Sequence[Tuple[torch.Tensor, torch.Tensor]],
     isolated_peak_rss: Callable[[nn.Module, int, str], int],
+    reasoning_tasks: Sequence[Dict[str, Any]] | None = None,
+    reasoning_predict: Callable[[nn.Module, Any], str] | None = None,
+    reasoning_scorer: Callable[[str, str], bool] | None = None,
 ) -> List[SeedComparison]:
     """Run paired control/treatment arms from identical per-seed initialization.
 
@@ -267,6 +270,8 @@ def run_matched_seed_comparisons(
     """
     if len(seeds) < 5 or len(set(seeds)) != len(seeds):
         raise ValueError("At least five unique paired seeds are required")
+    if (reasoning_tasks is None) != (reasoning_predict is None):
+        raise ValueError("reasoning_tasks and reasoning_predict must be supplied together")
     rows: List[SeedComparison] = []
     for seed in seeds:
         control = build_model(int(seed))
@@ -279,8 +284,16 @@ def run_matched_seed_comparisons(
             raise ValueError(f"Matched arms do not share identical initialization for seed {seed}")
         train_arm(control, int(seed), "control")
         train_arm(treatment, int(seed), "treatment")
-        control_task = evaluate_task_accuracy(control, heldout_batches)
-        treatment_task = evaluate_task_accuracy(treatment, heldout_batches)
+        if reasoning_tasks is not None and reasoning_predict is not None:
+            control_task_accuracy = evaluate_reasoning_tasks(
+                lambda prompt: reasoning_predict(control, prompt), reasoning_tasks, scorer=reasoning_scorer
+            ).accuracy
+            treatment_task_accuracy = evaluate_reasoning_tasks(
+                lambda prompt: reasoning_predict(treatment, prompt), reasoning_tasks, scorer=reasoning_scorer
+            ).accuracy
+        else:
+            control_task_accuracy = evaluate_task_accuracy(control, heldout_batches).accuracy
+            treatment_task_accuracy = evaluate_task_accuracy(treatment, heldout_batches).accuracy
         control_retention = evaluate_retention_cross_entropy(control, retention_batches)
         treatment_retention = evaluate_retention_cross_entropy(treatment, retention_batches)
         control_bench = benchmark_inference(
@@ -291,8 +304,8 @@ def run_matched_seed_comparisons(
         )
         rows.append(SeedComparison(
             seed=int(seed),
-            baseline_accuracy=control_task.accuracy,
-            candidate_accuracy=treatment_task.accuracy,
+            baseline_accuracy=control_task_accuracy,
+            candidate_accuracy=treatment_task_accuracy,
             baseline_retention_ce=control_retention.cross_entropy,
             candidate_retention_ce=treatment_retention.cross_entropy,
             baseline_throughput=control_bench.examples_per_second,
