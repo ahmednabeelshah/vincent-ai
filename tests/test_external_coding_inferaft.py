@@ -98,7 +98,23 @@ class DailyTokenLedgerTests(unittest.TestCase):
         self.assertEqual(snap["daily_allowance"], 5_000_000)
         self.assertEqual(snap["vincent_cap"], 3_000_000)
         self.assertEqual(snap["personal_reserve"], 2_000_000)
-        self.assertEqual(snap["safe_remaining_tokens"], 3_000_000)
+        self.assertEqual(snap["rolling_5h_cap"], 2_000_000)
+        self.assertEqual(snap["safe_remaining_tokens"], 2_000_000)
+
+    def test_rolling_5h_window_enforces_cap_and_recovers(self):
+        t = [1_798_200_000.0]
+        led = DailyTokenLedger(self.state, clock=lambda: t[0])
+        r = led.reserve(1_900_000, run_id="burst-1")
+        led.reconcile(r, prompt_tokens=1_000_000, completion_tokens=900_000)
+        self.assertEqual(led.snapshot()["rolling_5h_used_tokens"], 1_900_000)
+        self.assertEqual(led.snapshot()["safe_remaining_tokens"], 100_000)
+        with self.assertRaises(QuotaExceededError):
+            led.reserve(200_000, run_id="burst-2")
+        # Advance 5h + 1s: rolling window releases, 3M/day cap leaves 1.1M.
+        t[0] += 5 * 3600 + 1
+        snap = led.snapshot()
+        self.assertEqual(snap["rolling_5h_used_tokens"], 0)
+        self.assertEqual(snap["safe_remaining_tokens"], 1_100_000)
 
     def test_rejects_cap_plus_reserve_exceeding_allowance(self):
         with self.assertRaises(ValueError):

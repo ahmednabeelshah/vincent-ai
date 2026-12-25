@@ -1,3 +1,12 @@
+## External Coding Recovery v2 (2M/5h Rolling Quota & PR #105 Finding), 2026-12-25 UTC
+
+- Inspected PR #105 (`research/external-coding-recovery-20261224`, head `94e231c`): confirmed `vincent/external_coding/quota.py` has `0` additions and `844` deletions (wiped empty). Do not merge PR #105.
+- Created clean isolated branch `research/external-coding-recovery-v2-20261225` from `main` (`633d455`) preserving the intact 844-line `quota.py`.
+- Implemented conservative rolling 2M/5-hour quota enforcement (`INFERAFT_ROLLING_5H_CAP = 2_000_000`, `INFERAFT_ROLLING_5H_WINDOW_SECONDS = 5 * 3600`, `rolling_events` pruning, `_rolling_5h_used()`, exposed in snapshots) alongside the 3M/day Vincent cap and 2M personal reserve in `vincent/external_coding/quota.py`.
+- Reduced verification `max_tokens` from `16_384` to `6_144` in `vincent/external_coding/inferaft.py` to curb token burn while preserving concise blind acceptance-test output.
+- Added `test_rolling_5h_window_enforces_cap_and_recovers` in `tests/test_external_coding_inferaft.py` and updated fresh-day `safe_remaining_tokens` expectation to `2_000_000`.
+- Reconciled state: `journal.json` shows `active: None`, `inferaft-quota.json` recorded `499,657` used for `2026-12-24` (incl. `50,000` uncertain charge for cancelled run `51637948681`), UTC `2026-12-25` reset ready, recent scheduled controller runs (`51696405132`..`51688674351`) green.
+
 ## Autonomous DeepSeek Activation and Self-Improvement Deployment, 2026-12-24
 
 - Merged PR [#102](https://github.com/ahmednabeelshah/vincent-ai/pull/102) (`98bd71e`, CI `51624521781` SUCCESS) at `ee2ddaa`, PR [#104](https://github.com/ahmednabeelshah/vincent-ai/pull/104) (`086d12e`, CI `51636460964` 6/6 jobs SUCCESS including Docker `network=none` read-only sandbox) at `18679d4`, plus live-run fixes `c30c3e6` (verification `max_tokens` 12,288, `openrouter/free` fallback, single-scope structured marker parsing, meta-test discovery exclusion) and `411578d` (wall-clock SSE stream deadline, 90s blind acceptance budget, 15m `external-coding-propose` job timeout).
