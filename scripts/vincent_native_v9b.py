@@ -1706,7 +1706,9 @@ def run_hypothesis(
         r["candidate"]["heldout_ce"] / max(r["baseline"]["heldout_ce"], 1e-12)
         for r in results
     ), 6)
-    if kind == "H-006":
+    if not summary["paired_rng"]:
+        summary["status"] = "REJECTED"
+    elif kind == "H-006":
         ratio = summary["optimizer_state_ratio_vs_fp32_adam"]
         retention_ok = summary["retention_ce_delta_mean"] <= 0.10
         parity_ci = ci[0] >= -1.5 and ci[1] <= 1.5
