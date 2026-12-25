@@ -52,7 +52,7 @@ DEEPSEEK_1214_REPLACEMENT_SPEC = IntegratedBankSpec(
     layer=0,
     peer_idx=6,
     replaces_repo="deepseek-ai/DeepSeek-V4.1-Flash-1017",
-    pinned_revision="main",
+    pinned_revision="8108c1f477ea07125394e8be834696f6f9b13cfe",
 )
 
 # V9B layer 0 has 9 peers (indices 0..8, where peer[8] is MiniMaxAI/MiniMax-M2.5).
@@ -64,7 +64,7 @@ QWEN4_BANK28_SPEC = IntegratedBankSpec(
     layer=0,
     peer_idx=9,
     replaces_repo=None,
-    pinned_revision="main",
+    pinned_revision="c93e56b88723044caa5fb44d752795e41f7a0cc8",
 )
 
 CANONICAL_BANK_SPECS: dict[str, IntegratedBankSpec] = {
