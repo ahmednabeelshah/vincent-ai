@@ -9,7 +9,7 @@ const VOLUMES = Object.freeze({
 const DEFAULT_VOLUME = 'checkpoint_sync';
 const MAX_MANIFEST_BYTES = 4 * 1024 * 1024;
 const TOKEN_MAX_BYTES = 64 * 1024;
-const tokenOK = x => typeof x === 'string' && x.length > 0 && x.length <= 16384 && !/\\s/.test(x);
+const tokenOK = x => typeof x === 'string' && x.length > 0 && x.length <= 16384 && !/\s/.test(x);
 
 async function readBounded(response, maxBytes) {
   const reader = response.body?.getReader();
