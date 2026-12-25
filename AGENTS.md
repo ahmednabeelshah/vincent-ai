@@ -333,6 +333,8 @@ Final branch validation: 65 passed in 9.44s (run 51717974884); 2 persistent-cach
 - The 900-second native research lane and existing Inferaft/DeepSeek shared-ledger adapter remain offline-tested only. No live DeepSeek call, quota reservation, scheduler activation or Telegram report occurred. Require a verified shared quota snapshot (5M daily / 2M rolling five-hour), active-campaign inventory and free CPU lease before live activation.
 ## Checkpoint OAuth authorization and custody boundary (owner continuation, 2026-12-25)
 
+- Databricks checkpoint export OAuth tokens must be requested with the narrow `files:read` scope, never `all-apis`. Keep the service principal's Unity Catalog privileges separate from OAuth API scopes. Read-only file access must use GET/HEAD only, strict path allowlists, bounded payloads, and sanitized integrity receipts. Confirm ₹0 data-transfer cost before any production read.
+
 - The Vincent General MCP Worker verifies delegated scopes from the signed JWT `scope` claim. The separate `permissions[]` field is the Auth0 RBAC projection and is not interchangeable with scope.
 - Never infer checkpoint authorization from an unverified JWT payload. The checkpoint scope must pass the existing signature, issuer, subject, client, audience, lifetime and scope verifier.
 - A scope-only token can be legitimately authorized while the optional RBAC `permissions[]` claim is absent. Report these separately; do not silently synthesize a token claim.
