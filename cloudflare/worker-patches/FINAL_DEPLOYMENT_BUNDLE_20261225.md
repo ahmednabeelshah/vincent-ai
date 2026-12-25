@@ -9,7 +9,7 @@ Status: **FULLY ASSEMBLED & TESTED (`7/7` pass, `0` skip, `0` fail)**, **NOT dep
 | `infra/vincent-general-mcp/general-worker.mjs` | `df58f0d53e919c88094ff4f4f6479b339892d39d031193896ed80dde4f26b402` |
 | `infra/vincent-general-mcp/general-journal-do.mjs` | `d919c6b46a83031cb9a10f8eb886c08cac2bbe40ca0e290c9d87dbda9a453b4e` |
 | `infra/vincent-general-mcp/general-databricks-transport.mjs` | `71ec694d895b82532df8bcdbd9e7475a896cfc6d061602745a8d95958532a11f` |
-| `infra/vincent-general-mcp/general-production-entry.mjs` | `0ecde7968ba418a7fb41eb60b8e235c158e870ac6c59c3ac2ef0f9f5a9c37188` |
+| `infra/vincent-general-mcp/general-production-entry.mjs` | `b02fbdff61bcf23ab7e5a2a46c99a7bf45b82554bedfc4bc42ce15f6c0f7af1e` |
 | `infra/vincent-general-mcp/run-registration.mjs` | `af389aba34113f167626f73074856d3b5d70528695fbe2583e6c48da3e7ecaa8` |
 | `infra/vincent-general-mcp/checkpoint-read-only.mjs` | `b2f6e1337947b77e863b90266efbbd5e83bac00f9203123082e55a8cfe45a80b` |
 | `infra/vincent-general-mcp/checkpoint-authz.mjs` | `5d5b41decc5bb7386b075bbae87c6db7c903c20797f072d123ef442240a63a14` |
