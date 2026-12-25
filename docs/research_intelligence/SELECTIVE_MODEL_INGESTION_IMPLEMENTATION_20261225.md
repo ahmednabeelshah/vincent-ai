@@ -228,3 +228,12 @@ The current Library listing contains eight files and only one archive, `Handoff.
 Both were exercised with a small `d_model=16` fixture and synthetic paired activations. The source expert weights were real; the Vincent-side activation pairs were not. Held-out output cosine was only 0.286 for DeepSeek and 0.432 for Qwen4 (input cosine 0.720 and 0.730 respectively). This is a successful mechanical adapter/contribution smoke test, **not** an accepted calibration, not full native model integration, and not an intelligence result. The low held-out output alignment is evidence that the tiny synthetic calibration is inadequate; it must not be hidden or promoted. Real parent/student activations and representative evaluation data are required.
 
 The full per-branch quantization, calibration and output receipts are in `docs/research_intelligence/NATIVE_BANK_CANDIDATE_INVENTORY_20261225.json`.
+
+
+## Latest implementation CI and unified workflow
+
+- [Selective ingestion push run 51759073182](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51759073182) and [PR run 51759078634](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51759078634) both completed SUCCESS at code head `5655d43f47a15728ab86529c6d0c135decd7851e`. They passed all 23 CPU tests, compileall, actual pinned model range extraction, tokenizer byte alignment, real-weight paired adapter load, and measurable output-vs-zeroed-expert checks.
+- [Compiled artifact cache CPU run 51759078667](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51759078667) completed SUCCESS.
+- [Unified workflow 51759078633](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51759078633) completed SUCCESS for contracts and offline coding checks. Native continuation admission, live Inferaft, live claim/cycle/propose/test/publish were skipped. No native checkpoint workflow ran.
+- Notebook review gate [51758233049](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758233049) completed SUCCESS; it skipped the absent private archive and passed the workflow-scope self-check and authorization/executor regression.
+- Implementation commit: `5655d43f47a15728ab86529c6d0c135decd7851e`. Current PR #123 branch head after documentation receipts: `5bebfac0525c693f63300ae3572c700014257ae7`. PRs #120, #121 and #123 remain draft/open; no merge.
