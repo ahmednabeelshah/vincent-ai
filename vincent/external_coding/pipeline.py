@@ -376,7 +376,7 @@ class ExternalCodingPipeline:
         verdict=str(value.get("verdict","")).upper() if isinstance(value,Mapping) else ""
         return verdict if verdict in ("PASS","FAIL") else "INCONCLUSIVE"
     def propose(self, *, task_id,task,context,base_sha,editable_paths,fingerprint,
-                prior_patch="",test_feedback="",cycle_seconds=540.0, static_validate=None, regenerate_malformed=False, function_replacement=None, structured_replacement=None, resume_stage=None):
+                prior_patch="",test_feedback="",cycle_seconds=540.0, static_validate=None, regenerate_malformed=False, function_replacement=None, structured_replacement=None, resume_stage=None, after_analysis=None):
         if not task.strip(): raise ValueError("Task cannot be empty")
         assert_public_text(task,"task"); assert_public_text(context,"repository context")
         if test_feedback: assert_public_text(test_feedback,"test feedback")
@@ -390,7 +390,9 @@ class ExternalCodingPipeline:
         self.last_valid_patch = ""
         self.last_valid_patch_sha256 = None
         self.last_static_passed = False
-        resumed = False
+        resumed_review = False
+        resumed_generation = False
+        models={}; usage={}
         if isinstance(resume_stage, Mapping) and resume_stage.get("stage") == "review":
             r_patch = str(resume_stage.get("patch") or "")
             r_analysis = str(resume_stage.get("analysis") or "")
@@ -416,33 +418,45 @@ class ExternalCodingPipeline:
                 self.last_valid_patch_sha256 = patch_sha
                 self.stage_status["generation"] = True
                 output_contract = "Return one complete unified git diff only."
-                resumed = True
-        if not resumed:
-            models={}; usage={}
-            if test_feedback:
-                analysis=self._call("analysis","debugging",[
-                    {"role":"system","content":system},
-                    {"role":"user","content":f"Diagnose this independent CPU test failure with concise root causes and corrections.\nTask:\n{task}\nPrevious patch:\n{prior_patch}\nSanitized feedback:\n{test_feedback}"}],deadline=deadline)
-                models["debugging"]=analysis.model; usage["debugging"]=_usage(analysis)
-                self.models=dict(models); self.usage=dict(usage)
-            else:
-                analysis=self._call("analysis","reasoning",[
-                    {"role":"system","content":system},
-                    {"role":"user","content":(
-                        "Before any code, give concise structured analysis with: "
-                        "(1) exact measurable bottleneck (hot loop, O(n^2) step, redundant allocation/copy, or real bug); "
-                        "(2) concrete baseline target (either >=10% paired wall-time reduction on the full test suite or turning a reproducible failure into pass); "
-                        "(3) invariants and edge cases that must remain identical; "
-                        "(4) one distinct alternative hypothesis if the primary idea cannot clear the >=10% gate. No code.\n"
-                        f"Task:\n{task}\nContext:\n{context}"
-                    )}],deadline=deadline)
-                models["reasoning"]=analysis.model; usage["reasoning"]=_usage(analysis)
-                self.models=dict(models); self.usage=dict(usage)
-            assert_public_text(analysis.text,"model analysis")
-            self.last_analysis_text = analysis.text
+                resumed_review = True
+        elif isinstance(resume_stage, Mapping) and resume_stage.get("stage") == "generation":
+            r_analysis = str(resume_stage.get("analysis") or "")
+            if r_analysis.strip():
+                assert_public_text(r_analysis, "resumed analysis")
+                models = dict(resume_stage.get("models") or {})
+                usage = dict(resume_stage.get("usage") or {})
+                self.models = dict(models)
+                self.usage = dict(usage)
+                self.last_analysis_text = r_analysis
+                resumed_generation = True
+        if not resumed_review:
+            if not resumed_generation:
+                if test_feedback:
+                    analysis=self._call("analysis","debugging",[
+                        {"role":"system","content":system},
+                        {"role":"user","content":f"Diagnose this independent CPU test failure with concise root causes and corrections.\nTask:\n{task}\nPrevious patch:\n{prior_patch}\nSanitized feedback:\n{test_feedback}"}],deadline=deadline)
+                    models["debugging"]=analysis.model; usage["debugging"]=_usage(analysis)
+                    self.models=dict(models); self.usage=dict(usage)
+                else:
+                    analysis=self._call("analysis","reasoning",[
+                        {"role":"system","content":system},
+                        {"role":"user","content":(
+                            "Before any code, give concise structured analysis with: "
+                            "(1) exact measurable bottleneck (hot loop, O(n^2) step, redundant allocation/copy, or real bug); "
+                            "(2) concrete baseline target (either >=10% paired wall-time reduction on the full test suite or turning a reproducible failure into pass); "
+                            "(3) invariants and edge cases that must remain identical; "
+                            "(4) one distinct alternative hypothesis if the primary idea cannot clear the >=10% gate. No code.\n"
+                            f"Task:\n{task}\nContext:\n{context}"
+                        )}],deadline=deadline)
+                    models["reasoning"]=analysis.model; usage["reasoning"]=_usage(analysis)
+                    self.models=dict(models); self.usage=dict(usage)
+                assert_public_text(analysis.text,"model analysis")
+                self.last_analysis_text = analysis.text
+            if after_analysis is not None:
+                after_analysis(self.last_analysis_text)
             prompt=("Return one complete unified git diff only. Do not execute code, edit tests, workflows, credentials, "
                     "checkpoints, model weights, native research state, or files outside this allowlist. Do not invent tests.\n"
-                    f"Task:\n{task}\nAnalysis:\n{analysis.text}\nAllowlist:\n{json.dumps(allowed)}\nContext:\n{context}")
+                    f"Task:\n{task}\nAnalysis:\n{self.last_analysis_text}\nAllowlist:\n{json.dumps(allowed)}\nContext:\n{context}")
             if structured_replacement is not None:
                 from .structured import instruction
                 output_contract = instruction(structured_replacement["scopes"])
