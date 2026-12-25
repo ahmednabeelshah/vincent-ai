@@ -18,9 +18,10 @@ from tokenizers import Tokenizer
 from vincent.model_ingestion.native_ingestion import (
     HTTPRangeSource, align_token_byte_spans, build_isolated_candidate, decode_deepseek_expert,
     extract_qwen4_expert, extracted_to_torch, read_safetensors_index,
-    split_qwen4_expert,
+    split_qwen4_expert, swiglu_expert_forward,
 )
 from vincent.neural_fusion.vincent_native.tokenizer import VincentNeutralTokenizer
+from vincent.neural_fusion.vincent_native.architecture import HeterogeneousPeerBranch
 
 PARENT_MANIFEST_SHA256 = "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661"
 DEEPSEEK = {
@@ -183,6 +184,66 @@ def handle_receipt(handles: dict) -> dict:
     }
 
 
+
+def exercise_real_weight_adapter(repo: str, revision: str, tensors: dict,
+        hidden_size: int, intermediate_size: int, swiglu_limit: float) -> dict:
+    """Load actual extracted weights into the production peer adapter.
+
+    Bridge pairs are deterministic synthetic fixtures because private parent
+    activations are not accessible. The source expert outputs are computed from
+    the actual extracted weights. This is a mechanical integration smoke test,
+    not a native intelligence or retention benchmark.
+    """
+    torch.manual_seed(20261225)
+    d_model, rows, train_count = 16, 8, 6
+    vincent_input = torch.randn(rows, d_model)
+    source_map = torch.randn(hidden_size, d_model) / (d_model ** 0.5)
+    source_input = vincent_input @ source_map.T
+    gate = tensors["gate_proj.weight"].float()
+    up = tensors["up_proj.weight"].float()
+    down = tensors["down_proj.weight"].float()
+    source_output = swiglu_expert_forward(source_input, gate, up, down, swiglu_limit=swiglu_limit)
+    target_map = torch.randn(d_model, hidden_size) / (hidden_size ** 0.5)
+    vincent_output = source_output @ target_map.T
+    pairs = {
+        "vincent_input": vincent_input, "source_input": source_input,
+        "source_output": source_output, "vincent_output": vincent_output,
+        "train_count": train_count,
+        "train_ids": [f"train-{i}" for i in range(train_count)],
+        "heldout_ids": [f"heldout-{i}" for i in range(rows-train_count)],
+    }
+    spec = {"repo": repo, "revision": revision, "kind": "swiglu_expert_paired",
+        "in_dim": hidden_size, "mid_dim": intermediate_size, "out_dim": hidden_size,
+        "swiglu_limit": swiglu_limit}
+    branch = HeterogeneousPeerBranch(spec, d_model, use_int8=True)
+    stats = branch.load_peer_tensors(tensors, paired_activations=pairs)
+    x = torch.randn(2, d_model)
+    with torch.no_grad():
+        output = branch(x)
+        saved = {name: getattr(branch, name + "_q").clone() for name in ("gate", "up", "down")}
+        for name in saved:
+            getattr(branch, name + "_q").zero_()
+        zero_output = branch(x)
+        for name, value in saved.items():
+            getattr(branch, name + "_q").copy_(value)
+    contribution = float(torch.linalg.vector_norm(output-zero_output))
+    if not torch.isfinite(output).all() or contribution <= 1e-6:
+        raise RuntimeError("Actual extracted weights did not make a finite measurable adapter contribution")
+    return {
+        "adapter_kind": "swiglu_expert_paired",
+        "adapter_d_model_fixture": d_model,
+        "actual_source_expert_forward": True,
+        "paired_activation_source": "synthetic deterministic fixture; not parent checkpoint activations",
+        "input_calibration": stats["paired_alignment"],
+        "quantization": stats["quantization"],
+        "output_shape": list(output.shape),
+        "output_sha256": hashlib.sha256(output.contiguous().view(torch.uint8).numpy().tobytes()).hexdigest(),
+        "contribution_l2_vs_zeroed_expert": contribution,
+        "finite": bool(torch.isfinite(output).all()),
+        "promotable": False,
+    }
+
+
 def main():
     torch.set_num_threads(2)
 
@@ -217,6 +278,9 @@ def main():
         source_model=DEEPSEEK["repo"], source_revision=DEEPSEEK["revision"],
         parent_manifest_sha256=PARENT_MANIFEST_SHA256, tensors=deepseek_candidate_tensors,
     )
+    deepseek_adapter_smoke = exercise_real_weight_adapter(
+        DEEPSEEK["repo"], DEEPSEEK["revision"], deepseek_candidate_tensors,
+        dt["hidden_size"], dt["moe_intermediate_size"], dt["swiglu_limit"])
     del deepseek_tensors, deepseek_candidate_tensors
 
     # Qwen4: one real fused expert, gate/up split from the publisher tensor.
@@ -250,6 +314,9 @@ def main():
         source_model=QWEN["repo"], source_revision=QWEN["revision"],
         parent_manifest_sha256=PARENT_MANIFEST_SHA256, tensors=qwen_tensors,
     )
+    qwen_adapter_smoke = exercise_real_weight_adapter(
+        QWEN["repo"], QWEN["revision"], qwen_tensors,
+        qt["hidden_size"], qt["moe_intermediate_size"], 0.0)
 
     receipt = {
         "status": "PUBLIC_SOURCE_TENSORS_EXTRACTED_AND_STAGED_IN_MEMORY",
@@ -264,6 +331,7 @@ def main():
             "layer": 0, "expert": 0, "swiglu_limit": dt["swiglu_limit"],
             "tokenizer_byte_alignment": deepseek_tokenizer_receipt,
             "raw_packed_and_scale_receipts": deepseek_decode_receipts,
+            "adapter_smoke": deepseek_adapter_smoke,
             "candidate": {
                 "tensor_count": len(deepseek_candidate.tensors),
                 "logical_coefficients": deepseek_candidate.semantic_coefficients,
@@ -283,6 +351,7 @@ def main():
             "raw_tensor_sha256": {
                 qgate: qgate_raw.sha256, qdown: qdown_raw.sha256,
             },
+            "adapter_smoke": qwen_adapter_smoke,
             "candidate": {
                 "tensor_count": len(qwen_candidate.tensors),
                 "logical_coefficients": qwen_candidate.semantic_coefficients,
