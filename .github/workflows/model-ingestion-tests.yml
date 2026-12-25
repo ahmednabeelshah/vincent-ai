@@ -38,7 +38,7 @@ jobs:
           "$RUNNER_TEMP/model-ingestion/bin/pip" install --disable-pip-version-check --no-cache-dir \
             --index-url https://download.pytorch.org/whl/cpu \
             --extra-index-url https://pypi.org/simple \
-            'torch==2.11.0+cpu'
+            'torch==2.11.0+cpu' 'numpy==2.2.6'
       - name: Run selective ingestion tests
         run: |
           "$RUNNER_TEMP/model-ingestion/bin/python" -m unittest discover -s tests -p 'test_native_ingestion.py' -v
