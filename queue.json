@@ -3139,7 +3139,7 @@
       "validation_note": "Baseline passes validate_python_source(); previous SECURITY_VALIDATION hold preserved."
     },
     {
-      "auto_recovery_attempts": 0,
+      "auto_recovery_attempts": 1,
       "context_paths": [
         "tests/test_ws_arch.py",
         "vincent/research/arch/models.py"
@@ -3202,6 +3202,7 @@
         "patch_sha256": "42b95a790b97bb719e91fdfc50a62ad3616d41f9fde77cfbf6329f66001c28c8",
         "stage": "correction"
       },
+      "last_recovered_from": "CYCLE_DEADLINE",
       "logical_base_sha": "96c7280213847e30550bfadf6ef1b0d09071a89f",
       "logical_cycle_usage": {
         "input_tokens": 273857,
@@ -3219,12 +3220,11 @@
         "owner_authorized": true,
         "source": "Post-PR-137 requeue (CYCLE_BUDGET_REACHED non-fallback, adaptive max_tokens clamping, targeted PATCH_TRUNCATED_RESPONSE/PATCH_EMPTY hints; 2026-12-25)"
       },
-      "owner_authorized_live_cycle_completed_at": 1798216743,
       "owner_authorized_live_cycle_started_at": 1798214032,
-      "owner_authorized_live_cycles_started": 1,
+      "owner_authorized_live_cycles_started": 0,
       "provider_resume_count": 2,
       "provider_retry_attempts": 2,
-      "status": "REVIEW_HOLD",
+      "status": "QUEUED",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/research/arch/models.py:DecoderLM. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-45861b2a7a85c1583c995ad3c1c94cb4",
