@@ -798,10 +798,10 @@ Final branch validation: 65 passed in 9.44s (run 51717974884); 2 persistent-cach
 - Draft PR [#109](https://github.com/ahmednabeelshah/vincent-ai/pull/109), branch `feature/jarvis-kernel-20261225`, remains open and unmerged.
 - The provider-neutral kernel now uses explicit tool registration, exact scopes, plan-scoped approvals bound to `(plan_id, step_id)`, separate risk-policy toggles, idempotency keys, bounded sequential execution, no implicit retries, independent verification and verified-only memory writes.
 - A trusted host can receive ephemeral results through `result_sink`; raw tool results remain absent from receipts and memory records. No live connectors or production actions are registered by default.
-- Pinned cross-branch CI in native validation ran 13 JARVIS unit tests successfully at commit `239ad14`.
+- Pinned cross-branch CI in native validation ran 16 JARVIS tests successfully at commit `239ad14` (13 kernel tests plus 3 integration-contract tests).
 
 ### Final verification and boundaries
 
-- Native adaptive validation [run 51729424628](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51729424628): **80 Python tests passed**, **16 Node tests passed**, and **13 JARVIS tests passed** from the pinned isolated JARVIS commit.
+- Native adaptive validation [run 51730177988](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51730177988): **81 Python tests passed**, **16 Node tests passed**, and **16 JARVIS tests passed** (13 kernel plus 3 integration-contract tests) from the pinned isolated JARVIS commit.
 - Reviewed-research run [51729424595](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51729424595) remains failed at the missing frozen source-archive gate; it was not weakened or bypassed.
 - PR #107 and PR #109 remain draft/open/unmerged. No production Worker deployment, Databricks submission, checkpoint write/promotion, model/data publication, paid compute, GPU, merge to main, or Claude/AntiGravity modification occurred. Additional expenditure: INR 0.
