@@ -718,3 +718,10 @@ Implementation branch: `research/model-ingestion-selective-adapters-20261225` (b
 ### Matched experiment metric contract extension (2026-12-25 UTC)
 
 The matched comparison now explicitly requires native-intelligence score, task accuracy, retention score, routing agreement, routing-load skew, interference score, CPU-hours, wall time and peak RSS. Missing metrics fail closed; all quality/retention/routing/interference gates must pass, CPU-hours must improve, and wall/RSS must not regress. Promotion remains disabled. Latest local synthetic suite remains 11/11 passed; this does not replace real paired evaluation.
+
+
+### CI failure and correction (2026-12-25 UTC)
+
+- Latest metric-contract CI run 51748923013 failed during Python import because the required-metric list was inserted with literal escaped newline characters. This was a source syntax error, not a numerical test failure.
+- Corrected the source line breaks in commit `9d1587a46cd9f5790208c12550cfa3c79f59f8c6`; added an assertion that the experiment spec includes routing metrics in `afc15b57d9250804a3132dd0e4eb87b8d3abbf77`.
+- After correction, local CPU suite: 11/11 synthetic tests passed; compileall passed. A latest-head CI run has not yet been observed. The failed run must remain recorded as failed; do not overwrite it with the earlier green run.
