@@ -1702,7 +1702,8 @@ def run_hypothesis(
     elif kind == "H-004-FACTORED":
         ratio = summary["optimizer_state_ratio_vs_fp32_adam"]
         retention_ok = summary["retention_ce_delta_mean"] <= 0.10
-        parity_ci = ci[0] >= -1.5 and ci[1] <= 1.5
+        # Non-inferiority gate: genuine accuracy improvements remain eligible.
+        parity_ci = ci[0] >= -1.5
         speed_ratio = summary["candidate_cpu_seconds"] / max(
             summary["baseline_cpu_seconds_mean"], 1e-9
         )
