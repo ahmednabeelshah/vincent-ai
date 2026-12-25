@@ -71,7 +71,7 @@ REASONING_PROFILES: dict[str, dict[str, Any]] = {
     "reasoning": {"reasoning_effort": "high", "temperature": 0.2, "max_tokens": 16_384},
     "debugging": {"reasoning_effort": "high", "temperature": 0.1, "max_tokens": 16_384},
     "coding": {"reasoning_effort": "medium", "temperature": 0.1, "max_tokens": 32_768},
-    "verification": {"reasoning_effort": "low", "temperature": 0.0, "max_tokens": 16_384},
+    "verification": {"reasoning_effort": "low", "temperature": 0.0, "max_tokens": 6_144},
     "research": {"reasoning_effort": "high", "temperature": 0.3, "max_tokens": 16_384},
 }
 
@@ -446,6 +446,8 @@ class InferaftClient:
         self.last_telemetry: ProviderTelemetry | None = None
         self.request_guard: Callable[[], None] | None = None
         self.research_coding_model: str | None = None
+        self.cycle_token_budget: int | None = None
+        self.cycle_tokens_used: int = 0
 
     def __enter__(self):
         if not self._token:
@@ -648,6 +650,15 @@ class InferaftClient:
             if deadline is not None and time.monotonic() >= deadline:
                 raise ProviderError("Cycle continuation deadline reached", code="CYCLE_DEADLINE")
             req_timeout = timeout if deadline is None else min(timeout, max(1.0, deadline - time.monotonic()))
+            cycle_budget = getattr(self, "cycle_token_budget", None)
+            cycle_used = int(getattr(self, "cycle_tokens_used", 0) or 0)
+            if cycle_budget is not None and cycle_used + estimated_tokens > int(cycle_budget):
+                raise QuotaExceededError(
+                    "Adaptive cycle token budget reached",
+                    status_code=429,
+                    code="CYCLE_BUDGET_REACHED",
+                    retry_eligible=False,
+                )
             reservation = None
             if self.ledger is not None:
                 reservation = self.ledger.reserve(
@@ -655,6 +666,7 @@ class InferaftClient:
                     run_id=self.run_id or os.environ.get("GITHUB_RUN_ID", ""),
                     task_id=self.task_id,
                 )
+            attempt_charged = False
             try:
                 data, telemetry = self._http_request(
                     "/chat/completions", payload, method="POST", timeout=req_timeout, stream=stream
@@ -670,6 +682,12 @@ class InferaftClient:
                         uncertain_consumption=not before_send,
                         billing_blocked=(exc.code == "BILLING_REQUIRED"),
                     )
+                if not attempt_charged:
+                    charged_attempt = int(
+                        reservation.reserved_tokens if reservation is not None else estimated_tokens
+                    )
+                    self.cycle_tokens_used = int(getattr(self, "cycle_tokens_used", 0) or 0) + charged_attempt
+                    attempt_charged = True
                 # Gracefully strip optional OpenAI-extension fields once if HTTP 400 rejects them.
                 if exc.status_code == 400:
                     for opt in ("reasoning_effort", "stream_options", "response_format"):
@@ -697,6 +715,12 @@ class InferaftClient:
             except Exception:
                 if reservation is not None and self.ledger is not None:
                     self.ledger.reconcile(reservation, failed_before_send=True)
+                if not attempt_charged:
+                    charged_attempt = int(
+                        reservation.reserved_tokens if reservation is not None else estimated_tokens
+                    )
+                    self.cycle_tokens_used = int(getattr(self, "cycle_tokens_used", 0) or 0) + charged_attempt
+                    attempt_charged = True
                 raise
 
             usage = data.get("usage") if isinstance(data.get("usage"), Mapping) else {}
@@ -709,6 +733,12 @@ class InferaftClient:
                     completion_tokens=c_tok,
                     telemetry=telemetry,
                 )
+            if not attempt_charged:
+                used_now = p_tok + c_tok
+                self.cycle_tokens_used = int(getattr(self, "cycle_tokens_used", 0) or 0) + (
+                    used_now if used_now > 0 else int(estimated_tokens)
+                )
+                attempt_charged = True
             return data, telemetry
 
     def complete(

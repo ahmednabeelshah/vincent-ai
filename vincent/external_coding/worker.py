@@ -328,6 +328,15 @@ def _command_claim_with_lock(args) -> int:
             print(json.dumps({"claimed": False, "reason": getattr(exc, "code", "QUOTA_STATE_UNAVAILABLE")}))
             _emit_output(claimed=False, task_id="", target_branch="")
             return 0
+    # Enforce 15-minute DeepSeek research cadence while controller monitors every 5 minutes (0 tokens).
+    min_interval = int(os.environ.get("VINCENT_DEEPSEEK_MIN_INTERVAL_SECONDS", "900") or "900")
+    if min_interval > 0 and ((state / "inferaft-quota.json").is_file() or os.environ.get("INFERAFT_API_KEY")):
+        last_claim = float(journal.get("last_deepseek_claim_at") or 0.0)
+        if last_claim > 0 and (now - last_claim) < min_interval:
+            remaining_s = int(min_interval - (now - last_claim))
+            print(json.dumps({"claimed": False, "reason": "DEEPSEEK_CADENCE_COOLDOWN", "retry_in_seconds": remaining_s}))
+            _emit_output(claimed=False, task_id="", target_branch="")
+            return 0
     policy = standing.read_policy(state)
     if policy:
         status = standing.standing_status(state, queue, journal, policy)
@@ -446,6 +455,8 @@ def _command_claim_with_lock(args) -> int:
         "claimed_at": now,
         "expires_at": now + max(60, int(args.lease_seconds)),
     }
+    if (state / "inferaft-quota.json").is_file() or os.environ.get("INFERAFT_API_KEY"):
+        journal["last_deepseek_claim_at"] = now
     _write_json(queue_path, queue)
     _write_json(journal_path, journal)
     print(json.dumps({"claimed": True, "task_id": task.get("task_id"),
@@ -625,6 +636,51 @@ def command_propose(args) -> int:
     acceptance_test_source = ""
     acceptance_test_sha256 = None
     with client_obj as client:
+        cycle_token_budget = None
+        if (state / "inferaft-quota.json").is_file() or os.environ.get("INFERAFT_API_KEY"):
+            from .quota import (
+                DailyTokenLedger,
+                INFERAFT_DAILY_FREE_ALLOWANCE,
+                INFERAFT_DEFAULT_VINCENT_CAP,
+                INFERAFT_PERSONAL_RESERVE,
+            )
+
+            wf_count = len(task.get("weakness_findings") or [])
+            complexity = 1.0 + min(2.0, 0.25 * wf_count)
+            if task.get("generate_independent_acceptance_test"):
+                complexity += 0.5
+            try:
+                ledger = getattr(client, "ledger", None) or DailyTokenLedger(
+                    state,
+                    provider="inferaft",
+                    daily_allowance=INFERAFT_DAILY_FREE_ALLOWANCE,
+                    vincent_cap=INFERAFT_DEFAULT_VINCENT_CAP,
+                    personal_reserve=INFERAFT_PERSONAL_RESERVE,
+                )
+                ledger.ensure_safe_to_claim(min_tokens=1)
+                cycle_token_budget = ledger.adaptive_cycle_budget(complexity=complexity)
+            except QuotaExceededError:
+                raise
+            except (OSError, ValueError, TypeError, CodingEngineError) as exc:
+                raise QuotaExceededError(
+                    f"Quota or adaptive budget initialization failed: {type(exc).__name__}",
+                    status_code=None,
+                    code="QUOTA_STATE_UNAVAILABLE",
+                    retry_eligible=False,
+                ) from exc
+            if not isinstance(cycle_token_budget, int) or cycle_token_budget <= 0:
+                raise QuotaExceededError(
+                    "Adaptive cycle budget exhausted; deferring DeepSeek execution",
+                    status_code=429,
+                    code="QUOTA_OR_RATE_LIMIT",
+                    retry_eligible=True,
+                )
+            client.cycle_token_budget = cycle_token_budget
+            client.cycle_tokens_used = 0
+            for prov in getattr(client, "providers", None) or ():
+                if hasattr(prov, "cycle_token_budget") or hasattr(prov, "ledger"):
+                    prov.cycle_token_budget = cycle_token_budget
+                    prov.cycle_tokens_used = 0
         if experiment or restricted:
             route = standing.evidence_coding_route(_read_json(state / "queue.json"))
             if route:

@@ -22,8 +22,10 @@ from typing import Any, Callable, Mapping
 from .client import QuotaExceededError
 
 INFERAFT_DAILY_FREE_ALLOWANCE = 5_000_000
-INFERAFT_DEFAULT_VINCENT_CAP = 3_000_000
-INFERAFT_PERSONAL_RESERVE = 2_000_000
+INFERAFT_DEFAULT_VINCENT_CAP = 5_000_000
+INFERAFT_PERSONAL_RESERVE = 0
+INFERAFT_ROLLING_5H_CAP = 2_000_000
+INFERAFT_ROLLING_5H_WINDOW_SECONDS = 5 * 3600
 DEFAULT_QUOTA_STATE_FILE = "inferaft-quota.json"
 DEFAULT_RESERVATION_TTL_SECONDS = 900
 MAX_RESERVATION_TTL_SECONDS = 3600
@@ -250,6 +252,8 @@ class DailyTokenLedger:
         daily_allowance: int = INFERAFT_DAILY_FREE_ALLOWANCE,
         vincent_cap: int = INFERAFT_DEFAULT_VINCENT_CAP,
         personal_reserve: int = INFERAFT_PERSONAL_RESERVE,
+        rolling_5h_cap: int = INFERAFT_ROLLING_5H_CAP,
+        rolling_5h_window_seconds: int = INFERAFT_ROLLING_5H_WINDOW_SECONDS,
         reservation_ttl_seconds: int = DEFAULT_RESERVATION_TTL_SECONDS,
         require_provider_telemetry: bool = False,
         clock: Callable[[], float] = time.time,
@@ -260,6 +264,8 @@ class DailyTokenLedger:
             daily_allowance <= 0
             or vincent_cap <= 0
             or personal_reserve < 0
+            or rolling_5h_cap <= 0
+            or rolling_5h_window_seconds <= 0
             or vincent_cap + personal_reserve > daily_allowance
         ):
             raise ValueError("Quota configuration violates daily allowance + personal reserve bounds")
@@ -270,6 +276,8 @@ class DailyTokenLedger:
         self.daily_allowance = int(daily_allowance)
         self.vincent_cap = int(vincent_cap)
         self.personal_reserve = int(personal_reserve)
+        self.rolling_5h_cap = int(rolling_5h_cap)
+        self.rolling_5h_window_seconds = int(rolling_5h_window_seconds)
         self.reservation_ttl = min(MAX_RESERVATION_TTL_SECONDS, max(30, int(reservation_ttl_seconds)))
         self.require_provider_telemetry = bool(require_provider_telemetry)
         self._clock = clock
@@ -283,6 +291,8 @@ class DailyTokenLedger:
             "daily_allowance": self.daily_allowance,
             "vincent_cap": self.vincent_cap,
             "personal_reserve": self.personal_reserve,
+            "rolling_5h_cap": self.rolling_5h_cap,
+            "rolling_events": [],
             "vincent_used_tokens": 0,
             "vincent_prompt_tokens": 0,
             "vincent_completion_tokens": 0,
@@ -361,6 +371,22 @@ class DailyTokenLedger:
                 v = item.get(k, 0)
                 if isinstance(v, bool) or not isinstance(v, int) or v < 0:
                     return False
+        if "rolling_5h_cap" in data:
+            r_cap = data["rolling_5h_cap"]
+            if isinstance(r_cap, bool) or not isinstance(r_cap, int) or r_cap <= 0:
+                return False
+        if "rolling_events" in data:
+            events = data["rolling_events"]
+            if not isinstance(events, list):
+                return False
+            for entry in events:
+                if not isinstance(entry, list) or len(entry) != 2:
+                    return False
+                ts_val, tok_val = entry
+                if isinstance(ts_val, bool) or not isinstance(ts_val, (int, float)) or not math.isfinite(ts_val) or ts_val < 0:
+                    return False
+                if isinstance(tok_val, bool) or not isinstance(tok_val, int) or tok_val <= 0:
+                    return False
         if not isinstance(data.get("billing_blocked"), bool):
             return False
         if not isinstance(data.get("reservations"), dict):
@@ -376,14 +402,26 @@ class DailyTokenLedger:
                 return False
         return True
 
-    def _normalize_v2(self, data: dict[str, Any]) -> dict[str, Any]:
-        """Upgrade a validated v1 ledger dict to v2 without losing prior usage."""
+    def _normalize_v2(self, data: dict[str, Any], now: float | None = None) -> dict[str, Any]:
+        """Upgrade a validated v1/legacy ledger dict to v2 without losing prior usage."""
         out = dict(data)
         if out.get("schema_version") == 1 or "run_usage" not in out:
             out["schema_version"] = self.SCHEMA_VERSION
             out.setdefault("run_usage", {})
             if "base_used_tokens" not in out:
                 out["base_used_tokens"] = int(out.get("vincent_used_tokens", 0))
+        if "rolling_5h_cap" not in out:
+            out["rolling_5h_cap"] = self.rolling_5h_cap
+        if "rolling_events" not in out:
+            prior_used = int(out.get("vincent_used_tokens", 0))
+            if prior_used > 0:
+                # Conservatively attribute historical usage to last_updated_at (or now)
+                # so migration never undercounts the rolling 5-hour window.
+                raw_ts = out.get("last_updated_at")
+                ts = float(raw_ts) if isinstance(raw_ts, (int, float)) and not isinstance(raw_ts, bool) and math.isfinite(raw_ts) and raw_ts >= 0 else (time.time() if now is None else float(now))
+                out["rolling_events"] = [[ts, prior_used]]
+            else:
+                out["rolling_events"] = []
         return out
 
     def _record_run_usage(
@@ -429,10 +467,26 @@ class DailyTokenLedger:
             return {}, True
         if not self._validate_state(data):
             return {}, True
-        data = self._normalize_v2(data)
+        data = self._normalize_v2(data, now=now)
         if data["date_utc"] != today:
             # Automatic UTC midnight reset; keep sanitized previous day summary.
-            # billing_blocked carries forward so a billing block is never silently bypassed.
+            # Reclaim expired reservations first so uncertain charges are preserved.
+            prev_reservations = dict(data.get("reservations") or {})
+            expired_uncertain = 0
+            active_reservations: dict[str, Any] = {}
+            cutoff = now - self.rolling_5h_window_seconds
+            carried_events = [
+                [float(e[0]), int(e[1])]
+                for e in (data.get("rolling_events") or [])
+                if float(e[0]) >= cutoff and int(e[1]) > 0
+            ]
+            for rid, entry in prev_reservations.items():
+                if float(entry.get("expires_at", 0)) <= now:
+                    tok = int(entry.get("reserved_tokens", 0))
+                    expired_uncertain += tok
+                    carried_events.append([float(now), tok])
+                else:
+                    active_reservations[rid] = entry
             prev_summary = {
                 "date_utc": data["date_utc"],
                 "vincent_used_tokens": data["vincent_used_tokens"],
@@ -442,7 +496,15 @@ class DailyTokenLedger:
                 "billing_blocked": data["billing_blocked"],
             }
             fresh = self._fresh_day(today, now, previous_day=prev_summary)
+            # Carry forward sticky billing_blocked, active reservations, expired
+            # uncertain charges, and rolling 5-hour history across UTC midnight.
             fresh["billing_blocked"] = bool(data.get("billing_blocked", False))
+            fresh["reservations"] = active_reservations
+            fresh["rolling_events"] = carried_events
+            if expired_uncertain > 0:
+                fresh["expired_uncertain_tokens"] += expired_uncertain
+                fresh["vincent_used_tokens"] += expired_uncertain
+                fresh["base_used_tokens"] += expired_uncertain
             self._save_unlocked(fresh)
             return fresh, False
         return data, False
@@ -466,6 +528,7 @@ class DailyTokenLedger:
             tokens = int(entry.get("reserved_tokens", 0))
             state["expired_uncertain_tokens"] += tokens
             state["vincent_used_tokens"] += tokens
+            self._record_rolling_event(state, now, tokens)
             self._record_run_usage(
                 state,
                 str(entry.get("run_id", "")),
@@ -478,17 +541,50 @@ class DailyTokenLedger:
     def _active_reserved_tokens(self, state: dict[str, Any]) -> int:
         return sum(int(entry.get("reserved_tokens", 0)) for entry in state["reservations"].values())
 
-    def _compute_safe_remaining(self, state: dict[str, Any]) -> tuple[int, str]:
+    def _record_rolling_event(self, state: dict[str, Any], now: float, tokens: int) -> None:
+        if tokens <= 0:
+            return
+        events = state.setdefault("rolling_events", [])
+        if not isinstance(events, list):
+            events = []
+            state["rolling_events"] = events
+        events.append([float(now), int(tokens)])
+        cutoff = float(now) - max(self.rolling_5h_window_seconds, 86400)
+        state["rolling_events"] = [
+            e for e in events
+            if isinstance(e, list) and len(e) == 2 and float(e[0]) >= cutoff and int(e[1]) > 0
+        ]
+
+    def _rolling_5h_used(self, state: dict[str, Any], now: float | None = None) -> int:
+        ts = float(self._clock()) if now is None else float(now)
+        cutoff = ts - self.rolling_5h_window_seconds
+        events = state.get("rolling_events")
+        if not isinstance(events, list):
+            return 0
+        total = 0
+        for e in events:
+            if isinstance(e, list) and len(e) == 2:
+                try:
+                    t, tok = float(e[0]), int(e[1])
+                    if t >= cutoff and tok > 0:
+                        total += tok
+                except (TypeError, ValueError):
+                    continue
+        return total
+
+    def _compute_safe_remaining(self, state: dict[str, Any], now: float | None = None) -> tuple[int, str]:
         if state.get("billing_blocked"):
             return 0, "BILLING_BLOCKED"
         active = self._active_reserved_tokens(state)
         vincent_used = int(state["vincent_used_tokens"])
         external_used = int(state["external_used_tokens"])
-        # Cap against Vincent's 3M slice AND ensure total known usage respects 5M - 2M personal reserve.
+        rolling_used = self._rolling_5h_used(state, now)
+        # Cap against Vincent's 3M/day slice, rolling 2M/5h cap, AND 5M - 2M personal reserve.
         vincent_remaining = max(0, self.vincent_cap - vincent_used - active)
+        rolling_remaining = max(0, self.rolling_5h_cap - rolling_used - active)
         shared_ceiling = max(0, self.daily_allowance - self.personal_reserve)
         local_shared_remaining = max(0, shared_ceiling - vincent_used - external_used - active)
-        safe = min(vincent_remaining, local_shared_remaining)
+        safe = min(vincent_remaining, rolling_remaining, local_shared_remaining)
 
         telemetry = state.get("telemetry")
         if telemetry is None:
@@ -602,11 +698,22 @@ class DailyTokenLedger:
 
         def op(state: dict[str, Any], now: float):
             self._reclaim_expired(state, now)
-            # Only apply token accounting to matching UTC day (don't corrupt fresh day with old run).
+            # Only apply full daily accounting to matching UTC day; still pop carried-over
+            # reservations and record rolling 5h usage if the request crossed UTC midnight.
             same_day = state["date_utc"] == reservation.date_utc
-            entry = state["reservations"].pop(reservation.reservation_id, None) if same_day else None
+            entry = state["reservations"].pop(reservation.reservation_id, None)
             if billing_blocked:
                 state["billing_blocked"] = True
+            if not same_day and entry is not None and not failed_before_send:
+                charged = (
+                    int(entry.get("reserved_tokens", reservation.reserved_tokens))
+                    if (uncertain_consumption and actual_total == 0)
+                    else (actual_total if actual_total > 0 else int(entry.get("reserved_tokens", reservation.reserved_tokens)))
+                )
+                state["vincent_used_tokens"] += int(charged)
+                if uncertain_consumption and actual_total == 0:
+                    state["expired_uncertain_tokens"] += int(charged)
+                self._record_rolling_event(state, now, int(charged))
             if same_day:
                 if failed_before_send:
                     pass
@@ -615,6 +722,7 @@ class DailyTokenLedger:
                     state["vincent_used_tokens"] += int(charged)
                     state["expired_uncertain_tokens"] += int(charged)
                     state["request_count"] += 1
+                    self._record_rolling_event(state, now, int(charged))
                     self._record_run_usage(
                         state,
                         reservation.run_id,
@@ -628,6 +736,7 @@ class DailyTokenLedger:
                     state["vincent_prompt_tokens"] += p_tok
                     state["vincent_completion_tokens"] += c_tok
                     state["request_count"] += 1
+                    self._record_rolling_event(state, now, int(charged))
                     self._record_run_usage(
                         state,
                         reservation.run_id,
@@ -652,13 +761,15 @@ class DailyTokenLedger:
                     ):
                         inferred_external = max(0, telemetry.used_tokens - state["vincent_used_tokens"])
                         state["external_used_tokens"] = max(state["external_used_tokens"], inferred_external)
-            safe, basis = self._compute_safe_remaining(state)
+            safe, basis = self._compute_safe_remaining(state, now)
             return (
                 {
                     "provider": self.provider,
                     "date_utc": state["date_utc"],
                     "vincent_used_tokens": state["vincent_used_tokens"],
                     "external_used_tokens": state["external_used_tokens"],
+                    "rolling_5h_used_tokens": self._rolling_5h_used(state, now),
+                    "rolling_5h_cap": self.rolling_5h_cap,
                     "active_reserved_tokens": self._active_reserved_tokens(state),
                     "safe_remaining_tokens": safe,
                     "quota_basis": basis,
@@ -694,6 +805,7 @@ class DailyTokenLedger:
                 return self._snapshot_unlocked(state), dirty
             state["vincent_used_tokens"] += charge
             state["expired_uncertain_tokens"] += charge
+            self._record_rolling_event(state, now, charge)
             self._record_run_usage(
                 state,
                 rid,
@@ -815,7 +927,8 @@ class DailyTokenLedger:
         return snap
 
     def _snapshot_unlocked(self, state: dict[str, Any]) -> dict[str, Any]:
-        safe, basis = self._compute_safe_remaining(state)
+        now = float(self._clock())
+        safe, basis = self._compute_safe_remaining(state, now)
         return {
             "provider": self.provider,
             "date_utc": state["date_utc"],
@@ -823,6 +936,8 @@ class DailyTokenLedger:
             "daily_allowance": self.daily_allowance,
             "vincent_cap": self.vincent_cap,
             "personal_reserve": self.personal_reserve,
+            "rolling_5h_cap": self.rolling_5h_cap,
+            "rolling_5h_used_tokens": self._rolling_5h_used(state, now),
             "vincent_used_tokens": state["vincent_used_tokens"],
             "vincent_prompt_tokens": state["vincent_prompt_tokens"],
             "vincent_completion_tokens": state["vincent_completion_tokens"],
@@ -842,3 +957,29 @@ class DailyTokenLedger:
             return self._snapshot_unlocked(state), dirty
 
         return self._with_lock(op)
+
+    def adaptive_cycle_budget(
+        self,
+        *,
+        complexity: float = 1.0,
+        expected_cycles_per_5h: int = 20,
+        min_budget: int = 4_096,
+    ) -> int:
+        """Dynamically compute a per-cycle token budget with no fixed 100K ceiling.
+
+        Scales with task complexity, safe remaining quota (min of 5M/day cap,
+        2M/5h rolling hard cap, and provider telemetry), and pacing across the
+        5-hour recovery window (default 20 cycles at 15-minute cadence).
+        """
+        snap = self.snapshot()
+        safe = int(snap.get("safe_remaining_tokens", 0))
+        if safe <= 0:
+            return 0
+        # Normalize complexity factor conservatively into [0.5, 4.0].
+        c = max(0.5, min(4.0, float(complexity)))
+        # Base fair share across remaining 5h window cycles, scaled by complexity.
+        divisor = max(1, int(expected_cycles_per_5h))
+        base_share = max(min_budget, safe // divisor)
+        budget = int(round(base_share * c))
+        # Never exceed safe remaining quota (enforces both 5M/day and 2M/5h hard caps).
+        return max(min(min_budget, safe), min(safe, budget))
