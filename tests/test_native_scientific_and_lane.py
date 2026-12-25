@@ -1,0 +1,57 @@
+"""Regression tests for native scientific evaluation and orchestration."""
+from __future__ import annotations
+
+import torch
+import torch.nn as nn
+
+from vincent.frontier_autonomy.scientific_evaluation import SeedComparison, evaluate_paired_seed_acceptance, evaluate_task_accuracy, evaluate_retention_cross_entropy
+from vincent.frontier_autonomy.native_research_lane import LaneAdapters, run_native_research_cycle
+
+
+def test_accuracy_and_retention_ce_are_distinct_metrics():
+    model = nn.Linear(2, 2, bias=False)
+    with torch.no_grad():
+        model.weight.copy_(torch.tensor([[3.0, 0.0], [0.0, 3.0]]))
+    batches = [(torch.tensor([[1.0, 0.0], [0.0, 1.0]]), torch.tensor([0, 1]))]
+    task = evaluate_task_accuracy(model, batches)
+    retention = evaluate_retention_cross_entropy(model, batches)
+    assert task.accuracy == 1.0
+    assert retention.cross_entropy > 0.0
+    assert task.examples == 2
+
+
+def test_paired_seed_gate_rejects_insufficient_and_accepts_valid_effect():
+    short = evaluate_paired_seed_acceptance([])
+    assert short["decision"] == "REJECT_INVALID_EVIDENCE"
+    rows = [SeedComparison(i, .60, .66, 1.0, 1.001, 100, 99, 1000, 1050) for i in range(5)]
+    result = evaluate_paired_seed_acceptance(rows)
+    assert result["decision"] == "ACCEPT"
+    bad = [SeedComparison(i, .60, .61, 1.0, 1.2, 100, 40, 1000, 2000) for i in range(5)]
+    assert evaluate_paired_seed_acceptance(bad)["decision"] == "REJECT"
+
+
+def _adapters():
+    report = []
+    hypothesis = {"track": "fusion", "seed": 7}
+    return LaneAdapters(
+        shared_quota_snapshot=lambda: {"healthy": True, "shared_ledger": True, "remaining_rolling_5h": 1000},
+        shared_cpu_lease_snapshot=lambda: {"healthy": True, "busy": False},
+        deepseek_research=lambda _: {"provider": "inferaft", "quota_ledger": "shared", "hypothesis": hypothesis},
+        prepare_experiment=lambda _: {"status": "READY"},
+        execute_fixture_or_authorized_cpu=lambda _: {"status": "COMPLETED", "receipt": "fixture"},
+        independent_evaluate=lambda _: {"independent": True, "decision": "ACCEPT"},
+        persist_candidate=lambda _: {"status": "CANDIDATE", "promotion_allowed": False},
+        telegram_report=lambda value: report.append(value),
+        active_campaigns=lambda: {"claude_active": False, "antigravity_native_owned": False},
+    ), report
+
+
+def test_lane_cadence_dedup_and_end_to_end_fixture():
+    adapters, reports = _adapters()
+    assert run_native_research_cycle({"last_native_research_at": 950}, adapters, now=1000)["status"] == "COOLDOWN"
+    result = run_native_research_cycle({}, adapters, now=1000, offline_fixture=True)
+    assert result["status"] == "COMPLETED"
+    assert result["candidate"]["promotion_allowed"] is False
+    again = run_native_research_cycle(result["state"], adapters, now=2000, offline_fixture=True)
+    assert again["status"] == "DUPLICATE_PREVENTED"
+    assert reports
