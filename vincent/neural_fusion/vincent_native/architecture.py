@@ -189,10 +189,15 @@ class HeterogeneousPeerBranch(nn.Module):
                         raise ValueError("Paired activation calibration is mandatory for this peer kind")
                     from vincent.model_ingestion.native_ingestion import fit_paired_bridge
                     args = {k: paired_activations[k] for k in ("train_count", "train_ids", "heldout_ids")}
+                    input_args, output_args = dict(args), dict(args)
+                    if "input_sample_weights" in paired_activations:
+                        input_args["sample_weights"] = paired_activations["input_sample_weights"]
+                    if "output_sample_weights" in paired_activations:
+                        output_args["sample_weights"] = paired_activations["output_sample_weights"]
                     input_fit = fit_paired_bridge(paired_activations["vincent_input"],
-                        paired_activations["source_input"], **args)
+                        paired_activations["source_input"], **input_args)
                     output_fit = fit_paired_bridge(paired_activations["source_output"],
-                        paired_activations["vincent_output"], **args)
+                        paired_activations["vincent_output"], **output_args)
                     if input_fit.weight.shape != self.in_bridge.weight.shape or output_fit.weight.shape != self.out_bridge.weight.shape:
                         raise ValueError("Paired calibration dimensions do not match branch bridges")
                     self.in_bridge.weight.copy_(input_fit.weight)
@@ -201,9 +206,9 @@ class HeterogeneousPeerBranch(nn.Module):
                     self.out_bridge_offset.copy_(output_fit.bias)
                     return {"quantization": quant_stats, "paired_alignment": {
                         "input_train_mse": input_fit.train_mse, "input_heldout_mse": input_fit.heldout_mse,
-                        "input_heldout_cosine": input_fit.heldout_cosine,
+                        "input_heldout_cosine": input_fit.heldout_cosine, "input_solver": input_fit.solver,
                         "output_train_mse": output_fit.train_mse, "output_heldout_mse": output_fit.heldout_mse,
-                        "output_heldout_cosine": output_fit.heldout_cosine,
+                        "output_heldout_cosine": output_fit.heldout_cosine, "output_solver": output_fit.solver,
                         "train_ids": list(paired_activations["train_ids"]),
                         "heldout_ids": list(paired_activations["heldout_ids"])}}
                 if paired_activations is not None:
