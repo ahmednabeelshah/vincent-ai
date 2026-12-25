@@ -4,7 +4,7 @@ from __future__ import annotations
 import torch
 import torch.nn as nn
 
-from vincent.frontier_autonomy.scientific_evaluation import SeedComparison, evaluate_paired_seed_acceptance, evaluate_task_accuracy, evaluate_retention_cross_entropy, run_matched_seed_comparisons
+from vincent.frontier_autonomy.scientific_evaluation import SeedComparison, evaluate_paired_seed_acceptance, evaluate_task_accuracy, evaluate_retention_cross_entropy, run_matched_seed_comparisons, evaluate_reasoning_tasks
 from vincent.frontier_autonomy.native_research_lane import LaneAdapters, run_native_research_cycle
 
 
@@ -165,3 +165,15 @@ def test_lane_recovers_interrupted_experiment_without_new_research_call():
     assert resumed["status"] == "COMPLETED_RECOVERED"
     assert calls == {"research": 1, "recover": 1}
     assert resumed["candidate"]["promotion_allowed"] is False
+
+
+
+def test_reasoning_task_accuracy_uses_exact_or_explicit_rubric_scoring():
+    tasks = [
+        {"id": "r1", "input": "2+2", "expected": "4"},
+        {"id": "r2", "input": "capital", "expected": "Delhi"},
+    ]
+    exact = evaluate_reasoning_tasks(lambda prompt: {"2+2": "4", "capital": "Mumbai"}[prompt], tasks)
+    assert exact.accuracy == 0.5
+    rubric = evaluate_reasoning_tasks(lambda prompt: "Delhi, India" if prompt == "capital" else "4", tasks, scorer=lambda actual, expected: expected in actual)
+    assert rubric.accuracy == 1.0
