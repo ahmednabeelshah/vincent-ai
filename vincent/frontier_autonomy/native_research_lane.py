@@ -43,7 +43,7 @@ def run_native_research_cycle(
     """Run one bounded orchestration pass; every live boundary is adapter-gated."""
     current = float(time.time() if now is None else now)
     journal = dict(state or {})
-    last = float(journal.get("last_native_research_at", 0.0))
+    last = float(journal.get("last_deepseek_claim_at", 0.0))
     if current - last < MIN_INTERVAL_SECONDS:
         return {"status": "COOLDOWN", "retry_after_seconds": max(0, int(MIN_INTERVAL_SECONDS - (current - last)))}
     campaigns = adapters.active_campaigns()
@@ -58,21 +58,29 @@ def run_native_research_cycle(
     if not offline_fixture and lease.get("owner_authorized_cpu") is not True:
         return {"status": "HOLD_CPU_AUTHORIZATION"}
 
+    # Claim cadence before calling the provider; persist this state even on failure.
+    journal["last_deepseek_claim_at"] = current
+    journal["last_native_research_at"] = current
     # DeepSeek is invoked only through the existing quota-aware route supplied by the caller.
-    research = adapters.deepseek_research({"shared_quota": quota, "recent_memory": journal.get("research_memory", [])})
+    research = adapters.deepseek_research({"shared_quota": quota, "recent_memory": journal.get("research_memory", []), "quota_ledger": "shared"})
     if research.get("quota_ledger") != "shared" or research.get("provider") != "inferaft":
-        return {"status": "HOLD_UNVERIFIED_RESEARCH_ROUTE"}
+        adapters.telegram_report({"status": "HOLD_UNVERIFIED_RESEARCH_ROUTE"})
+        return {"status": "HOLD_UNVERIFIED_RESEARCH_ROUTE", "state": journal}
     hypothesis = research.get("hypothesis")
     if not isinstance(hypothesis, dict) or not hypothesis:
-        return {"status": "HOLD_NO_VALID_HYPOTHESIS"}
+        adapters.telegram_report({"status": "HOLD_NO_VALID_HYPOTHESIS"})
+        return {"status": "HOLD_NO_VALID_HYPOTHESIS", "state": journal}
     fingerprint = _fingerprint(hypothesis)
     seen = set(journal.get("experiment_fingerprints", []))
     if fingerprint in seen:
-        return {"status": "DUPLICATE_PREVENTED", "fingerprint": fingerprint}
+        adapters.telegram_report({"status": "DUPLICATE_PREVENTED", "fingerprint": fingerprint})
+        return {"status": "DUPLICATE_PREVENTED", "fingerprint": fingerprint, "state": journal}
 
     prepared = adapters.prepare_experiment({"hypothesis": hypothesis, "fingerprint": fingerprint, "offline_fixture": offline_fixture})
     if prepared.get("status") != "READY":
-        return {"status": "HOLD_PREPARATION", "detail": prepared}
+        report = {"status": "HOLD_PREPARATION", "detail": prepared, "state": journal}
+        adapters.telegram_report({"status": report["status"], "detail": prepared})
+        return report
     execution = adapters.execute_fixture_or_authorized_cpu({"prepared": prepared, "offline_fixture": offline_fixture})
     if execution.get("status") != "COMPLETED":
         report = {"status": "RECOVERY_REQUIRED", "fingerprint": fingerprint, "execution": execution}
@@ -88,6 +96,7 @@ def run_native_research_cycle(
     memory.append({"fingerprint": fingerprint, "hypothesis": hypothesis, "evaluation": evaluation, "candidate": candidate})
     journal.update({
         "last_native_research_at": current,
+        "last_deepseek_claim_at": current,
         "experiment_fingerprints": sorted(seen | {fingerprint}),
         "research_memory": memory[-200:],
         "last_status": evaluation["decision"],
