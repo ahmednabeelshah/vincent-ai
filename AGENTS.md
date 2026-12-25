@@ -323,3 +323,12 @@ Hard gates before first native delta:
 - Do not use Files API 3.0 until its availability in this Free Edition workspace is explicitly verified. No Databricks CPU job may be submitted while Claude's Batch 2/shared lease is active or unresolved.
 
 This amendment does not authorize Databricks compute, GPU, paid services, a new scheduler, inference, or any extension of the temporary read-only V9B GitHub workflow exception beyond its 2027-01-01 00:00 IST expiry. The original checkpoint remains immutable and private.
+
+
+## Selective DeepSeek/Qwen model-ingestion implementation (owner-directed, 2026-12-25)
+
+- Cross-cutting implementation is isolated on `research/model-ingestion-selective-adapters-20261225`; see `docs/research_intelligence/SELECTIVE_MODEL_INGESTION_IMPLEMENTATION_20261225.md`.
+- The new `vincent.model_ingestion` package provides bounded HTTP 206 Safetensors range reads, strict header/offset checks, one-expert Qwen4 fused-projection extraction, DeepSeek E2M1 FP4 decoding with explicit scale formats, paired activation bridge fitting, isolated non-promotable candidate overlays and matched experiment gates.
+- The code does not access credentials, change existing runtime routing, write checkpoints, submit training, or enable promotion. Synthetic CPU tests are not evidence of real-model tensor import or intelligence improvement.
+- Keep 27-bank reference (617,426,443 semantic coefficients), Qwen480 protected assets, optimizer/RNG state, Batch 3 and all existing checkpoint bytes immutable. No source-derived bank may be counted until exact source bytes, tensor hashes, parent manifest and candidate checkpoint receipts are verified.
+- Exact V9B read authorization is limited to immutable release 484448688, read-only on free GitHub-hosted CPU runners, expiring 2027-01-01 00:00 IST. Do not read other releases or infer manifest contents from release metadata. Independent scientific acceptance and existing CAS promotion gates remain mandatory.
