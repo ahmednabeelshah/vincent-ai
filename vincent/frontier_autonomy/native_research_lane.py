@@ -29,6 +29,72 @@ class LaneAdapters:
     recover_interrupted: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None
 
 
+
+
+def make_existing_inferaft_research_adapter(client, *, shared_ledger_verified: bool):
+    """Bind the existing Inferaft DeepSeek client; never create a client or quota.
+
+    The caller must pass the same DailyTokenLedger used by the existing controller
+    and attest that it is the shared ledger. Token reservations and usage accounting
+    remain inside InferaftClient.complete().
+    """
+    if getattr(client, "provider_name", None) != "inferaft" or getattr(client, "ledger", None) is None:
+        raise RuntimeError("Existing Inferaft client with its shared DailyTokenLedger is required")
+    if shared_ledger_verified is not True:
+        raise RuntimeError("Shared Inferaft quota ledger identity is not verified")
+
+    def research(context: Dict[str, Any]) -> Dict[str, Any]:
+        quota = context.get("shared_quota", {})
+        if (quota.get("healthy") is not True or quota.get("shared_ledger") is not True
+                or quota.get("daily_cap", 5_000_000) != 5_000_000
+                or quota.get("rolling_5h_cap", 2_000_000) != 2_000_000):
+            raise RuntimeError("Shared Inferaft quota snapshot is not admissible")
+        if getattr(client, "cycle_token_budget", None) is None:
+            client.cycle_token_budget = int(client.ledger.adaptive_cycle_budget(complexity=0.5))
+        response = client.complete(
+            client.model,
+            [
+                {"role": "system", "content": (
+                    "You are Vincent's scientific research hypothesis generator. "
+                    "Return one falsifiable, CPU-feasible native learning hypothesis as JSON. "
+                    "Do not propose checkpoint access, live execution, promotion, external paid services, or code changes."
+                )},
+                {"role": "user", "content": json.dumps({
+                    "recent_research_memory": context.get("recent_memory", [])[-20:],
+                    "required_output": {
+                        "hypothesis": {
+                            "track": "short identifier",
+                            "mechanism": "one mechanism",
+                            "params": {},
+                            "rationale": "evidence-based rationale",
+                            "falsifiable_prediction": "measurable prediction",
+                            "evaluation_protocol": "matched control/treatment, held-out and retention plan",
+                        }
+                    },
+                }, sort_keys=True)},
+            ],
+            response_format={"type": "json_object"},
+            reasoning_effort="high",
+            temperature=0.2,
+            max_output_tokens=768,
+        )
+        parsed = json.loads(response.text)
+        hypothesis = parsed.get("hypothesis") if isinstance(parsed, dict) else None
+        if not isinstance(hypothesis, dict) or not hypothesis.get("track") or not hypothesis.get("mechanism"):
+            raise ValueError("DeepSeek response did not contain a valid native hypothesis")
+        return {
+            "provider": "inferaft",
+            "quota_ledger": "shared",
+            "hypothesis": hypothesis,
+            "usage": {
+                "prompt_tokens": int(getattr(response, "prompt_tokens", 0)),
+                "completion_tokens": int(getattr(response, "completion_tokens", 0)),
+            },
+        }
+
+    return research
+
+
 def _fingerprint(hypothesis: Dict[str, Any]) -> str:
     canonical = json.dumps(hypothesis, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     return hashlib.sha256(canonical.encode()).hexdigest()
