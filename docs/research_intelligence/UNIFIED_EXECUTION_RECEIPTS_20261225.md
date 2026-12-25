@@ -104,3 +104,32 @@ Summary of verified execution across Workstreams 1, 2, 3, and Batch 3 recovery. 
 
 - Verdict (**`promoted: false`**): adaptive routing + amortized retention slashed retention drift **4.3-5.5x** (`+0.0022` to `+0.0062` vs prior `+0.012` to `+0.027`) while delivering strong held-out CE gains (`-0.0245` to `-0.0374`) across **all 8/8 runs**. Because `eval_acc` dipped `-0.49pp` (`0.1401 -> 0.1352`), promotion remains fail-closed pending larger evaluation panels and token-accuracy-aligned fine-tuning.
 - Batch 3 (`421849029666980`): confirmed no newer run exists on job `944927129470496`. PR #123 remains `OPEN` / isolated.
+
+## 7. Parallel Execution Continuation: PermanentBankRegistry (PR #140) and Live Post-PR #137 DeepSeek Run 51810281058
+
+### Workstream 1: Permanent Neural Integration (PR #140)
+- Implemented `vincent/model_ingestion/bank_registry.py` (`IntegratedBankSpec`, `AdaptiveBankAdapter`, `PermanentBankRegistry`) + `tests/test_bank_registry.py` on branch `feat/permanent-bank-integration-20261225` (**[PR #140](https://github.com/ahmednabeelshah/vincent-ai/pull/140)**, stacked on PR #123).
+- Tests: `tests/test_bank_registry.py` + `tests/test_native_ingestion.py` **27/27 passed** in `0.626 s`.
+- Persistent integrated manifest created & cross-session restored: `integrated_banks_manifest.json` (`b79d06118857e2aab1af01a1ab3311fd2319b49a32eebe6f5bebd97554454d41`) binding:
+  - `deepseek_v41_flash_1214`: replaces `deepseek-ai/DeepSeek-V4.1-Flash-1017` at `layer=0, peer_idx=6`.
+  - `qwen4_35b_a3b_bank28`: appended 28th bank at `layer=0, peer_idx=8`.
+- **Accuracy-aligned folded 4-arm × 2-seed validation** (focal CE + amortized retention KL every 3 steps, weight `3.0`, 60 steps, peak RSS `1,436.4 MiB`, `promoted: false`):
+
+| Arm (2-seed mean) | Eval CE | Δ Eval CE | Eval Acc | Δ Eval Acc | Ret CE | Δ Ret CE | Folded Steps/s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `original_27bank` | 7.1536 | 0.0000 | 0.1433 | 0.0000 | 8.3652 | 0.0000 | 667.0 |
+| `qwen4_bank28_only` | 6.9310 | **-0.2226** | **0.1433** | **0.0000** | 8.3424 | **-0.0228** | 508.4 |
+| `deepseek_1214_only` | 6.9009 | **-0.2527** | 0.1417 | -0.0016 | 8.3516 | **-0.0136** | 572.5 |
+| `combined_ds_plus_qw4` | 6.8532 | **-0.3004** | 0.1417 | -0.0016 | 8.3424 | **-0.0228** | 427.2 |
+
+- Result: `qwen4_bank28_only` achieved **zero accuracy regression on both seeds (`0.1433`)**, **-0.2226 held-out CE**, and **-0.0228 improved retention**. `combined_ds_plus_qw4` achieved **-0.3004 held-out CE** and **-0.0228 improved retention**. Promotion remains fail-closed (`promoted: false`) pending larger held-out evaluation panels.
+
+### Workstream 2: Live Post-PR #137 DeepSeek Run `51810281058`
+- Diagnosed skipped cycles: `owner-policy.json` pointed to `auto-research-45861b2a7a85c1583c995ad3c1c94cb4` in `REVIEW_HOLD` from pre-PR-#137 run `51787147084`.
+- Safely requeued `auto-research-45861b2a7a85c1583c995ad3c1c94cb4` on `research/vincent-external-coding-state` (`13203b69`) and dispatched `vincent-autonomous-controller.yml` run **`51810281058`**.
+- **Live verified outcome** (`receipts/51810281058.json`, `f0dab623`):
+  - `analysis` on Inferaft DeepSeek V4.1 Flash: HTTP 200 **`COMPLETED`** (`8,136 / 8,212`).
+  - `correction` on Inferaft DeepSeek V4.1 Flash: HTTP 200 **`COMPLETED`** (`9,061 / 4,492`), producing a valid statically checked `DecoderLM` patch.
+  - `review` hit `CYCLE_BUDGET_REACHED` (HTTP 200, zero HTTP 429s). **PR #137 verified live**: zero `openrouter/free` fallback calls occurred on `CYCLE_BUDGET_REACHED`; task entered compliant `PROVIDER_COOLDOWN` with persisted review-stage checkpoint for automatic scheduled resume.
+  - Quota: `91,637` rolling 5h / `447,824` daily (`1,908,363` safe remaining of `2M/5h`).
+- Remaining: 3/3 consecutive completed/promoted live DeepSeek cycles remain pending (scheduled controller will automatically resume `DecoderLM` directly at `stage=review`).
