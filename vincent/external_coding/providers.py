@@ -146,6 +146,8 @@ class FallbackCodingClient:
         self.research_coding_model: str | None = None
         self._entered: list[Any] = []
         self._disabled_providers: set[str] = set()
+        self.cycle_token_budget: int | None = None
+        self.cycle_tokens_used: int = 0
 
     @property
     def ledger(self) -> DailyTokenLedger | None:
@@ -200,6 +202,12 @@ class FallbackCodingClient:
                 entry.setdefault("provider", _client_provider_name(provider))
                 self.request_diagnostics.append(entry)
             provider._router_synced_len = len(diags)
+        prov_used = int(getattr(provider, "cycle_tokens_used", 0) or 0)
+        synced_used = int(getattr(provider, "_router_synced_cycle_tokens", 0) or 0)
+        delta_used = max(0, prov_used - synced_used)
+        if delta_used > 0:
+            self.cycle_tokens_used = int(getattr(self, "cycle_tokens_used", 0) or 0) + delta_used
+            provider._router_synced_cycle_tokens = prov_used
 
     def complete_role(
         self,
@@ -214,6 +222,13 @@ class FallbackCodingClient:
     ) -> ModelResponse:
         if role not in REASONING_PROFILES and role not in ("reasoning", "coding", "debugging", "verification"):
             raise ConfigurationError("Unknown model role")
+        if self.cycle_token_budget is not None and int(self.cycle_tokens_used) >= int(self.cycle_token_budget):
+            raise QuotaExceededError(
+                "Adaptive cycle token budget reached",
+                status_code=429,
+                code="CYCLE_BUDGET_REACHED",
+                retry_eligible=False,
+            )
 
         guard_error: list[BaseException] = []
 
@@ -233,6 +248,10 @@ class FallbackCodingClient:
                 continue
             provider.current_stage = self.current_stage
             provider.request_guard = checked_guard if self.request_guard is not None else None
+            if self.cycle_token_budget is not None:
+                provider.cycle_token_budget = self.cycle_token_budget
+                provider.cycle_tokens_used = int(self.cycle_tokens_used)
+                provider._router_synced_cycle_tokens = int(self.cycle_tokens_used)
             # Only apply Databricks model routing overrides to DatabricksClient.
             if name == "databricks":
                 provider.research_coding_model = self.research_coding_model

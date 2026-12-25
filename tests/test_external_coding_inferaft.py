@@ -31,6 +31,7 @@ from vincent.external_coding import (
     INFERAFT_PERSONAL_RESERVE,
     InferaftClient,
     ProviderError,
+    ProviderTelemetry,
     QuotaExceededError,
     REASONING_PROFILES,
     SAFE_READONLY_TOOLS,
@@ -41,7 +42,7 @@ from vincent.external_coding import (
     parse_sse_stream,
     standing,
 )
-from vincent.external_coding.client import ModelResponse
+from vincent.external_coding.client import ModelResponse, TemporaryProviderUnavailableError
 from vincent.external_coding.worker import (
     command_claim,
     command_quota_status,
@@ -735,6 +736,179 @@ class FallbackRouterAndStandingTests(unittest.TestCase):
             )
             merged = DailyTokenLedger(state).snapshot()
             self.assertEqual(merged["vincent_used_tokens"], 2500)
+
+    def test_cycle_budget_accounts_failed_retries_timeouts_uncertain_without_double_counting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            client = InferaftClient(
+                api_key="test-key",
+                state_dir=state,
+                max_rate_limit_retries=1,
+                sleep_fn=lambda _s: None,
+            )
+            client.cycle_token_budget = 5000
+            client.cycle_tokens_used = 0
+
+            # 1) Timeout (uncertain charge): must count estimated_tokens once against cycle_tokens_used.
+            with patch.object(client, "_http_request", side_effect=ProviderError("timed out", code="TIMEOUT")):
+                with self.assertRaises(ProviderError):
+                    client._post_with_compat_and_backoff(
+                        {"model": INFERAFT_MODEL, "messages": []},
+                        timeout=5.0,
+                        stream=False,
+                        estimated_tokens=1200,
+                        deadline=None,
+                    )
+            self.assertEqual(client.cycle_tokens_used, 1200)
+            self.assertEqual(client.ledger.snapshot()["expired_uncertain_tokens"], 1200)
+
+            # 2) 429 retry followed by 200 success: retry charges estimated_tokens (1000), success charges actual (150).
+            side_effects = [
+                QuotaExceededError("rate limit", status_code=429, code="QUOTA_OR_RATE_LIMIT", retry_after_seconds=0.0, retry_eligible=True),
+                ({"choices": [{"message": {"content": "ok"}}], "usage": {"prompt_tokens": 100, "completion_tokens": 50}}, ProviderTelemetry()),
+            ]
+            with patch.object(client, "_http_request", side_effect=side_effects):
+                data, _ = client._post_with_compat_and_backoff(
+                    {"model": INFERAFT_MODEL, "messages": []},
+                    timeout=5.0,
+                    stream=False,
+                    estimated_tokens=1000,
+                    deadline=None,
+                )
+            self.assertEqual(data["choices"][0]["message"]["content"], "ok")
+            self.assertEqual(client.cycle_tokens_used, 1200 + 1000 + 150)
+
+            # 3) Next request exceeding cycle_token_budget (2350 + 2700 > 5000) is blocked before HTTP.
+            with patch.object(client, "_http_request") as mock_http:
+                with self.assertRaises(QuotaExceededError) as ctx:
+                    client._post_with_compat_and_backoff(
+                        {"model": INFERAFT_MODEL, "messages": []},
+                        timeout=5.0,
+                        stream=False,
+                        estimated_tokens=2700,
+                        deadline=None,
+                    )
+                self.assertEqual(ctx.exception.code, "CYCLE_BUDGET_REACHED")
+                mock_http.assert_not_called()
+
+    def test_fallback_router_syncs_cycle_budget_across_providers_no_double_count(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            p1 = InferaftClient(api_key="k1", state_dir=state, sleep_fn=lambda _s: None)
+            p2 = FreeOpenAICompatClient(
+                "openrouter",
+                api_key="k2",
+                base_url="https://openrouter.ai/api/v1",
+                model="openrouter/free",
+                context_window=131_072,
+                max_output_tokens=8_192,
+                verified_free=True,
+            )
+            router = FallbackCodingClient([p1, p2], require_verified_free=True)
+            router.cycle_token_budget = 80_000
+            router.cycle_tokens_used = 0
+
+            with (
+                patch.object(p1, "_http_request", side_effect=TemporaryProviderUnavailableError("503", 503, "TEMPORARY_UNAVAILABLE")),
+                patch.object(
+                    p2,
+                    "_http_request",
+                    return_value=(
+                        {"choices": [{"message": {"content": "fallback-ok"}}], "usage": {"prompt_tokens": 200, "completion_tokens": 100}},
+                        ProviderTelemetry(),
+                    ),
+                ),
+            ):
+                resp = router.complete_role("coding", [{"role": "system", "content": "sys"}, {"role": "user", "content": "hi"}])
+
+            self.assertEqual(resp.text, "fallback-ok")
+            used_after_first = router.cycle_tokens_used
+            self.assertGreater(used_after_first, 300)
+            # Calling _sync_from again must not double count.
+            router._sync_from(p1)
+            router._sync_from(p2)
+            self.assertEqual(router.cycle_tokens_used, used_after_first)
+            # Exhaust remaining budget and verify router blocks before calling any provider.
+            router.cycle_tokens_used = 80_000
+            with patch.object(p1, "_http_request") as m1, patch.object(p2, "_http_request") as m2:
+                with self.assertRaises(QuotaExceededError) as ctx:
+                    router.complete_role("coding", [{"role": "system", "content": "sys"}, {"role": "user", "content": "hi"}])
+                self.assertEqual(ctx.exception.code, "CYCLE_BUDGET_REACHED")
+                m1.assert_not_called()
+                m2.assert_not_called()
+
+    def test_command_propose_fails_closed_when_quota_or_budget_init_fails(self):
+        from vincent.external_coding import worker
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo = root / "repo"
+            state = root / "state"
+            out_dir = root / "out"
+            fail_file = root / "failure.json"
+            repo.mkdir()
+            state.mkdir()
+            (repo / "vincent").mkdir()
+            (repo / "vincent" / "mod.py").write_text("def f(x):\n    return x\n", encoding="utf-8")
+            (repo / "tests").mkdir()
+            (repo / "tests" / "test_mod.py").write_text("def test_ok():\n    assert True\n", encoding="utf-8")
+            subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repo, check=True)
+            subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=repo, check=True)
+            subprocess.run(["git", "config", "user.name", "T"], cwd=repo, check=True)
+            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=repo, check=True)
+
+            task = {
+                "task_id": "t-fail-closed-budget",
+                "status": "QUEUED",
+                "task": "Improve vincent/mod.py",
+                "target_branch": "main",
+                "context_paths": ["vincent/mod.py"],
+                "editable_paths": ["vincent/mod.py"],
+                "test_command": ["python3", "-m", "unittest"],
+                "generate_independent_acceptance_test": True,
+                "owner_authorized_live_cycles_started": 1,
+                "owner_authorization": {
+                    "owner_authorized": True,
+                    "authorized_task_id": "t-fail-closed-budget",
+                    "maximum_live_cycles": 1,
+                    "billing_status": "VERIFIED_FREE",
+                },
+            }
+            (state / "queue.json").write_text(json.dumps({"schema_version": 1, "tasks": [task]}), encoding="utf-8")
+            (state / "journal.json").write_text(
+                json.dumps({
+                    "schema_version": 1,
+                    "entries": {},
+                    "active": {
+                        "task_id": "t-fail-closed-budget",
+                        "run_id": "run-fc-1",
+                        "claimed_at": 1_800_000_000,
+                        "expires_at": 4_102_444_800,
+                    },
+                }),
+                encoding="utf-8",
+            )
+            # Corrupt inferaft-quota.json so quota/budget initialization must fail closed.
+            (state / "inferaft-quota.json").write_text("{corrupt-json", encoding="utf-8")
+
+            with (
+                patch.dict("os.environ", {"INFERAFT_API_KEY": "test-key", "GITHUB_RUN_ID": "run-fc-1", "GITHUB_OUTPUT": ""}),
+                patch("vincent.external_coding.inferaft.InferaftClient._http_request") as mock_http,
+            ):
+                rc = worker.main([
+                    "propose",
+                    "--repo", str(repo),
+                    "--state-dir", str(state),
+                    "--task-id", "t-fail-closed-budget",
+                    "--output-dir", str(out_dir),
+                    "--failure-output", str(fail_file),
+                ])
+            self.assertEqual(rc, 1)
+            mock_http.assert_not_called()
+            failure = json.loads(fail_file.read_text(encoding="utf-8"))
+            self.assertEqual(failure["status"], "FAILED")
+            self.assertEqual(failure["code"], "QUOTA_STATE_UNAVAILABLE")
 
 
 if __name__ == "__main__":

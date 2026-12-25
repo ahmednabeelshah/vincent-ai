@@ -698,11 +698,22 @@ class DailyTokenLedger:
 
         def op(state: dict[str, Any], now: float):
             self._reclaim_expired(state, now)
-            # Only apply token accounting to matching UTC day (don't corrupt fresh day with old run).
+            # Only apply full daily accounting to matching UTC day; still pop carried-over
+            # reservations and record rolling 5h usage if the request crossed UTC midnight.
             same_day = state["date_utc"] == reservation.date_utc
-            entry = state["reservations"].pop(reservation.reservation_id, None) if same_day else None
+            entry = state["reservations"].pop(reservation.reservation_id, None)
             if billing_blocked:
                 state["billing_blocked"] = True
+            if not same_day and entry is not None and not failed_before_send:
+                charged = (
+                    int(entry.get("reserved_tokens", reservation.reserved_tokens))
+                    if (uncertain_consumption and actual_total == 0)
+                    else (actual_total if actual_total > 0 else int(entry.get("reserved_tokens", reservation.reserved_tokens)))
+                )
+                state["vincent_used_tokens"] += int(charged)
+                if uncertain_consumption and actual_total == 0:
+                    state["expired_uncertain_tokens"] += int(charged)
+                self._record_rolling_event(state, now, int(charged))
             if same_day:
                 if failed_before_send:
                     pass

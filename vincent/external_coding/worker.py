@@ -638,21 +638,49 @@ def command_propose(args) -> int:
     with client_obj as client:
         cycle_token_budget = None
         if (state / "inferaft-quota.json").is_file() or os.environ.get("INFERAFT_API_KEY"):
+            from .quota import (
+                DailyTokenLedger,
+                INFERAFT_DAILY_FREE_ALLOWANCE,
+                INFERAFT_DEFAULT_VINCENT_CAP,
+                INFERAFT_PERSONAL_RESERVE,
+            )
+
+            wf_count = len(task.get("weakness_findings") or [])
+            complexity = 1.0 + min(2.0, 0.25 * wf_count)
+            if task.get("generate_independent_acceptance_test"):
+                complexity += 0.5
             try:
-                from .quota import DailyTokenLedger
-                wf_count = len(task.get("weakness_findings") or [])
-                complexity = 1.0 + min(2.0, 0.25 * wf_count)
-                if task.get("generate_independent_acceptance_test"):
-                    complexity += 0.5
-                cycle_token_budget = DailyTokenLedger(state).adaptive_cycle_budget(complexity=complexity)
-                client.cycle_token_budget = cycle_token_budget
-                client.cycle_tokens_used = 0
-                for prov in getattr(client, "providers", None) or ():
-                    if hasattr(prov, "ledger") and getattr(prov, "ledger", None) is not None:
-                        prov.cycle_token_budget = cycle_token_budget
-                        prov.cycle_tokens_used = 0
-            except (OSError, ValueError, TypeError, CodingEngineError):
-                pass
+                ledger = getattr(client, "ledger", None) or DailyTokenLedger(
+                    state,
+                    provider="inferaft",
+                    daily_allowance=INFERAFT_DAILY_FREE_ALLOWANCE,
+                    vincent_cap=INFERAFT_DEFAULT_VINCENT_CAP,
+                    personal_reserve=INFERAFT_PERSONAL_RESERVE,
+                )
+                ledger.ensure_safe_to_claim(min_tokens=1)
+                cycle_token_budget = ledger.adaptive_cycle_budget(complexity=complexity)
+            except QuotaExceededError:
+                raise
+            except (OSError, ValueError, TypeError, CodingEngineError) as exc:
+                raise QuotaExceededError(
+                    f"Quota or adaptive budget initialization failed: {type(exc).__name__}",
+                    status_code=None,
+                    code="QUOTA_STATE_UNAVAILABLE",
+                    retry_eligible=False,
+                ) from exc
+            if not isinstance(cycle_token_budget, int) or cycle_token_budget <= 0:
+                raise QuotaExceededError(
+                    "Adaptive cycle budget exhausted; deferring DeepSeek execution",
+                    status_code=429,
+                    code="QUOTA_OR_RATE_LIMIT",
+                    retry_eligible=True,
+                )
+            client.cycle_token_budget = cycle_token_budget
+            client.cycle_tokens_used = 0
+            for prov in getattr(client, "providers", None) or ():
+                if hasattr(prov, "cycle_token_budget") or hasattr(prov, "ledger"):
+                    prov.cycle_token_budget = cycle_token_budget
+                    prov.cycle_tokens_used = 0
         if experiment or restricted:
             route = standing.evidence_coding_route(_read_json(state / "queue.json"))
             if route:
