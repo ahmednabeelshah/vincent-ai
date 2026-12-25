@@ -123,13 +123,20 @@ class HeterogeneousPeerBranch(nn.Module):
         self.in_dim: int = int(spec["in_dim"])
         self.out_dim: int = int(spec["out_dim"])
         self.mid_dim: int = int(spec.get("mid_dim", self.out_dim))
+        self.activation_limit: float = float(spec.get("swiglu_limit", 0.0))
+        if self.activation_limit < 0:
+            raise ValueError("swiglu_limit must be non-negative")
 
         self.in_bridge = nn.Linear(d_model, self.in_dim, bias=False)
         self.out_bridge = nn.Linear(self.out_dim, d_model, bias=False)
         self.branch_norm = RMSNorm(d_model)
         self.branch_scale = nn.Parameter(torch.tensor(0.25, dtype=torch.float32))
+        if self.kind == "swiglu_expert_paired":
+            # New-only offsets: legacy peer state_dict schemas remain unchanged.
+            self.in_bridge_offset = nn.Parameter(torch.zeros(self.in_dim))
+            self.out_bridge_offset = nn.Parameter(torch.zeros(d_model))
 
-        if self.kind == "swiglu_expert":
+        if self.kind in ("swiglu_expert", "swiglu_expert_paired"):
             self._register_weight("gate", (self.mid_dim, self.in_dim))
             self._register_weight("up", (self.mid_dim, self.in_dim))
             self._register_weight("down", (self.out_dim, self.mid_dim))
@@ -160,20 +167,47 @@ class HeterogeneousPeerBranch(nn.Module):
         tensors: Dict[str, torch.Tensor],
         *,
         seed: int = 261213,
+        paired_activations: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        """Load real peer tensors and initialize bridges via spectral SVD alignment."""
+        """Load source weights; paired expert branches require held-out activation calibration."""
         quant_stats: Dict[str, Any] = {}
         spectral_stats: Dict[str, float] = {}
 
         with torch.no_grad():
-            if self.kind == "swiglu_expert":
+            if self.kind in ("swiglu_expert", "swiglu_expert_paired"):
                 gate = tensors["gate_proj.weight"]
                 up = tensors["up_proj.weight"]
                 down = tensors["down_proj.weight"]
+                if gate.shape != (self.mid_dim, self.in_dim) or up.shape != gate.shape or down.shape != (self.out_dim, self.mid_dim):
+                    raise ValueError("Peer SwiGLU tensor dimensions do not match branch spec")
                 self._assign_weight("gate", gate, quant_stats)
                 self._assign_weight("up", up, quant_stats)
                 self._assign_weight("down", down, quant_stats)
 
+                if self.kind == "swiglu_expert_paired":
+                    if paired_activations is None:
+                        raise ValueError("Paired activation calibration is mandatory for this peer kind")
+                    from vincent.model_ingestion.native_ingestion import fit_paired_bridge
+                    args = {k: paired_activations[k] for k in ("train_count", "train_ids", "heldout_ids")}
+                    input_fit = fit_paired_bridge(paired_activations["vincent_input"],
+                        paired_activations["source_input"], **args)
+                    output_fit = fit_paired_bridge(paired_activations["source_output"],
+                        paired_activations["vincent_output"], **args)
+                    if input_fit.weight.shape != self.in_bridge.weight.shape or output_fit.weight.shape != self.out_bridge.weight.shape:
+                        raise ValueError("Paired calibration dimensions do not match branch bridges")
+                    self.in_bridge.weight.copy_(input_fit.weight)
+                    self.in_bridge_offset.copy_(input_fit.bias)
+                    self.out_bridge.weight.copy_(output_fit.weight)
+                    self.out_bridge_offset.copy_(output_fit.bias)
+                    return {"quantization": quant_stats, "paired_alignment": {
+                        "input_train_mse": input_fit.train_mse, "input_heldout_mse": input_fit.heldout_mse,
+                        "input_heldout_cosine": input_fit.heldout_cosine,
+                        "output_train_mse": output_fit.train_mse, "output_heldout_mse": output_fit.heldout_mse,
+                        "output_heldout_cosine": output_fit.heldout_cosine,
+                        "train_ids": list(paired_activations["train_ids"]),
+                        "heldout_ids": list(paired_activations["heldout_ids"])}}
+                if paired_activations is not None:
+                    raise ValueError("Legacy spectral peer kind does not accept paired calibration")
                 in_basis, e_in = spectral_bridge_basis(gate, self.d_model, side="input", seed=seed)
                 out_basis, e_out = spectral_bridge_basis(down, self.d_model, side="output", seed=seed + 1)
                 self.in_bridge.weight.copy_(in_basis.T)
@@ -212,11 +246,17 @@ class HeterogeneousPeerBranch(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         v = self.in_bridge(x)
-        if self.kind == "swiglu_expert":
+        if self.kind == "swiglu_expert_paired":
+            v = v + self.in_bridge_offset
+        if self.kind in ("swiglu_expert", "swiglu_expert_paired"):
             gate = self._get_weight("gate", x.dtype)
             up = self._get_weight("up", x.dtype)
             down = self._get_weight("down", x.dtype)
-            hidden = F.silu(F.linear(v, gate)) * F.linear(v, up)
+            gate_values, up_values = F.linear(v, gate), F.linear(v, up)
+            if self.activation_limit > 0:
+                gate_values = gate_values.clamp(max=self.activation_limit)
+                up_values = up_values.clamp(min=-self.activation_limit, max=self.activation_limit)
+            hidden = F.silu(gate_values) * up_values
             peer_out = F.linear(hidden, down)
         elif self.kind == "matrix_proj":
             w = self._get_weight("weight", x.dtype)
@@ -227,6 +267,8 @@ class HeterogeneousPeerBranch(nn.Module):
         else:
             raise ValueError(f"Unsupported peer kind: {self.kind}")
         projected = self.out_bridge(peer_out)
+        if self.kind == "swiglu_expert_paired":
+            projected = projected + self.out_bridge_offset
         return self.branch_scale * self.branch_norm(projected)
 
 
