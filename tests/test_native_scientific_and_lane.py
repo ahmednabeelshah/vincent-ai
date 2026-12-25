@@ -42,7 +42,7 @@ def _adapters():
         independent_evaluate=lambda _: {"independent": True, "decision": "ACCEPT"},
         persist_candidate=lambda _: {"status": "CANDIDATE", "promotion_allowed": False},
         telegram_report=lambda value: report.append(value),
-        active_campaigns=lambda: {"claude_active": False, "antigravity_native_owned": False},
+        active_campaigns=lambda: {"global_visibility_attested": True, "claude_active": False, "antigravity_native_owned": False},
     ), report
 
 
@@ -71,9 +71,28 @@ def test_lane_respects_legacy_cadence_and_shared_campaign_holds():
         independent_evaluate=adapters.independent_evaluate,
         persist_candidate=adapters.persist_candidate,
         telegram_report=adapters.telegram_report,
-        active_campaigns=lambda: {"claude_active": True},
+        active_campaigns=lambda: {"global_visibility_attested": True, "claude_active": True},
     )
     assert run_native_research_cycle({}, blocked, now=1000)["status"] == "HOLD_ACTIVE_EXTERNAL_CAMPAIGN"
+
+
+def test_unverified_global_campaign_visibility_holds_before_quota_or_provider():
+    calls = []
+    adapters = LaneAdapters(
+        shared_quota_snapshot=lambda: calls.append("quota") or {"healthy": True, "shared_ledger": True},
+        shared_cpu_lease_snapshot=lambda: calls.append("lease") or {"healthy": True, "busy": False},
+        deepseek_research=lambda _ctx: calls.append("provider") or {},
+        prepare_experiment=lambda _ctx: {},
+        execute_fixture_or_authorized_cpu=lambda _ctx: {},
+        independent_evaluate=lambda _ctx: {},
+        persist_candidate=lambda _ctx: {},
+        telegram_report=lambda _receipt: None,
+        active_campaigns=lambda: {"claude_active": False, "antigravity_native_owned": False},
+    )
+    result = run_native_research_cycle({}, adapters, now=1000, offline_fixture=False)
+    assert result["status"] == "HOLD_CAMPAIGN_VISIBILITY_UNVERIFIED"
+    assert result["state"]["last_status"] == "HOLD_CAMPAIGN_VISIBILITY_UNVERIFIED"
+    assert calls == []
 
 
 def test_paired_seed_gate_rejects_duplicate_seed_and_invalid_metrics():
@@ -238,6 +257,34 @@ def test_existing_runner_persists_native_lane_state_without_new_scheduler():
     second = run_native_lane_cycle(store, adapters, now=1200, offline_fixture=True)
     assert second["status"] == "COOLDOWN"
 
+
+
+def test_runner_default_native_lane_holds_without_verified_adapters():
+    from vincent.frontier_autonomy.runner import run_native_lane_cycle
+
+    class Store:
+        def __init__(self):
+            self.files = {}
+        def read_json(self, path):
+            return self.files.get(path)
+        def write_json(self, path, value, message=""):
+            self.files[path] = value
+
+    store = Store()
+    result = run_native_lane_cycle(store, now=1000)
+    assert result["status"] == "HOLD_CAMPAIGN_VISIBILITY_UNVERIFIED"
+    assert store.files["native_research_lane.json"]["last_status"] == result["status"]
+
+
+def test_runner_cycle_cli_wires_native_lane_into_existing_cycle(tmp_path, monkeypatch, capsys):
+    import json
+    from vincent.frontier_autonomy import runner as R
+
+    monkeypatch.setattr(R, "run_cycle", lambda *_args, **_kwargs: {"status": "BASE_CYCLE_COMPLETE"})
+    assert R.main(["cycle", "--state-dir", str(tmp_path)]) == 0
+    output = json.loads(capsys.readouterr().out)
+    assert output["status"] == "BASE_CYCLE_COMPLETE"
+    assert output["native_lane"]["status"] == "HOLD_CAMPAIGN_VISIBILITY_UNVERIFIED"
 
 
 def test_telegram_adapter_sends_only_sanitized_receipt_fields():
