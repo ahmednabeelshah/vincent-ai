@@ -81,3 +81,21 @@ def test_paired_seed_gate_rejects_duplicate_seed_and_invalid_metrics():
     assert evaluate_paired_seed_acceptance(duplicate)["reason"] == "DUPLICATE_SEEDS"
     invalid = [SeedComparison(i, .5, .6, 1.0, 1.0, 0, 10, 100, 100) for i in range(5)]
     assert evaluate_paired_seed_acceptance(invalid)["reason"] == "MISSING_OR_NONPOSITIVE_RESOURCE_METRIC"
+
+
+
+def test_python_numpy_and_torch_rng_state_round_trip():
+    import random
+    import numpy as np
+    from vincent.checkpoint_sync import capture_rng_state, restore_rng_state
+    random.seed(19)
+    np.random.seed(19)
+    torch.manual_seed(19)
+    state = capture_rng_state()
+    expected = (random.random(), float(np.random.random()), float(torch.rand(()).item()))
+    random.seed(99)
+    np.random.seed(99)
+    torch.manual_seed(99)
+    restore_rng_state(state)
+    actual = (random.random(), float(np.random.random()), float(torch.rand(()).item()))
+    assert actual == expected
