@@ -1,3 +1,18 @@
+## Final MCP Deployment Readiness (READ_VOLUME Verified Live), 2026-12-25 UTC
+
+- **Live UC effective & direct privilege verification for `vincent-checkpoint-sync` (`18be4dba-8724-4a92-aae1-461d83bb3e1b`)**:
+  - `catalog workspace`: `USE_CATALOG` (unchanged).
+  - `schema workspace.default`: `USE_SCHEMA` (unchanged).
+  - `volume workspace.default.vincent_checkpoint_sync`: `READ_VOLUME`, `WRITE_VOLUME` (unchanged).
+  - `volume workspace.default.vincent_parent_readonly`: **`READ_VOLUME` ONLY** (direct grant verified, `principal_id: 72095314171439`; `WRITE_VOLUME` absent, read-only preserved).
+  - `volume workspace.default.vincent_checkpoints`: `{}` (zero privileges).
+- **Verified vs unverified vs undeployed**:
+  - **Verified**: UC grants above; Batch 3 (`421849029666980`, job `944927129470496`) `RUNNING` and untouched; `run-registration.test.mjs` **5/5 passed** (138ms).
+  - **Unverified in this VM**: Token-minted `18be4dba...` SP `LIST`/`GET` (missing `VINCENT_CHECKPOINT_EXPORT_CLIENT_SECRET`); latest live Cloudflare Worker version ID (missing `CLOUDFLARE_API_TOKEN`, so ChatGPT must snapshot live version before deploying).
+  - **Undeployed**: Full pinned bundle documented in [`cloudflare/worker-patches/FINAL_DEPLOYMENT_BUNDLE_20261225.md`](cloudflare/worker-patches/FINAL_DEPLOYMENT_BUNDLE_20261225.md) with all 5 SHA-256 digests, deployment steps, live checks, and rollback instructions.
+- **No Auth0 change needed**: Signed OAuth `scope` (`vincent:checkpoint:read`) governs file access; missing `permissions[]` does not block it.
+- **Spend**: INR 0.
+
 ## Effective UC Grants, Auth0 Finding, and Hardened MCP Bundle, 2026-12-25 UTC
 
 - **Effective UC grants for `vincent-checkpoint-sync` (`18be4dba-8724-4a92-aae1-461d83bb3e1b`)** (live API readback, no grants duplicated/modified):
