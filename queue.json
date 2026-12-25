@@ -3166,7 +3166,6 @@
         "test_sha256": "df591b795f6b46758f2bdafaa4b5d6002241f0238138095fb3dc2889745ac34e"
       },
       "generate_independent_acceptance_test": true,
-      "last_error_code": "PATCH_EMPTY",
       "last_failure_diagnostics": {
         "error_category": "PATCH_VALIDATION",
         "model_usage": {
@@ -3203,7 +3202,6 @@
         "stage": "correction_validation",
         "validation_rule": "PATCH_EMPTY"
       },
-      "logical_base_sha": "b4e743093aa7699e3908c4ab9c15bb14ce6a6d29",
       "logical_cycle_usage": {
         "input_tokens": 175982,
         "output_tokens": 58936,
@@ -3218,14 +3216,13 @@
         "cost_risk_accepted": true,
         "maximum_live_cycles": 1,
         "owner_authorized": true,
-        "source": "Fresh post-PR-135 validation attempt (deferred acceptance test, 12s pacing, no OpenRouter continuation loop)"
+        "source": "Post-PR-137 requeue (CYCLE_BUDGET_REACHED non-fallback, adaptive max_tokens clamping, targeted PATCH_TRUNCATED_RESPONSE/PATCH_EMPTY hints; 2026-12-25)"
       },
-      "owner_authorized_live_cycle_completed_at": 1798203077,
       "owner_authorized_live_cycle_started_at": 1798200870,
-      "owner_authorized_live_cycles_started": 1,
+      "owner_authorized_live_cycles_started": 0,
       "provider_resume_count": 1,
       "provider_retry_attempts": 1,
-      "status": "REVIEW_HOLD",
+      "status": "QUEUED",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/research/arch/models.py:DecoderLM. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-45861b2a7a85c1583c995ad3c1c94cb4",
