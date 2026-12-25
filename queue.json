@@ -3067,8 +3067,8 @@
         "owner_authorized": true,
         "source": "Fresh owner-authorized bootstrap validation task after PR #125 re.compile fix (2026-12-25)"
       },
-      "owner_authorized_live_cycle_started_at": 1798187328,
-      "owner_authorized_live_cycles_started": 0,
+      "owner_authorized_live_cycle_started_at": 1798194484,
+      "owner_authorized_live_cycles_started": 1,
       "provider_resume_count": 1,
       "provider_retry_attempts": 1,
       "research_outcome": {
