@@ -18,7 +18,7 @@ Status: **Implementation primitives and synthetic tests added; real model import
 
 Command: `python -m unittest -v tests/test_native_ingestion.py`
 
-Result: **10/10 passed** on local CPU with PyTorch 2.10.0+cpu. `compileall` also passed. Tests cover range-only slice byte accounting, malformed/overlapping headers, Qwen fused extraction/splitting, DeepSeek E2M1 decoding and E4M3 scales, paired bridge held-out fit, split leakage rejection, isolated candidate metadata and fail-closed matched metrics.
+Initial result: 10/10 passed. After cross-shard extraction and the DeepSeek split-weight/scale fixture were added, the latest local result is **11/11 passed** on CPU with PyTorch 2.10.0+cpu. `compileall` also passed. Tests cover range-only slice byte accounting, malformed/overlapping headers, Qwen fused extraction/splitting, DeepSeek E2M1 decoding and E4M3 scales, paired bridge held-out fit, split leakage rejection, isolated candidate metadata and fail-closed matched metrics.
 
 These tests use synthetic fixtures. They do not validate real Qwen/DeepSeek payload bytes, source hashes, full model forward semantics, bank routing, retention, intelligence, or training speed. No automated GitHub Actions result is claimed yet.
 
@@ -35,7 +35,7 @@ These tests use synthetic fixtures. They do not validate real Qwen/DeepSeek payl
 | Measure | Result |
 |---|---:|
 | Implementation files added | 3 |
-| Synthetic CPU unit tests | 10 passed |
+| Synthetic CPU unit tests | 11 passed (latest local); 10 passed in earlier CI run |
 | Source model shards/tensors acquired | 0 / 0 |
 | DeepSeek tensors imported | 0 |
 | Qwen4 tensors imported | 0 |
