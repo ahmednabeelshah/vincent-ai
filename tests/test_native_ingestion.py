@@ -93,7 +93,7 @@ class AdapterTests(unittest.TestCase):
         s=torch.tensor([1.,2.,4.,0.5],dtype=torch.float8_e8m0fnu)
         raw=s.view(torch.uint8).numpy().tobytes()
         got=decode_scale_bytes(raw,"F8_E8M0",(1,4))
-        self.assertEqual(got.tolist(),[1.,2.,4.,0.5])
+        self.assertEqual(got.flatten().tolist(),[1.,2.,4.,0.5])
 
     def test_fp4_all_codes_match_official_e2m1_table(self):
         codes=list(range(16))*2
@@ -147,7 +147,7 @@ class PairedBranchTests(unittest.TestCase):
         out=branch(torch.randn(5,4))
         self.assertEqual(tuple(out.shape),(5,4))
         self.assertTrue(torch.isfinite(out).all())
-        self.assertGreater(float(out.abs().sum()),0.)
+        self.assertGreater(float(out.detach().abs().sum()),0.)
 
     def test_paired_branch_requires_calibration(self):
         spec={"repo":"qwen/Qwen4-35B-A3B","revision":"c93e56b88723044caa5fb44d752795e41f7a0cc8",
