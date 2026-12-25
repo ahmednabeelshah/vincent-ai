@@ -332,3 +332,11 @@ This amendment does not authorize Databricks compute, GPU, paid services, a new 
 - The code does not access credentials, change existing runtime routing, write checkpoints, submit training, or enable promotion. Synthetic CPU tests are not evidence of real-model tensor import or intelligence improvement.
 - Keep 27-bank reference (617,426,443 semantic coefficients), Qwen480 protected assets, optimizer/RNG state, Batch 3 and all existing checkpoint bytes immutable. No source-derived bank may be counted until exact source bytes, tensor hashes, parent manifest and candidate checkpoint receipts are verified.
 - Exact V9B read authorization is limited to immutable release 484448688, read-only on free GitHub-hosted CPU runners, expiring 2027-01-01 00:00 IST. Do not read other releases or infer manifest contents from release metadata. Independent scientific acceptance and existing CAS promotion gates remain mandatory.
+
+
+### Cross-shard extraction correction and CI provenance (2026-12-25 UTC)
+
+- Qwen4 gate/up and down projections can reside in separate Safetensors shards; DeepSeek packed weights and scale tensors can also be independently mapped. The implementation now resolves each named tensor through the official `weight_map` and its own range source/index handle. The updated Qwen4 fixture verifies extraction across two shard sources.
+- Post-correction local synthetic CPU tests: 10/10 passed; compileall passed.
+- CI run 51748162999 succeeded at earlier head `6bdeac2df6b49bee78e1fb79b700609bd51eff9f`, before the cross-shard correction. Latest source head at this handoff: `91eb6fc31d9e5db5b1fd886f675c807505a45c05` plus report/handoff commits. No CI result is yet available for the cross-shard code. Do not conflate the earlier CI pass with latest-head validation.
+- Real source acquisition/import and candidate counts remain zero. The V9B parent bundle asset remains unreadable through the current connector, and no DeepSeek bank mapping is verified.
