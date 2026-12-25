@@ -453,7 +453,7 @@ class InferaftClient:
         raw_interval = (
             min_request_interval_seconds
             if min_request_interval_seconds is not None
-            else float(os.environ.get("INFERAFT_MIN_REQUEST_INTERVAL_SECONDS", "6.0") or "6.0")
+            else float(os.environ.get("INFERAFT_MIN_REQUEST_INTERVAL_SECONDS", "12.0") or "12.0")
         )
         self.min_request_interval_seconds = max(0.0, float(raw_interval))
         self.max_request_interval_seconds = max(self.min_request_interval_seconds, float(max_request_interval_seconds))

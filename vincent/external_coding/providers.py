@@ -100,6 +100,7 @@ class FreeOpenAICompatClient(InferaftClient):
             ledger=None,
             context_window=context_window,
             max_output_tokens=max_output_tokens,
+            min_request_interval_seconds=4.0,
         )
         self.provider_name = provider_name
         self.verified_free = verified_free
@@ -113,6 +114,8 @@ class FreeOpenAICompatClient(InferaftClient):
         target = model or self.model
         if self.provider_name == "openrouter":
             _assert_free_openrouter_model(target)
+        # Prevent free fallback models from entering continuation loops and exhausting cycle deadlines.
+        kwargs.setdefault("allow_continuations", False)
         # Fallback providers may not support reasoning_effort; omit unless explicitly passed.
         kwargs.setdefault("reasoning_effort", None)
         return super().complete(target, messages, **kwargs)

@@ -461,6 +461,144 @@ class TestInterruptedRecoveryAndQuotaLeakage(unittest.TestCase):
         self.assertGreaterEqual(len(sleeps), 1)
         self.assertEqual(sleeps[0], 5.0)
 
+    def test_generation_stage_checkpoint_persists_without_patch_and_resumes(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            policy = {
+                "schema_version": 3,
+                "policy_id": "vincent-external-research-20261224-v2-deepseek",
+                "enabled": True,
+                "owner_authorized": True,
+                "billing_status": "VERIFIED_FREE",
+                "cost_risk_accepted": True,
+                "validation_task_id": "auto-research-test1",
+                "discovery_scope": "public-research-python",
+                "auto_merge_low_risk": True,
+            }
+            pipe = SimpleNamespace(
+                last_static_passed=False,
+                last_valid_patch="",
+                last_analysis_text="Primary bottleneck: repeated tensor allocation in loop.",
+                last_valid_patch_sha256=None,
+                models={"reasoning": "deepseek-v4.1-flash"},
+                usage={"reasoning": {"requests": 1, "prompt_tokens": 100, "completion_tokens": 40}},
+            )
+            out_dir = state / "cand"
+            self.assertTrue(worker.save_stage_checkpoint(
+                out_dir, task_id="task-gen-1", base_sha="c" * 40, policy=policy, pipeline=pipe
+            ))
+            self.assertTrue((out_dir / "stage_checkpoint.json").is_file())
+            self.assertFalse((out_dir / "stage_checkpoint.patch").exists())
+
+            fail_file = out_dir / "failure.json"
+            fail_file.write_text(
+                json.dumps({"code": "QUOTA_OR_RATE_LIMIT", "stage": "generation", "retry_eligible": True, "retry_after_seconds": 900}),
+                encoding="utf-8",
+            )
+            (state / "journal.json").write_text(
+                json.dumps({"schema_version": 1, "entries": {}, "active": {"task_id": "task-gen-1", "run_id": "r1"}}),
+                encoding="utf-8",
+            )
+            (state / "queue.json").write_text(
+                json.dumps({"schema_version": 1, "tasks": [{"task_id": "task-gen-1", "status": "QUEUED"}]}),
+                encoding="utf-8",
+            )
+            worker.command_record(argparse.Namespace(
+                state_dir=str(state), task_id="task-gen-1", run_id="r1",
+                candidate_dir=str(out_dir), test_result=None, published=None,
+                auto_merge_result=None, failure=str(fail_file),
+            ))
+            q = json.loads((state / "queue.json").read_text(encoding="utf-8"))
+            self.assertEqual(q["tasks"][0]["status"], "PROVIDER_COOLDOWN")
+            self.assertEqual(q["tasks"][0]["resumable_stage"], "generation")
+
+            loaded = worker.load_validated_stage_checkpoint(
+                state, {"task_id": "task-gen-1"}, base_sha="c" * 40, policy=policy
+            )
+            self.assertIsNotNone(loaded)
+            self.assertEqual(loaded["stage"], "generation")
+            self.assertIn("repeated tensor allocation", loaded["analysis"])
+            # Base SHA mismatch must fail closed.
+            self.assertIsNone(worker.load_validated_stage_checkpoint(
+                state, {"task_id": "task-gen-1"}, base_sha="d" * 40, policy=policy
+            ))
+
+    def test_pipeline_defers_after_analysis_and_skips_analysis_on_generation_resume(self):
+        from types import SimpleNamespace
+        from vincent.external_coding.pipeline import ExternalCodingPipeline
+
+        calls = []
+
+        class FakeClient:
+            def complete_role(self, role, messages, deadline=None, **kwargs):
+                calls.append(("llm", role))
+                if role == "reasoning":
+                    return SimpleNamespace(text="Bottleneck: O(n^2) loop.", model="deepseek-v4.1-flash", requests=1, prompt_tokens=10, completion_tokens=5)
+                if role == "coding":
+                    return SimpleNamespace(
+                        text="diff --git a/vincent/x.py b/vincent/x.py\n--- a/vincent/x.py\n+++ b/vincent/x.py\n@@ -1 +1 @@\n-x = 1\n+x = 2\n",
+                        model="deepseek-v4.1-flash", requests=1, prompt_tokens=10, completion_tokens=5,
+                    )
+                if role == "verification":
+                    return SimpleNamespace(
+                        text='{"verdict": "PASS", "summary": "safe"}',
+                        model="deepseek-v4.1-flash", requests=1, prompt_tokens=10, completion_tokens=5,
+                    )
+                raise AssertionError(role)
+
+        pipe = ExternalCodingPipeline(FakeClient())
+        pipe.propose(
+            task_id="t-defer",
+            task="Optimize x",
+            context="x = 1\n",
+            base_sha="a" * 40,
+            editable_paths=["vincent/x.py"],
+            fingerprint="f" * 64,
+            static_validate=lambda _p, _a: None,
+            after_analysis=lambda txt: calls.append(("after_analysis", len(txt))),
+        )
+        self.assertEqual([c[0] for c in calls], ["llm", "after_analysis", "llm", "llm"])
+        self.assertEqual(calls[0][1], "reasoning")
+
+        # Now resume from stage='generation': reasoning MUST be skipped.
+        calls.clear()
+        pipe.propose(
+            task_id="t-defer",
+            task="Optimize x",
+            context="x = 1\n",
+            base_sha="a" * 40,
+            editable_paths=["vincent/x.py"],
+            fingerprint="f" * 64,
+            static_validate=lambda _p, _a: None,
+            resume_stage={"stage": "generation", "analysis": "Cached analysis.", "models": {}, "usage": {}},
+            after_analysis=lambda txt: calls.append(("after_analysis", txt)),
+        )
+        self.assertEqual(calls, [("after_analysis", "Cached analysis."), ("llm", "coding"), ("llm", "verification")])
+
+    def test_openrouter_fallback_disables_continuations_and_inferaft_default_pacing(self):
+        from vincent.external_coding.inferaft import InferaftClient
+        from vincent.external_coding.providers import FreeOpenAICompatClient
+
+        with mock.patch.dict("os.environ", {}, clear=False):
+            inf = InferaftClient(api_key="test-key")
+            self.assertEqual(inf.min_request_interval_seconds, 12.0)
+
+        fb = FreeOpenAICompatClient(
+            provider_name="openrouter",
+            base_url="https://openrouter.ai/api/v1",
+            api_key="test-key",
+            model="qwen/qwen3-coder:free",
+            context_window=64000,
+            max_output_tokens=8192,
+            verified_free=True,
+        )
+        self.assertEqual(fb.min_request_interval_seconds, 4.0)
+        captured = {}
+        with mock.patch.object(InferaftClient, "complete", lambda _self, _m, _msgs, **kw: captured.update(kw)):
+            fb.complete("qwen/qwen3-coder:free", [{"role": "user", "content": "hi"}])
+        self.assertIs(captured.get("allow_continuations"), False)
+
 
 if __name__ == "__main__":
     unittest.main()
