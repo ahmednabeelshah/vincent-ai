@@ -3,7 +3,7 @@ import torch
 from vincent.model_ingestion.native_ingestion import (
     MemoryRangeSource, RangeReadError, build_isolated_candidate, build_matched_experiment_spec,
     decode_deepseek_fp4, decode_scale_bytes, evaluate_matched_metrics, extract_axis0,
-    extract_qwen4_expert, fit_paired_bridge, read_safetensors_index, split_qwen4_expert,
+    extract_deepseek_expert_projection, extract_qwen4_expert, fit_paired_bridge, read_safetensors_index, split_qwen4_expert,
 )
 
 class RangeTests(unittest.TestCase):
