@@ -247,7 +247,7 @@ class HeterogeneousPeerBranch(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         v = self.in_bridge(x)
         if self.kind == "swiglu_expert_paired":
-            v = v + self.in_bridge_offset
+            v = v + self.in_bridge_offset.to(v.dtype)
         if self.kind in ("swiglu_expert", "swiglu_expert_paired"):
             gate = self._get_weight("gate", x.dtype)
             up = self._get_weight("up", x.dtype)
@@ -268,7 +268,7 @@ class HeterogeneousPeerBranch(nn.Module):
             raise ValueError(f"Unsupported peer kind: {self.kind}")
         projected = self.out_bridge(peer_out)
         if self.kind == "swiglu_expert_paired":
-            projected = projected + self.out_bridge_offset
+            projected = projected + self.out_bridge_offset.to(projected.dtype)
         return self.branch_scale * self.branch_norm(projected)
 
 
