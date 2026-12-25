@@ -18,7 +18,7 @@ Status: **Implementation primitives and synthetic tests added; real model import
 
 Command: `python -m unittest -v tests/test_native_ingestion.py`
 
-Initial result: 10/10 passed. After cross-shard extraction and the DeepSeek split-weight/scale fixture were added, the latest local result is **11/11 passed** on CPU with PyTorch 2.10.0+cpu. `compileall` also passed. Tests cover range-only slice byte accounting, malformed/overlapping headers, Qwen fused extraction/splitting, DeepSeek E2M1 decoding and E4M3 scales, paired bridge held-out fit, split leakage rejection, isolated candidate metadata and fail-closed matched metrics.
+Initial result: 10/10 passed. After cross-shard extraction and the DeepSeek split-weight/scale fixture were added, the latest local result is **13/13 passed** on CPU with PyTorch 2.10.0+cpu. `compileall` also passed. Tests cover range-only slice byte accounting, malformed/overlapping headers, Qwen fused extraction/splitting, DeepSeek E2M1 decoding and E4M3 scales, paired bridge held-out fit, split leakage rejection, isolated candidate metadata and fail-closed matched metrics.
 
 These tests use synthetic fixtures. They do not validate real Qwen/DeepSeek payload bytes, source hashes, full model forward semantics, bank routing, retention, intelligence, or training speed. No automated GitHub Actions result is claimed yet.
 
@@ -35,7 +35,7 @@ These tests use synthetic fixtures. They do not validate real Qwen/DeepSeek payl
 | Measure | Result |
 |---|---:|
 | Implementation files added | 3 |
-| Synthetic CPU unit tests | 11 passed (latest local); 10 passed in earlier CI run |
+| Synthetic CPU unit tests | 13 passed (latest local); 11 passed in last green CI run |
 | Source model shards/tensors acquired | 0 / 0 |
 | DeepSeek tensors imported | 0 |
 | Qwen4 tensors imported | 0 |
@@ -103,3 +103,8 @@ The corrected implementation head `90da2697b6c09a20c32fd3af3a1b231d0d222831` pas
 ## Unified PR workflow completion
 
 [Unified PR workflow 51749155204](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51749155204) completed SUCCESS: contracts and offline CPU-only isolation/admission/publication checks passed. Inferaft live verification, native continuation admission, and live cycle/claim/propose/test/publish jobs were skipped. This is infrastructure/contract validation only; it is not evidence of real model ingestion, checkpoint access, or DeepSeek/Qwen functional compatibility.
+
+
+## HTTP transport fixture extension
+
+Added two local HTTP-server tests for the actual `HTTPRangeSource`: exact 206/Content-Range reads succeed, and a server that ignores Range and returns HTTP 200 is rejected. Latest local CPU suite is now **13/13 passed** with compileall. These tests exercise the HTTP transport contract against a local fixture, not Hugging Face's CDN or real model shard bytes. The latest green CI run 51749155148 predates these two additional tests; a new latest-head CI run is required.
