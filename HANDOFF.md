@@ -1,3 +1,17 @@
+## Autonomous Research Recovery (PR #112 & PR #114), 2026-12-25 UTC
+
+- **DeepSeek Controller (`vincent-autonomous-controller.yml`)**: merged PR [#112](https://github.com/ahmednabeelshah/vincent-ai/pull/112) (`ab797ce` -> `fa93008`). Extended bounded auto-recovery (max 1 attempt, `VERIFIED_FREE` only) to `CYCLE_DEADLINE` while never retrying `SECURITY_VALIDATION`/`BILLING_REQUIRED`/`AUTH_OR_PERMISSION`/`QUOTA_OR_RATE_LIMIT`; separated claim exit reasons (`VALIDATION_TASK_FAILED`, `QUEUE_EMPTY`, `PROVIDER_COOLDOWN`, `QUOTA_EXHAUSTED`, `PENDING_LIVE_VALIDATION`, `SECURITY_OR_PROVIDER_HOLD`); bounded blind acceptance test generation to 90s (`stream=False`); fixed `standing.dashboard()` billing display. 78/78 external coding tests passed (1 Docker skip).
+- **Live DeepSeek Receipts**:
+  - Run `51739774862` (`fa93008`): accurately reported `VALIDATION_TASK_FAILED` on `auto-research-9ff38595189af65bd17999acb1688ad9` (replacing misleading `QUEUE_EMPTY_OR_COOLDOWN`).
+  - Established fresh authorized low-risk validation task `auto-research-9555f5e8ce373f2a21688c404784bc12` (`vincent/knowledge/logic.py:brute_force_sat`, `tests/test_ws_knowledge.py`) on `research/vincent-external-coding-state` (`a46123f`, `fd10e28` removing bootstrap `standing_policy_id`).
+  - Run `51741501306`: claimed and ran DeepSeek V4.1 Flash (3m52s, 5 requests, `44,750` rolling 5h tokens used, `1,955,250` safe remaining of 2M/5h cap, `5M` daily cap). Hit `CYCLE_BUDGET_REACHED` during `generation` after `acceptance_test` hit `NO_FINAL_TEXT_CONTINUATION` (6,144 out) + `TRANSPORT` timeout and Inferaft returned HTTP 429 on `generation`. `3/3` consecutive productive DeepSeek cycles remain pending.
+- **Unified Continuous Research (`vincent-unified-experiment-queue.yml`)**: merged PR [#114](https://github.com/ahmednabeelshah/vincent-ai/pull/114) (`4655fbc` -> `f5bc237`). Fixed exhausted 10-item replenishment and semantic duplicate deadlock (`4478` -> `4578` frozen). Added `classify_rejection()`, persistent `memory['rejection_taxonomy']`, evidence-driven repair candidates (`REP-*`), 20+ structured/combo specs, dynamic combinatorial expansion (`explored_configs`), and prevented double replenishment calls per cycle. Simulated 10/10 drained cycles (30 experiments, 0 false semantic collisions).
+- **Live Unified Receipts (3/3 consecutive post-fix `COMPLETED_MEANINGFUL`)**:
+  - Cycle 14 (`51739933533`, `f5bc237`): `executed_count: 3`, `replenished: 3`, `followups_added: 1`, `semantic_duplicates_prevented: 4578` (receipt `8058538767`).
+  - Cycle 15 (`51740652872`, `1300f43`): `executed_count: 3`, `replenished: 3`, `semantic_duplicates_prevented: 4578` (receipt `8058623237`; workflow failed only on concurrent `external-coding-claim` race).
+  - Cycle 16 (`51741891424`, `1300f43`): `executed_count: 3` (`EXP-NOVEL_-B2DF47` `+2.455pp` spawned `-CONF`), `replenished: 3`, `backlog_size: 12`, `queued_remaining: 3`, `semantic_duplicates_prevented: 4578` (receipt `8058826635`).
+  - Total executed post-fix: 9 synthetic CPU experiments (`actual_model: false`). Zero INR spend, zero GPU, zero Databricks Batch 3 interference, zero checkpoint mutation.
+
 ## Permanent cross-account working protocol (owner, 2026-12-25)
 
 ## Locked owner priority: extreme CPU training acceleration (2026-12-25)
