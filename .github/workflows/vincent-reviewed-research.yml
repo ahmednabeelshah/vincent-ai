@@ -32,7 +32,7 @@ jobs:
           changed = set(subprocess.check_output(['git','diff','--name-only','HEAD^','HEAD'],text=True).splitlines())
           if changed == {'.github/workflows/vincent-reviewed-research.yml'}:
               workflow = pathlib.Path('.github/workflows/vincent-reviewed-research.yml').read_text()
-              assert "'**/*.py'" not in workflow and "'**/*.ipynb'" not in workflow
+              assert ("'**/" + "*.py'") not in workflow and ("'**/" + "*.ipynb'") not in workflow
               assert "'notebooks/research/cpu_*.py'" in workflow
               assert "'infra/vincent-general-mcp/**'" in workflow
               with open(os.environ['GITHUB_OUTPUT'],'a') as out: out.write('workflow_only=true\\n')
