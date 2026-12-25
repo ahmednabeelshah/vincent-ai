@@ -1,3 +1,14 @@
+## Final Assembled MCP Worker Package (7/7 Tests Passed, 0 Skipped), 2026-12-25 UTC
+
+- **Status**: **Fully assembled & tested (`7/7` pass, `0` fail, `0` skip, 224.9ms)** on `fix/mcp-monitoring-recovery-20261225`. **NOT deployed** (Cloudflare token absent in VM). Zero manual source edits remain for ChatGPT.
+- **Complete 7-module integration** (see [`FINAL_DEPLOYMENT_BUNDLE_20261225.md`](cloudflare/worker-patches/FINAL_DEPLOYMENT_BUNDLE_20261225.md) for all SHA-256 digests):
+  - `general-worker.mjs` (`df58f0d5...`): wires `checkpoint-read-only.mjs`, `REGISTER_RUN_TOOL` (moved above line 299 static allowlist guard), `makeGitHubReviewedCommitVerifier`, and automatic `authorizeRunForMonitoring` + durable DO persistence inside `vincent_general_run_status`. Fixed `opts.verifyCommit` scope bug by adding `verifyCommit=null` to `createWorker({...})`.
+  - `general-journal-do.mjs` (`d919c6b4...`): wires `makeDurableExternalRunStore(ctx.storage)` with `registerExternalRun`, `getExternalRun`, `externalResearchIds`, and merged `researchIds()`.
+  - `general-databricks-transport.mjs` (`71ec694d...`): exposes read-only `getJob(job_id)`.
+  - `general-production-entry.mjs` (`0ecde796...`): exposes DO external-run RPC adapters through `researchFactory`.
+- **Rollback baseline**: Active Worker version **`186597d7-59d1-4498-8169-41e04994bc48`**, `56/56` bindings preserved, `VincentGpuJournal` SQLite DO intact.
+- **Batch 3**: `421849029666980` (`job 944927129470496`) verified `RUNNING`, untouched, zero duplicates. Spend: INR 0.
+
 ## Final MCP Deployment Readiness (READ_VOLUME Verified Live), 2026-12-25 UTC
 
 - **Live UC effective & direct privilege verification for `vincent-checkpoint-sync` (`18be4dba-8724-4a92-aae1-461d83bb3e1b`)**:
