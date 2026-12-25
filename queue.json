@@ -3221,8 +3221,8 @@
         "owner_authorized": true,
         "source": "Fresh post-PR-135 validation attempt (deferred acceptance test, 12s pacing, no OpenRouter continuation loop)"
       },
-      "owner_authorized_live_cycle_started_at": 1798198229,
-      "owner_authorized_live_cycles_started": 0,
+      "owner_authorized_live_cycle_started_at": 1798200870,
+      "owner_authorized_live_cycles_started": 1,
       "status": "QUEUED",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/research/arch/models.py:DecoderLM. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
