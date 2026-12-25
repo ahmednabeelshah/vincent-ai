@@ -38,7 +38,7 @@ def branch_factory(spec,d_model,*,use_int8=True):
                 y=F.linear(v,self._get_weight("weight",v.dtype))
                 return self.branch_scale*self.branch_norm(self.out_bridge(y))
         return LinearSliceBranch()
-    if spec["kind"]=="swiglu_expert":
+    if spec["kind"] in ("swiglu_expert", "swiglu_expert_paired"):
         return HeterogeneousPeerBranch(spec,d_model,use_int8=use_int8)
     if spec["kind"]!="kimi_situ_expert" or spec.get("activation")!="situ" or spec.get("beta")!=4.0 or spec.get("linear_beta")!=25.0:
         raise ValueError("Unknown expansion semantics")
