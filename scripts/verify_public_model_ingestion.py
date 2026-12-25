@@ -243,6 +243,7 @@ def main():
         qgate_tensor, qdown_tensor,
         hidden_size=qt["hidden_size"], intermediate_size=qt["moe_intermediate_size"],
     )
+    deepseek_tokenizer_receipt = verify_deepseek_tokenizer_byte_alignment()
     qwen_tokenizer_receipt = verify_qwen_tokenizer_byte_alignment()
     qwen_candidate = build_isolated_candidate(
         candidate_id="qwen4-35b-a3b-layer0-expert0",
@@ -261,6 +262,7 @@ def main():
             "config_sha256": dconfig_sha, "index_sha256": dindex_sha,
             "config_total_size": DEEPSEEK["total_size"],
             "layer": 0, "expert": 0, "swiglu_limit": dt["swiglu_limit"],
+            "tokenizer_byte_alignment": deepseek_tokenizer_receipt,
             "raw_packed_and_scale_receipts": deepseek_decode_receipts,
             "candidate": {
                 "tensor_count": len(deepseek_candidate.tensors),
