@@ -347,3 +347,10 @@ This amendment does not authorize Databricks compute, GPU, paid services, a new 
 - Selective ingestion workflow run [51748162999](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51748162999) completed SUCCESS at head `6bdeac2df6b49bee78e1fb79b700609bd51eff9f`; its CPU test job and compileall passed. This predates the cross-shard resolver correction, so it is not the CI receipt for the latest source.
 - Existing unified PR workflow [51748162989](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51748162989) completed SUCCESS. Contract/offline CPU-only jobs passed; live Inferaft verification, native continuation admission, live claim/cycle/propose/test/publish jobs were skipped. No native checkpoint access or paid inference was initiated by these jobs.
 - Latest cross-shard implementation was independently re-run locally: 10/10 synthetic CPU tests passed and compileall passed. Latest-head CI remains pending/unavailable and must not be claimed as green.
+
+
+### DeepSeek cross-shard test extension (2026-12-25 UTC)
+
+- Added a fixture verifying DeepSeek packed `w1.weight` and `weight_scale_inv` may resolve from separate Safetensors shard handles. Qwen gate/up and down split-shard extraction is also covered.
+- Latest local CPU verification: 11/11 synthetic tests passed; compileall passed. Latest CI is still the earlier successful run 51748162999 and does not include the cross-shard changes/new test. Do not claim current-head CI green.
+- No real source tensors or hashes imported; parent manifest and existing DeepSeek bank mapping remain unresolved.
