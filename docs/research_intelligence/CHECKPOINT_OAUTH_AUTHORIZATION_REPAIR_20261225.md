@@ -56,3 +56,7 @@ The adapter requests `files:read`, not `all-apis`. Databricks documents `:read` 
 - Node test files: `tests/checkpoint-authz.test.mjs` (5 cases) and `tests/checkpoint-read-only.test.mjs` (6 cases). All 11 passed in GitHub Actions run `51722932943`.
 - Production Worker unchanged; no live read access claim is made.
 - Existing PR #107 native suite remains 65 passed at its previously verified source head; those results do not cover live checkpoint access.
+
+## CPU notebook preparation status
+
+Prepared `notebooks/research/cpu_checkpoint_read_probe.py` with owner review trailer digest `6197a83da726599ea1524d83814121101102db347d0e7f357187d7ae7a994194`. It fails closed unless the notebook's Databricks run-as identity is exactly `vincent-checkpoint-sync`; it lists only the dedicated Volume root, reads at most two small JSON manifest files, and never reads tensor payloads or writes. Review workflow run `51723532230` passed the exact immutable source digest check but failed at the existing frozen archive-integrity step because `Vincent_V9B_R1.zip` is not present in the public repository/branch. The archive check was not weakened or bypassed. No successful review receipt, CPU PREPARE, Databricks job, Volume read or matched native benchmark exists.
