@@ -38,6 +38,10 @@ def new_memory() -> Dict[str, Any]:
         "last_cycle_run_id": None,
         "consecutive_meaningful_cycles": 0,
         "generated_counter": 0,
+        "backlog": [],
+        "explored_configs": [],
+        "expansion_cursor": 0,
+        "rejection_taxonomy": {"counts": {}, "total": 0, "items": []},
     }
 
 
@@ -472,48 +476,346 @@ def generate_followups(
     return added
 
 
-def replenish_frontier_queue(memory: Dict[str, Any], registry: Dict[str, Any]) -> List[str]:
-    """Never stop permanently when a campaign drains: synthesize novel unexplored frontier candidates."""
-    if memory["queue"]:
-        return []
-    cycle_n = int(memory.get("cycles_completed", 0))
-    # Rotate across unexplored tracks & harder tiers with fresh seeds & optimizer/param variations.
-    options: List[Tuple[str, str, str, str, Dict[str, Any]]] = [
-        ("adaptive_fusion", "null_bypass_sparse_top1_routing", "tier2_multistep_ood", "adamw", {"tau": 0.35, "base_prior": 0.15, "lr": 0.006, "params_budget": 216}),
-        ("novel_arch_learning", "muon_newton_schulz_lowrank_update", "tier2_multistep_ood", "muon_lite", {"rank": 6, "lr": 0.02, "ns_steps": 4, "params_budget": 528}),
-        ("meta_self_supervised", "algebraic_symmetry_ssl_consistency", "tier2_multistep_ood", "adamw", {"sym_weight": 1.0, "lr": 0.006, "params_budget": 528}),
-        ("efficiency_cpu", "int8_blockwise_vs_factored_adamw_quality", "tier2_multistep_ood", "factored_adamw", {"lr": 0.008, "params_budget": 528}),
-        ("algorithm_discovery", "sandboxed_ast_loss_program_search", "tier2_multistep_ood", "adamw", {"candidates": 8, "lr": 0.006, "params_budget": 528}),
-        ("hierarchical_memory", "associative_kv_slot_memory_retention", "tier2_multistep_ood", "adamw", {"num_slots": 16, "lr": 0.006, "params_budget": 528}),
-        ("dynamic_growth", "net2net_progressive_rank_growth", "tier2_multistep_ood", "adamw", {"rank_start": 3, "rank_end": 6, "grow_frac": 0.4, "lr": 0.006, "params_budget": 528}),
-        ("self_code_correction", "execution_feedback_retry_tier3", "tier3_code_repair", "adamw", {"lr": 0.005, "retry_bonus": 1.0, "params_budget": 528}),
-        ("scientific_discovery", "functional_logit_kd_nullspace_plain_sum", "tier2_multistep_ood", "adamw", {"kd_alpha": 0.65, "rank": 5, "lr": 0.006, "params_budget": 528}),
-        ("nonstandard_training", "mezo_spsa_memory_free_finetune", "tier2_multistep_ood", "mezo", {"eps": 0.003, "lr": 0.003, "params_budget": 528}),
+def classify_rejection(result: Dict[str, Any]) -> str:
+    """Classify why a frontier experiment failed acceptance into an actionable category."""
+    status = str(result.get("status") or "")
+    if status in ("FAILED", "FAILED_AFTER_REPAIR"):
+        return "EXECUTION_FAILURE"
+    if status != "REJECTED":
+        return "NONE"
+    checks = result.get("checks") or {}
+    delta = float(result.get("mean_delta_pp", 0.0) or 0.0)
+    ret_ratio = float(result.get("retention_ratio", 1.0) or 1.0)
+    if checks.get("retention_ge_95pct_ctrl") is False or ret_ratio < 0.95:
+        return "RETENTION_REGRESSION"
+    if delta > 0.0 and checks.get("t_ci_lower_gt_0") is True and checks.get("gain_ge_2_5pp") is False:
+        return "INSUFFICIENT_EFFECT_SIZE"
+    if checks.get("exact_reg_le_1_5pp") is False:
+        return "EXACT_REGRESSION"
+    if delta < 0.0:
+        return "NEGATIVE_DELTA"
+    if checks.get("t_ci_lower_gt_0") is False:
+        return "HIGH_VARIANCE_CI"
+    return "INSUFFICIENT_EFFECT_SIZE"
+
+
+def update_rejection_taxonomy(memory: Dict[str, Any]) -> Dict[str, Any]:
+    """Maintain a persistent classified taxonomy of rejected experiments."""
+    counts: Dict[str, int] = {}
+    items: List[Dict[str, Any]] = []
+    for hid, verdict in sorted(memory.get("verdicts", {}).items()):
+        if verdict.get("status") not in ("REJECTED", "FAILED", "FAILED_AFTER_REPAIR"):
+            continue
+        reason = classify_rejection(verdict)
+        counts[reason] = counts.get(reason, 0) + 1
+        items.append({
+            "id": hid,
+            "track": verdict.get("track"),
+            "mechanism": verdict.get("mechanism"),
+            "reason": reason,
+            "mean_delta_pp": round(float(verdict.get("mean_delta_pp", 0.0) or 0.0), 3),
+            "retention_ratio": round(float(verdict.get("retention_ratio", 1.0) or 1.0), 4),
+        })
+    taxonomy = {"counts": counts, "total": len(items), "items": items[-40:]}
+    memory["rejection_taxonomy"] = taxonomy
+    return taxonomy
+
+
+def _config_key(track: str, mechanism: str, tier: str, optimizer: str, params: Dict[str, Any]) -> str:
+    """Seed-independent canonical key for a concrete experiment configuration."""
+    blob = json.dumps(
+        {
+            "track": track,
+            "mechanism": mechanism,
+            "tier": tier,
+            "optimizer": optimizer,
+            "params": params,
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
+
+
+def _expansion_candidates(memory: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Build a prioritized backlog of genuinely novel mechanism sweeps, repairs, and A x B compositions."""
+    candidates: List[Dict[str, Any]] = []
+    verdicts = memory.get("verdicts", {})
+    hyps = memory.get("hypotheses", {})
+
+    def add_cand(
+        *,
+        track: str,
+        mechanism: str,
+        tier: str,
+        optimizer: str,
+        params: Dict[str, Any],
+        steps: int,
+        priority: float,
+        statement: str,
+        kind: str = "novel",
+        parent_hypothesis_id: Optional[str] = None,
+        weakness_id: Optional[str] = None,
+    ) -> None:
+        candidates.append({
+            "track": track,
+            "mechanism": mechanism,
+            "tier": tier,
+            "optimizer": optimizer,
+            "params": dict(params),
+            "steps": int(steps),
+            "priority": float(priority),
+            "statement": statement,
+            "kind": kind,
+            "parent_hypothesis_id": parent_hypothesis_id,
+            "weakness_id": weakness_id,
+        })
+
+    # 1. Evidence-driven repairs of promising rejected experiments (positive delta or retention regression).
+    for hid, v in sorted(verdicts.items()):
+        if v.get("status") != "REJECTED":
+            continue
+        base_h = hyps.get(hid)
+        if not base_h or base_h.get("tier") == "tier4_617m_cpu":
+            continue
+        reason = classify_rejection(v)
+        bp = dict(base_h.get("params") or {})
+        delta = float(v.get("mean_delta_pp", 0.0) or 0.0)
+        if reason == "INSUFFICIENT_EFFECT_SIZE" and delta > 0.0:
+            add_cand(
+                track=base_h["track"],
+                mechanism=f"{base_h['mechanism']}_scaled_gain",
+                tier=base_h["tier"],
+                optimizer=base_h.get("optimizer", "adamw"),
+                params={**bp, "lr": round(min(0.02, float(bp.get("lr", 0.008)) * 1.4), 5), "grad_clip": 0.75},
+                steps=min(300, int(base_h.get("steps", 180)) + 80),
+                priority=0.90,
+                statement=(
+                    f"Repair {hid} ({reason}, delta={delta:+.2f}pp with positive CI) "
+                    f"by tightening grad_clip=0.75, scaling LR, and extending training budget to overcome 2.5pp gate."
+                ),
+                kind="repair",
+                parent_hypothesis_id=hid,
+                weakness_id=base_h.get("weakness_id"),
+            )
+        elif reason == "RETENTION_REGRESSION":
+            add_cand(
+                track=base_h["track"],
+                mechanism=f"{base_h['mechanism']}_ret_anchor_repair",
+                tier=base_h["tier"],
+                optimizer=base_h.get("optimizer", "adamw"),
+                params={**bp, "ret_weight": round(max(2.5, float(bp.get("ret_weight", 1.0)) * 2.0), 2), "grad_clip": 0.5},
+                steps=int(base_h.get("steps", 180)),
+                priority=0.88,
+                statement=(
+                    f"Repair {hid} ({reason}, retention={float(v.get('retention_ratio', 1.0)):.3f}) "
+                    f"using stronger retention anchoring and clipped updates to satisfy retention>=0.95."
+                ),
+                kind="repair",
+                parent_hypothesis_id=hid,
+                weakness_id="W1-RETENTION-UNDER-SPARSE-ROUTING",
+            )
+
+    # 2. Structured frontier parameter & mechanism grid across priority tracks:
+    #    native intelligence, CPU training acceleration, inference efficiency,
+    #    adaptive fusion, retention, and memory optimization.
+    grid_specs: List[Tuple[str, str, str, str, Dict[str, Any], int, float, str]] = [
+        # Adaptive fusion & routing
+        ("adaptive_fusion", "null_bypass_sparse_top1_low_temp", "tier2_multistep_ood", "adamw",
+         {"tau": 0.25, "base_prior": 0.2, "ret_weight": 2.5, "lr": 0.005, "grad_clip": 0.5}, 200, 0.86,
+         "Low-temperature tau=0.25 null-bypass routing with elevated retention anchor 2.5 reduces specialist interference on OOD shifts."),
+        ("adaptive_fusion", "null_bypass_sparse_top1_high_prior", "tier1_modular", "adamw",
+         {"tau": 0.8, "base_prior": 0.35, "ret_weight": 2.0, "lr": 0.006, "grad_clip": 0.75}, 180, 0.83,
+         "High base-prior 0.35 soft null-bypass routing balances specialist activation and parent preservation on modular tasks."),
+        # CPU training acceleration & memory optimization
+        ("efficiency_cpu", "int8_adamw_block16_tight_clip", "tier2_multistep_ood", "int8_adamw",
+         {"lr": 0.007, "block_size": 16, "grad_clip": 0.5, "ret_weight": 1.2}, 200, 0.85,
+         "Fine-grained 16-element quantization blocks in Int8AdamW with tight grad clipping reduce quantization variance while keeping ~4x RAM savings."),
+        ("efficiency_cpu", "int8_adamw_block64_fast_cpu", "tier2_multistep_ood", "int8_adamw",
+         {"lr": 0.009, "block_size": 64, "grad_clip": 1.0, "ret_weight": 1.0}, 180, 0.81,
+         "Coarser 64-element Int8AdamW blocks minimize metadata overhead and test OOD parity against FP32 AdamW."),
+        ("efficiency_cpu", "factored_adamw_high_lr_parity", "tier1_modular", "factored_adamw",
+         {"lr": 0.012, "grad_clip": 0.8, "ret_weight": 1.2}, 200, 0.84,
+         "FactoredAdamW with higher LR 0.012 compensates for row-column second-moment smoothing at <0.10x optimizer RAM."),
+        # Novel optimizer & reasoning generalization
+        ("novel_arch_learning", "muon_ns5_orthogonal_step", "tier2_multistep_ood", "muon_lite",
+         {"rank": 6, "lr": 0.025, "ns_steps": 5, "grad_clip": 0.8}, 220, 0.87,
+         "Increasing Newton-Schulz orthogonalization to 5 iterations sharpens singular-value conditioning for OOD carry/parity generalization."),
+        ("novel_arch_learning", "muon_compact_rank4_clipped", "tier1_modular", "muon_lite",
+         {"rank": 4, "lr": 0.035, "ns_steps": 3, "grad_clip": 0.6}, 200, 0.82,
+         "Lower-rank orthogonalized Muon updates (rank=4, lr=0.035) test whether spectral balance beats parameter-matched AdamW."),
+        # Cross-track A x B combinations with verified winning optimizers
+        ("scientific_discovery", "combo_muon_nullspace_orthogonal", "tier2_multistep_ood", "muon_lite",
+         {"rank": 6, "lr": 0.02, "ns_steps": 3, "replay_weight": 1.5, "grad_clip": 0.75}, 220, 0.89,
+         "Combining Muon Newton-Schulz momentum with retention-nullspace orthogonal readout improves OOD reasoning without forgetting."),
+        ("scientific_discovery", "combo_int8_symmetry_ssl", "tier2_multistep_ood", "int8_adamw",
+         {"lr": 0.008, "block_size": 32, "sym_weight": 0.35, "ret_weight": 1.5}, 200, 0.84,
+         "Pairing blockwise Int8AdamW memory compression with commutative symmetry SSL tests joint efficiency and generalization."),
+        ("scientific_discovery", "combo_factored_rank_growth", "tier2_multistep_ood", "factored_adamw",
+         {"rank_start": 2, "rank_end": 6, "lr": 0.01, "ret_weight": 1.3}, 220, 0.83,
+         "Progressive Net2Net rank growth trained with FactoredAdamW reduces peak optimizer state while expanding capacity mid-run."),
+        ("scientific_discovery", "combo_muon_kd_nullspace_plain", "tier1_modular", "muon_lite",
+         {"kd_alpha": 0.4, "rank": 5, "lr": 0.022, "ret_weight": 1.4}, 200, 0.86,
+         "Donor-free functional logit KD combined with nullspace readout and Muon orthogonal updates accelerates modular transfer."),
+        ("scientific_discovery", "combo_int8_replay_nullspace", "tier2_multistep_ood", "int8_adamw",
+         {"lr": 0.007, "block_size": 32, "replay_weight": 2.0, "grad_clip": 0.6}, 200, 0.85,
+         "Combining Int8AdamW optimizer compression with 2x replay-anchor orthogonal readout protects continual retention under shift."),
+        # Memory & adaptive computation
+        ("hierarchical_memory", "associative_kv_slot_16_anchored", "tier2_multistep_ood", "adamw",
+         {"num_slots": 16, "lr": 0.005, "ret_weight": 2.0, "grad_clip": 0.5}, 200, 0.80,
+         "Expanded 16-slot associative KV memory with 2x retention anchor stabilizes multi-step OOD retrieval."),
+        ("adaptive_computation", "halting_gated_recursive_anchored", "tier2_multistep_ood", "adamw",
+         {"lr": 0.005, "ret_weight": 3.0, "grad_clip": 0.5}, 200, 0.79,
+         "Adaptive PonderNet-lite depth gating with strong 3x retention anchor prevents catastrophic forgetting observed in H-011."),
+        # Self-supervised & dynamic growth
+        ("meta_self_supervised", "algebraic_symmetry_ssl_gentle", "tier1_modular", "adamw",
+         {"sym_weight": 0.2, "lr": 0.007, "ret_weight": 1.5, "grad_clip": 0.75}, 200, 0.78,
+         "Gentle commutative symmetry consistency weight 0.2 avoids over-constraining asymmetric carry arithmetic."),
+        ("dynamic_growth", "net2net_rank_growth_extended", "tier2_multistep_ood", "adamw",
+         {"rank_start": 2, "rank_end": 8, "lr": 0.009, "ret_weight": 1.4, "grad_clip": 0.7}, 260, 0.86,
+         "Extended progressive rank growth schedule (r=2 to r=8, 260 steps) builds on AUTO-DYNAMI-CA7019 (+1.61pp, ret=1.026)."),
+        # Math reasoning & nonstandard optimization
+        ("math_reasoning", "fourier_phase_attention_anchored", "tier2_multistep_ood", "adamw",
+         {"lr": 0.005, "ret_weight": 1.8, "grad_clip": 0.5}, 220, 0.80,
+         "Lower-LR Fourier relative-phase attention bias with clipped gradients stabilizes periodic extrapolation on 12..15."),
+        ("algorithm_discovery", "sandboxed_ast_loss_retained", "tier1_modular", "adamw",
+         {"candidates": 8, "lr": 0.006, "ret_weight": 1.6, "grad_clip": 0.75}, 180, 0.77,
+         "AST-verified adaptive loss search with higher retention penalty selects smoother trade-offs between task gain and retention."),
+        ("nonstandard_training", "mezo_micro_eps_stabilized", "tier1_modular", "mezo",
+         {"eps": 0.001, "lr": 0.0008, "grad_clip": 0.5}, 280, 0.75,
+         "Micro-perturbation eps=0.001 with damped LR=0.0008 tests whether H-008 MeZO collapse was step-size instability."),
+        ("self_code_correction", "execution_feedback_retry_tier3_strict", "tier3_code_repair", "adamw",
+         {"lr": 0.006, "ret_weight": 1.2, "grad_clip": 0.75}, 200, 0.83,
+         "Tier 3 execution-feedback self-repair with regularized training improves second-pass synthesis under stricter gradient clipping."),
     ]
-    added: List[str] = []
-    for idx, (track, mech, tier, opt, params) in enumerate(options):
-        seed_base = 300 + cycle_n * 17 + idx * 11
-        seeds = [seed_base + k * 7 for k in range(5)]
-        tag = hashlib.sha256(f"{track}:{mech}:{tier}:{opt}:{params}:{seeds}".encode()).hexdigest()[:6].upper()
-        hid = f"AUTO-{track[:6].upper()}-{tag}"
-        hyp = _make_hyp(
-            hid,
+    for track, mech, tier, opt, params, steps, prio, stmt in grid_specs:
+        add_cand(
             track=track,
             mechanism=mech,
             tier=tier,
-            statement=f"Autonomous frontier expansion cycle {cycle_n}: {mech} on {tier} using {opt}.",
-            params=params,
             optimizer=opt,
+            params=params,
+            steps=steps,
+            priority=prio,
+            statement=stmt,
+            kind="novel",
+        )
+
+    # 3. Dynamic combinatorial generator so the search space never exhausts across hundreds of cycles.
+    rot_idx = int(memory.get("expansion_cursor", 0))
+    lrs = [0.004, 0.006, 0.009, 0.014, 0.02]
+    rws = [1.0, 1.5, 2.0, 2.5, 3.0]
+    clips = [0.4, 0.6, 0.8, 1.0]
+    combos = [
+        ("scientific_discovery", "muon_lite", "nullspace_orthogonal", "tier2_multistep_ood"),
+        ("scientific_discovery", "int8_adamw", "symmetry_ssl", "tier2_multistep_ood"),
+        ("scientific_discovery", "factored_adamw", "replay_orthogonal", "tier2_multistep_ood"),
+        ("efficiency_cpu", "int8_adamw", "blockwise_parity", "tier2_multistep_ood"),
+        ("efficiency_cpu", "factored_adamw", "compact_parity", "tier1_modular"),
+        ("dynamic_growth", "adamw", "rank_growth_sched", "tier2_multistep_ood"),
+        ("adaptive_fusion", "adamw", "null_bypass_sparse_top1_sched", "tier2_multistep_ood"),
+        ("continual_retention", "muon_lite", "replay_anchor_orthogonal_readout", "tier2_multistep_ood"),
+    ]
+    for offset in range(6):
+        k = rot_idx + offset
+        track, opt, mech_stem, tier = combos[k % len(combos)]
+        lr_v = lrs[(k // len(combos) + offset) % len(lrs)]
+        rw_v = rws[(k // 2 + offset) % len(rws)]
+        clip_v = clips[(k + offset) % len(clips)]
+        extra: Dict[str, Any] = {"lr": lr_v, "ret_weight": rw_v, "grad_clip": clip_v}
+        if opt == "int8_adamw":
+            extra["block_size"] = [16, 32, 64, 128][k % 4]
+        elif opt == "muon_lite":
+            extra["ns_steps"] = [3, 4, 5][k % 3]
+        if "symmetry" in mech_stem:
+            extra["sym_weight"] = [0.2, 0.35, 0.5, 0.75][k % 4]
+        if "rank_growth" in mech_stem:
+            extra["rank_start"] = [2, 3, 4][k % 3]
+        if "null_bypass" in mech_stem:
+            extra["tau"] = [0.25, 0.4, 0.6, 0.8][k % 4]
+        steps_v = 160 + 20 * (k % 5)
+        add_cand(
+            track=track,
+            mechanism=f"dyn_{mech_stem}_{opt}_k{k}",
+            tier=tier,
+            optimizer=opt,
+            params=extra,
+            steps=steps_v,
+            priority=0.72 - 0.01 * offset,
+            statement=(
+                f"Dynamic sweep k={k}: {mech_stem} with {opt} on {tier} "
+                f"(lr={lr_v}, ret_weight={rw_v}, grad_clip={clip_v}, steps={steps_v})."
+            ),
+            kind="novel",
+        )
+
+    candidates.sort(key=lambda c: c["priority"], reverse=True)
+    return candidates
+
+
+def replenish_frontier_queue(memory: Dict[str, Any], registry: Dict[str, Any], target_batch: int = 3) -> List[str]:
+    """Maintain a prioritized hypothesis backlog and replenish with genuinely novel, unexplored experiments."""
+    if memory["queue"]:
+        return []
+    explored: List[str] = list(memory.get("explored_configs") or [])
+    explored_set = set(explored)
+    cycle_n = int(memory.get("cycles_completed", 0))
+    candidates = _expansion_candidates(memory)
+
+    # Refresh persistent prioritized backlog view with unexplored specs.
+    unexplored = [
+        c for c in candidates
+        if _config_key(c["track"], c["mechanism"], c["tier"], c["optimizer"], c["params"]) not in explored_set
+    ]
+    memory["backlog"] = [
+        {
+            "track": c["track"],
+            "mechanism": c["mechanism"],
+            "tier": c["tier"],
+            "optimizer": c["optimizer"],
+            "priority": c["priority"],
+            "kind": c["kind"],
+            "parent_hypothesis_id": c["parent_hypothesis_id"],
+        }
+        for c in unexplored[:12]
+    ]
+
+    added: List[str] = []
+    for idx, c in enumerate(unexplored):
+        ckey = _config_key(c["track"], c["mechanism"], c["tier"], c["optimizer"], c["params"])
+        if ckey in explored_set:
+            continue
+        seed_base = 300 + (cycle_n % 97) * 19 + idx * 13
+        seeds = [seed_base + j * 7 for j in range(5)]
+        tag = hashlib.sha256(f"{ckey}:{seeds}".encode("utf-8")).hexdigest()[:6].upper()
+        prefix = "REP" if c["kind"] == "repair" else "EXP"
+        hid = f"{prefix}-{c['track'][:6].upper()}-{tag}"
+        hyp = _make_hyp(
+            hid,
+            track=c["track"],
+            mechanism=c["mechanism"],
+            tier=c["tier"],
+            statement=c["statement"],
+            params=c["params"],
+            optimizer=c["optimizer"],
             seeds=seeds,
-            steps=180,
-            kind="followup",
-            priority=0.75 - 0.01 * idx,
+            steps=c["steps"],
+            kind=c["kind"],
+            parent_hypothesis_id=c["parent_hypothesis_id"],
+            priority=c["priority"],
+            weakness_id=c["weakness_id"],
         )
         ok, _ = enqueue_if_unique(memory, registry, hyp)
+        explored_set.add(ckey)
+        explored.append(ckey)
         if ok:
             added.append(hid)
-            if len(added) >= 3:
+            if len(added) >= target_batch:
                 break
+
+    memory["explored_configs"] = explored[-500:]
+    if c_cursor := (len(added) + 1):
+        memory["expansion_cursor"] = int(memory.get("expansion_cursor", 0)) + c_cursor
     return added
 
 

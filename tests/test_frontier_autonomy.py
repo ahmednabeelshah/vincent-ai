@@ -149,10 +149,40 @@ class FrontierAutonomyContractsTest(unittest.TestCase):
         conf_h = mem["hypotheses"][f_inc[0]]
         self.assertEqual(hypotheses.generate_followups(mem, reg, conf_h, {"status": "ACCEPTED", "mean_delta_pp": 4.0, "checks": {}}), [])
 
-        # Drained queue automatically replenishes (never permanently stalls).
-        mem["queue"].clear()
-        repl = hypotheses.replenish_frontier_queue(mem, reg)
-        self.assertGreaterEqual(len(repl), 3)
+        # Drained queue automatically replenishes across multiple cycles without false semantic collisions.
+        mem["verdicts"]["AUTO-GAIN-LOW"] = {
+            "id": "AUTO-GAIN-LOW",
+            "track": "dynamic_growth",
+            "mechanism": "net2net_progressive_rank_growth",
+            "status": "REJECTED",
+            "mean_delta_pp": 1.61,
+            "retention_ratio": 1.026,
+            "checks": {"gain_ge_2_5pp": False, "t_ci_lower_gt_0": True, "retention_ge_95pct_ctrl": True},
+        }
+        mem["hypotheses"]["AUTO-GAIN-LOW"] = {
+            **seeds[11],
+            "id": "AUTO-GAIN-LOW",
+        }
+        tax = hypotheses.update_rejection_taxonomy(mem)
+        self.assertEqual(tax["counts"].get("INSUFFICIENT_EFFECT_SIZE"), 1)
+        self.assertEqual(hypotheses.classify_rejection({
+            "status": "REJECTED", "mean_delta_pp": -2.0, "retention_ratio": 0.90,
+            "checks": {"retention_ge_95pct_ctrl": False},
+        }), "RETENTION_REGRESSION")
+        self.assertEqual(hypotheses.classify_rejection({
+            "status": "REJECTED", "mean_delta_pp": -3.0, "retention_ratio": 1.0,
+            "checks": {"retention_ge_95pct_ctrl": True, "exact_reg_le_1_5pp": True},
+        }), "NEGATIVE_DELTA")
+        sem_before = reg["counters"]["semantic_duplicates_prevented"]
+        for c in range(5):
+            mem["cycles_completed"] = mem.get("cycles_completed", 0) + 1
+            mem["queue"].clear()
+            repl = hypotheses.replenish_frontier_queue(mem, reg)
+            self.assertEqual(len(repl), 3, f"Cycle {c} failed to replenish 3 experiments")
+            self.assertGreaterEqual(len(mem.get("backlog") or []), 1)
+            for hid in repl:
+                dedup.complete_reservation(reg, mem["hypotheses"][hid], status="INCONCLUSIVE", run_id=f"test-{c}")
+        self.assertEqual(reg["counters"]["semantic_duplicates_prevented"], sem_before)
 
     def test_self_repair_deterministic_and_sandboxed(self) -> None:
         mem = hypotheses.new_memory()
