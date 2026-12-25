@@ -45,8 +45,14 @@ This is a new Auth0 authorization-server configuration, not a Databricks ACL gra
 
 The adapter requests `files:read`, not `all-apis`. Databricks documents `:read` as allowing only GET/HEAD operations and states that token scopes do not replace the service principal's object privileges. The Files API documentation notes data-transfer charges may apply. The current adapter limits metadata reads to 1 MiB for the directory listing and 4 MiB per manifest, but production access remains disabled until the free-edition cost boundary is confirmed and the Worker deployment is explicitly approved.
 
+## Authoritative references
+
+- Auth0: a custom API access token omits the standard `permissions` claim by default unless RBAC and **Add Permissions in the Access Token** are configured: https://support.auth0.com/center/s/article/How-to-Add-the-Permissions-Claim-to-an-Access-Token
+- Databricks: `:read` scope modifiers permit only GET/HEAD; scopes do not replace Unity Catalog object privileges: https://docs.databricks.com/aws/en/dev-tools/auth/scope-modifiers
+- Databricks Files API: directory listing and file download are GET operations; the API documentation warns that data transfer charges may apply: https://docs.databricks.com/api/files/v2/file
+
 ## Test evidence
 
-- Node test files: `tests/checkpoint-authz.test.mjs` (5 cases) and `tests/checkpoint-read-only.test.mjs` (6 cases).
+- Node test files: `tests/checkpoint-authz.test.mjs` (5 cases) and `tests/checkpoint-read-only.test.mjs` (6 cases). All 11 passed in GitHub Actions run `51722932943`.
 - Production Worker unchanged; no live read access claim is made.
 - Existing PR #107 native suite remains 65 passed at its previously verified source head; those results do not cover live checkpoint access.
