@@ -2999,8 +2999,10 @@
         "test": "tests/test_ws_knowledge.py",
         "test_sha256": "51a1962838b1323a4a0986c2924949addb30201fbb0c2cae6a9d4dfe968c5b85"
       },
-      "failed_patch_sha256s": [],
-      "failure_feedback": "Test runner result:\n{'passed': False, 'reason': 'INDEPENDENT_BASELINE_UNAVAILABLE', 'returncode': -1}\nBenchmark result:\nNone\nResearch experiment:\n{'baseline_counts': [{'error': 1, 'failed': 0, 'passed': 0, 'skipped': 0, 'xfailed': 0, 'xpassed': 0}, {'error': 1, 'failed': 0, 'passed': 0, 'skipped': 0, 'xfailed': 0, 'xpassed': 0}], 'passed': False, 'verdict': 'INDEPENDENT_BASELINE_UNAVAILABLE'}",
+      "failed_patch_sha256s": [
+        "fa11bccbf521880fda323ddbc6095f00ad865f336278703a26acb8cf691d94e1"
+      ],
+      "failure_feedback": "Test runner result:\n{'cpu_seconds': None, 'os_isolation': 'docker-network-none-read-only', 'passed': True, 'peak_child_rss_bytes': None, 'returncode': 0, 'stderr_tail': '', 'stdout_tail': '.................                                                        [100%]\\n17 passed in 1.48s\\n', 'timed_out': False, 'wall_seconds': 2.101}\nBenchmark result:\nNone\nResearch experiment:\n{'baseline_counts': [{'error': 0, 'failed': 0, 'passed': 17, 'skipped': 0, 'xfailed': 0, 'xpassed': 0}, {'error': 0, 'failed': 0, 'passed': 17, 'skipped': 0, 'xfailed': 0, 'xpassed': 0}], 'baseline_wall_seconds': [2.212, 2.197], 'candidate_counts': [{'error': 0, 'failed': 0, 'passed': 17, 'skipped': 0, 'xfailed': 0, 'xpassed': 0}, {'error': 0, 'failed': 0, 'passed': 17, 'skipped': 0, 'xfailed': 0, 'xpassed': 0}], 'candidate_wall_seconds': [2.101, 2.1], 'passed': False, 'verdict': 'NO_VERIFIED_IMPROVEMENT'}",
       "generate_independent_acceptance_test": true,
       "last_error_code": "OWNER_LIVE_CYCLE_COMPLETED",
       "last_failure_diagnostics": {
@@ -3049,12 +3051,13 @@
         "stage": "review"
       },
       "last_fingerprint": "bc446e6da51e32bd906a52aecae3f71ccd73e2d1e45d56b967c130bed9e03c6e",
+      "last_patch_sha256": "fa11bccbf521880fda323ddbc6095f00ad865f336278703a26acb8cf691d94e1",
       "last_recovered_from": "INDEPENDENT_BASELINE_UNAVAILABLE",
       "logical_base_sha": "d3e80fa5a142224f8f0e33ecfb3561e3f0fc93e5",
       "logical_cycle_usage": {
-        "input_tokens": 56933,
-        "output_tokens": 32573,
-        "request_count": 9
+        "input_tokens": 62993,
+        "output_tokens": 36343,
+        "request_count": 10
       },
       "opportunity_evidence": "e9c607e50cd9e4bfef3c984ba8645ef8dbc8aa65c04f1a0778cfa055870ce4a8",
       "opportunity_id": "e9c607e50cd9e4bfef3c984ba8645ef8dbc8aa65c04f1a0778cfa055870ce4a8",
@@ -3067,6 +3070,7 @@
         "owner_authorized": true,
         "source": "Fresh owner-authorized bootstrap validation task after PR #125 re.compile fix (2026-12-25)"
       },
+      "owner_authorized_live_cycle_completed_at": 1798194606,
       "owner_authorized_live_cycle_started_at": 1798194484,
       "owner_authorized_live_cycles_started": 1,
       "provider_resume_count": 1,
@@ -3074,28 +3078,52 @@
       "research_outcome": {
         "baseline_counts": [
           {
-            "error": 1,
+            "error": 0,
             "failed": 0,
-            "passed": 0,
+            "passed": 17,
             "skipped": 0,
             "xfailed": 0,
             "xpassed": 0
           },
           {
-            "error": 1,
+            "error": 0,
             "failed": 0,
-            "passed": 0,
+            "passed": 17,
             "skipped": 0,
             "xfailed": 0,
             "xpassed": 0
           }
         ],
+        "baseline_wall_seconds": [
+          2.212,
+          2.197
+        ],
+        "candidate_counts": [
+          {
+            "error": 0,
+            "failed": 0,
+            "passed": 17,
+            "skipped": 0,
+            "xfailed": 0,
+            "xpassed": 0
+          },
+          {
+            "error": 0,
+            "failed": 0,
+            "passed": 17,
+            "skipped": 0,
+            "xfailed": 0,
+            "xpassed": 0
+          }
+        ],
+        "candidate_wall_seconds": [
+          2.101,
+          2.1
+        ],
         "passed": false,
-        "verdict": "INDEPENDENT_BASELINE_UNAVAILABLE"
+        "verdict": "NO_VERIFIED_IMPROVEMENT"
       },
-      "resumable_patch_sha256": "fa11bccbf521880fda323ddbc6095f00ad865f336278703a26acb8cf691d94e1",
-      "resumable_stage": "review",
-      "status": "QUEUED",
+      "status": "REVIEW_HOLD",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/knowledge/syllogism.py:valid_forms. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-e9c607e50cd9e4bfef3c984ba8645ef8",
