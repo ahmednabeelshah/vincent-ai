@@ -10,7 +10,10 @@ from pathlib import Path
 import torch
 import torch.nn as nn
 
-from vincent.neural_fusion.vincent_native.architecture import apply_training_exploration_floor
+from vincent.neural_fusion.vincent_native.architecture import (
+    HeterogeneousPeerMoELayer,
+    apply_training_exploration_floor,
+)
 from vincent.model_ingestion.bank_registry import (
     DEEPSEEK_1214_REPLACEMENT_SPEC,
     PINNED_PARENT_MANIFEST_SHA256,
@@ -157,6 +160,45 @@ class BankRegistryHardenedTests(unittest.TestCase):
             apply_training_exploration_floor(only_target, target_probs, 2, 0.05),
             only_target,
         ))
+
+    def test_native_layer_explores_qwen_only_in_training(self):
+        class ScaledPeer(nn.Module):
+            def __init__(self, scale: float):
+                super().__init__()
+                self.scale = scale
+
+            def forward(self, x: torch.Tensor) -> torch.Tensor:
+                return self.scale * x
+
+        layer = HeterogeneousPeerMoELayer.__new__(HeterogeneousPeerMoELayer)
+        nn.Module.__init__(layer)
+        layer.d_model = 3
+        layer.attn_norm = nn.Identity()
+        layer.attn = nn.Identity()
+        layer.moe_norm = nn.Identity()
+        layer.peer_ids = ("base-a", "base-b", "qwen4")
+        layer.peers = nn.ModuleList([ScaledPeer(0.0), ScaledPeer(0.0), ScaledPeer(1.0)])
+        layer.num_peers = 3
+        layer.top_k = 1
+        layer.router = nn.Linear(3, 3, bias=False)
+        with torch.no_grad():
+            layer.router.weight[0].fill_(1.0)
+            layer.router.weight[1].zero_()
+            layer.router.weight[2].fill_(-1.0)
+        layer.set_training_exploration(peer_idx=2, epsilon=0.05)
+        x = torch.ones(1, 2, 3)
+
+        layer.train()
+        train_out, _, train_weights = layer(x)
+        self.assertGreater(train_weights["qwen4"], 0.05)
+        train_out.sum().backward()
+        self.assertGreater(float(layer.router.weight.grad[2].abs().sum()), 0.0)
+
+        layer.eval()
+        with torch.no_grad():
+            _, _, eval_weights = layer(x)
+        self.assertEqual(eval_weights["qwen4"], 0.0)
+
 
     def test_transactional_auto_rollback_on_mid_apply_failure(self):
         ds = _tiny_bank(DEEPSEEK_1214_REPLACEMENT_SPEC)
