@@ -37,7 +37,9 @@ jobs:
           assert entry.resolve().is_relative_to(pathlib.Path.cwd())
           data = entry.read_bytes()
           assert data.startswith(b'# Databricks notebook source\n')
-          assert hashlib.sha256(data).hexdigest() == digest, 'reviewed notebook source digest mismatch'
+          actual = hashlib.sha256(data).hexdigest()
+          print(f'VERIFIED_NOTEBOOK_SHA256={actual}')
+          assert actual == digest, 'reviewed notebook source digest mismatch'
           compile(data, path, 'exec')
           PY
       - name: Frozen feature regression and archive integrity
