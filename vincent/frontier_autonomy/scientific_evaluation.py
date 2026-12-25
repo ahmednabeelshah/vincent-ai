@@ -35,6 +35,7 @@ class ReasoningTaskMetrics:
 @dataclass(frozen=True)
 class InferenceMetrics:
     examples_per_second: float
+    tokens_per_second: float
     mean_latency_ms: float
     p95_latency_ms: float
     peak_rss_bytes: int
@@ -142,14 +143,18 @@ def benchmark_inference(
             model(sample)
         durations: List[float] = []
         examples = 0
+        tokens = 0
         for _ in range(repeats):
             start = time.perf_counter()
             n = 0
+            token_count = 0
             for inputs, _targets in batches:
                 model(inputs)
                 n += int(inputs.shape[0])
+                token_count += int(inputs.numel())
             durations.append(time.perf_counter() - start)
             examples = max(examples, n)
+            tokens = max(tokens, token_count)
     ordered = sorted(durations)
     mean_s = statistics.mean(durations)
     p95_s = ordered[min(len(ordered) - 1, math.ceil(0.95 * len(ordered)) - 1)]
@@ -162,6 +167,7 @@ def benchmark_inference(
         scope = "ISOLATED_ARM_PROCESS"
     return InferenceMetrics(
         examples_per_second=(examples * repeats) / max(sum(durations), 1e-12),
+        tokens_per_second=(tokens * repeats) / max(sum(durations), 1e-12),
         mean_latency_ms=mean_s * 1000.0 / len(batches),
         p95_latency_ms=p95_s * 1000.0 / len(batches),
         peak_rss_bytes=rss,
@@ -308,8 +314,8 @@ def run_matched_seed_comparisons(
             candidate_accuracy=treatment_task_accuracy,
             baseline_retention_ce=control_retention.cross_entropy,
             candidate_retention_ce=treatment_retention.cross_entropy,
-            baseline_throughput=control_bench.examples_per_second,
-            candidate_throughput=treatment_bench.examples_per_second,
+            baseline_throughput=control_bench.tokens_per_second,
+            candidate_throughput=treatment_bench.tokens_per_second,
             baseline_peak_rss_bytes=control_bench.peak_rss_bytes,
             candidate_peak_rss_bytes=treatment_bench.peak_rss_bytes,
             baseline_retention_accuracy=control_retention.accuracy,
