@@ -1,4 +1,5 @@
 // The native validation workflow also runs the separately pinned JARVIS kernel suite.
+// It also exercises the JARVIS integration contract class from that pinned checkout.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sha256, applyCheckpointReadIntegration, preparePinnedGeneralWorker,
