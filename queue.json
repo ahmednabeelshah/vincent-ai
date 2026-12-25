@@ -3218,8 +3218,8 @@
         "owner_authorized": true,
         "source": "Post-PR-137 requeue (CYCLE_BUDGET_REACHED non-fallback, adaptive max_tokens clamping, targeted PATCH_TRUNCATED_RESPONSE/PATCH_EMPTY hints; 2026-12-25)"
       },
-      "owner_authorized_live_cycle_started_at": 1798200870,
-      "owner_authorized_live_cycles_started": 0,
+      "owner_authorized_live_cycle_started_at": 1798214032,
+      "owner_authorized_live_cycles_started": 1,
       "provider_resume_count": 1,
       "provider_retry_attempts": 1,
       "status": "QUEUED",

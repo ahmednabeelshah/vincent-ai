@@ -1,5 +1,10 @@
 {
-  "active": null,
+  "active": {
+    "claimed_at": 1798214032.084016,
+    "expires_at": 1798217632.084016,
+    "run_id": "51810281058",
+    "task_id": "auto-research-45861b2a7a85c1583c995ad3c1c94cb4"
+  },
   "entries": {
     "0b7c95bf4d91552b124341eecb3bcb85b496273d9647ffde12469f10ecafde44": {
       "error_code": "PATCH_VALIDATION",
@@ -1243,6 +1248,6 @@
       "updated_at": 1798086600
     }
   },
-  "last_deepseek_claim_at": 1798202722.1773117,
+  "last_deepseek_claim_at": 1798214032.084016,
   "schema_version": 1
 }
