@@ -40,7 +40,7 @@ if (n === CHECKPOINT_READ_TOOL) {
 }
 ```
 
-The helper validates exact argument shapes and calls the existing Worker authenticator for the signed dedicated scope before creating the reader. The adapter uses the existing `VINCENT_CHECKPOINT_EXPORT_CLIENT_ID` and secret bindings and requests Databricks `files:read`; it performs GET only.
+The helper validates exact argument shapes and calls the existing Worker authenticator for the signed dedicated scope before creating the reader. The adapter uses the existing `VINCENT_CHECKPOINT_EXPORT_CLIENT_ID` and secret bindings and requests Databricks `files:read`; it performs GET only. It allowlists only `checkpoint_sync` (`/Volumes/workspace/default/vincent_checkpoint_sync`), `checkpoints` (`/Volumes/workspace/default/vincent_checkpoints`) and `parent_readonly` (`/Volumes/workspace/default/vincent_parent_readonly`); `vincent_candidates` and arbitrary paths are excluded. ACL access to the two Batch 3 roots remains unverified until a separately approved deployed metadata probe.
 
 ## Pre-deployment gates
 
