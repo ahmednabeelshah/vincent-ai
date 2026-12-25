@@ -186,6 +186,10 @@ class PairedBranchTests(unittest.TestCase):
         self.assertEqual(tuple(out.shape),(5,4))
         self.assertTrue(torch.isfinite(out).all())
         self.assertGreater(float(out.detach().abs().sum()),0.)
+        branch.to(dtype=torch.bfloat16)
+        bf16_out=branch(torch.randn(3,4,dtype=torch.bfloat16))
+        self.assertEqual(bf16_out.dtype,torch.bfloat16)
+        self.assertTrue(torch.isfinite(bf16_out).all())
 
     def test_paired_branch_requires_calibration(self):
         spec={"repo":"qwen/Qwen4-35B-A3B","revision":"c93e56b88723044caa5fb44d752795e41f7a0cc8",
