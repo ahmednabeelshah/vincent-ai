@@ -342,3 +342,24 @@ Final branch validation: 65 passed in 9.44s (run 51717974884); 2 persistent-cach
 - Never use the export service principal to write, promote, mutate or upload checkpoint data. Preserve existing execute authorization independently.
 
 - The CPU notebook review workflow's immutable V9B archive gate is mandatory. If `Vincent_V9B_R1.zip` is unavailable in the reviewed source, do not bypass or weaken the checksum/regression step and do not fetch private checkpoint data into a public workflow. Keep CPU PREPARE and submission blocked until an owner-approved, policy-compliant source for the exact archive is available.
+
+
+## Continuation policy — 2026-12-25
+
+### Exact V9B release read exception
+
+The owner-authorized exception recorded on current `main` applies only to the exact immutable V9B release ID `484448688` in `ahmednabeelshah/vincent-checkpoints`, read by the existing native V9B workflow on standard GitHub-hosted `ubuntu-24.04` CPU runners. It is read-only, ephemeral, and must be deleted from runner temporary storage on success or failure. It expires at 2027-01-01 00:00 IST. Do not download it through ChatGPT, a local container, Databricks, a new workflow, cache, artifact, log or other repository; do not publish or change repository visibility. This exception does not authorize training, new job submission, candidate-state access, other private corpora, checkpoint mutation, or deployment.
+
+### Batch 3 and native benchmark gates
+
+The Batch 3 controller notebook `notebooks/research/cpu_research_controller_v1.py` has a successful exact review and a read-only CPU PREPARE READY receipt. READY is admission only: it does not submit a job or attest global absence of other agents' runs. Do not submit while `global_visibility_attested=false`, while the shared CPU lease is unresolved, or without separate owner authorization. Preserve Claude and AntiGravity workstreams.
+
+The current native V9B state branch records H-004 as `INCONCLUSIVE` after three seeds and H-006 as not accepted. Do not run the actual 50-prompt matched benchmark or FP32/BF16/INT8 comparison until the existing H-004/H-006 continuation and single-native-lane gates are clear. The generic `vincent/frontier_autonomy/cpu_benchmark.py` is a tested, model-agnostic harness only; it does not load checkpoints or claim actual-model results. Its receipts must remain hash/metric-only, and per-arm RSS is valid only with `rss_scope="ISOLATED_ARM"`. Wiring it into `scripts/vincent_native_v9b.py` requires separate owner approval.
+
+### MCP checkpoint reader and deployment
+
+The isolated read-only MCP adapter may access only the named roots `checkpoint_sync`, `checkpoints`, and `parent_readonly`. It must use the dedicated signed `vincent:checkpoint:read` scope and Databricks `files:read`, GET-only, bounded manifest metadata; it must not expose tensor payloads or access `vincent_candidates`. Parent-volume ACLs remain unverified. No new grants or Auth0 settings may be inferred from the absent `permissions[]` projection: the signed scope and the RBAC projection are distinct. Production Worker deployment, live Files API reads, secret/binding changes and route changes require separate explicit owner approval and a confirmed INR 0 transfer boundary.
+
+### JARVIS execution kernel
+
+JARVIS remains an adapter-driven execution kernel, not a second agent framework. Exact approvals are bound to `(plan_id, step_id)`; read scopes are explicit; writes/external/protected actions also require an enabled risk policy and idempotency key. Tool registration is explicit, execution is bounded and sequential, retries are not implicit, raw results are not placed in receipts, and memory is written only after independent verification. A trusted host may consume ephemeral results through the result sink. No live connectors or production actions are enabled by default.
