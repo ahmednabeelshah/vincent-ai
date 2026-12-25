@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCheckpointReadOnly, CHECKPOINT_VOLUME } from '../cloudflare/worker-patches/checkpoint-read-only.mjs';
+import { createCheckpointReadOnly, CHECKPOINT_VOLUME, CHECKPOINT_VOLUMES } from '../cloudflare/worker-patches/checkpoint-read-only.mjs';
 
 const enc = new TextEncoder();
 function response(body, status=200, headers={}) {
@@ -85,4 +85,32 @@ test('MCP read tool rejects unexpected arguments and missing dedicated scope', a
   const invalid=await checkpointReadTool('Bearer x',{},async()=>true,env,{action:'list',path:'manifest.json'},()=>{throw Error('reader must not be created')});
   assert.equal(invalid.isError,true);
   assert.equal(fetchCalls,0);
+});
+
+test('reader can select only the three explicit checkpoint roots', async () => {
+  assert.deepEqual(CHECKPOINT_VOLUMES, ['checkpoint_sync', 'checkpoints', 'parent_readonly']);
+  const calls = [];
+  const reader = createCheckpointReadOnly(env, { volume: 'parent_readonly', fetcher: async (url, init) => {
+    calls.push({url, init});
+    if (url.endsWith('/oidc/v1/token')) return response(JSON.stringify({access_token:'opaque-test-token',token_type:'Bearer',expires_in:3600,scope:'files:read'}));
+    return response(JSON.stringify({contents:[]}));
+  }});
+  assert.deepEqual(await reader.listRoot(), []);
+  assert.ok(calls[1].url.includes('/api/2.0/fs/directories/Volumes/workspace/default/vincent_parent_readonly?'));
+  assert.throws(() => createCheckpointReadOnly(env, { volume: 'vincent_candidates' }), /CHECKPOINT_VOLUME_DENIED/);
+});
+
+test('MCP tool passes the selected allowlisted volume to the reader factory', async () => {
+  let selected = null;
+  const auth = async (_h, _c, scope) => scope === 'vincent:checkpoint:read';
+  const result = await checkpointReadTool('Bearer x', {}, auth, env,
+    { action: 'read_manifest', path: 'manifest.json', volume: 'parent_readonly' },
+    (_env, options) => {
+      selected = options.volume;
+      return { listRoot: async () => [], readManifest: async path => ({ path, manifest: { schema: 'v1' } }) };
+    });
+  assert.equal(result.isError, undefined);
+  assert.equal(selected, 'parent_readonly');
+  assert.deepEqual(checkpointReadDefinition.inputSchema.properties.volume.enum,
+    ['checkpoint_sync', 'checkpoints', 'parent_readonly']);
 });
