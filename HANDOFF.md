@@ -757,3 +757,51 @@ Final branch validation: 65 passed in 9.44s (run 51717974884); 2 persistent-cach
 - Follow-up implementation on PR #107: added a pure Worker claim-projection helper and bounded read-only Databricks Files API adapter pinned to `/Volumes/workspace/default/vincent_checkpoint_sync`. Adapter requests `files:read` (not `all-apis`), uses only GET for directory/manifest access, rejects traversal and non-JSON paths, caps metadata reads at 1 MiB / 4 MiB, hashes manifest bytes and emits only whitelisted metadata. Nine mocked Node tests pass locally. No live Databricks read or Worker deployment occurred. Databricks documents `:read` as GET/HEAD-only; Files API may incur transfer charges, so live read stays blocked pending confirmed ₹0 cost and approved production deployment.
 
 - Integration recipe committed at `cloudflare/worker-patches/GENERAL_WORKER_INTEGRATION.md`; it documents the exact import, tools/list and tools/call wiring plus the protected deployment gates. It is not live-deployed.
+
+
+## Independent parallel continuation — 2026-12-25
+
+### MCP authorization and Cloudflare deployment preparation
+
+- Fresh capabilities report: signed `vincent:checkpoint:read` scope verified, execute scope verified, and `checkpoint_permission_in_token=false`. The missing `permissions[]` value is a separate Auth0 RBAC projection; it is not evidence of a Databricks ACL denial. No new grant, Auth0 change, MCP reconnect or token refresh was made.
+- The isolated read-only MCP module now allowlists exactly `checkpoint_sync`, `checkpoints`, and `parent_readonly`; `vincent_candidates` and arbitrary paths are excluded. It requests `files:read`, requires only signed `vincent:checkpoint:read`, uses GET only, bounds listing/manifest sizes, hashes manifests and returns metadata only. It never returns tensor payloads.
+- Current Worker source was pinned at 34,602 bytes / SHA-256 `5b11a62cbdad60cd5fb1deaa9afefc15e06c73df3bb94a9061cf75f034f80e27`; active deployment ID `284ba279-afce-4649-a58c-5a80b51e4d3d`, 41 modules, 57 bindings. Prepared patch hash is `379395975bfd0657b92dee1c4056f865069f8b55bee416aef3ac022edcfb3253`; reader module is 9,841 bytes / SHA-256 `1068578c76a00a491b99ffe4adcc913341efb4fdd154bfd05880510872c33c5b`. Deployment package and integration recipe are documented in `cloudflare/worker-patches/DEPLOYMENT_PREPARATION.md` and `GENERAL_WORKER_INTEGRATION.md`.
+- The deployed Worker remains unchanged. No Files API read, upload, version creation, deployment, route/binding change or secret rotation occurred. ACLs on the two Batch 3 parent roots remain unverified; Files API transfer must be confirmed INR 0 before any live read. Production deployment and first live read require separate owner approval.
+
+### V9B archive custody and native state
+
+- Exact immutable release ID `484448688` is in `ahmednabeelshah/vincent-checkpoints`. Its release metadata lists five binary parts totalling 872,249,716 bytes. The repository is public; visibility was left unchanged as required by AGENTS. No release payload was downloaded to ChatGPT/local storage.
+- The exact owner exception permits reading this release only through the existing native V9B workflow on standard GitHub-hosted `ubuntu-24.04` CPU runners, read-only and ephemeral, expiring 2027-01-01 00:00 IST. No new workflow, Databricks read, cache, artifact, log or republication is authorized.
+- Existing native baseline receipt `51552631918`, workflow run [51597202535](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51597202535), verified 645/645 exact restored tensors, 617,426,443 semantic coefficients, and a six-prompt matched restore comparison with exact logits / max absolute logit difference 0. This is restore/baseline evidence, not a 50-prompt optimization result. The selective route measured 0.5829x latency speedup (slower than reference); no optimization is accepted.
+- Current authoritative state branch `research/vincent-frontier-autonomy-state` head `3f47fe38f4ad533cc8b37caf987464948caa9a71`: H-003 has a final `BASELINE_MATCH`; H-004 is `INCONCLUSIVE` after 3/3 seeds; H-006 is not accepted. Progress remains at H-004, zero checkpoint writes, no model/data publication. The older main HANDOFF statement that H-004 has only one seed is superseded by this state-branch receipt.
+- The 56 KB `Vincent_V9B_R1.zip` referenced by the Batch 3 notebook is a separate source bundle, not the 872 MB checkpoint release. It was not copied into this PR branch. Reviewed-research run [51729424595](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51729424595) fails at the frozen archive-integrity step because this PR branch lacks that source bundle; the gate was not bypassed.
+
+### Batch 3 continuation and CPU admission
+
+- Owner-pushed notebook commit `525ce9a7c35aecff22395fc5ea21b6ee1f9ce230`, path `notebooks/research/cpu_research_controller_v1.py`.
+- Notebook source SHA-256: `05c80dfc91685681ae9a0946404c21e96a06b0f8d3b1f84fd10d930fc43251dd`. Exact review bundle digest from `vincent_general_review_file`: `4b390336817b8900d3ef74c5c121029895e7159e5ef8d1f8cdf4d421c88fae01`. Owner-push review CI [51576855342](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51576855342) succeeded.
+- Read-only `vincent_general_cpu_prepare` returned `READY`, accelerator CPU, paid compute false, no existing job ID, `compute_submitted=false`. This is admission only; no Batch 3 job was submitted.
+- Batch 2 run `422269984476165` is terminal SUCCESS. The current capabilities report zero visible active runs but `global_visibility_attested=false`; account-wide absence of Claude/AntiGravity activity is not established. Do not submit Batch 3 until global campaign visibility and the shared CPU lease are independently clear and separate submit authorization exists.
+
+### CPU benchmark preparation
+
+- Added `vincent/frontier_autonomy/cpu_benchmark.py` and `tests/test_cpu_benchmark.py`. The harness requires exactly 50 prompts, CPU-attested model placement, model/tokenizer/prompt/generation fingerprints, bounded generation, hash-only receipts, optional streaming TTFT/decode throughput, optional quality evaluation, and matched reference/candidate token parity/latency/throughput comparison.
+- Per-arm RSS is accepted only with `rss_scope="ISOLATED_ARM"`; process-wide RSS is rejected. Non-streaming generation reports TTFT as unavailable rather than inventing it. KL/TV is not implemented because the current model adapter does not expose logits.
+- This is an adapter-injected harness only: no model loading, checkpoint I/O, writes, scheduler or actual V9B inference. Integration into protected `scripts/vincent_native_v9b.py` requires separate owner approval. The actual 50-prompt benchmark remains gated by H-004/H-006 and the single-native-lane checks.
+
+### Autonomous native research integration
+
+- The existing runner now invokes the native research lane without adding a scheduler, quota or ledger. The lane requires explicit global campaign visibility before provider/quota/CPU admission; missing visibility produces a fail-closed hold. Offline tests cover the runner call site and visibility gate. No live provider request, DeepSeek call, quota reservation or CPU job occurred.
+
+### JARVIS architecture
+
+- Draft PR [#109](https://github.com/ahmednabeelshah/vincent-ai/pull/109), branch `feature/jarvis-kernel-20261225`, remains open and unmerged.
+- The provider-neutral kernel now uses explicit tool registration, exact scopes, plan-scoped approvals bound to `(plan_id, step_id)`, separate risk-policy toggles, idempotency keys, bounded sequential execution, no implicit retries, independent verification and verified-only memory writes.
+- A trusted host can receive ephemeral results through `result_sink`; raw tool results remain absent from receipts and memory records. No live connectors or production actions are registered by default.
+- Pinned cross-branch CI in native validation ran 13 JARVIS unit tests successfully at commit `239ad14`.
+
+### Final verification and boundaries
+
+- Native adaptive validation [run 51729424628](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51729424628): **80 Python tests passed**, **16 Node tests passed**, and **13 JARVIS tests passed** from the pinned isolated JARVIS commit.
+- Reviewed-research run [51729424595](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51729424595) remains failed at the missing frozen source-archive gate; it was not weakened or bypassed.
+- PR #107 and PR #109 remain draft/open/unmerged. No production Worker deployment, Databricks submission, checkpoint write/promotion, model/data publication, paid compute, GPU, merge to main, or Claude/AntiGravity modification occurred. Additional expenditure: INR 0.
