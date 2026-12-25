@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-12-25",
+  "status": "candidate_staging_only_not_promoted",
+  "reference_inventory": {
+    "functional_bank_count": 27,
+    "semantic_coefficients": 617426443,
+    "immutable_parent_manifest_sha256": "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661",
+    "parent_manifest_bytes_recovered": false,
+    "existing_deepseek_peer_mapping_recovered": false
+  },
+  "actual_extraction": {
+    "github_actions_run": 51758305854,
+    "github_actions_url": "https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758305854",
+    "code_head": "0d1ae0e868c2ae0ec441317782ed77348179e5da",
+    "cpu_tests_passed": 23,
+    "compileall_passed": true,
+    "source_payload_tensors_extracted": 8,
+    "candidate_tensors_staged_in_memory": 6,
+    "total_candidate_logical_coefficients": 38535168,
+    "total_safetensors_range_bytes_read": 25354464,
+    "full_model_shards_downloaded": 0,
+    "checkpoint_reads": 0,
+    "checkpoint_writes": 0,
+    "batch3_changes": 0,
+    "batch3_submissions": 0,
+    "gpu_runs": 0,
+    "paid_compute": 0
+  },
+  "candidates": [
+    {
+      "candidate_id": "deepseek-v4.1-flash-1214-layer0-expert0",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "license": "MIT",
+      "revision": "8108c1f477ea07125394e8be834696f6f9b13cfe",
+      "config_sha256": "8be45ce0476004a3f529fd896115a4a2e800a129ad2d3ec05b16050f52e21879",
+      "safetensors_index_sha256": "defec104573adef334cdd62afa003f4b939dbfdd5b027c1b429b040a6972e05e",
+      "architecture": {
+        "hidden_size": 5120,
+        "intermediate_size": 2304,
+        "layers": 40,
+        "routed_experts": 384,
+        "top_k": 6,
+        "expert_dtype": "fp4",
+        "scale_format": "ue8m0",
+        "scale_block_k": 32,
+        "swiglu_limit": 10
+      },
+      "selection": {
+        "layer": 0,
+        "expert": 0,
+        "source_shard": "model-00003-of-00048.safetensors",
+        "source_shard_bytes": 7415462408,
+        "range_bytes_read": 19059760
+      },
+      "source_key_layout": "layers.{layer}.ffn.experts.{expert}.{w1,w2,w3}.weight plus .scale",
+      "source_tensor_sha256": {
+        "w1.weight.packed": "2705331f29b3390271162614bcb648752133d1fb1cf99006e083a5ae4244754d",
+        "w1.scale": "2a1819c47f8ac8838d25f05c213377d87eff97deb0655bd73d90e7031a4e2942",
+        "w1.decoded_fp32": "1897433b886b3a1f4615bc719cba2905e5104a7fa51729e20d9ddb775fb89e1c",
+        "w3.weight.packed": "11ee277097b65e23ed159a906c09af0d9f0287aee44be6281d3b10522be74811",
+        "w3.scale": "7a70926424f963e799b6222818975cf7e5b12df5d180f40669ef4bca5846f852",
+        "w3.decoded_fp32": "4b900a20a33253eb98ed0b59f4303f8fbc8509784984666de9011d3430b21e59",
+        "w2.weight.packed": "4876a5ac180aad5d6a83057a378d26843512dae7c9e8e6741f3b977f459207ef",
+        "w2.scale": "494750f635f3556c92ca7db6e37219113f20875a74245b2635be25eccea3e0ce",
+        "w2.decoded_fp32": "5f2a74b4d8f356ade7bc1f8be26c30778a3ba6f25643460b7042ea8027ec7a35"
+      },
+      "candidate_tensor_sha256": {
+        "gate_proj.weight.bf16": "7668d99272fd22cab5f7e1a76822831d3a124519b2989752f88e9912dbd3a889",
+        "up_proj.weight.bf16": "57877eec83a96b1307e7db4b5212124a6694aa327c51b25df7168a02ee704633",
+        "down_proj.weight.bf16": "1664fc73729a8a487c6fa1cc6e8f33a48a1bf25e75d854bcec7000157950e6be"
+      },
+      "logical_coefficients": 35389440,
+      "candidate_tensor_count": 3,
+      "candidate_storage": "ephemeral GitHub Actions runner memory; discarded after job",
+      "checkpoint_location": null,
+      "promotable": false,
+      "functional_validation": "source expert extraction/decode only; no parent-model integration"
+    },
+    {
+      "candidate_id": "qwen4-35b-a3b-layer0-expert0",
+      "model": "Qwen/Qwen4-35B-A3B",
+      "license": "Apache-2.0",
+      "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+      "config_sha256": "14f1a7430d1af641c545ad54bff3c0541994dc5a8061cd58245ff6f484a0b1ba",
+      "safetensors_index_sha256": "0e83dee470bca51ebfd44394ac57cd7136e3ce497660af7c47c171348242e947",
+      "architecture": {
+        "hidden_size": 2048,
+        "intermediate_size": 512,
+        "layers": 40,
+        "routed_experts": 256,
+        "top_k": 8,
+        "context_tokens": 1048576
+      },
+      "selection": {
+        "layer": 0,
+        "expert": 0,
+        "gate_up_shard": "model-00011-of-00033.safetensors",
+        "gate_up_shard_bytes": 3657863056,
+        "down_shard": "model-00012-of-00033.safetensors",
+        "down_shard_bytes": 3758097088,
+        "range_bytes_read": 6294704
+      },
+      "source_tensor_sha256": {
+        "gate_up_proj.fused": "c03b9964c6d474a463af26caabfc2dbdd97ff95eb196eba5a3357400b0ad9409",
+        "down_proj.fused": "f16463b89c4fecdf56cc288823d6720712624355f2ee428eb17259cf8b31b784"
+      },
+      "candidate_tensor_sha256": {
+        "gate_proj.weight.bf16": "26bff5c43ac717034e139bf5c9fb9ef2ab88bbea259cfec862ef08bbc02638f9",
+        "up_proj.weight.bf16": "3093298aa09294c2827e73b75e5164dd8cbc6477b574bb4738000f5bfd6b5455",
+        "down_proj.weight.bf16": "d03a4a2cc4e50ec06283bcebe8a301d1963b5ead528ef498802b6816439b0e39"
+      },
+      "logical_coefficients": 3145728,
+      "candidate_tensor_count": 3,
+      "candidate_storage": "ephemeral GitHub Actions runner memory; discarded after job",
+      "checkpoint_location": null,
+      "promotable": false,
+      "functional_validation": "fused tensor extraction/split only; no parent-model integration"
+    }
+  ],
+  "tokenizer_alignment": {
+    "deepseek": {
+      "tokenizer_json_sha256": "c90dfa01249db1be4245780a052ede752e1361c612ac6d08e2bdada7d599476b",
+      "prompt_encoding_sha256": "bd194ea0bb5f65f0ceb16d9c7264edcc78e7abfee39b3722d943813626c5487f",
+      "sample_utf8_bytes": 53,
+      "source_tokens": 13,
+      "byte_overlap_segments": 53,
+      "exact_byte_coverage": true
+    },
+    "qwen4": {
+      "tiktoken_vocab_sha256": "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315",
+      "tokenizer_config_sha256": "905ca410d792e6ac350c8b3047f49ea51ab5e9a2e83f054226a68cf458112d15",
+      "tokenizer_code_sha256": "ce4252e2cbc736892abbb28b20270c3aa72246c42699367d926de1128e6eaa18",
+      "chat_encoder_sha256": "65b904c1196040fce39387469b9c94a80d005a031eef441fdcdc282f2ee50ad7",
+      "vocab_size": 248320,
+      "sample_utf8_bytes": 71,
+      "source_tokens": 16,
+      "byte_overlap_segments": 71,
+      "exact_byte_coverage": true
+    },
+    "actual_vincent_merge_artifact_loaded": false,
+    "special_control_token_mapping_complete": false
+  },
+  "remaining_blockers": [
+    "V9B private archive parts absent from current Library and private bundle asset not readable through GitHub connector",
+    "Databricks connected token lacks checkpoint-file permission; no permission bypass attempted",
+    "Immutable parent manifest bytes and exact existing DeepSeek bank mappings not recovered",
+    "Actual Vincent tokenizer merge artifact unavailable",
+    "Real baseline/candidate paired activations and model checkpoint unavailable",
+    "No persistent candidate checkpoint location; candidate tensors were ephemeral"
+  ],
+  "promotion_gates": {
+    "existing_27_banks_mutated": false,
+    "existing_deepseek_peer_replaced": false,
+    "qwen_28th_bank_persisted": false,
+    "batch3_modified": false,
+    "candidate_promotion_enabled": false
+  }
+}
