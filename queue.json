@@ -3139,6 +3139,7 @@
       "validation_note": "Baseline passes validate_python_source(); previous SECURITY_VALIDATION hold preserved."
     },
     {
+      "auto_recovery_attempts": 1,
       "context_paths": [
         "tests/test_ws_arch.py",
         "vincent/research/arch/models.py"
@@ -3200,6 +3201,7 @@
         "patch_format_corrections": 0,
         "stage": "analysis"
       },
+      "last_recovered_from": "CYCLE_DEADLINE",
       "logical_base_sha": "6914f4b053ef8f5f3e1f3977ff75ff2c197b8134",
       "logical_cycle_usage": {
         "input_tokens": 23810,
@@ -3217,10 +3219,9 @@
         "owner_authorized": true,
         "source": "Fresh owner-authorized high-impact bootstrap validation task (PR #133, 2026-12-25)"
       },
-      "owner_authorized_live_cycle_completed_at": 1798197469,
-      "owner_authorized_live_cycle_started_at": 1798196792,
+      "owner_authorized_live_cycle_started_at": 1798198229,
       "owner_authorized_live_cycles_started": 1,
-      "status": "REVIEW_HOLD",
+      "status": "QUEUED",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/research/arch/models.py:DecoderLM. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-45861b2a7a85c1583c995ad3c1c94cb4",
