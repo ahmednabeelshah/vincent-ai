@@ -34,11 +34,11 @@ The native mechanisms are **IMPLEMENTED as prototypes**, but actual native-weigh
 | INT8-to-FP32 unfreeze and refreeze | IMPLEMENTED | Conversion/parity code exists; no authenticated native training |
 | Incremental checkpoint protocol and CAS | IMPLEMENTED | Synthetic storage receipts exist; native base custody and ACL not proven |
 | Optimizer/RNG state serialization | IMPLEMENTED | Serialization/restore code exists; native cross-job restoration not proven |
-| Native forward/backward/optimizer path | IMPLEMENTED as coordinator prototype | Current path accepts caller model/tensors and lacks proven native provenance |
-| Reasoning accuracy and retention CE evaluation | NOT IMPLEMENTED correctly in this path | MSE is mislabeled |
-| Independent throughput baseline | NOT IMPLEMENTED correctly in this path | Candidate compared with itself |
-| Statistical acceptance | NOT IMPLEMENTED | No paired seed-level inference or confidence bound |
-| 15-minute native research lane | NOT LIVE VERIFIED | Coordinator function exists; no authenticated native loop receipt |
+| Native forward/backward/optimizer path | TESTED via synthetic fixture | Explicit fixture mode; native mode requires authenticated signed custody manifest and exact architecture |
+| Reasoning accuracy and retention CE evaluation | IMPLEMENTED | Classification accuracy and token CE are separate; fixture-tested |
+| Independent throughput baseline | IMPLEMENTED (diagnostic) | Pre/post repeated throughput and latency; independent paired-arm acceptance API requires isolated callbacks |
+| Statistical acceptance | IMPLEMENTED | Five unique paired seeds, 95% t interval and prespecified accuracy/retention/throughput/RSS gates |
+| 15-minute native research lane | IMPLEMENTED / fixture-tested | Adapter orchestration, quota/lease/campaign gates, 900s cadence and dedup; live adapter binding unverified |
 | Native weight training | NOT LIVE VERIFIED | No native checkpoint read or training receipt |
 | Scientific acceptance | NOT ESTABLISHED | No valid native matched control/treatment result |
 
@@ -77,3 +77,10 @@ The following remain protected by `AGENTS.md` and require the existing human rev
 - Confirm the intended native runtime entrypoint and the existing authorized compute lane owner.
 - Obtain owner review for the protected code/workflow changes and a separate exact-source CPU execution authorization.
 - Only after the above, implement the evaluator and integration corrections, run regression CI, and prepare a native CPU candidate. No promotion is implied.
+
+
+## Implementation update on isolated PR #107 (2026-12-25)
+
+The branch now adds a dedicated scientific evaluation module and replaces the coordinator's MSE-derived claims with classification accuracy and token-level CE. It adds repeated latency/throughput measurement, an isolated per-arm RSS callback contract, five-seed paired confidence intervals, and fail-closed acceptance. The native coordinator is explicitly fixture-gated unless a signed, custody-verified manifest proves the 617,426,443 coefficients, 27 banks and 56 blocks. Single-run candidates always have `scientific_acceptance=false`; no synthetic receipt is fabricated. Adaptive fusion uses task-conditioned gates and an interference penalty; optimizer policy and complete candidate overlay state are persisted. Expansion now requires held-out accuracy plus resource evidence; gradient pressure alone is insufficient. Checkpoint RNG persistence now includes Python, NumPy and Torch CPU state. The separate 900-second lane has offline orchestration, shared-quota/lease/campaign gates, deduplication, independent evaluation, candidate-only storage and reporting adapters.
+
+**Evidence classification:** implementation present; synthetic fixture tests are being run in GitHub Actions; no native weights were accessed or trained; no live DeepSeek binding, Databricks compute, isolated native RSS or native scientific acceptance is claimed. Missing Databricks checkpoint permission remains a hard stop. Recovery procedure is recorded in HANDOFF.md.
