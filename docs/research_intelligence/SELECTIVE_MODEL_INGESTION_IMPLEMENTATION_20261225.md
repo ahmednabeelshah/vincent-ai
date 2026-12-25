@@ -98,3 +98,8 @@ The later metric-contract CI run [51748923013](https://github.com/ahmednabeelsha
 ## Latest-head CI green receipt
 
 The corrected implementation head `90da2697b6c09a20c32fd3af3a1b231d0d222831` passed [Selective model ingestion CPU contracts run 51749155148](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51749155148). The `synthetic-cpu-contracts` job completed SUCCESS, including CPU-only dependency installation, all 11 synthetic tests and compileall. This is the first green run that includes the corrected matched-metric specification and cross-shard fixtures. Earlier run 51748923013 remains a recorded failure on the pre-fix syntax-error commit. The separate unified PR workflow 51749155204 was still in progress at this handoff; its live Inferaft and native continuation jobs were skipped.
+
+
+## Unified PR workflow completion
+
+[Unified PR workflow 51749155204](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51749155204) completed SUCCESS: contracts and offline CPU-only isolation/admission/publication checks passed. Inferaft live verification, native continuation admission, and live cycle/claim/propose/test/publish jobs were skipped. This is infrastructure/contract validation only; it is not evidence of real model ingestion, checkpoint access, or DeepSeek/Qwen functional compatibility.
