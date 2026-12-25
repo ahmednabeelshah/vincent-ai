@@ -52,6 +52,8 @@ def run_native_research_cycle(
         return {"status": "HOLD_ACTIVE_EXTERNAL_CAMPAIGN"}
     quota = adapters.shared_quota_snapshot()
     if (quota.get("healthy") is not True or quota.get("shared_ledger") is not True
+            or quota.get("daily_cap", 5_000_000) != 5_000_000
+            or quota.get("rolling_5h_cap", 2_000_000) != 2_000_000
             or quota.get("remaining_rolling_5h", 0) <= 0 or quota.get("remaining_daily", 1) <= 0):
         return {"status": "HOLD_SHARED_QUOTA_UNAVAILABLE"}
     lease = adapters.shared_cpu_lease_snapshot()
