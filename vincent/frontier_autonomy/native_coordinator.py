@@ -178,14 +178,14 @@ def run_native_coordination_step(
     elif (prior.get("scientifically_accepted") is True and prior.get("decision") == "ACCEPT"
           and int(prior.get("seed_count", 0)) >= 5
           and all(key in prior for key in ("accuracy_gain_mean", "retention_ce_delta_mean",
-                                           "candidate_examples_per_sec", "baseline_examples_per_sec",
+                                           "candidate_tokens_per_sec", "baseline_tokens_per_sec",
                                            "candidate_peak_rss_bytes"))):
         prior_metrics = ExpansionMetrics(
             intelligence_gain_pp=float(prior["accuracy_gain_mean"]) * 100.0,
             retention_ce_delta=float(prior["retention_ce_delta_mean"]),
             template_acc_delta=float(prior["accuracy_gain_mean"]) * 100.0,
-            cpu_tokens_per_sec=float(prior["candidate_examples_per_sec"]),
-            baseline_tokens_per_sec=float(prior["baseline_examples_per_sec"]),
+            cpu_tokens_per_sec=float(prior["candidate_tokens_per_sec"]),
+            baseline_tokens_per_sec=float(prior["baseline_tokens_per_sec"]),
             peak_rss_bytes=int(prior["candidate_peak_rss_bytes"]),
         )
         capacity = AdaptiveCapacityAllocator().evaluate_expansion(
@@ -230,14 +230,14 @@ def run_native_coordination_step(
     candidate_bench = benchmark_inference(wrapper, heldout_batches, warmup=1, repeats=3)
     accuracy_gain_pp = (post_eval["heldout_accuracy"] - pre_eval["heldout_accuracy"]) * 100.0
     retention_ce_delta = post_eval["retention_cross_entropy"] - pre_eval["retention_cross_entropy"]
-    throughput_ratio = candidate_bench.examples_per_second / max(baseline_bench.examples_per_second, 1e-9)
+    throughput_ratio = candidate_bench.tokens_per_second / max(baseline_bench.tokens_per_second, 1e-9)
     # A single seed is diagnostic only. No single-run path can create scientific acceptance.
     metrics = ExpansionMetrics(
         intelligence_gain_pp=accuracy_gain_pp,
         retention_ce_delta=retention_ce_delta,
         template_acc_delta=accuracy_gain_pp,
-        cpu_tokens_per_sec=candidate_bench.examples_per_second,
-        baseline_tokens_per_sec=baseline_bench.examples_per_second,
+        cpu_tokens_per_sec=candidate_bench.tokens_per_second,
+        baseline_tokens_per_sec=baseline_bench.tokens_per_second,
         peak_rss_bytes=0,
     )
     decision = capacity_decision
@@ -260,6 +260,7 @@ def run_native_coordination_step(
             "heldout_accuracy_pre": pre_eval["heldout_accuracy"], "heldout_accuracy_post": post_eval["heldout_accuracy"],
             "heldout_accuracy_gain_pp": accuracy_gain_pp, "retention_ce_delta": retention_ce_delta,
             "retention_accuracy_pre": pre_eval["retention_accuracy"], "retention_accuracy_post": post_eval["retention_accuracy"],
+            "baseline_tokens_per_sec": baseline_bench.tokens_per_second, "candidate_tokens_per_sec": candidate_bench.tokens_per_second,
             "baseline_examples_per_sec": baseline_bench.examples_per_second, "candidate_examples_per_sec": candidate_bench.examples_per_second,
             "throughput_ratio": throughput_ratio, "baseline_latency_ms": baseline_bench.mean_latency_ms,
             "candidate_latency_ms": candidate_bench.mean_latency_ms, "baseline_peak_rss_bytes": baseline_bench.peak_rss_bytes,
