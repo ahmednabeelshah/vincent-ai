@@ -109,8 +109,9 @@ jobs:
           path: jarvis
           persist-credentials: false
       - name: Run JARVIS offline kernel tests
+        working-directory: jarvis
         env:
-          PYTHONPATH: jarvis
+          PYTHONPATH: .
         run: |
-          python -m py_compile jarvis/vincent/jarvis/__init__.py jarvis/vincent/jarvis/kernel.py
-          python -m unittest discover -s jarvis/tests -p 'test_jarvis_kernel.py' -v
+          python -m py_compile vincent/jarvis/__init__.py vincent/jarvis/kernel.py
+          python -m unittest discover -s tests -p 'test_jarvis_kernel.py' -v
