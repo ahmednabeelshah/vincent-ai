@@ -86,6 +86,8 @@ def test_duplicate_step_ids_and_idempotency_keys_are_rejected():
     )))
     assert duplicate_ids.reason == "invalid_or_duplicate_step_id"
     assert duplicate_keys.reason == "duplicate_or_invalid_idempotency_key"
+    invalid_id = kernel.run(Plan("p8b", "x", (ActionStep([], "read_doc"),)))
+    assert invalid_id.reason == "invalid_step_id"
 
 
 def test_non_read_actions_require_idempotency_key_and_exact_scope():
