@@ -325,3 +325,29 @@ def test_task_gated_fusion_and_expansion_bank_forward_backward():
     output.square().mean().backward()
     assert model.fusion_gate.weight.grad is not None
     assert bank.up.weight.grad is not None
+
+
+
+def test_native_coordinator_sequence_forward_backward_with_output_head(tmp_path):
+    model = nn.Linear(4, 4, bias=False)
+    head = nn.Linear(4, 7, bias=False)
+    tensors = {
+        "block.0.weight_q": torch.randint(-32, 32, (4, 4), dtype=torch.int8),
+        "block.0.weight_scale": torch.tensor(0.01),
+    }
+    x = torch.randn(2, 3, 4)
+    y = torch.randint(0, 7, (2, 3))
+    result = run_native_coordination_step(
+        work_dir=tmp_path,
+        parent_sha256="c" * 64,
+        base_model=model,
+        output_head=head,
+        model_tensors=tensors,
+        train_batches=[(x, y)],
+        heldout_batches=[(x, y)],
+        retention_batches=[(x, y)],
+        fixture_mode=True,
+    )
+    assert result["execution_mode"] == "synthetic_fixture"
+    assert result["training_step"] == 1
+    assert result["scientific_acceptance"] is False
