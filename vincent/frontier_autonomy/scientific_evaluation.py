@@ -146,7 +146,7 @@ def evaluate_paired_seed_acceptance(
     *,
     minimum_accuracy_gain: float = 0.01,
     max_retention_ce_delta: float = 0.02,
-    max_retention_accuracy_drop: float = 0.01,
+    max_retention_accuracy_drop_threshold: float = 0.01,
     min_throughput_ratio: float = 0.75,
     max_peak_rss_ratio: float = 1.10,
     minimum_seeds: int = 5,
@@ -184,7 +184,7 @@ def evaluate_paired_seed_acceptance(
     rss_ratio = statistics.mean(rss_ratios)
     checks = {
         "accuracy_effect": lower > 0.0 and mean_gain >= minimum_accuracy_gain,
-        "retention_noninferiority": max(ce_deltas) <= max_retention_ce_delta and max_retention_accuracy_drop <= max_retention_accuracy_drop,
+        "retention_noninferiority": max(ce_deltas) <= max_retention_ce_delta and max_retention_accuracy_drop <= max_retention_accuracy_drop_threshold,
         "throughput_noninferiority": min(throughput_ratios) >= min_throughput_ratio,
         "memory_budget": max(rss_ratios) <= max_peak_rss_ratio,
     }
