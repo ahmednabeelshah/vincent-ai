@@ -190,3 +190,57 @@ def evaluate_paired_seed_acceptance(
         "per_seed_accuracy_gains": gains,
         "gates": checks,
     }
+
+
+
+def run_matched_seed_comparisons(
+    seeds: Sequence[int],
+    *,
+    build_model: Callable[[int], nn.Module],
+    train_arm: Callable[[nn.Module, int, str], None],
+    heldout_batches: Sequence[Tuple[torch.Tensor, torch.Tensor]],
+    retention_batches: Sequence[Tuple[torch.Tensor, torch.Tensor]],
+    isolated_peak_rss: Callable[[nn.Module, int, str], int],
+) -> List[SeedComparison]:
+    """Run paired control/treatment arms from identical per-seed initialization.
+
+    The supplied training callback must preserve equal data order, token/step
+    budgets and runtime settings across arms. RSS is measured by a distinct
+    process callback for each arm; missing measurements fail closed.
+    """
+    if len(seeds) < 5 or len(set(seeds)) != len(seeds):
+        raise ValueError("At least five unique paired seeds are required")
+    rows: List[SeedComparison] = []
+    for seed in seeds:
+        control = build_model(int(seed))
+        treatment = build_model(int(seed))
+        control_state, treatment_state = control.state_dict(), treatment.state_dict()
+        if control_state.keys() != treatment_state.keys() or any(
+            not torch.equal(control_state[k].detach().cpu(), treatment_state[k].detach().cpu())
+            for k in control_state
+        ):
+            raise ValueError(f"Matched arms do not share identical initialization for seed {seed}")
+        train_arm(control, int(seed), "control")
+        train_arm(treatment, int(seed), "treatment")
+        control_task = evaluate_task_accuracy(control, heldout_batches)
+        treatment_task = evaluate_task_accuracy(treatment, heldout_batches)
+        control_retention = evaluate_retention_cross_entropy(control, retention_batches)
+        treatment_retention = evaluate_retention_cross_entropy(treatment, retention_batches)
+        control_bench = benchmark_inference(
+            control, heldout_batches, isolated_peak_rss=lambda m, _b: isolated_peak_rss(m, int(seed), "control")
+        )
+        treatment_bench = benchmark_inference(
+            treatment, heldout_batches, isolated_peak_rss=lambda m, _b: isolated_peak_rss(m, int(seed), "treatment")
+        )
+        rows.append(SeedComparison(
+            seed=int(seed),
+            baseline_accuracy=control_task.accuracy,
+            candidate_accuracy=treatment_task.accuracy,
+            baseline_retention_ce=control_retention.cross_entropy,
+            candidate_retention_ce=treatment_retention.cross_entropy,
+            baseline_throughput=control_bench.examples_per_second,
+            candidate_throughput=treatment_bench.examples_per_second,
+            baseline_peak_rss_bytes=control_bench.peak_rss_bytes,
+            candidate_peak_rss_bytes=treatment_bench.peak_rss_bytes,
+        ))
+    return rows
