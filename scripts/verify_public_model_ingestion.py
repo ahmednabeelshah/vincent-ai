@@ -4,17 +4,22 @@ No complete model shard is downloaded. Extracted tensors remain in RAM and are
 discarded after candidate receipts are printed. Never reads private checkpoints.
 """
 from __future__ import annotations
+import ast
 import hashlib
 import json
+import tempfile
 import urllib.request
 
 import torch
+import tiktoken
+from tiktoken.load import load_tiktoken_bpe
 
 from vincent.model_ingestion.native_ingestion import (
     HTTPRangeSource, build_isolated_candidate, decode_deepseek_expert,
     extract_qwen4_expert, extracted_to_torch, read_safetensors_index,
     split_qwen4_expert,
 )
+from vincent.neural_fusion.vincent_native.tokenizer import VincentNeutralTokenizer
 
 PARENT_MANIFEST_SHA256 = "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661"
 DEEPSEEK = {
