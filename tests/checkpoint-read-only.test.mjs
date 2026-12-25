@@ -12,7 +12,7 @@ const env = {
   VINCENT_CHECKPOINT_EXPORT_CLIENT_SECRET: 'test-secret-not-real'
 };
 
-test('reader is pinned to the dedicated Volume and uses M2M all-apis token', async () => {
+test('reader is pinned to the dedicated Volume and uses M2M files:read token', async () => {
   const calls=[];
   const reader=createCheckpointReadOnly(env,{fetcher:async(url,init)=>{
     calls.push({url,init});
