@@ -100,7 +100,7 @@ jobs:
           OMP_NUM_THREADS: '1'
           MKL_NUM_THREADS: '1'
         run: |
-          python -m pytest -q tests/test_cpu_training.py tests/test_bridge_fold.py tests/test_bridge_fold_cache_minimal.py tests/test_compiled_artifact_store.py tests/test_native_expansion_and_sync.py tests/test_native_scientific_and_lane.py
+          python -m pytest -q tests/test_cpu_training.py tests/test_bridge_fold.py tests/test_bridge_fold_cache_minimal.py tests/test_compiled_artifact_store.py tests/test_native_expansion_and_sync.py tests/test_native_scientific_and_lane.py tests/test_cpu_benchmark.py
       - name: Test checkpoint OAuth claim projection
         run: node --test tests/checkpoint-authz.test.mjs tests/checkpoint-read-only.test.mjs tests/checkpoint-worker-patch.test.mjs
 
