@@ -108,14 +108,18 @@ def run_cycle(
     executed: List[Dict[str, Any]] = []
     followups_added: List[str] = []
     interrupted_id: str | None = None
+    replenish_exhausted = not replenished and not memory.get("queue")
 
     while len(executed) < int(max_experiments) and time.monotonic() + 18.0 < deadline:
         hyp = H.next_hypothesis(memory)
         if hyp is None:
+            if replenish_exhausted:
+                break
             more = H.replenish_frontier_queue(memory, registry)
             replenished.extend(more)
             hyp = H.next_hypothesis(memory)
             if hyp is None:
+                replenish_exhausted = True
                 break
 
         # Atomic reservation before execution (skip if another writer holds it).
@@ -187,6 +191,7 @@ def run_cycle(
         executed.append(result)
 
     H.diagnose_weaknesses(memory)
+    taxonomy = H.update_rejection_taxonomy(memory)
     memory["cycles_completed"] = int(memory.get("cycles_completed", 0)) + 1
     memory["last_cycle_at"] = time.time()
     memory["last_cycle_run_id"] = str(run_id)
@@ -199,10 +204,14 @@ def run_cycle(
         "status": cycle_status,
         "run_id": str(run_id),
         "commit_sha": str(commit_sha),
+        "actual_model": False,
+        "scope": "PUBLIC_SYNTHETIC_CPU_ONLY",
         "executed_count": len(executed),
         "executed": [{"id": r["id"], "status": r["status"], "mean_delta_pp": r.get("mean_delta_pp", 0.0), "cpu_s": r.get("cpu_s", 0.0)} for r in executed],
         "followups_added": followups_added,
         "replenished": replenished,
+        "backlog_size": len(memory.get("backlog") or []),
+        "rejection_counts": taxonomy["counts"],
         "reclaimed_interrupted": reclaimed,
         "interrupted_checkpointed": interrupted_id,
         "duplicates_prevented": dash["deduplication"]["duplicates_prevented"],
