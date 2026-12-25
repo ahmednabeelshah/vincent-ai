@@ -46,6 +46,11 @@ on:
       - 'tests/test_compiled_artifact_store.py'
       - 'tests/test_native_expansion_and_sync.py'
       - 'tests/test_native_scientific_and_lane.py'
+      - 'cloudflare/worker-patches/checkpoint-authz.mjs'
+      - 'tests/checkpoint-authz.test.mjs'
+      - 'cloudflare/worker-patches/checkpoint-read-only.mjs'
+      - 'tests/checkpoint-read-only.test.mjs'
+      - 'docs/research_intelligence/CHECKPOINT_OAUTH_AUTHORIZATION_REPAIR_20261225.md'
       - '.github/workflows/native-adaptive-validation.yml'
 
 permissions:
