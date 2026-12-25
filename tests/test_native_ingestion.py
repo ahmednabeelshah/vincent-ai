@@ -54,8 +54,8 @@ class RangeTests(unittest.TestCase):
         b=json.dumps(h).encode(); s=MemoryRangeSource(struct.pack("<Q",len(b))+b+bytes(6))
         with self.assertRaises(RangeReadError): read_safetensors_index(s)
     def test_deepseek_weight_and_scale_can_be_in_separate_shards(self):
-        wn="model.layers.0.mlp.experts.0.w1.weight"
-        sn="model.layers.0.mlp.experts.0.w1.weight_scale_inv"
+        wn="layers.0.ffn.experts.0.w1.weight"
+        sn="layers.0.ffn.experts.0.w1.scale"
         wh={wn:{"dtype":"I8","shape":[1,16],"data_offsets":[0,16]}}
         scale=torch.tensor([2.],dtype=torch.float8_e4m3fn).view(torch.uint8).numpy().tobytes()
         sh={sn:{"dtype":"F8_E4M3","shape":[1,1],"data_offsets":[0,1]}}
