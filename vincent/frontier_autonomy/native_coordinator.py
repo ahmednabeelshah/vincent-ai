@@ -281,7 +281,7 @@ def run_native_coordination_step(
             "throughput_ratio": throughput_ratio, "baseline_latency_ms": baseline_bench.mean_latency_ms,
             "candidate_latency_ms": candidate_bench.mean_latency_ms, "baseline_peak_rss_bytes": baseline_bench.peak_rss_bytes,
             "candidate_peak_rss_bytes": candidate_bench.peak_rss_bytes, "rss_scope": "NOT_MEASURED_ISOLATED",
-            "training_examples_per_sec": total_examples / train_seconds, "grad_norm": grad_norm,
+            "training_tokens_per_sec": total_examples / train_seconds, "grad_norm": grad_norm,
             "allocator_decision": decision, "optimizer_policy": optimizer_policy, "scientific_acceptance": False,
         },
     )
