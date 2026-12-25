@@ -4,7 +4,7 @@ from __future__ import annotations
 import torch
 import torch.nn as nn
 
-from vincent.frontier_autonomy.scientific_evaluation import SeedComparison, evaluate_paired_seed_acceptance, evaluate_task_accuracy, evaluate_retention_cross_entropy
+from vincent.frontier_autonomy.scientific_evaluation import SeedComparison, evaluate_paired_seed_acceptance, evaluate_task_accuracy, evaluate_retention_cross_entropy, run_matched_seed_comparisons
 from vincent.frontier_autonomy.native_research_lane import LaneAdapters, run_native_research_cycle
 
 
@@ -99,3 +99,28 @@ def test_python_numpy_and_torch_rng_state_round_trip():
     restore_rng_state(state)
     actual = (random.random(), float(np.random.random()), float(torch.rand(()).item()))
     assert actual == expected
+
+
+
+def test_matched_seed_runner_uses_identical_initialization_and_separate_rss_arms():
+    batches = [(torch.tensor([[1.0, 0.0], [0.0, 1.0]]), torch.tensor([0, 1]))]
+    def build(seed):
+        torch.manual_seed(seed)
+        return nn.Linear(2, 2, bias=False)
+    def train(model, seed, arm):
+        with torch.no_grad():
+            if arm == "control":
+                model.weight.zero_()
+            else:
+                model.weight.copy_(torch.tensor([[4.0, 0.0], [0.0, 4.0]]))
+    rows = run_matched_seed_comparisons(
+        [11, 12, 13, 14, 15],
+        build_model=build,
+        train_arm=train,
+        heldout_batches=batches,
+        retention_batches=batches,
+        isolated_peak_rss=lambda _model, _seed, _arm: 1024,
+    )
+    assert len(rows) == 5
+    assert all(row.candidate_accuracy > row.baseline_accuracy for row in rows)
+    assert all(row.baseline_peak_rss_bytes == row.candidate_peak_rss_bytes == 1024 for row in rows)
