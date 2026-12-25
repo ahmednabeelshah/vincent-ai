@@ -29,11 +29,15 @@ from vincent.frontier_autonomy.scientific_evaluation import (
 class NativeExpandableModelWrapper(nn.Module):
     """Task-gated residual fusion with interference-aware branch scaling."""
 
-    def __init__(self, base_model: nn.Module, unfrozen_param: nn.Parameter, expansion_banks: Sequence[ZeroInitResidualBank]) -> None:
+    def __init__(
+        self, base_model: nn.Module, unfrozen_param: nn.Parameter,
+        expansion_banks: Sequence[ZeroInitResidualBank], output_head: Optional[nn.Module] = None,
+    ) -> None:
         super().__init__()
         self.base_model = base_model
         self.unfrozen_param = unfrozen_param
         self.expansion_banks = nn.ModuleList(list(expansion_banks))
+        self.output_head = output_head if output_head is not None else nn.Identity()
         self.fusion_gate = nn.Linear(unfrozen_param.shape[1], len(expansion_banks) + 1)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -48,7 +52,7 @@ class NativeExpandableModelWrapper(nn.Module):
             while weight.ndim < branch.ndim:
                 weight = weight.unsqueeze(1)
             fused = fused + branch * weight
-        return fused
+        return self.output_head(fused)
 
     def interference_penalty(self) -> torch.Tensor:
         """Penalize correlated expansion projections to reduce branch interference."""
@@ -126,6 +130,7 @@ def run_native_coordination_step(
     fixture_mode: bool = False, authenticated_native_manifest: Optional[Dict[str, Any]] = None,
     recent_metrics: Optional[Dict[str, float]] = None,
     native_manifest_verifier: Optional[Callable[[Dict[str, Any], Dict[str, torch.Tensor], nn.Module], bool]] = None,
+    output_head: Optional[nn.Module] = None,
 ) -> Dict[str, Any]:
     """Run a fixture-backed or explicitly authenticated native candidate step."""
     if not fixture_mode:
@@ -136,7 +141,10 @@ def run_native_coordination_step(
                 or manifest.get("bank_count") != 27 or manifest.get("block_count") != 56
                 or manifest.get("tensor_count") != len(model_tensors)
                 or manifest.get("tensor_inventory_sha256") != _tensor_dict_sha256(model_tensors)
-                or manifest.get("model_state_sha256") != _tensor_dict_sha256({k: v.detach().cpu() for k, v in base_model.state_dict().items()})
+                or manifest.get("model_state_sha256") != _tensor_dict_sha256({
+                    **{f"base.{k}": v.detach().cpu() for k, v in base_model.state_dict().items()},
+                    **({f"head.{k}": v.detach().cpu() for k, v in output_head.state_dict().items()} if output_head is not None else {}),
+                })
                 or native_manifest_verifier is None
                 or native_manifest_verifier(manifest, model_tensors, base_model) is not True):
             raise PermissionError("Native mode requires a trusted manifest verifier, authenticated custody, signed parent, exact architecture and matching complete tensor/model digests; use fixture_mode=True only for synthetic tests")
@@ -197,7 +205,7 @@ def run_native_coordination_step(
         if capacity.action in {"EXPAND_BANK", "EXPAND_BLOCK"}:
             bank = exp_mgr.add_expansion_bank(bottleneck_dim=max(8, hidden_dim // 4), reason="independently_accepted_paired_seed_evidence")
     banks = [bank] if bank is not None else []
-    wrapper = NativeExpandableModelWrapper(base_model, param, banks)
+    wrapper = NativeExpandableModelWrapper(base_model, param, banks, output_head=output_head)
     wrapper_state = wrapper.state_dict()
     for key, value in base_state.items():
         if key in wrapper_state and wrapper_state[key].shape == value.shape:
@@ -255,6 +263,8 @@ def run_native_coordination_step(
         modified[f"base_model.{name}"] = value.detach().cpu().clone()
     for name, value in wrapper.fusion_gate.state_dict().items():
         modified[f"fusion_gate.{name}"] = value.detach().cpu().clone()
+    for name, value in wrapper.output_head.state_dict().items():
+        modified[f"output_head.{name}"] = value.detach().cpu().clone()
     expanded = ({f"expansion_banks.0.{k}": v.detach().cpu().clone() for k, v in bank.state_dict().items()} if bank is not None else {})
     manifest = sync.save_delta_checkpoint(
         version=cand_ver, parent_version=active_ver, modified_tensors=modified,
