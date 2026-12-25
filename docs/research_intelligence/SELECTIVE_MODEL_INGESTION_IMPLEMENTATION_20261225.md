@@ -83,3 +83,8 @@ The Safetensors index may map fused Qwen4 gate/up and down projections to differ
 ## DeepSeek cross-shard test extension
 
 The fixture suite now also verifies that a DeepSeek packed `w1.weight` tensor and its `weight_scale_inv` scale can be resolved from two different Safetensors shards. The current local CPU suite is **11/11 passed** after this addition; compileall passed. This test is synthetic and does not validate the actual model index or payload bytes. The latest GitHub Actions run still predates the cross-shard correction and the added test.
+
+
+## Matched metric contract extension
+
+The experiment gate now requires and evaluates native-intelligence score, task accuracy, retention score, routing agreement, routing-load skew, interference score, CPU-hours, wall time and peak RSS. Missing metrics return INCOMPLETE; any quality, retention, routing or interference regression rejects; CPU-hours must improve and wall/RSS must not regress. Promotion remains hard-disabled pending independent review and checkpoint CAS. The local synthetic suite remains 11/11 passed after this change.
