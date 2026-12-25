@@ -2899,7 +2899,6 @@
         "test_sha256": "51a1962838b1323a4a0986c2924949addb30201fbb0c2cae6a9d4dfe968c5b85"
       },
       "generate_independent_acceptance_test": true,
-      "last_error_code": "OWNER_AUTHORIZATION_REQUIRED",
       "logical_base_sha": "f5bc237ede4f7af73be1d9b740840aec175f4a18",
       "opportunity_evidence": "9555f5e8ce373f2a21688c404784bc1216c8f7688840928f3594bb60d4c6c867",
       "opportunity_id": "9555f5e8ce373f2a21688c404784bc1216c8f7688840928f3594bb60d4c6c867",
@@ -2910,12 +2909,10 @@
         "cost_risk_accepted": true,
         "maximum_live_cycles": 1,
         "owner_authorized": true,
-        "source": "Durable owner authorization after verified genuine live validation",
-        "standing_policy_id": "vincent-external-research-20261224-v2-deepseek",
-        "standing_policy_sha256": "8399c7fc750f4896b2e53f63874751ec172ade5fc8715a5321dcfc0505027152"
+        "source": "Explicit owner-authorized bootstrap validation task (2026-12-25)"
       },
       "owner_authorized_live_cycles_started": 0,
-      "status": "PROVIDER_HOLD",
+      "status": "QUEUED",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/knowledge/logic.py:brute_force_sat. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-9555f5e8ce373f2a21688c404784bc12",
