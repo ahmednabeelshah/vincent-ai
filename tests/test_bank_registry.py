@@ -203,7 +203,10 @@ class BankRegistryHardenedTests(unittest.TestCase):
     def test_transactional_auto_rollback_on_mid_apply_failure(self):
         ds = _tiny_bank(DEEPSEEK_1214_REPLACEMENT_SPEC)
         qw = _tiny_bank(QWEN4_BANK28_SPEC)
-        reg = PermanentBankRegistry({ds.spec.bank_id: ds, qw.spec.bank_id: qw})
+        reg = PermanentBankRegistry(
+            {ds.spec.bank_id: ds, qw.spec.bank_id: qw},
+            parent_manifest_sha256=PINNED_PARENT_MANIFEST_SHA256,
+        )
         m = _DummyModel()
         # Corrupt peer[8] so replacement succeeds first, then append fails on wrong index.
         m.layers[0].peers.append(_DummyPeer("extra/peer"))
