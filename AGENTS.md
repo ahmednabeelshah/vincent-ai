@@ -435,3 +435,11 @@ The matched comparison now explicitly requires native-intelligence score, task a
 - Release assets and hashes are in `docs/research_intelligence/NATIVE_BANK_CANDIDATE_INVENTORY_20261225.json`: `v9b-bundle.json` (3,654 bytes), `v9b-part-000.bin` through `v9b-part-003.bin` (209,715,200 bytes each), and `v9b-part-004.bin` (33,385,262 bytes).
 - Current Library listing has eight items; only `Handoff.zip` is an archive and it is not the V9B checkpoint. All six expected bundle assets are absent. GitHub release metadata is accessible but binary bytes were not returned. Databricks connected token reports no checkpoint-file permission.
 - Minimum owner action: restore visibility of the six existing Library assets or reauthorize the existing Databricks MCP connector with read-only checkpoint-file access. Then run existing `bridge/private_v9b_bundle.py unpack` integrity verification. No manual reconstruction or permission bypass.
+
+
+### Actual-weight adapter smoke result (2026-12-25 UTC)
+
+- CI [51759073182](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51759073182) loaded both real extracted candidate tensor sets into `HeterogeneousPeerBranch(kind="swiglu_expert_paired")`, computed source expert outputs from the actual weights, calibrated deterministic synthetic bridges, and measured output against a zeroed-expert control.
+- DeepSeek output contribution L2: 0.51175636; Qwen4: 0.28994787. Both outputs finite. INT8 per-channel relative L2 error: DeepSeek gate/up/down 0.00915/0.00916/0.00824; Qwen4 0.01149/0.01056/0.00841. Output hashes and full receipts are in the candidate inventory JSON.
+- Calibration used a d_model=16 synthetic fixture, not parent checkpoint activations. Held-out output cosine was weak (DeepSeek 0.286; Qwen4 0.432), so this is a mechanical adapter smoke test only, not accepted calibration, full model integration, or intelligence evidence. No source router was loaded.
+- Candidate tensors remain ephemeral and non-promotable. Parent manifest bytes, actual Vincent merge table, source-control-token mapping and real paired activations remain blocked by checkpoint custody.
