@@ -366,3 +366,10 @@ The matched comparison now explicitly requires native-intelligence score, task a
 - Latest metric-contract CI run 51748923013 failed during Python import because the required-metric list was inserted with literal escaped newline characters. This was a source syntax error, not a numerical test failure.
 - Corrected the source line breaks in commit `9d1587a46cd9f5790208c12550cfa3c79f59f8c6`; added an assertion that the experiment spec includes routing metrics in `afc15b57d9250804a3132dd0e4eb87b8d3abbf77`.
 - After correction, local CPU suite: 11/11 synthetic tests passed; compileall passed. A latest-head CI run has not yet been observed. The failed run must remain recorded as failed; do not overwrite it with the earlier green run.
+
+
+### Latest-head CI recovery receipt (2026-12-25 UTC)
+
+- Corrected implementation head `90da2697b6c09a20c32fd3af3a1b231d0d222831` passed selective ingestion GitHub Actions run [51749155148](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51749155148): SUCCESS. The `synthetic-cpu-contracts` job completed successfully, including pinned CPU-only PyTorch/NumPy installation, all 11 synthetic unit tests and compileall.
+- The earlier failed run 51748923013 remains recorded as a syntax failure on the pre-fix head. The correction is covered by the later green run.
+- Unified PR workflow 51749155204 is still running at handoff; native-continuation admission and live Inferaft verification are skipped. No live model/checkpoint job was started.
