@@ -5,7 +5,7 @@ import torch
 import torch.nn as nn
 
 from vincent.frontier_autonomy.scientific_evaluation import SeedComparison, evaluate_paired_seed_acceptance, evaluate_task_accuracy, evaluate_retention_cross_entropy, run_matched_seed_comparisons, evaluate_reasoning_tasks
-from vincent.frontier_autonomy.native_research_lane import LaneAdapters, run_native_research_cycle
+from vincent.frontier_autonomy.native_research_lane import LaneAdapters, run_native_research_cycle, make_existing_inferaft_research_adapter
 
 
 def test_accuracy_and_retention_ce_are_distinct_metrics():
@@ -188,3 +188,33 @@ def test_sequence_retention_evaluation_counts_tokens_not_examples():
     assert metrics.examples == 2
     assert metrics.tokens == 6
     assert metrics.cross_entropy > 0.0
+
+
+
+def test_existing_inferaft_adapter_uses_shared_ledger_and_no_new_client():
+    from types import SimpleNamespace
+    class Ledger:
+        def adaptive_cycle_budget(self, *, complexity):
+            assert complexity == 0.5
+            return 1200
+    class Client:
+        provider_name = "inferaft"
+        model = "deepseek-v4.1-flash"
+        ledger = Ledger()
+        cycle_token_budget = None
+        cycle_tokens_used = 0
+        def complete(self, model, messages, **kwargs):
+            assert model == self.model
+            assert kwargs["max_output_tokens"] == 768
+            return SimpleNamespace(
+                text='{"hypothesis":{"track":"fusion","mechanism":"gated residual","params":{}}}',
+                prompt_tokens=100,
+                completion_tokens=50,
+            )
+    client = Client()
+    adapter = make_existing_inferaft_research_adapter(client, shared_ledger_verified=True)
+    result = adapter({"shared_quota":{"healthy":True,"shared_ledger":True,"daily_cap":5_000_000,"rolling_5h_cap":2_000_000},"recent_memory":[]})
+    assert result["provider"] == "inferaft"
+    assert result["quota_ledger"] == "shared"
+    assert result["usage"]["completion_tokens"] == 50
+    assert client.cycle_token_budget == 1200
