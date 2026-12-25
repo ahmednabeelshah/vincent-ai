@@ -92,6 +92,31 @@ Status labels: REJECTED means the tested formulation failed its stated gate; DEF
 | INT8 / NF4 / INT4 kernels | Existing tiny-model tests found INT8 slower than FP32 and NF4 slower due to forward-time decompression. Another random native-shaped test showed BF16/INT8 speed estimates; hardware and kernel path differ. | Hardware incompatibility/dequantization overhead, not a universal precision failure. | Benchmark direct integer kernels and dequantization separately on the exact runner. Never assume lower bit width is faster. |
 | NUMA, mmap, SSD prefetch | Theoretical/architecture proposals; mmap does not remove weight streaming and SSD may evict pages when active weights exceed RAM. | Hardware/working-set constraint. | Measure page faults, memory bandwidth and cache residency before predictive prefetch or NUMA work. |
 
+### Additional rejected hypotheses and retained mechanisms
+
+The native-intelligence archive explicitly rejects these additional formulations:
+- Adding more frozen banks as a capacity strategy: Result A did not show the random frozen banks contributing enough benefit to justify their compute. The stand-in ablation without banks lost only 0.027 accuracy, below the stated 0.03 bar; changing random banks shifted results by only 0.003. This does not establish that trained native banks are useless.
+- Averaging or adding donor weights: no shared neuron basis is established, so elementwise sums do not preserve a meaningful aligned representation. Revisit only with a separately validated neuron-alignment method, not raw averaging.
+- Dense trillion-parameter weights in 32 GB: even 2-bit weights require about 250 GB. This is a memory-capacity impossibility under the stated assumptions, not an implementation bug.
+- Forward gradients over tens of millions of weights: variance grows with parameter count. A low-dimensional ES probe over the 56 block gains is a distinct, potentially repairable experiment.
+- Looping hidden layers without new supervision: lost to the repository's compute-matched test. Supervised step-cell recurrence is a different hypothesis and survives only for formal domains with verifiable intermediate states.
+
+Other native-intelligence proposals:
+- H2 spectrum-matched donor test is unrun. It compares real banks with random neuron directions at matched singular values and a free compiled block. Run early only if native bank custody and the matched 3-arm/2-seed CPU budget are admitted; donor value requires +0.03 content accuracy over both controls on both seeds.
+- H3 supervised step cell is not a general-language replacement. It requires intermediate-state supervision and verified halting; test lengths 1-4 against 5-16, require >=0.90 exact accuracy at twice the training length and +0.05 over scratchpad at equal compute.
+- H6 closed-form readout is a diagnostic, not a learning system. It cannot learn features and least-squares differs from the normal objective. Refit existing checkpoints and compare held-out accuracy only.
+- The archived two-seed stand-in accepted verified scratchpad, replay for retention and additional training steps. It rejected looped depth, failure mining, staged curriculum and place-value embedding. For failure mining, staged curriculum and place-value embedding, the archive does not give per-method effect sizes or a causal diagnosis; the rejection reason is only that they failed the reported tiny-stand-in comparison. Do not invent more specific reasons.
+- The H1 compiled-bank-algebra idea survives as engineering but not as new intelligence. Its risk is the different Adam path when the compiled matrices themselves become trainable; this is why exact bridge-coordinate training is preferred.
+
+Additional inference mechanisms:
+- Exact causal-prefix reuse and prefix caching are retained. A cache key must bind token prefix, immutable weight version and precision; cross-customer timing leakage must be avoided. Cache correctness is exact only when all three match.
+- Distributed inference across hosts is not a single-stream speed optimization: network round trips can cost as much as a token. Avoid it except when memory capacity forces sharding.
+- FlashAttention and conventional blocked matrix multiplication remain baseline engineering comparisons, not novel Vincent mechanisms.
+- M1 rank-collapsed expert operator is the same exact algebraic family as FPOC; do not count the same fold gain twice.
+- M2 last-layer skip certificate estimated about 3-4% MAC savings for one or two of nine experts, not a native measured wall-clock gain. Keep only if measured net saving exceeds 2%.
+- The M7 margin certificate preserves greedy argmax only when its error bound is valid. It does not prove sampling-distribution equivalence. If fallback reuses a low-precision KV cache, exact FP32 fallback must replay the full prefix; otherwise it can return a wrong token despite a valid local logit bound.
+- Low-bit inference results are hardware-specific. INT8/NF4 decompression can erase storage gains; INT4 is not presumed faster than INT8. Benchmark direct kernels and unpack/dequantization separately.
+
 ## Current implementation branch: PR #107
 
 PR #107 remains draft/open/unmerged on `research/native-adaptive-audit-20261225`; it is behind current main and must not be merged without a controlled base update and fresh review.
