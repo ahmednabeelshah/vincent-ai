@@ -352,7 +352,7 @@ class PermanentBankRegistry:
         *,
         parent_manifest_path: Optional[Path | str] = None,
         expected_parent_manifest_sha256: Optional[str] = None,
-        require_pinned_parent: bool = False,
+        require_pinned_parent: bool = True,
         router_append_init_scale: float = 1e-3,
         router_append_bias_logit: float = -4.0,
         training_exploration_eps: float = 0.05,
