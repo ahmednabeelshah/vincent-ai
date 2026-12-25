@@ -88,3 +88,8 @@ The fixture suite now also verifies that a DeepSeek packed `w1.weight` tensor an
 ## Matched metric contract extension
 
 The experiment gate now requires and evaluates native-intelligence score, task accuracy, retention score, routing agreement, routing-load skew, interference score, CPU-hours, wall time and peak RSS. Missing metrics return INCOMPLETE; any quality, retention, routing or interference regression rejects; CPU-hours must improve and wall/RSS must not regress. Promotion remains hard-disabled pending independent review and checkpoint CAS. The local synthetic suite remains 11/11 passed after this change.
+
+
+## CI syntax failure and correction
+
+The later metric-contract CI run [51748923013](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51748923013) failed during import: a literal escaped newline was inserted into the required-metric list. This was corrected in `9d1587a46cd9f5790208c12550cfa3c79f59f8c6`; the test now asserts the routing metric contract in `afc15b57d9250804a3132dd0e4eb87b8d3abbf77`. Post-fix local verification is 11/11 synthetic CPU tests plus compileall. No latest-head CI result is yet available; the failed run remains a failure and is not represented as green.
