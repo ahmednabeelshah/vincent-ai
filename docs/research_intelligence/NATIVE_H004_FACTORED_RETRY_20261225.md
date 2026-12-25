@@ -52,6 +52,7 @@ Reject if finite/integrity checks fail, the exact-answer CI lower bound is below
 - Only a complete, integrity-verified, finite, three-seed H-004 result with status INCONCLUSIVE can trigger one H-004-FACTORED attempt.
 - H-004-FACTORED must independently pass the strict acceptance criteria before H-006 can run.
 - A failed, rejected, or inconclusive H-004-FACTORED attempt is terminal. No recursive retries.
+- Each transition is bound to the exact latest parent run ID; stale or cross-run receipts fail closed.
 - H-003 must remain accepted; the exact release ID, asset count, coefficient count, bank/block inventory, parent run binding, authorization expiry, checkpoint immutability and ephemeral cleanup checks remain mandatory.
 - The existing workflow is reused. No new scheduler, runner, checkpoint, data source, cache, artifact, deployment or Databricks job is introduced.
 
