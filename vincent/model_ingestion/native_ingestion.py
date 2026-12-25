@@ -116,6 +116,14 @@ def extract_named_tensor(source,index,name):
     if not d.shape: raise ValueError("Scalar tensors are unsupported")
     return extract_axis0(source,index,name,0,d.shape[0])
 
+def extract_indexed_tensor(name: str, weight_map: Mapping[str, str], shard_handles):
+    """Extract a named tensor from its independently mapped shard."""
+    shard=weight_map.get(name)
+    if not isinstance(shard,str) or shard not in shard_handles:
+        raise RangeReadError(f"Missing authorized range handle for {name}")
+    source,index=shard_handles[shard]
+    return extract_named_tensor(source,index,name)
+
 def resolve_weight_shards(weight_map:Mapping[str,str],names:Sequence[str])->Dict[str,str]:
     out={}
     for name in names:
@@ -150,26 +158,31 @@ def decode_deepseek_fp4(packed:bytes,scales:torch.Tensor,*,out_dim:int,in_dim:in
     if not torch.isfinite(result).all(): raise ValueError("Decoded FP4 is non-finite")
     return result
 
-def extract_deepseek_expert_projection(source,index,*,layer:int,expert_id:int,projection:str,
-        out_dim:int,in_dim:int,tensor_prefix:str="model.layers"):
+def extract_deepseek_expert_projection(weight_map, shard_handles, *, layer:int, expert_id:int,
+        projection:str, out_dim:int, in_dim:int, tensor_prefix:str="model.layers"):
+    """Read packed weights and scales independently from their indexed shards."""
     if layer<0 or expert_id<0 or projection not in ("w1","w2","w3"): raise ValueError("Invalid DeepSeek selector")
     weight=f"{tensor_prefix}.{layer}.mlp.experts.{expert_id}.{projection}.weight"
     scale=weight.removesuffix(".weight")+".weight_scale_inv"
-    wd,sd=index.tensors[weight],index.tensors[scale]
-    if wd.dtype!="I8" or wd.shape!=(out_dim,in_dim//2): raise ValueError("Unexpected packed DeepSeek expert tensor")
-    if sd.dtype not in ("F8_E4M3","F8_E4M3FN","F8_E8M0","F8_E8M0FNU") or sd.shape!=(out_dim,in_dim//32):
-        raise ValueError("Unexpected DeepSeek scale tensor")
-    return extract_named_tensor(source,index,weight),extract_named_tensor(source,index,scale)
+    for name,shape,dtypes in ((weight,(out_dim,in_dim//2),("I8",)),
+        (scale,(out_dim,in_dim//32),("F8_E4M3","F8_E4M3FN","F8_E8M0","F8_E8M0FNU"))):
+        shard=weight_map.get(name)
+        if not isinstance(shard,str) or shard not in shard_handles: raise RangeReadError(f"Missing shard handle for {name}")
+        _,ix=shard_handles[shard]
+        desc=ix.tensors.get(name)
+        if desc is None or desc.shape!=shape or desc.dtype not in dtypes: raise ValueError(f"Unexpected DeepSeek descriptor: {name}")
+    return extract_indexed_tensor(weight,weight_map,shard_handles),extract_indexed_tensor(scale,weight_map,shard_handles)
 
-def decode_deepseek_expert(source,index,*,layer:int,expert_id:int,hidden_size:int=5120,
-                           intermediate_size:int=2304,tensor_prefix:str="model.layers"):
+
+def decode_deepseek_expert(weight_map, shard_handles, *, layer:int, expert_id:int,
+        hidden_size:int=5120, intermediate_size:int=2304, tensor_prefix:str="model.layers"):
     specs={"w1":(intermediate_size,hidden_size,"gate_proj.weight"),
            "w3":(intermediate_size,hidden_size,"up_proj.weight"),
            "w2":(hidden_size,intermediate_size,"down_proj.weight")}
     tensors,receipts={},{}
     for proj,(out_dim,in_dim,slot) in specs.items():
-        packed,scale=extract_deepseek_expert_projection(source,index,layer=layer,expert_id=expert_id,
-            projection=proj,out_dim=out_dim,in_dim=in_dim,tensor_prefix=tensor_prefix)
+        packed,scale=extract_deepseek_expert_projection(weight_map,shard_handles,layer=layer,
+            expert_id=expert_id,projection=proj,out_dim=out_dim,in_dim=in_dim,tensor_prefix=tensor_prefix)
         decoded=decode_deepseek_fp4(packed.data,decode_scale_bytes(scale.data,scale.dtype,(out_dim,in_dim//32)),
                                     out_dim=out_dim,in_dim=in_dim)
         tensors[slot]=decoded
@@ -178,13 +191,26 @@ def decode_deepseek_expert(source,index,*,layer:int,expert_id:int,hidden_size:in
           "logical_coefficients":decoded.numel()}
     return tensors,receipts
 
-def extract_qwen4_expert(source,index,*,layer:int,expert_id:int,num_experts:int=256,
-                         hidden_size:int=2048,intermediate_size:int=512):
+
+
+def extract_qwen4_expert(weight_map, shard_handles, *, layer:int, expert_id:int,
+        num_experts:int=256, hidden_size:int=2048, intermediate_size:int=512):
+    """Extract fused gate/up and down even when index maps place them in different shards."""
     prefix=f"model.language_model.layers.{layer}.mlp.experts"
     gate,down=f"{prefix}.gate_up_proj",f"{prefix}.down_proj"
-    if index.tensors[gate].shape!=(num_experts,2*intermediate_size,hidden_size): raise ValueError("Unexpected Qwen4 gate/up shape")
-    if index.tensors[down].shape!=(num_experts,hidden_size,intermediate_size): raise ValueError("Unexpected Qwen4 down shape")
-    return extract_axis0(source,index,gate,expert_id,expert_id+1),extract_axis0(source,index,down,expert_id,expert_id+1)
+    expected={gate:(num_experts,2*intermediate_size,hidden_size),
+              down:(num_experts,hidden_size,intermediate_size)}
+    for name,shape in expected.items():
+        shard=weight_map.get(name)
+        if not isinstance(shard,str) or shard not in shard_handles: raise RangeReadError(f"Missing Qwen4 shard handle: {name}")
+        _,ix=shard_handles[shard]
+        if name not in ix.tensors or ix.tensors[name].shape!=shape: raise ValueError(f"Unexpected Qwen4 tensor shape: {name}")
+    gs,ds=weight_map[gate],weight_map[down]
+    gsrc,gix=shard_handles[gs]; dsrc,dix=shard_handles[ds]
+    return (extract_axis0(gsrc,gix,gate,expert_id,expert_id+1),
+            extract_axis0(dsrc,dix,down,expert_id,expert_id+1))
+
+
 
 def extracted_to_torch(item:ExtractedTensor)->torch.Tensor:
     dtypes={"BF16":torch.bfloat16,"F16":torch.float16,"F32":torch.float32,"F64":torch.float64,"I8":torch.int8,"U8":torch.uint8}
