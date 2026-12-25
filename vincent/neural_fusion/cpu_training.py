@@ -214,6 +214,7 @@ def run_staged_cpu_benchmark(
     validation_steps: int = 250,
     max_retention_ce_increase: float = 0.02,
     max_gradient_relative_error: float = 0.02,
+    max_peak_rss_ratio: float = 1.10,
     minimum_seeds: int = 5,
     profile: Callable[[], Mapping[str, Any]] | None = None,
 ) -> Dict[str, Any]:
@@ -296,19 +297,25 @@ def run_staged_cpu_benchmark(
         mean_seconds = statistics.mean(r.training_seconds for _, r in matched)
         cpu_hours = mean_seconds / 3600.0
         score = mean_gain / max(cpu_hours, 1e-12)
-        speedup = statistics.mean(a.training_seconds / b.training_seconds for a, b in matched)
-        # Runtime-only changes must also preserve the paired learning trajectory.
+        # Compare runtime variants within the same learning objective, not against
+        # conventional training when retention replay changes the step cost.
         learning_mode = ARM_SPECS[arm]["retention_aware"]
         original_arm = "retention_aware_original" if learning_mode else "conventional_original"
         original_rows = validation.get(original_arm, [])
-        if ARM_SPECS[arm]["optimized_runtime"] and original_rows:
-            original_by_seed = {r.seed: r for r in original_rows}
-            trajectory_pairs = [(original_by_seed[r.seed], r) for _, r in matched if r.seed in original_by_seed]
-            trajectory_error = max((abs(a.reasoning_accuracy - b.reasoning_accuracy) for a, b in trajectory_pairs), default=0.0)
+        original_by_seed = {r.seed: r for r in original_rows}
+        runtime_pairs = [(original_by_seed[r.seed], r) for _, r in matched if r.seed in original_by_seed]
+        speedup = (statistics.mean(a.training_seconds / b.training_seconds for a, b in runtime_pairs)
+                   if runtime_pairs else 0.0)
+        rss_ratio = (statistics.mean(b.peak_rss_bytes / max(a.peak_rss_bytes, 1) for a, b in runtime_pairs)
+                     if runtime_pairs else float("inf"))
+        # Runtime-only changes must also preserve the paired learning trajectory.
+        if ARM_SPECS[arm]["optimized_runtime"] and runtime_pairs:
+            trajectory_error = max((abs(a.reasoning_accuracy - b.reasoning_accuracy) for a, b in runtime_pairs), default=0.0)
         else:
             trajectory_error = 0.0
         accepted = (ci_low > 0.0 and mean_ce <= max_retention_ce_increase
                     and max_ce <= max_retention_ce_increase and speedup > 1.0
+                    and rss_ratio <= max_peak_rss_ratio
                     and trajectory_error <= max_gradient_relative_error
                     and all(r.checkpoint_integrity for _, r in matched))
         summaries[arm] = {
@@ -316,7 +323,8 @@ def run_staged_cpu_benchmark(
             "heldout_gain_mean": statistics.mean(heldout_delta), "quality_gain_mean": mean_gain,
             "quality_gain_95ci": [ci_low, ci_high], "retention_ce_delta_mean": mean_ce,
             "retention_ce_delta_max": max_ce, "training_speedup": speedup,
-            "mean_training_seconds": mean_seconds, "intelligence_gain_per_cpu_hour": score,
+            "peak_rss_ratio": rss_ratio, "mean_training_seconds": mean_seconds,
+            "intelligence_gain_per_cpu_hour": score,
             "trajectory_accuracy_max_abs_delta": trajectory_error, "scientifically_accepted": accepted,
         }
         if accepted:
