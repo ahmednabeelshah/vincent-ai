@@ -27,6 +27,8 @@ on:
       - 'tests/checkpoint-authz.test.mjs'
       - 'cloudflare/worker-patches/checkpoint-read-only.mjs'
       - 'tests/checkpoint-read-only.test.mjs'
+      - 'cloudflare/worker-patches/prepare-general-worker.mjs'
+      - 'tests/checkpoint-worker-patch.test.mjs'
       - 'docs/research_intelligence/CHECKPOINT_OAUTH_AUTHORIZATION_REPAIR_20261225.md'
       - '.github/workflows/native-adaptive-validation.yml'
   pull_request:
@@ -50,6 +52,8 @@ on:
       - 'tests/checkpoint-authz.test.mjs'
       - 'cloudflare/worker-patches/checkpoint-read-only.mjs'
       - 'tests/checkpoint-read-only.test.mjs'
+      - 'cloudflare/worker-patches/prepare-general-worker.mjs'
+      - 'tests/checkpoint-worker-patch.test.mjs'
       - 'docs/research_intelligence/CHECKPOINT_OAUTH_AUTHORIZATION_REPAIR_20261225.md'
       - '.github/workflows/native-adaptive-validation.yml'
 
