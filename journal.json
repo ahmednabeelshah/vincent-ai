@@ -1,10 +1,5 @@
 {
-  "active": {
-    "claimed_at": 1798198229.5375106,
-    "expires_at": 1798201829.5375106,
-    "run_id": "51778114524",
-    "task_id": "auto-research-45861b2a7a85c1583c995ad3c1c94cb4"
-  },
+  "active": null,
   "entries": {
     "0b7c95bf4d91552b124341eecb3bcb85b496273d9647ffde12469f10ecafde44": {
       "error_code": "PATCH_VALIDATION",
@@ -254,12 +249,12 @@
         "model_usage": {
           "by_model": {
             "deepseek-v4.1-flash": {
-              "input_tokens": 16438,
-              "output_tokens": 2048,
-              "requests": 2
+              "input_tokens": 25766,
+              "output_tokens": 11699,
+              "requests": 3
             },
             "unknown": {
-              "input_tokens": 7372,
+              "input_tokens": 8153,
               "output_tokens": 8192,
               "requests": 1
             }
@@ -271,21 +266,26 @@
               "requests": 1
             },
             "analysis": {
-              "input_tokens": 16151,
+              "input_tokens": 8136,
+              "output_tokens": 9651,
+              "requests": 1
+            },
+            "generation": {
+              "input_tokens": 18124,
               "output_tokens": 8192,
               "requests": 2
             }
           },
-          "input_tokens": 23810,
-          "output_tokens": 10240,
-          "request_count": 3
+          "input_tokens": 33919,
+          "output_tokens": 19891,
+          "request_count": 4
         },
         "patch_format_corrections": 0,
-        "stage": "analysis"
+        "stage": "generation"
       },
       "status": "REVIEW_HOLD",
       "task_id": "auto-research-45861b2a7a85c1583c995ad3c1c94cb4",
-      "updated_at": 1798197469
+      "updated_at": 1798198949
     },
     "auto-research-473ba8a2418e32705e11ae1ab3175e1d": {
       "error_code": "PATCH_EMPTY",

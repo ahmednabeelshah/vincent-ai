@@ -1,0 +1,226 @@
+{
+  "acceptance_test_receipt": null,
+  "auto_merge": {
+    "reasons": [
+      "CANDIDATE_NOT_PUBLISHED"
+    ],
+    "status": "NOT_ELIGIBLE"
+  },
+  "candidate_branch": null,
+  "error_category": "CONTEXT",
+  "execution_diagnostics": {
+    "correction_completed": false,
+    "fallback_events": [
+      {
+        "error_code": "TIMEOUT",
+        "from_provider": "inferaft",
+        "stage": "generation",
+        "to_provider": "openrouter"
+      }
+    ],
+    "generation_completed": false,
+    "input_tokens": 33919,
+    "model_usage": {
+      "by_model": {
+        "deepseek-v4.1-flash": {
+          "input_tokens": 25766,
+          "output_tokens": 11699,
+          "requests": 3
+        },
+        "unknown": {
+          "input_tokens": 8153,
+          "output_tokens": 8192,
+          "requests": 1
+        }
+      },
+      "by_stage": {
+        "acceptance_test": {
+          "input_tokens": 7659,
+          "output_tokens": 2048,
+          "requests": 1
+        },
+        "analysis": {
+          "input_tokens": 8136,
+          "output_tokens": 9651,
+          "requests": 1
+        },
+        "generation": {
+          "input_tokens": 18124,
+          "output_tokens": 8192,
+          "requests": 2
+        }
+      },
+      "input_tokens": 33919,
+      "output_tokens": 19891,
+      "request_count": 4
+    },
+    "output_tokens": 19891,
+    "patch_regeneration_attempts": 0,
+    "patch_regeneration_rules": [],
+    "quota_snapshot": {
+      "active_reserved_tokens": 0,
+      "billing_blocked": false,
+      "daily_allowance": 5000000,
+      "date_utc": "2026-12-25",
+      "expired_uncertain_tokens": 57132,
+      "external_used_tokens": 0,
+      "personal_reserve": 0,
+      "provider": "inferaft",
+      "quota_basis": "LOCAL_ACCOUNTING",
+      "request_count": 16,
+      "reset_at_epoch": 1798243200,
+      "rolling_5h_cap": 2000000,
+      "rolling_5h_used_tokens": 70233,
+      "safe_remaining_tokens": 1929767,
+      "telemetry_present": false,
+      "vincent_cap": 5000000,
+      "vincent_completion_tokens": 74222,
+      "vincent_prompt_tokens": 101348,
+      "vincent_used_tokens": 232702
+    },
+    "request_count": 4,
+    "requests": [
+      {
+        "completion_status": "FAILED",
+        "error_category": "MODEL_RESPONSE",
+        "http_status": 200,
+        "input_tokens": 7659,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 2048,
+        "provider": "inferaft",
+        "stage": "acceptance_test"
+      },
+      {
+        "completion_status": "COMPLETED",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 8136,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 9651,
+        "provider": "inferaft",
+        "stage": "analysis"
+      },
+      {
+        "completion_status": "FAILED",
+        "error_category": "TRANSPORT",
+        "http_status": null,
+        "input_tokens": 9971,
+        "model": "deepseek-v4.1-flash",
+        "output_tokens": 0,
+        "provider": "inferaft",
+        "stage": "generation"
+      },
+      {
+        "completion_status": "NO_FINAL_TEXT_CONTINUATION",
+        "error_category": null,
+        "http_status": 200,
+        "input_tokens": 8153,
+        "model": "openrouter/free",
+        "output_tokens": 8192,
+        "provider": "openrouter",
+        "stage": "generation"
+      }
+    ],
+    "review_completed": false
+  },
+  "failure_code": "CYCLE_DEADLINE",
+  "failure_diagnostics": {
+    "error_category": "CONTEXT",
+    "model_usage": {
+      "by_model": {
+        "deepseek-v4.1-flash": {
+          "input_tokens": 25766,
+          "output_tokens": 11699,
+          "requests": 3
+        },
+        "unknown": {
+          "input_tokens": 8153,
+          "output_tokens": 8192,
+          "requests": 1
+        }
+      },
+      "by_stage": {
+        "acceptance_test": {
+          "input_tokens": 7659,
+          "output_tokens": 2048,
+          "requests": 1
+        },
+        "analysis": {
+          "input_tokens": 8136,
+          "output_tokens": 9651,
+          "requests": 1
+        },
+        "generation": {
+          "input_tokens": 18124,
+          "output_tokens": 8192,
+          "requests": 2
+        }
+      },
+      "input_tokens": 33919,
+      "output_tokens": 19891,
+      "request_count": 4
+    },
+    "patch_format_corrections": 0,
+    "stage": "generation"
+  },
+  "failure_stage": "generation",
+  "fallback_events": [
+    {
+      "error_code": "TIMEOUT",
+      "from_provider": "inferaft",
+      "stage": "generation",
+      "to_provider": "openrouter"
+    }
+  ],
+  "fingerprint": "",
+  "models": {
+    "reasoning": "deepseek-v4.1-flash"
+  },
+  "patch_sha256": null,
+  "primary_provider": "inferaft",
+  "quota_merge_error": null,
+  "quota_snapshot": {
+    "active_reserved_tokens": 0,
+    "billing_blocked": false,
+    "daily_allowance": 5000000,
+    "date_utc": "2026-12-25",
+    "expired_uncertain_tokens": 57132,
+    "external_used_tokens": 0,
+    "personal_reserve": 0,
+    "provider": "inferaft",
+    "quota_basis": "LOCAL_ACCOUNTING",
+    "request_count": 16,
+    "reset_at_epoch": 1798243200,
+    "rolling_5h_cap": 2000000,
+    "rolling_5h_used_tokens": 70233,
+    "safe_remaining_tokens": 1929767,
+    "telemetry_present": false,
+    "vincent_cap": 5000000,
+    "vincent_completion_tokens": 74222,
+    "vincent_prompt_tokens": 101348,
+    "vincent_used_tokens": 232702
+  },
+  "research_experiment": null,
+  "run_id": "51778114524",
+  "status": "REVIEW_HOLD",
+  "task_id": "auto-research-45861b2a7a85c1583c995ad3c1c94cb4",
+  "test_metrics": {
+    "benchmark_baseline_throughput_per_second": null,
+    "benchmark_candidate_throughput_per_second": null,
+    "benchmark_throughput_change_percent": null,
+    "cpu_seconds": null,
+    "os_isolation": null,
+    "peak_child_rss_bytes": null,
+    "wall_seconds": null
+  },
+  "test_passed": null,
+  "updated_at": 1798198949,
+  "usage": {
+    "reasoning": {
+      "completion_tokens": 9651,
+      "prompt_tokens": 8136,
+      "requests": 1
+    }
+  },
+  "validation_rule": null
+}
