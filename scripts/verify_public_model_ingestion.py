@@ -210,6 +210,7 @@ def main():
         qgate_tensor, qdown_tensor,
         hidden_size=qt["hidden_size"], intermediate_size=qt["moe_intermediate_size"],
     )
+    qwen_tokenizer_receipt = verify_qwen_tokenizer_byte_alignment()
     qwen_candidate = build_isolated_candidate(
         candidate_id="qwen4-35b-a3b-layer0-expert0",
         source_model=QWEN["repo"], source_revision=QWEN["revision"],
@@ -241,6 +242,7 @@ def main():
         "qwen4": {
             "repo": QWEN["repo"], "revision": QWEN["revision"],
             "config_sha256": qconfig_sha, "index_sha256": qindex_sha,
+            "tokenizer_byte_alignment": qwen_tokenizer_receipt,
             "config_total_size": QWEN["total_size"],
             "layer": 0, "expert": 0,
             "raw_tensor_sha256": {
