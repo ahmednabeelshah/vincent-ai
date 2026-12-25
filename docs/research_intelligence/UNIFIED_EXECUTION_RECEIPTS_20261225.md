@@ -154,3 +154,24 @@ Summary of verified execution across Workstreams 1, 2, 3, and Batch 3 recovery. 
 - `correction` timed out on Inferaft -> `openrouter/free` returned `NO_FINAL_TEXT_CONTINUATION` (`8,192` out) -> `CYCLE_DEADLINE` (`REVIEW_HOLD`, `9a780888`).
 - Quota: `71,847` rolling 5h / `519,671` daily (`1,928,153` safe remaining of `2M/5h`).
 - Remaining blocker: **0/3 promoted DeepSeek cycles**; OpenRouter continuation timeout during `correction` on `DecoderLM` prevented completing the cycle.
+
+## 9. Hardened PR #140 (`dd503322`), Real 617M V9B Training Step, and PR #141 (`193b1b70`)
+
+### Workstream 1: Hardened PR #140 (`dd503322`)
+- `vincent/model_ingestion/bank_registry.py` hardened against all verification findings:
+  - Pinned immutable parent manifest validation (`PINNED_PARENT_MANIFEST_SHA256`) + optional on-disk hash verification.
+  - Transactional `apply_to_model()` with automatic rollback on any mid-apply exception.
+  - Atomic `fsync` + `chmod 0o600` + `os.replace()` writes for safetensors bundles and manifests (temp-file cleanup on failure).
+  - Pinned source revisions, canonical bank mapping enforcement (`DeepSeek-1214` at `layer=0, peer_idx=6`; `Qwen4` at `layer=0, peer_idx=9`), mandatory 64-hex SHA-256 hashes, strict safe-path validation (no `/`, `\`, `..`, symlinks, or directory escape).
+- Unit tests: `tests/test_bank_registry.py` + `tests/test_native_ingestion.py` **28/28 passed**.
+- **Real 617M V9B native training/inference/routing/rollback verification**:
+  - Pinned + on-disk parent manifest verified; auto-restored with zero manual expert tensors.
+  - True 28-bank graph (`total_peers: 27 -> 28`, `layer0.num_peers: 9 -> 10`, `layer0.router.out_features: 9 -> 10`, `forward_hooks_registered: 0`).
+  - Sparse top-k native gradients verified: `ds.alpha` (`7.331e-3`), `ds.router_weight` (`4.917e-3`), `ds.router_bias` (`3.393e-4`), `layer0.router.weight` (`1.481`) all finite; `qw.*` `None` (unselected in top-k under conservative `1e-3` init).
+  - Full-graph native AdamW step: **`loss 4.9237 -> 4.7206` (`-0.2031`)**, `peak_rss_mb: 4,027.6 MiB`.
+  - Exact rollback to 27-bank parent: **`rollback_exact_max_diff: 0.0e+00`**.
+
+### Workstream 2: Live Run `51816962062` & PR #141 (`193b1b70`)
+- Inspected latest live run `51816962062` (`321afcb8`): `analysis` OK on `openrouter/free` (`8,040/7,258`), `acceptance_test` timed out, `generation` OK on Inferaft (`8,681/2,771`), `review` returned `CONTINUATION_REQUIRED` (`8,419/6,144`) -> `CYCLE_DEADLINE` (`REVIEW_HOLD`). Quota: `61,438` rolling 5h / `581,109` daily (`1,938,562` safe remaining).
+- Opened **[PR #141](https://github.com/ahmednabeelshah/vincent-ai/pull/141)** (`fix/ws2-review-correction-recovery-20261225`, `193b1b70`): capped `REASONING_PROFILES["verification"]["max_tokens"]` `6,144 -> 2,048` and disabled continuation loops on `role="verification"`. Tests: `tests/test_external_coding_inferaft.py` **39/39 passed**.
+- Note: PR #140 currently targets `research/model-ingestion-selective-adapters-20261225`; GitHub CI (`model-ingestion-tests.yml`) runs on PRs targeting `main`. Protected `vincent/external_coding/` changes in PR #141 await owner/ChatGPT review and merge before live 3/3 DeepSeek cycles.
