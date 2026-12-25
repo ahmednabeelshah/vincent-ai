@@ -1,4 +1,11 @@
 # Vincent CPU optimization and intelligence roadmap
+
+## Locked owner priority: extreme CPU training acceleration (2026-12-25)
+
+Training is the immediate research priority. Defer new inference optimization and commercialization work until the owner reprioritizes; preserve existing service maintenance and security. Maximize verified intelligence gained per CPU-hour and minimize time to equivalent or superior held-out quality. Research 10x, 20x, 30x, 40x and 50x training acceleration as ambitious targets, not demonstrated results or guarantees. Existing 3.029x and 7.307x short native folding parity results are not sustained learning speedups; the earlier 2.88x sustained candidate failed trajectory tolerance.
+
+Investigate exact computational folding, selective backward/gradient computation, hardware-supported low precision, valid activation reuse, optimized matrix operations and CPU parallelism concurrently as isolated hypotheses. Screen numerical/gradient/update parity, then matched native learning and retention; compose only compatible validated methods and measure end-to-end gains rather than multiplying overlapping speedups. Track CPU-hours to quality, wall time, peak RSS, checkpoint overhead, trainable/total/active coefficients, and per-domain intelligence. No silent quality loss. Once optimization is validated, progressively increase simultaneously trainable parameter groups and capacity toward 1B and 2B, subject to memory, compute, retention and learning gates; distinguish parallel training from simply increasing parameter count. Preserve Batch 3 run 421849029666980 unchanged and recover terminal receipts before next eligible batch. Existing immutable custody, quota, CPU-only, INR 0 additional spend and authorization gates remain binding. Continue discovering new methods and recording rejected/inconclusive results. This priority supersedes scheduling of inference/commercial research in earlier roadmaps, not the permanent long-term AIM.
+
 Owner-approved 2026-12-25. Governing AIM remains maximum verified intelligence/output quality, minimum inference resources, minimum training resources. CPU-first, free authorized compute preferred; paid resources require separate approval. 1T is an exploratory ambition, not a promised milestone. See [independent verdicts](INDEPENDENT_AI_VERDICTS.md).
 
 ## Priority sequence
