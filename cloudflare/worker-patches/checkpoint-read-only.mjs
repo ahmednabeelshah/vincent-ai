@@ -148,10 +148,12 @@ export const checkpointReadDefinition = Object.freeze({
     required: ['action'],
     additionalProperties: false
   },
-  annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+  annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  securitySchemes: [{ type: 'oauth2', scopes: ['vincent:checkpoint:read'] }],
+  _meta: { securitySchemes: [{ type: 'oauth2', scopes: ['vincent:checkpoint:read'] }] }
 });
 
-export async function checkpointReadTool(header, cfg, authenticate, env, args = {}) {
+export async function checkpointReadTool(header, cfg, authenticate, env, args = {}, readerFactory = createCheckpointReadOnly) {
   if (!args || Array.isArray(args) || typeof args !== 'object') return { isError: true, content: [{ type: 'text', text: 'Invalid arguments' }] };
   const keys = Object.keys(args).sort().join(',');
   if (args.action === 'list' && keys !== 'action') return { isError: true, content: [{ type: 'text', text: 'Invalid arguments' }] };
@@ -159,7 +161,7 @@ export async function checkpointReadTool(header, cfg, authenticate, env, args = 
   if (!['list', 'read_manifest'].includes(args.action)) return { isError: true, content: [{ type: 'text', text: 'Invalid arguments' }] };
   if (!await authenticate(header, cfg, 'vincent:checkpoint:read')) return { isError: true, content: [{ type: 'text', text: 'Checkpoint read scope required' }] };
   try {
-    const reader = createCheckpointReadOnly(env);
+    const reader = readerFactory(env);
     const result = args.action === 'list' ? await reader.listRoot() : await reader.readManifest(args.path);
     return { content: [{ type: 'text', text: JSON.stringify(result) }] };
   } catch {
