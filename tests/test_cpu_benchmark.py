@@ -196,7 +196,7 @@ class CpuBenchmarkTests(unittest.TestCase):
 
     def test_distribution_metrics_must_be_present_on_both_arms(self):
         ref = run_distribution("reference", [0.0, 1.0, 2.0])
-        cand = run("candidate")
+        cand = run("candidate", warmup_count=0)
         with self.assertRaisesRegex(ValueError, "unmatched_distribution_metrics"):
             compare_cpu_benchmarks(ref, cand)
 
