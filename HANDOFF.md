@@ -1,3 +1,25 @@
+## Effective UC Grants, Auth0 Finding, and Hardened MCP Bundle, 2026-12-25 UTC
+
+- **Effective UC grants for `vincent-checkpoint-sync` (`18be4dba-8724-4a92-aae1-461d83bb3e1b`)** (live API readback, no grants duplicated/modified):
+  - `catalog workspace`: `USE_CATALOG` (already present).
+  - `schema workspace.default`: `USE_SCHEMA` (already present).
+  - `volume workspace.default.vincent_checkpoint_sync`: `READ_VOLUME`, `WRITE_VOLUME` (already present).
+  - `volume workspace.default.vincent_parent_readonly`: `{}` (zero privileges; requires owner `READ_VOLUME` grant only for `parent_readonly` reads).
+  - `volume workspace.default.vincent_checkpoints`: `{}` (zero privileges).
+- **Auth0 RBAC `permissions[]` finding**: Missing `permissions[]` does **NOT** block file access. `checkpoint-read-only.mjs` authorizes via the signed OAuth `scope` claim (`vincent:checkpoint:read`, already `scope_verified=true`). No Auth0 RBAC change needed.
+- **All 4 remaining defects fixed** in `infra/vincent-general-mcp/run-registration.mjs` (`5/5` Node tests passed in 220ms):
+  1. `makeGitHubReviewedCommitVerifier`: binds exact owner (`ahmednabeelshah`), exact notebook path, exact blob SHA-256 digest vs `Vincent-Review:` trailer, and exact pinned check-run name (`Vincent reviewed research` / `review`).
+  2. Compute check: rejects empty/ambiguous `compute`, unknown `environment_key`, missing `node_type_id`, `existing_cluster_id`, and GPU specs.
+  3. Execution identity: removed `creator_user_name` fallback completely; requires `run_as.service_principal_name === 25bdd244-46f5-4d44-a661-d040d7624235`.
+  4. Durable DO store: rejects `CONFLICTING_EXISTING_RECORD` and calls `tx.rollback()` + throws inside `storage.transaction()` on failed readback.
+- **Pinned deployment bundle SHA-256 digests** (NOT deployed; Cloudflare token absent in VM):
+  - `infra/vincent-general-mcp/run-registration.mjs`: `af389aba34113f167626f73074856d3b5d70528695fbe2583e6c48da3e7ecaa8`
+  - `cloudflare/worker-patches/checkpoint-read-only.mjs`: `1068578c76a00a491b99ffe4adcc913341efb4fdd154bfd05880510872c33c5b`
+  - `cloudflare/worker-patches/prepare-unified-general-worker.mjs`: `f4026bc8fe7a0a8c4f1484a06ad2c1087c381e3ed94ceeab63feefd7b411b145`
+  - Baseline `general-worker.mjs`: `5b11a62cbdad60cd5fb1deaa9afefc15e06c73df3bb94a9061cf75f034f80e27`; rollback: `e25953dd-14d1-46a7-9153-21c059b05f1b` (`284ba279-afce-4649-a58c-5a80b51e4d3d`).
+- **Queue & Batch 3**: `vincent-unified-experiment-queue.yml` green on `main` (`51743817039`, `07:00:24Z`); push-race retry loop on branch awaiting eligible merge. Batch 3 (`421849029666980`, job `944927129470496`) verified `RUNNING`, untouched. PR #117 merged (`5a31c76`, 2-day training focus Dec 25-26 IST).
+- **Spend**: INR 0.
+
 ## Permanent MCP Repair, Push-Race Fix, and Commercial Roadmap, 2026-12-25 UTC
 
 - **MCP permanent registration (`infra/vincent-general-mcp/run-registration.mjs`)**: **Implemented & Tested (`6/6` Node tests passed)**, **NOT deployed** (Cloudflare token absent in this VM).
