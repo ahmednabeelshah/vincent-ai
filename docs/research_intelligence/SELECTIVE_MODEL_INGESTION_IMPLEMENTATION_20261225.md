@@ -108,3 +108,8 @@ The corrected implementation head `90da2697b6c09a20c32fd3af3a1b231d0d222831` pas
 ## HTTP transport fixture extension
 
 Added two local HTTP-server tests for the actual `HTTPRangeSource`: exact 206/Content-Range reads succeed, and a server that ignores Range and returns HTTP 200 is rejected. Latest local CPU suite is now **13/13 passed** with compileall. These tests exercise the HTTP transport contract against a local fixture, not Hugging Face's CDN or real model shard bytes. The latest green CI run 51749155148 predates these two additional tests; a new latest-head CI run is required.
+
+
+## Latest 13-test CI green receipt
+
+[Selective model ingestion CPU contracts run 51749556190](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51749556190) completed SUCCESS at code/test head `692cb641f1ec09014287473d6d2f37352cb19b5b`. The job installed pinned CPU-only PyTorch/NumPy, passed all 13 tests (including local HTTP 206 range acceptance and HTTP 200 full-response rejection), and passed compileall. This remains synthetic/local transport validation, not real model shard validation.
