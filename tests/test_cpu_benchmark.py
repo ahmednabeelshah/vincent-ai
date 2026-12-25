@@ -128,11 +128,16 @@ class CpuBenchmarkTests(unittest.TestCase):
             "reference",
             quality_fn=lambda record, ids: len(ids) == 3 and record["expected"].startswith("answer-"),
             rss_reader=lambda: next(rss),
+            rss_scope="ISOLATED_ARM",
         )
         metrics = result.to_receipt()["metrics"]
         self.assertEqual(metrics["quality_count"], 50)
         self.assertEqual(metrics["quality_pass_count"], 50)
         self.assertGreater(metrics["peak_rss_bytes"], 100)
+
+    def test_process_wide_rss_is_not_accepted_as_isolated_arm_memory(self):
+        with self.assertRaisesRegex(ValueError, "isolated_rss_scope_required"):
+            run("reference", rss_reader=lambda: 100)
 
     def test_output_budget_and_fingerprint_validation(self):
         with self.assertRaisesRegex(RuntimeError, "generation_token_budget_exceeded"):
