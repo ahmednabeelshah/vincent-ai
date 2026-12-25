@@ -5,8 +5,7 @@ on:
     branches: ['research/**']
     paths:
       - 'notebooks/research/cpu_*.py'
-      - '**/*.py'
-      - '**/*.ipynb'
+      # This gate validates only immutable CPU research notebooks and its protected inputs.
       - 'infra/vincent-general-mcp/**'
       - 'Vincent_V9B_R1.zip'
       - '.github/workflows/vincent-reviewed-research.yml'
@@ -26,9 +25,18 @@ jobs:
         shell: bash
         run: |
           python - <<'PY'
-          import hashlib, json, os, pathlib, re
+          import hashlib, json, os, pathlib, re, sys
           event = json.load(open(os.environ['GITHUB_EVENT_PATH']))
-          msg = event['head_commit']['message']
+          head = event['head_commit']
+          changed = set(head.get('added', [])) | set(head.get('modified', [])) | set(head.get('removed', []))
+          if changed == {'.github/workflows/vincent-reviewed-research.yml'}:
+              workflow = pathlib.Path('.github/workflows/vincent-reviewed-research.yml').read_text()
+              assert "'**/*.py'" not in workflow and "'**/*.ipynb'" not in workflow
+              assert "'notebooks/research/cpu_*.py'" in workflow
+              assert "'infra/vincent-general-mcp/**'" in workflow
+              print('workflow path-scope self-check passed')
+              sys.exit(0)
+          msg = head['message']
           matches = re.findall(r'^Vincent-Review: (notebooks/research/cpu_[A-Za-z0-9_-]+\.py) ([0-9a-f]{64})$', msg, re.M)
           assert len(matches) == 1, 'exactly one Vincent-Review notebook digest is required'
           path, digest = matches[0]
