@@ -38,7 +38,7 @@ class LaneAdapters:
 
 def snapshot_existing_inferaft_quota(ledger, *, shared_ledger_verified: bool) -> Dict[str, Any]:
     """Adapt the existing DailyTokenLedger snapshot without creating allowance."""
-    if shared_ledger_verified is not True or getattr(ledger, "provider", "inferaft") != "inferaft":
+    if shared_ledger_verified is not True or getattr(ledger, "provider", None) != "inferaft":
         raise RuntimeError("Existing shared Inferaft ledger identity is not verified")
     snapshot = ledger.snapshot()
     daily_cap = int(snapshot.get("vincent_cap", 0))
@@ -58,7 +58,7 @@ def snapshot_existing_inferaft_quota(ledger, *, shared_ledger_verified: bool) ->
         "daily_cap": daily_cap,
         "rolling_5h_cap": rolling_cap,
         "remaining_daily": max(0, remaining),
-        "remaining_rolling_5h": max(0, min(remaining, rolling_cap - rolling_used - reserved)),
+        "remaining_rolling_5h": max(0, min(remaining, rolling_cap - rolling_used)),
         "quota_basis": snapshot.get("quota_basis"),
         "telemetry_present": bool(snapshot.get("telemetry_present")),
     }
@@ -215,7 +215,7 @@ def run_native_research_cycle(
         memory.append({"fingerprint": pending["fingerprint"], "hypothesis": pending["hypothesis"], "evaluation": evaluation, "candidate": candidate, "recovered": True})
         seen = set(journal.get("experiment_fingerprints", []))
         seen.add(pending["fingerprint"])
-        journal.update({"pending_experiment": None, "experiment_fingerprints": sorted(seen), "research_memory": memory[-200:], "last_status": evaluation["decision"]})
+        journal.update({"pending_experiment": None, "experiment_fingerprints": sorted(seen), "research_memory": memory[-200:], "last_status": evaluation["decision"], "last_deepseek_claim_at": current, "last_native_research_at": current})
         report = {"status": "COMPLETED_RECOVERED", "fingerprint": pending["fingerprint"], "evaluation": evaluation, "candidate": candidate, "state": journal}
         adapters.telegram_report({k: v for k, v in report.items() if k != "state"})
         return report
