@@ -2,78 +2,38 @@
   "base_used_tokens": 0,
   "billing_blocked": false,
   "daily_allowance": 5000000,
-  "date_utc": "2026-12-24",
-  "expired_uncertain_tokens": 122538,
+  "date_utc": "2026-12-25",
+  "expired_uncertain_tokens": 14393,
   "external_used_tokens": 0,
-  "last_updated_at": 1798138049.7536032,
-  "personal_reserve": 2000000,
-  "previous_day": null,
+  "last_updated_at": 1798181188.7953773,
+  "personal_reserve": 0,
+  "previous_day": {
+    "billing_blocked": false,
+    "date_utc": "2026-12-24",
+    "expired_uncertain_tokens": 122538,
+    "external_used_tokens": 0,
+    "request_count": 37,
+    "vincent_used_tokens": 499657
+  },
   "provider": "inferaft",
-  "request_count": 37,
+  "request_count": 3,
   "reservations": {},
-  "reset_at_epoch": 1798156800,
+  "reset_at_epoch": 1798243200,
+  "rolling_5h_cap": 2000000,
+  "rolling_events": [],
   "run_usage": {
-    "51637109915": {
-      "expired_uncertain_tokens": 0,
-      "request_count": 7,
-      "vincent_completion_tokens": 31060,
-      "vincent_prompt_tokens": 31152,
-      "vincent_used_tokens": 62212
-    },
-    "51637948681": {
-      "expired_uncertain_tokens": 50000,
-      "request_count": 0,
-      "vincent_completion_tokens": 0,
-      "vincent_prompt_tokens": 0,
-      "vincent_used_tokens": 50000
-    },
-    "51639887774": {
-      "expired_uncertain_tokens": 22062,
+    "51741501306": {
+      "expired_uncertain_tokens": 14393,
       "request_count": 3,
-      "vincent_completion_tokens": 14028,
-      "vincent_prompt_tokens": 25040,
-      "vincent_used_tokens": 61130
-    },
-    "51642469293": {
-      "expired_uncertain_tokens": 0,
-      "request_count": 4,
-      "vincent_completion_tokens": 21025,
-      "vincent_prompt_tokens": 15118,
-      "vincent_used_tokens": 36143
-    },
-    "51643469702": {
-      "expired_uncertain_tokens": 14405,
-      "request_count": 6,
-      "vincent_completion_tokens": 22385,
-      "vincent_prompt_tokens": 14327,
-      "vincent_used_tokens": 51117
-    },
-    "51644425165": {
-      "expired_uncertain_tokens": 14429,
-      "request_count": 6,
-      "vincent_completion_tokens": 45770,
-      "vincent_prompt_tokens": 12548,
-      "vincent_used_tokens": 72747
-    },
-    "51645481465": {
-      "expired_uncertain_tokens": 21642,
-      "request_count": 10,
-      "vincent_completion_tokens": 86248,
-      "vincent_prompt_tokens": 45892,
-      "vincent_used_tokens": 153782
-    },
-    "pr102-live-probes-20261224": {
-      "expired_uncertain_tokens": 0,
-      "request_count": 1,
-      "vincent_completion_tokens": 3526,
-      "vincent_prompt_tokens": 9000,
-      "vincent_used_tokens": 12526
+      "vincent_completion_tokens": 13981,
+      "vincent_prompt_tokens": 16376,
+      "vincent_used_tokens": 44750
     }
   },
   "schema_version": 2,
   "telemetry": null,
-  "vincent_cap": 3000000,
-  "vincent_completion_tokens": 224042,
-  "vincent_prompt_tokens": 153077,
-  "vincent_used_tokens": 499657
+  "vincent_cap": 5000000,
+  "vincent_completion_tokens": 13981,
+  "vincent_prompt_tokens": 16376,
+  "vincent_used_tokens": 44750
 }
