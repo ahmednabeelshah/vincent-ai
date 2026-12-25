@@ -22,8 +22,8 @@ from typing import Any, Callable, Mapping
 from .client import QuotaExceededError
 
 INFERAFT_DAILY_FREE_ALLOWANCE = 5_000_000
-INFERAFT_DEFAULT_VINCENT_CAP = 3_000_000
-INFERAFT_PERSONAL_RESERVE = 2_000_000
+INFERAFT_DEFAULT_VINCENT_CAP = 5_000_000
+INFERAFT_PERSONAL_RESERVE = 0
 INFERAFT_ROLLING_5H_CAP = 2_000_000
 INFERAFT_ROLLING_5H_WINDOW_SECONDS = 5 * 3600
 DEFAULT_QUOTA_STATE_FILE = "inferaft-quota.json"
@@ -894,3 +894,29 @@ class DailyTokenLedger:
             return self._snapshot_unlocked(state), dirty
 
         return self._with_lock(op)
+
+    def adaptive_cycle_budget(
+        self,
+        *,
+        complexity: float = 1.0,
+        expected_cycles_per_5h: int = 20,
+        min_budget: int = 4_096,
+    ) -> int:
+        """Dynamically compute a per-cycle token budget with no fixed 100K ceiling.
+
+        Scales with task complexity, safe remaining quota (min of 5M/day cap,
+        2M/5h rolling hard cap, and provider telemetry), and pacing across the
+        5-hour recovery window (default 20 cycles at 15-minute cadence).
+        """
+        snap = self.snapshot()
+        safe = int(snap.get("safe_remaining_tokens", 0))
+        if safe <= 0:
+            return 0
+        # Normalize complexity factor conservatively into [0.5, 4.0].
+        c = max(0.5, min(4.0, float(complexity)))
+        # Base fair share across remaining 5h window cycles, scaled by complexity.
+        divisor = max(1, int(expected_cycles_per_5h))
+        base_share = max(min_budget, safe // divisor)
+        budget = int(round(base_share * c))
+        # Never exceed safe remaining quota (enforces both 5M/day and 2M/5h hard caps).
+        return max(min(min_budget, safe), min(safe, budget))

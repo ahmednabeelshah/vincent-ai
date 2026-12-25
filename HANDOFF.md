@@ -2,7 +2,8 @@
 
 - Inspected PR #105 (`research/external-coding-recovery-20261224`, head `94e231c`): confirmed `vincent/external_coding/quota.py` has `0` additions and `844` deletions (wiped empty). Do not merge PR #105.
 - Created clean isolated branch `research/external-coding-recovery-v2-20261225` from `main` (`633d455`) preserving the intact 844-line `quota.py`.
-- Implemented conservative rolling 2M/5-hour quota enforcement (`INFERAFT_ROLLING_5H_CAP = 2_000_000`, `INFERAFT_ROLLING_5H_WINDOW_SECONDS = 5 * 3600`, `rolling_events` pruning, `_rolling_5h_used()`, exposed in snapshots) alongside the 3M/day Vincent cap and 2M personal reserve in `vincent/external_coding/quota.py`.
+- Updated quota defaults per owner directive: `5,000,000` daily Vincent cap, `0` personal reserve, conservative rolling `2,000,000` / 5-hour hard cap (`INFERAFT_ROLLING_5H_CAP`, `rolling_events`, `_rolling_5h_used()`), and dynamic `adaptive_cycle_budget()` with no fixed 100K per-cycle ceiling (controller every 5m, DeepSeek research every 15m).
+- Note on entitlement verification: Inferaft HTTP response headers omit external quota telemetry (`telemetry_present: false`, `quota_basis: LOCAL_ACCOUNTING`); local ledger + HTTP 429/402 guards fail closed to guarantee INR 0 spend.
 - Reduced verification `max_tokens` from `16_384` to `6_144` in `vincent/external_coding/inferaft.py` to curb token burn while preserving concise blind acceptance-test output.
 - Added `test_rolling_5h_window_enforces_cap_and_recovers` in `tests/test_external_coding_inferaft.py` and updated fresh-day `safe_remaining_tokens` expectation to `2_000_000`.
 - Reconciled state: `journal.json` shows `active: None`, `inferaft-quota.json` recorded `499,657` used for `2026-12-24` (incl. `50,000` uncertain charge for cancelled run `51637948681`), UTC `2026-12-25` reset ready, recent scheduled controller runs (`51696405132`..`51688674351`) green.
