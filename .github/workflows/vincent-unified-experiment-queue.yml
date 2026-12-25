@@ -61,7 +61,7 @@ jobs:
       - run: |
           python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
           python3 -m venv /tmp/vincent-public
-          /tmp/vincent-public/bin/pip install --disable-pip-version-check numpy==2.2.6 pytest==8.4.2 torch==2.11.0+cpu --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+          /tmp/vincent-public/bin/pip install --disable-pip-version-check numpy==2.2.6 pytest==8.4.2 safetensors==0.5.3 torch==2.11.0+cpu --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_evolution.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_feedback.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_autonomy.py' -v
