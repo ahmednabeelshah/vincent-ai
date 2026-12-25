@@ -300,3 +300,15 @@ The repository owner explicitly authorizes ChatGPT to modify native architecture
 - Claude Batch 2 run 422269984476165 is terminal SUCCESS, CPU-only, but `quality_claim_allowed=false`, `promotion_allowed=false`, no completed candidates and one work unit remaining. Do not reinterpret terminal success as a quality pass.
 - The dedicated checkpoint permission remains absent after the authorization diagnostic. No connected tool can grant Unity Catalog ACLs. The existing synthetic Files API 2.0 receipts do not prove native base custody in the dedicated Volume. No payload read or delta upload.
 - Keep the existing five-minute external-coding controller unchanged until a live adapter can independently establish Claude/AntiGravity/DeepSeek campaign state and the shared CPU lease. The native lane's 900-second cadence, shared quota and durable state adapters remain fail-closed.
+
+
+## Final CPU training integration and validation (2026-12-25)
+
+- `FoldedCPUTrainer` is now integrated into `run_native_coordination_step`. It runs each objective through exact BridgeFolder fold/backward/unfold, validates finite gradients, applies the selected optimizer, and closes the folder before evaluation or checkpoint serialization.
+- The native coordinator uses foreach CPU AdamW/SGD. Optimizer restore preserves the current CPU foreach policy instead of silently accepting a scalar policy from an older optimizer state.
+- The native coordinator persists derived folded artifacts in the separate `work_dir/compiled-artifacts` content-addressed cache. This is derived compute state, not a checkpoint or weight destination.
+- Training duration, sequence-token throughput and process high-water RSS are now reported separately from inference throughput. RSS is labelled `PROCESS_HIGH_WATER_NOT_ISOLATED`; it must not be represented as an isolated per-arm memory measurement.
+- The four-arm harness now requires SHA-256 parent and data-order digests, screens all arms for exactly 50 steps, validates at least five matched seeds, applies a Bonferroni familywise 95% confidence interval, compares runtime variants within the same learning objective, and rejects mismatched parents/data order. It selects positive reasoning/held-out gain per measured CPU-hour, not speed alone.
+- Offline CPU fixture validation on the latest code: 64 passed in 6.20s (run `51717270950`). Persistent cache contracts: 2 passed (run `51717270969`). Unified continuous research workflow: SUCCESS (run `51717270964`); offline external-coding isolation, admission and publish/receipt passed. Live Inferaft verification and native continuation admission were skipped, not bypassed.
+- Reviewed-research workflow `51717154411` remains failed at the required `Vincent-Review` notebook trailer gate. This PR contains no Databricks notebook submission; the gate was not bypassed.
+- These tests include synthetic small-model training and scaled full-topology fixtures. They do not constitute live 617,426,443-coefficient training or scientific acceptance.

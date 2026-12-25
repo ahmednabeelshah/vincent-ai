@@ -80,3 +80,14 @@ The existing five-minute controller remains the external-coding controller. The 
 - LIVE VERIFIED: Claude's historical receipts and the read-only native parity/restore receipts described above; no new live execution this turn.
 - SCIENTIFICALLY ACCEPTED: no new CPU optimization or native learning improvement accepted.
 - ₹0 additional spend, CPU-only, no Databricks submission, no checkpoint access/write/promotion, no production activation, no merge.
+
+
+## Final integration update (2026-12-25)
+
+The CPU training engine is now wired into `run_native_coordination_step` through `FoldedCPUTrainer`. Each optimizer step uses the training-compatible BridgeFolder path: frozen peer projections are folded, backward reconstructs bridge gradients, the fold is removed before the optimizer update, and the next forward reuses/refills the content-addressed derived artifact cache. The native coordinator creates the cache under the separate `work_dir/compiled-artifacts` directory and closes it after the run. Foreach AdamW/SGD is selected for CPU and restored optimizer state cannot silently turn the optimizer back to a scalar execution policy.
+
+The coordinator now reports training duration, sequence-token throughput and process high-water RSS separately from inference throughput. Its RSS is explicitly `PROCESS_HIGH_WATER_NOT_ISOLATED`; only an isolated per-arm benchmark callback may supply the memory value used for a matched four-arm comparison.
+
+The benchmark harness now enforces SHA-256 immutable-parent and data-order receipts across arms/seeds, exactly 50 screening optimizer steps, at least five matched validation seeds, Bonferroni familywise 95% confidence intervals, retention/gradient/trajectory/checkpoint/RSS gates, and same-objective runtime comparisons. It will not accept a faster arm without a positive paired reasoning/held-out gain per measured CPU-hour.
+
+Latest offline results: 64 CPU/adaptive/bridge-fold tests passed in 6.20s (GitHub Actions run 51717270950); 2 persistent-cache contract tests passed (run 51717270969); unified continuous research workflow succeeded (run 51717270964). The synthetic benchmark fixture is a mechanics check only. No live native training or scientific acceptance is established.

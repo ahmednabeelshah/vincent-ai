@@ -6,6 +6,8 @@ on:
       - research/native-adaptive-audit-20261225
     paths:
       - 'vincent/neural_fusion/cpu_training.py'
+      - 'vincent/neural_fusion/expanded_fusion.py'
+      - 'vincent/neural_fusion/vincent_native/global_width.py'
       - 'vincent/neural_fusion/bridge_fold.py'
       - 'vincent/neural_fusion/compiled_artifact_store.py'
       - 'vincent/frontier_autonomy/native_coordinator.py'
