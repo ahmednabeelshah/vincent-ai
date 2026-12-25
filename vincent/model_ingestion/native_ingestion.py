@@ -236,6 +236,22 @@ def split_qwen4_expert(gate_up:torch.Tensor,down:torch.Tensor,*,hidden_size:int=
     if not all(torch.isfinite(t).all() for t in out.values()): raise ValueError("Qwen4 tensor non-finite")
     return out
 
+
+def swiglu_expert_forward(x:torch.Tensor,gate:torch.Tensor,up:torch.Tensor,down:torch.Tensor,*,swiglu_limit:float=0.0)->torch.Tensor:
+    """Reference SwiGLU expert math; DeepSeek V4.1 clamps gate/up before SiLU."""
+    if x.ndim<1 or gate.ndim!=2 or up.shape!=gate.shape or down.ndim!=2:
+        raise ValueError("Invalid SwiGLU expert dimensions")
+    if gate.shape[1]!=x.shape[-1] or down.shape[1]!=gate.shape[0]:
+        raise ValueError("SwiGLU expert matrix dimensions do not compose")
+    if not torch.isfinite(torch.tensor(float(swiglu_limit))) or swiglu_limit<0:
+        raise ValueError("Invalid SwiGLU clamp")
+    g=torch.nn.functional.linear(x,gate)
+    u=torch.nn.functional.linear(x,up)
+    if swiglu_limit>0:
+        g=g.clamp(max=swiglu_limit)
+        u=u.clamp(min=-swiglu_limit,max=swiglu_limit)
+    return torch.nn.functional.linear(torch.nn.functional.silu(g)*u,down)
+
 @dataclass(frozen=True)
 class CandidateBank:
     candidate_id:str
