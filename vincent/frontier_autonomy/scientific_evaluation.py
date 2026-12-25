@@ -6,6 +6,7 @@ Paired-seed acceptance is fail-closed and never infers intelligence from MSE.
 from __future__ import annotations
 
 import math
+import random
 import statistics
 import time
 from dataclasses import asdict, dataclass
@@ -265,6 +266,16 @@ def evaluate_paired_seed_acceptance(
 
 
 
+def _seed_all(seed: int) -> None:
+    random.seed(seed)
+    torch.manual_seed(seed)
+    try:
+        import numpy as np
+        np.random.seed(seed)
+    except ImportError:
+        pass
+
+
 def run_matched_seed_comparisons(
     seeds: Sequence[int],
     *,
@@ -289,7 +300,9 @@ def run_matched_seed_comparisons(
         raise ValueError("reasoning_tasks and reasoning_predict must be supplied together")
     rows: List[SeedComparison] = []
     for seed in seeds:
+        _seed_all(int(seed))
         control = build_model(int(seed))
+        _seed_all(int(seed))
         treatment = build_model(int(seed))
         control_state, treatment_state = control.state_dict(), treatment.state_dict()
         if control_state.keys() != treatment_state.keys() or any(
@@ -297,7 +310,9 @@ def run_matched_seed_comparisons(
             for k in control_state
         ):
             raise ValueError(f"Matched arms do not share identical initialization for seed {seed}")
+        _seed_all(int(seed))
         train_arm(control, int(seed), "control")
+        _seed_all(int(seed))
         train_arm(treatment, int(seed), "treatment")
         if reasoning_tasks is not None and reasoning_predict is not None:
             control_task_accuracy = evaluate_reasoning_tasks(
