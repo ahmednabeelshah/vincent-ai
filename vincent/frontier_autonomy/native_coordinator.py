@@ -93,8 +93,8 @@ def _validate_classification_batches(batches: Sequence[Tuple[torch.Tensor, torch
     if not batches:
         raise ValueError(f"{label} batches must not be empty")
     for x, y in batches:
-        if y.ndim != 1 or y.dtype not in (torch.int8, torch.int16, torch.int32, torch.int64, torch.uint8):
-            raise TypeError(f"{label} targets must be 1-D integer class indices")
+        if y.ndim not in (1, 2) or y.dtype not in (torch.int8, torch.int16, torch.int32, torch.int64, torch.uint8):
+            raise TypeError(f"{label} targets must be 1-D class indices or 2-D token indices")
 
 
 def evaluate_heldout_and_retention(model: nn.Module, heldout_batches, retention_batches) -> Dict[str, float]:
@@ -219,7 +219,13 @@ def run_native_coordination_step(
     for bx, by in train_batches:
         optimizer.zero_grad(set_to_none=True)
         logits = wrapper(bx)
-        loss = F.cross_entropy(logits, by.long()) + unfreeze_mgr.forgetting_penalty() + 1e-4 * wrapper.interference_penalty()
+        if by.ndim == 2:
+            if logits.ndim != 3 or logits.shape[:2] != by.shape:
+                raise ValueError("Sequence training requires [batch, sequence, vocabulary] logits")
+            task_loss = F.cross_entropy(logits.reshape(-1, logits.shape[-1]), by.long().reshape(-1))
+        else:
+            task_loss = F.cross_entropy(logits, by.long())
+        loss = task_loss + unfreeze_mgr.forgetting_penalty() + 1e-4 * wrapper.interference_penalty()
         loss.backward()
         grad_norm = float(param.grad.norm().item()) if param.grad is not None else 0.0
         optimizer.step()
