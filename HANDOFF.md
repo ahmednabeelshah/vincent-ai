@@ -699,3 +699,10 @@ Implementation branch: `research/model-ingestion-selective-adapters-20261225` (b
 - Post-correction local synthetic CPU tests: 10/10 passed; compileall passed.
 - CI run 51748162999 succeeded at earlier head `6bdeac2df6b49bee78e1fb79b700609bd51eff9f`, before the cross-shard correction. Latest source head at this handoff: `91eb6fc31d9e5db5b1fd886f675c807505a45c05` plus report/handoff commits. No CI result is yet available for the cross-shard code. Do not conflate the earlier CI pass with latest-head validation.
 - Real source acquisition/import and candidate counts remain zero. The V9B parent bundle asset remains unreadable through the current connector, and no DeepSeek bank mapping is verified.
+
+
+### CI receipts (2026-12-25 UTC)
+
+- Selective ingestion workflow run [51748162999](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51748162999) completed SUCCESS at head `6bdeac2df6b49bee78e1fb79b700609bd51eff9f`; its CPU test job and compileall passed. This predates the cross-shard resolver correction, so it is not the CI receipt for the latest source.
+- Existing unified PR workflow [51748162989](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51748162989) completed SUCCESS. Contract/offline CPU-only jobs passed; live Inferaft verification, native continuation admission, live claim/cycle/propose/test/publish jobs were skipped. No native checkpoint access or paid inference was initiated by these jobs.
+- Latest cross-shard implementation was independently re-run locally: 10/10 synthetic CPU tests passed and compileall passed. Latest-head CI remains pending/unavailable and must not be claimed as green.
