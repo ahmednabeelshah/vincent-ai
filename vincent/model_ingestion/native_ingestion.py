@@ -120,7 +120,7 @@ def resolve_weight_shards(weight_map:Mapping[str,str],names:Sequence[str])->Dict
     out={}
     for name in names:
         shard=weight_map.get(name)
-        if not isinstance(shard,str) or not shard or shard in (".","..") or "/" in shard or "\\\\" in shard:
+        if not isinstance(shard,str) or not shard or shard in (".","..") or "/" in shard or "\\" in shard:
             raise RangeReadError(f"Missing or unsafe shard mapping: {name}")
         out[name]=shard
     return out
