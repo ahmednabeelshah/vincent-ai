@@ -628,3 +628,24 @@ A read-only `vincent_general_review_file` attempt against FPOC branch head `4bc0
 ### AntiGravity checkpoint schema review response (2026-12-24 IST)
 
 AntiGravity replied on issue #86 in comment 8035092026: it confirms checkpoint schema v2 and `DeltaVolumeStorageAdapter` / Files API 2.0 pointer-fallback compatibility, with 26/26 local tests passing. It explicitly preserves live promotion disabled, H004/H006, Claude's Volume, and original checkpoints. This closes the schema-v2 compatibility review gate for PR #95. It does **not** identify the exact native-controller invocation point, confirm that the immutable native base/manifest is present in the dedicated Volume, or identify the sole writer/lease. Those questions were repeated in issue #86 comment 8035217746. PR #95 remains draft; no controller wiring, base upload, native delta upload, or competing Databricks CPU job has occurred.
+
+
+## Native Adaptive Research Implementation (2026-12-25)
+
+Branch: `research/native-adaptive-audit-20261225`, PR #107. Owner explicitly authorized native source, evaluator, test, configuration, workflow, AGENTS and HANDOFF edits on this isolated branch. This does not authorize checkpoint payload reads, Databricks submissions, live compute, checkpoint promotion, production deployment, or merge to main.
+
+### Implemented in this branch
+- `vincent/frontier_autonomy/scientific_evaluation.py`: top-1 task accuracy, independent retention token CE, repeated inference latency/throughput, optional isolated-process peak RSS callback, paired-seed 95% t intervals and fail-closed acceptance (minimum five unique seeds, practical effect, retention, throughput and memory gates).
+- `vincent/frontier_autonomy/native_coordinator.py`: explicit fixture/native provenance gate; task-gated residual fusion, interference penalty, cross-entropy training, progressive unfreeze/refreeze, optimizer policy, matched pre/post diagnostic throughput, full candidate model/fusion/bank state persistence. A single run always writes an unaccepted candidate; no fabricated acceptance receipt.
+- `vincent/native_expansion.py`: gradient/saturation cannot authorize expansion alone; requires independent held-out accuracy and measured resource metrics, otherwise HOLD.
+- `vincent/checkpoint_sync.py`: Python, NumPy and Torch RNG state capture/restore for durable continuation; existing immutable delta, SHA-256, writer lease, CAS and promotion guards remain fail-closed.
+- `vincent/frontier_autonomy/native_research_lane.py`: adapter-driven 15-minute orchestration, shared Inferaft quota snapshot requirement, existing DeepSeek route only, campaign exclusion, CPU lease checks, fingerprint deduplication, independent evaluation, candidate-only persistence and Telegram reporting. Offline end-to-end adapters are testable; live DeepSeek/CPU adapter binding is not yet live verified.
+- Added `tests/test_native_scientific_and_lane.py` and expanded `tests/test_native_expansion_and_sync.py` for metrics, paired-seed gates, orchestration, deduplication, RNG restoration and expansion rejection.
+
+### Evidence boundary and remaining blockers
+- All tests in this branch are synthetic fixture tests until GitHub Actions completes. No actual native checkpoint was accessed or trained.
+- Isolated peak RSS is required by the acceptance API. If no independent per-arm RSS callback is supplied, RSS is explicitly NOT_MEASURED_ISOLATED and the expansion allocator returns HOLD.
+- A paired-seed scientific ACCEPT is a gate result only; promotion remains separately authorized and disabled by default.
+- Databricks diagnostic still reports checkpoint scope present but dedicated checkpoint permission absent. Exact recovery: grant the exact Vincent service principal `READ_VOLUME`, `USE_CATALOG`, and `USE_SCHEMA` on the existing checkpoint volume (do not grant write unless separately approved); refresh the scoped OAuth token; verify the dedicated checkpoint permission claim using the checkpoint authorization diagnostic; then verify immutable release/manifest identity through the authorized read-only route. Do not attempt payload reads until that diagnostic confirms permission and the owner-authorized path is explicit. No Databricks job or checkpoint read was submitted in this work.
+- Existing 5-minute controller is unchanged. The 15-minute native lane orchestration contract and offline path are implemented, but production scheduler binding and live DeepSeek researcher adapter remain NOT LIVE VERIFIED. No separate scheduler or quota was created.
+- Claude experiments and AntiGravity-owned PR #102/self-modification remain untouched. No live compute, checkpoint write/promotion, merge, deployment or additional expenditure occurred.
