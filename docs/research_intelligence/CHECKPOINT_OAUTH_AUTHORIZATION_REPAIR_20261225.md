@@ -21,11 +21,12 @@ The connected MCP diagnostics do not expose Auth0 API RBAC settings or grant typ
 - Added `cloudflare/worker-patches/checkpoint-authz.mjs`, a pure claim-projection helper. It distinguishes (a) the raw RBAC claim, (b) the dedicated OAuth scope, and (c) authorization after the existing cryptographic scope verifier succeeds.
 - The helper never converts an unverified `scope` string into authorization. It requires the caller to pass the result of the Worker authenticator.
 - Added five Node tests covering scope-only, invalid/unverified scope, permissions-only, both claims, and malformed claim types.
+- Added a bounded read-only Files API adapter pinned to the dedicated Volume. It uses the dedicated export service principal, requests the narrow `files:read` OAuth scope (not `all-apis`), uses GET only, rejects traversal/non-JSON paths, caps directory and manifest reads, hashes manifest bytes, and returns only whitelisted manifest metadata. Four mocked tests cover the contract; no credentials or network reads are used in tests.
 - This patch is not yet imported into the deployed Worker. Production Worker deployment is deliberately not performed in this branch.
 
 ## Actual checkpoint-read blocker
 
-Even after the Auth0 permissions claim is corrected, actual checkpoint access is not yet implemented in the deployed General MCP Worker. The current `vincent_general_checkpoint_authorize` tool explicitly performs no file access. The dedicated export client bindings are present but unused. A read-only Files API adapter and a bounded MCP read tool must be integrated and reviewed before a read can be attempted. It must be restricted to `/Volumes/workspace/default/vincent_checkpoint_sync`, use the dedicated service principal, never expose credentials, never write, and return only sanitized inventory/manifest integrity receipts.
+Even after the Auth0 permissions claim is corrected, actual checkpoint access is not yet implemented in the deployed General MCP Worker. The current `vincent_general_checkpoint_authorize` tool explicitly performs no file access. The dedicated export client bindings are present but unused. The read-only adapter is now implemented and offline-tested, but it is not yet wired into the deployed Worker or exposed as an MCP tool. It must be integrated and reviewed before a read can be attempted. It must be restricted to `/Volumes/workspace/default/vincent_checkpoint_sync`, use the dedicated service principal, never expose credentials, never write, and return only sanitized inventory/manifest integrity receipts.
 
 The CPU research route remains independent: `research-cpu-v1` does not require the checkpoint permission claim. No Databricks job, checkpoint read/write, promotion, production deployment, or additional spend occurred.
 
@@ -40,8 +41,12 @@ For the exact Auth0 API whose Identifier equals the MCP audience:
 
 This is a new Auth0 authorization-server configuration, not a Databricks ACL grant or an MCP reconnection. It requires Auth0 dashboard/Management API access not available through the connected tools in this session.
 
+## Databricks API scope and cost boundary
+
+The adapter requests `files:read`, not `all-apis`. Databricks documents `:read` as allowing only GET/HEAD operations and states that token scopes do not replace the service principal's object privileges. The Files API documentation notes data-transfer charges may apply. The current adapter limits metadata reads to 1 MiB for the directory listing and 4 MiB per manifest, but production access remains disabled until the free-edition cost boundary is confirmed and the Worker deployment is explicitly approved.
+
 ## Test evidence
 
-- Node test file: `tests/checkpoint-authz.test.mjs` (5 cases).
+- Node test files: `tests/checkpoint-authz.test.mjs` (5 cases) and `tests/checkpoint-read-only.test.mjs` (4 cases).
 - Production Worker unchanged; no live read access claim is made.
 - Existing PR #107 native suite remains 65 passed at its previously verified source head; those results do not cover live checkpoint access.
