@@ -16,7 +16,7 @@ from tiktoken.load import load_tiktoken_bpe
 from tokenizers import Tokenizer
 
 from vincent.model_ingestion.native_ingestion import (
-    HTTPRangeSource, build_isolated_candidate, decode_deepseek_expert,
+    HTTPRangeSource, align_token_byte_spans, build_isolated_candidate, decode_deepseek_expert,
     extract_qwen4_expert, extracted_to_torch, read_safetensors_index,
     split_qwen4_expert,
 )
