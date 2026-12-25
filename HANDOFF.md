@@ -738,3 +738,10 @@ The matched comparison now explicitly requires native-intelligence score, task a
 
 - Unified PR workflow [51749155204](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51749155204) completed SUCCESS. Contract checks and all offline CPU-only external-coding isolation/admission/publication checks passed.
 - The workflow explicitly skipped `inferaft-live-verification`, `native-continuation-admission`, live cycle/claim/propose/test/publish jobs. Therefore it did not acquire checkpoint data, execute model inference, submit native continuation, or validate real DeepSeek/Qwen weights.
+
+
+### HTTP transport fixture extension (2026-12-25 UTC)
+
+- Added local HTTP-server tests proving exact HTTP 206/Content-Range byte reads work and HTTP 200 full-object fallback is rejected.
+- Latest local CPU suite: 13/13 synthetic/local-HTTP tests passed; compileall passed. These are not real model shard tests.
+- Latest green CI run 51749155148 covers the preceding 11-test version; a new latest-head CI run is required for the two added HTTP transport tests.
