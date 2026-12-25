@@ -1,5 +1,12 @@
 ## Autonomous Research Recovery Status (2026-12-25 UTC)
 
+## Qwen4 native-bank research authorization and evidence hold (owner, 2026-12-25)
+
+The owner explicitly requests research and implementation of a new isolated Qwen4-35B-A3B native neural bank, with a target of 28 banks. This is a specific additional-bank authorization and supersedes any earlier blanket instruction not to add or modify Qwen for this task only. It does **not** authorize replacing, editing, or deleting the existing 27 banks, Qwen480 research assets, original weights, immutable checkpoints, or Batch 3. No paid resources or GPU execution are authorized. Keep the candidate isolated and require all existing source, tensor-integrity, functional alignment, matched-evaluation, independent scientific acceptance, checkpoint custody and CAS promotion gates.
+
+Official Qwen4-35B-A3B is Apache-2.0, but current Vincent main does not yet contain a verified Qwen4 remote-range Safetensors extractor, fused-expert adapter, or paired source-activation bridge. Current audit found 0 source tensors and 0 imported coefficients; no 28th bank exists. See `docs/research_intelligence/QWEN4_NATIVE_BANK_AUDIT_20261225.md`. Do not count a metadata manifest, synthetic fixture, expert shape estimate, or API route as native weight integration. The verified current baseline remains 27 banks and 617,426,443 semantic coefficients until a real candidate passes scientific gates.
+
+
 ## Permanent AIM: hardware-independent extreme optimization (owner directive, 2026-12-25)
 
 Maximize verified intelligence and learning quality while minimizing end-to-end training time, inference latency, resource consumption and cost across CPU and GPU hardware. This is a permanent research and commercial objective regardless of whether any particular method has been experimented with or proven; unverified targets must never be presented as achieved. CPU-first remains the current execution strategy, including the Dec 25–26 training focus, not a permanent prohibition on GPU use. Pursue transferable mathematical optimizations plus separately tuned CPU/GPU kernels, precision, memory, batching and parallelism. Validate each on its target hardware with matched quality, retention, numerical stability, wall time, resource usage and cost per successful task. Do not extrapolate CPU speedups to GPU or multiply overlapping gains without evidence.
