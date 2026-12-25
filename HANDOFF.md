@@ -668,3 +668,27 @@ The new native tests have been authored and wired into PR CI, but no successful 
 - Coverage includes task and sequence token CE, exact/rubric reasoning scoring, paired-seed acceptance/rejection, matched control/treatment, isolated RSS callback, forward/backward/optimizer fixture integration, expansion evidence gate, Python/NumPy/Torch RNG restoration, lane cadence/quota/campaign/dedup/recovery, shared Inferaft adapter, Telegram sanitization, and runner state persistence.
 - Reviewed-research workflow run 51711907770 failed its separate exact immutable CPU notebook review-trailer step and skipped notebook-specific regression/admission checks. No notebook submission was intended; no review gate was bypassed.
 - Code is TESTED on synthetic CPU fixtures only. Native weights remain NOT LIVE VERIFIED; no native scientific acceptance or intelligence improvement is claimed.
+
+
+## CPU-optimized native training continuation (2026-12-25)
+
+Branch: `research/native-adaptive-audit-20261225`, PR #107. The five Issue #108 research artifacts were retrieved and read. See `docs/research_intelligence/CPU_NATIVE_TRAINING_IMPLEMENTATION_20261225.md` for the method matrix and measured/estimated evidence separation.
+
+### Recovered Claude receipts
+- Batch 2 run `422269984476165`, job `802778021441688`, terminal SUCCESS, CPU-only, 31,920.7s. Report: `RESEARCH_CONTROLLER_CPU_V1_COMPLETE`; `quality_claim_allowed=false`; `promotion_allowed=false`; no completed candidates; one work unit remaining. Four work units show 500/1,000/1,000/750 steps and 20.985-28.919 s/step. No claim of improvement.
+- H-003 native baseline receipt: 645/645 tensors restored, six matched prompts with exact logits/generated IDs, 12/176 exact answers, zero checkpoint writes. Selective inference route 0.5829x, slower than reference.
+- Run `986995079637521` actual-parent bridge-fold parity: batch 4 3.029x and batch 16 7.307x for fold/gradient computation; gradient relative L2 1.23e-6 / 3.03e-6, update relative L2 4.94e-5 / 1.38e-4. No optimizer steps, so not end-to-end training acceleration.
+- Run `508726587682215`: actual model, seed 1, 250 steps, 28.406s/step, 9,538.7s total. Run `980896789588517`: actual model, seed 0, 250 steps, 7.385s/step, 2,115.2s total. These are unmatched seeds and cannot establish a causal speedup or quality comparison. The Issue #108 2.88x folded candidate missed preregistered trajectory tolerance.
+- Run `624421911137904`: actual parent restore/parity, 645/645 inventory, parent/frozen unchanged, zero checkpoint writes and zero optimizer steps.
+
+### New CPU training implementation
+- Added `vincent/neural_fusion/cpu_training.py`: thread-pool configuration, foreach AdamW fallback with FP32 master weights, BF16 parity-and-speed gate, four-arm staged benchmark, exact 50-step screening, at least five matched validation seeds, training time/TPS/RSS/reasoning/held-out/retention CE/gradient/checkpoint metrics, and positive paired quality gain per CPU-hour selection. Optimized runtime is compared with the original runtime for the same learning objective; memory is gated on the same basis.
+- Added `tests/test_cpu_training.py`; expanded `.github/workflows/native-adaptive-validation.yml` to test the CPU harness, full-topology bridge folding, persistent artifact cache and existing native scientific/lane tests.
+- Existing `BridgeFolder` already implements exact chain-rule training folds and uses the persistent content-addressed cache when configured. BF16 remains gated, not enabled by default. Sparse gradients, direct folded-matrix optimization, ternary conversion and custom C/AVX extensions were not selected. Inference speedups are not training speedups.
+
+### Permission, custody and controller boundaries
+- Fresh Databricks capabilities: checkpoint scope present but dedicated permission claim absent. The authorized checkpoint permission diagnostic returned `file_access_attempted=false`; recheck still reports `checkpoint_permission_in_token=false`. No Unity Catalog GRANT/admin mutation is exposed by the connected tool surface.
+- CPU workload `research-cpu-v1` does not require the checkpoint permission claim, but still requires exact owner-reviewed notebook, pinned CI/review digest, PREPARE READY, shared lease/quota and separate submit authorization. No job was submitted.
+- Synthetic Files API 2.0 receipts 51589805017/51590262973 prove only synthetic object CAS and cross-run restore. Native base presence/lineage in `/Volumes/workspace/default/vincent_checkpoint_sync` is not proven; no native delta was uploaded.
+- Existing five-minute controller remains the external-coding lane. The 900-second native research lane and durable runner adapters are implemented/offline-tested, but live adapter binding is held until the workflow can prove Claude/AntiGravity/DeepSeek campaign state and shared CPU lease. No second scheduler or quota was created.
+- No Databricks compute, native payload read/write, training submission, checkpoint promotion, production deployment, merge or additional spend. No native scientific acceptance.

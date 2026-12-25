@@ -300,7 +300,8 @@ def run_staged_cpu_benchmark(
         # Compare runtime variants within the same learning objective, not against
         # conventional training when retention replay changes the step cost.
         learning_mode = ARM_SPECS[arm]["retention_aware"]
-        original_arm = "retention_aware_original" if learning_mode else "conventional_original"
+        optimized_runtime = ARM_SPECS[arm]["optimized_runtime"]
+        original_arm = ("retention_aware_original" if learning_mode else "conventional_original") if optimized_runtime else "conventional_original"
         original_rows = validation.get(original_arm, [])
         original_by_seed = {r.seed: r for r in original_rows}
         runtime_pairs = [(original_by_seed[r.seed], r) for _, r in matched if r.seed in original_by_seed]
@@ -309,12 +310,13 @@ def run_staged_cpu_benchmark(
         rss_ratio = (statistics.mean(b.peak_rss_bytes / max(a.peak_rss_bytes, 1) for a, b in runtime_pairs)
                      if runtime_pairs else float("inf"))
         # Runtime-only changes must also preserve the paired learning trajectory.
-        if ARM_SPECS[arm]["optimized_runtime"] and runtime_pairs:
+        if optimized_runtime and runtime_pairs:
             trajectory_error = max((abs(a.reasoning_accuracy - b.reasoning_accuracy) for a, b in runtime_pairs), default=0.0)
         else:
             trajectory_error = 0.0
+        speed_gate = (not optimized_runtime) or speedup > 1.0
         accepted = (ci_low > 0.0 and mean_ce <= max_retention_ce_increase
-                    and max_ce <= max_retention_ce_increase and speedup > 1.0
+                    and max_ce <= max_retention_ce_increase and speed_gate
                     and rss_ratio <= max_peak_rss_ratio
                     and trajectory_error <= max_gradient_relative_error
                     and all(r.checkpoint_integrity for _, r in matched))

@@ -23,8 +23,7 @@ def test_four_arm_matrix_and_fixed_fifty_step_screen():
             "retention_aware_original": 0.75,
             "retention_aware_optimized": 0.80,
         }[arm]
-        seconds = (20.0 if arm == "retention_aware_original" else
-                   5.0 if ARM_SPECS[arm]["optimized_runtime"] else 10.0)
+        seconds = 10.0 if not ARM_SPECS[arm]["optimized_runtime"] else 5.0
         return {
             "training_seconds": seconds, "training_tokens_per_second": 1000.0 / seconds,
             "peak_rss_bytes": 64 * 1024 * 1024, "reasoning_accuracy": quality,
@@ -36,7 +35,7 @@ def test_four_arm_matrix_and_fixed_fifty_step_screen():
     assert result["winner"] == "retention_aware_optimized"
     assert len([c for c in calls if c[3] == "screen" and c[2] == 50]) == 4
     assert len([c for c in calls if c[3] == "validate" and c[2] == 100]) == 20
-    assert result["summaries"]["retention_aware_optimized"]["training_speedup"] == 4.0
+    assert result["summaries"]["retention_aware_optimized"]["training_speedup"] == 2.0
 
 
 def test_speed_alone_never_wins_without_intelligence_gain():

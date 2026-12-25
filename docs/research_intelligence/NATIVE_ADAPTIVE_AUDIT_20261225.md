@@ -87,3 +87,16 @@ The branch now adds a dedicated scientific evaluation module and replaces the co
 ## Final offline verification (2026-12-25)
 
 GitHub Actions workflow **Native adaptive research offline validation**, run [51711907799](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51711907799), completed successfully on commit `214c4f0643722c64d4b11ecb33572c3578f1bb52`: **26 passed in 2.56s**. The job installed CPU-only PyTorch 2.6.0, NumPy 2.2.3 and pytest 8.3.5. These are synthetic fixture tests only. The separate reviewed-research workflow run 51711907770 failed at its immutable CPU notebook trailer check and skipped the downstream notebook admission tests; this branch does not submit a Databricks notebook, so that gate was not bypassed.
+
+
+## CPU training optimization continuation (2026-12-25)
+
+All five Issue #108 archived research files were read. The detailed method matrix, Claude run reconciliation and CPU benchmark contract are in [CPU_NATIVE_TRAINING_IMPLEMENTATION_20261225.md](CPU_NATIVE_TRAINING_IMPLEMENTATION_20261225.md).
+
+Existing exact bridge folding is training-compatible: it reconstructs bridge gradients by the chain rule and keeps the source checkpoint/state_dict unchanged. Persistent compiled artifact caching is content-addressed, integrity-checked and opt-in. New CPU training utilities add bounded thread configuration, foreach AdamW fallback, a BF16 parity/speed gate and a staged four-arm benchmark with exact 50-step screening and at least five matched seeds. The selector optimizes positive reasoning/held-out gain per CPU-hour and gates retention CE, gradient/trajectory parity, RSS and checkpoint integrity. Speed alone cannot win.
+
+Claude run 422269984476165 is terminal SUCCESS but explicitly has `quality_claim_allowed=false`, `promotion_allowed=false`, no completed candidates and one work unit remaining. Actual-parent fold run 986995079637521 measured 3.029x and 7.307x for the fold/gradient operation but performed zero optimizer steps. The separate 2.88x 250-step folded candidate failed preregistered trajectory tolerance. No end-to-end matched training speedup or native scientific acceptance is established.
+
+The current Databricks capability still reports checkpoint scope present and dedicated permission absent after the authorized permission diagnostic. No Unity Catalog ACL grant action is exposed. No checkpoint payload read, native base transfer, delta write or Databricks job was performed. The CPU research workload does not require the checkpoint permission claim, but its owner-reviewed source, CI/review digest, PREPARE READY, shared lease/quota and separate submit authorization remain mandatory.
+
+The five-minute controller remains the external-coding lane. Native research adapter binding is not activated until Claude/AntiGravity/DeepSeek lease state can be independently verified. No controller collision, new scheduler, quota or additional spend.
