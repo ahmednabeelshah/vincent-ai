@@ -150,7 +150,9 @@ def run_cpu_benchmark(
     prompt_records: Sequence[Mapping[str, Any]],
     *,
     tokenizer_fingerprint: str,
+    model_fingerprint: str,
     model_label: str,
+    generation_config: Mapping[str, Any] | None = None,
     max_new_tokens: int = 64,
     warmup_count: int = 2,
     prompt_renderer: Callable[[Any, str], str] | None = None,
@@ -164,6 +166,8 @@ def run_cpu_benchmark(
         raise ValueError("benchmark_requires_exactly_50_prompts")
     if not re.fullmatch(r"[0-9a-f]{64}", str(tokenizer_fingerprint)):
         raise ValueError("tokenizer_fingerprint_required")
+    if not re.fullmatch(r"[0-9a-f]{64}", str(model_fingerprint)):
+        raise ValueError("model_fingerprint_required")
     if not re.fullmatch(r"[A-Za-z0-9_.-]{1,48}", str(model_label)):
         raise ValueError("invalid_model_label")
     if not isinstance(max_new_tokens, int) or isinstance(max_new_tokens, bool) or not 1 <= max_new_tokens <= 4096:
@@ -171,10 +175,15 @@ def run_cpu_benchmark(
     if not isinstance(warmup_count, int) or isinstance(warmup_count, bool) or not 0 <= warmup_count <= 10:
         raise ValueError("invalid_warmup_count")
     device = _assert_cpu_model(model)
+    config = dict(generation_config or {"sampling": "greedy", "temperature": 0.0})
+    try:
+        config_hash = _sha(_json_bytes(config))
+    except (TypeError, ValueError):
+        raise ValueError("generation_config_invalid") from None
     render = prompt_renderer or (lambda _tokenizer, prompt: prompt)
     generate = generate_fn or _default_generate
 
-    prepared: list[tuple[Mapping[str, Any], str, str, tuple[int, ...]]] = []
+    prepared: list[tuple[Mapping[str, Any], str, str, tuple[int, ...], str | None]] = []
     seen: set[str] = set()
     for record in prompt_records:
         if not isinstance(record, Mapping):
@@ -194,9 +203,13 @@ def run_cpu_benchmark(
             raise ValueError("prompt_render_or_tokenize_failed") from None
         if len(input_ids) > 8192:
             raise ValueError("prompt_token_budget_exceeded")
-        prepared.append((record, rendered, _sha(rendered.encode("utf-8")), input_ids))
+        expected = record.get("expected")
+        expected_hash = None if expected is None else _sha(_json_bytes(expected))
+        prepared.append((record, rendered, _sha(rendered.encode("utf-8")), input_ids, expected_hash))
 
-    prompt_set_sha256 = _sha(_json_bytes([{"id": row[0]["id"], "prompt_sha256": row[2]} for row in prepared]))
+    prompt_set_sha256 = _sha(_json_bytes([
+        {"id": row[0]["id"], "prompt_sha256": row[2], "expected_sha256": row[4]} for row in prepared
+    ]))
     def run_one(rendered: str):
         started = clock()
         try:
@@ -208,7 +221,7 @@ def run_cpu_benchmark(
             raise RuntimeError("generation_token_budget_exceeded")
         return ids, ttft_ms, elapsed, decode_tps
 
-    for _, rendered, _, _ in prepared[:warmup_count]:
+    for _, rendered, _, _, _ in prepared[:warmup_count]:
         run_one(rendered)
 
     rss_values: list[int] = []
@@ -226,7 +239,7 @@ def run_cpu_benchmark(
     decode_rates: list[float] = []
     input_total = output_total = quality_count = quality_pass_count = 0
 
-    for record, rendered, prompt_hash, input_ids in prepared:
+    for record, rendered, prompt_hash, input_ids, expected_hash in prepared:
         ids, ttft_ms, elapsed, decode_tps = run_one(rendered)
         latency_ms = elapsed * 1000.0
         output_hash = _sha(_json_bytes(list(ids)))
@@ -245,6 +258,7 @@ def run_cpu_benchmark(
         records.append({
             "id": record["id"],
             "prompt_sha256": prompt_hash,
+            "expected_sha256": expected_hash,
             "output_token_sha256": output_hash,
             "input_tokens": len(input_ids),
             "output_tokens": len(ids),
@@ -277,7 +291,9 @@ def run_cpu_benchmark(
         "mode": "cpu_only",
         "device": device,
         "model_label": model_label,
+        "model_fingerprint": model_fingerprint,
         "tokenizer_fingerprint": tokenizer_fingerprint,
+        "generation_config_sha256": config_hash,
         "prompt_count": PROMPT_COUNT,
         "prompt_set_sha256": prompt_set_sha256,
         "max_new_tokens": max_new_tokens,
@@ -322,10 +338,10 @@ def compare_cpu_benchmarks(reference: BenchmarkResult, candidate: BenchmarkResul
     if not isinstance(reference, BenchmarkResult) or not isinstance(candidate, BenchmarkResult):
         raise ValueError("benchmark_result_required")
     a, b = reference.receipt, candidate.receipt
-    for key in ("schema", "prompt_count", "prompt_set_sha256", "tokenizer_fingerprint", "max_new_tokens"):
+    for key in ("schema", "prompt_count", "prompt_set_sha256", "tokenizer_fingerprint", "generation_config_sha256", "max_new_tokens", "warmup_count"):
         if a.get(key) != b.get(key):
             raise ValueError("unmatched_benchmark_" + key)
-    if a.get("schema") != SCHEMA or a.get("prompt_count") != PROMPT_COUNT:
+    if a.get("schema") != SCHEMA or a.get("prompt_count") != PROMPT_COUNT or a.get("device") != "cpu" or b.get("device") != "cpu":
         raise ValueError("unsupported_benchmark_schema")
     if len(reference.token_sequences) != PROMPT_COUNT or len(candidate.token_sequences) != PROMPT_COUNT:
         raise ValueError("benchmark_token_sequences_missing")
