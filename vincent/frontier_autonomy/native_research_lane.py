@@ -183,8 +183,14 @@ def run_native_research_cycle(
     if current - last < MIN_INTERVAL_SECONDS:
         return {"status": "COOLDOWN", "retry_after_seconds": max(0, int(MIN_INTERVAL_SECONDS - (current - last)))}
     campaigns = adapters.active_campaigns()
+    if campaigns.get("global_visibility_attested") is not True:
+        journal["last_status"] = "HOLD_CAMPAIGN_VISIBILITY_UNVERIFIED"
+        journal["last_native_research_at"] = current
+        return {"status": "HOLD_CAMPAIGN_VISIBILITY_UNVERIFIED", "state": journal}
     if campaigns.get("claude_active") or campaigns.get("antigravity_native_owned") or campaigns.get("deepseek_active"):
-        return {"status": "HOLD_ACTIVE_EXTERNAL_CAMPAIGN"}
+        journal["last_status"] = "HOLD_ACTIVE_EXTERNAL_CAMPAIGN"
+        journal["last_native_research_at"] = current
+        return {"status": "HOLD_ACTIVE_EXTERNAL_CAMPAIGN", "state": journal}
     quota = adapters.shared_quota_snapshot()
     if (quota.get("healthy") is not True or quota.get("shared_ledger") is not True
             or quota.get("daily_cap", 5_000_000) != 5_000_000
