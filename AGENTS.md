@@ -386,3 +386,9 @@ The matched comparison now explicitly requires native-intelligence score, task a
 - Added local HTTP-server tests proving exact HTTP 206/Content-Range byte reads work and HTTP 200 full-object fallback is rejected.
 - Latest local CPU suite: 13/13 synthetic/local-HTTP tests passed; compileall passed. These are not real model shard tests.
 - Latest green CI run 51749155148 covers the preceding 11-test version; a new latest-head CI run is required for the two added HTTP transport tests.
+
+
+### Latest 13-test CI receipt (2026-12-25 UTC)
+
+- The latest selective ingestion workflow [51749556190](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51749556190) completed SUCCESS at head `692cb641f1ec09014287473d6d2f37352cb19b5b`. It installed pinned CPU-only PyTorch/NumPy, passed all 13 tests (including local HTTP 206 success and HTTP 200 fallback rejection), and passed compileall.
+- This validates the ingestion primitives against synthetic Safetensors fixtures and a local HTTP server only. It does not validate actual Qwen/DeepSeek model shard payloads or checkpoint custody.
