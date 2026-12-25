@@ -20,6 +20,21 @@ class RangeTests(unittest.TestCase):
         h={"a":{"dtype":"U8","shape":[4],"data_offsets":[0,4]},"b":{"dtype":"U8","shape":[4],"data_offsets":[2,6]}}
         b=json.dumps(h).encode(); s=MemoryRangeSource(struct.pack("<Q",len(b))+b+bytes(6))
         with self.assertRaises(RangeReadError): read_safetensors_index(s)
+    def test_deepseek_weight_and_scale_can_be_in_separate_shards(self):
+        wn="model.layers.0.mlp.experts.0.w1.weight"
+        sn="model.layers.0.mlp.experts.0.w1.weight_scale_inv"
+        wh={wn:{"dtype":"I8","shape":[1,16],"data_offsets":[0,16]}}
+        scale=torch.tensor([2.],dtype=torch.float8_e4m3fn).view(torch.uint8).numpy().tobytes()
+        sh={sn:{"dtype":"F8_E4M3","shape":[1,1],"data_offsets":[0,1]}}
+        wb=json.dumps(wh,separators=(",",":")).encode(); sb=json.dumps(sh,separators=(",",":")).encode()
+        ws=MemoryRangeSource(struct.pack("<Q",len(wb))+wb+bytes(range(16)))
+        ss=MemoryRangeSource(struct.pack("<Q",len(sb))+sb+scale)
+        wi,si=read_safetensors_index(ws),read_safetensors_index(ss)
+        packed,scales=extract_deepseek_expert_projection(
+            {wn:"weights",sn:"scales"},{"weights":(ws,wi),"scales":(ss,si)},
+            layer=0,expert_id=0,projection="w1",out_dim=1,in_dim=32)
+        self.assertEqual(len(packed.data),16); self.assertEqual(len(scales.data),1)
+
     def test_qwen_extracts_only_one_expert(self):
         gn="model.language_model.layers.0.mlp.experts.gate_up_proj"
         dn="model.language_model.layers.0.mlp.experts.down_proj"
