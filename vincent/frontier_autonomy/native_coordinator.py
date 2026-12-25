@@ -9,7 +9,7 @@ from __future__ import annotations
 import hashlib
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import torch
 import torch.nn as nn
@@ -125,6 +125,7 @@ def run_native_coordination_step(
     resume_from_version: Optional[str] = None, live_promotion_enabled: bool = False,
     fixture_mode: bool = False, authenticated_native_manifest: Optional[Dict[str, Any]] = None,
     recent_metrics: Optional[Dict[str, float]] = None,
+    native_manifest_verifier: Optional[Callable[[Dict[str, Any], Dict[str, torch.Tensor], nn.Module], bool]] = None,
 ) -> Dict[str, Any]:
     """Run a fixture-backed or explicitly authenticated native candidate step."""
     if not fixture_mode:
@@ -135,8 +136,10 @@ def run_native_coordination_step(
                 or manifest.get("bank_count") != 27 or manifest.get("block_count") != 56
                 or manifest.get("tensor_count") != len(model_tensors)
                 or manifest.get("tensor_inventory_sha256") != _tensor_dict_sha256(model_tensors)
-                or manifest.get("model_state_sha256") != _tensor_dict_sha256({k: v.detach().cpu() for k, v in base_model.state_dict().items()})):
-            raise PermissionError("Native mode requires authenticated custody, signed parent, exact architecture and matching complete tensor/model digests; use fixture_mode=True only for synthetic tests")
+                or manifest.get("model_state_sha256") != _tensor_dict_sha256({k: v.detach().cpu() for k, v in base_model.state_dict().items()})
+                or native_manifest_verifier is None
+                or native_manifest_verifier(manifest, model_tensors, base_model) is not True):
+            raise PermissionError("Native mode requires a trusted manifest verifier, authenticated custody, signed parent, exact architecture and matching complete tensor/model digests; use fixture_mode=True only for synthetic tests")
         if adapter is None or resume_from_version is None:
             raise PermissionError("Native mode requires an explicitly configured authorized checkpoint adapter and existing parent version")
     if not parent_sha256 or len(parent_sha256) != 64 or any(c not in "0123456789abcdef" for c in parent_sha256.lower()):
