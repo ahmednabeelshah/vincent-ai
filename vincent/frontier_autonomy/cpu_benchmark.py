@@ -159,6 +159,7 @@ def run_cpu_benchmark(
     generate_fn: Callable[[Any, Any, str, int], Any] | None = None,
     quality_fn: Callable[[Mapping[str, Any], tuple[int, ...]], bool | None] | None = None,
     rss_reader: Callable[[], int] | None = None,
+    rss_scope: str | None = None,
     clock: Callable[[], float] = time.perf_counter,
 ) -> BenchmarkResult:
     """Run exactly 50 matched prompts on an already-loaded CPU model; persist only hashes/metrics."""
@@ -174,6 +175,8 @@ def run_cpu_benchmark(
         raise ValueError("invalid_max_new_tokens")
     if not isinstance(warmup_count, int) or isinstance(warmup_count, bool) or not 0 <= warmup_count <= 10:
         raise ValueError("invalid_warmup_count")
+    if (rss_reader is None) != (rss_scope is None) or (rss_reader is not None and rss_scope != "ISOLATED_ARM"):
+        raise ValueError("isolated_rss_scope_required")
     device = _assert_cpu_model(model)
     config = dict(generation_config or {"sampling": "greedy", "temperature": 0.0})
     try:
@@ -308,6 +311,7 @@ def run_cpu_benchmark(
             "p95_ttft_ms": _percentile(ttfts, 0.95),
             "mean_decode_tokens_per_second": None if not decode_rates else round(statistics.fmean(decode_rates), 3),
             "peak_rss_bytes": None if not rss_values else max(rss_values),
+            "rss_scope": rss_scope,
             "input_tokens_total": input_total,
             "output_tokens_total": output_total,
             "quality_count": quality_count,
