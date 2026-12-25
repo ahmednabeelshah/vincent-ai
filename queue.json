@@ -3165,7 +3165,47 @@
         "test_sha256": "df591b795f6b46758f2bdafaa4b5d6002241f0238138095fb3dc2889745ac34e"
       },
       "generate_independent_acceptance_test": true,
+      "last_error_code": "CYCLE_DEADLINE",
+      "last_failure_diagnostics": {
+        "error_category": "CONTEXT",
+        "model_usage": {
+          "by_model": {
+            "deepseek-v4.1-flash": {
+              "input_tokens": 16438,
+              "output_tokens": 2048,
+              "requests": 2
+            },
+            "unknown": {
+              "input_tokens": 7372,
+              "output_tokens": 8192,
+              "requests": 1
+            }
+          },
+          "by_stage": {
+            "acceptance_test": {
+              "input_tokens": 7659,
+              "output_tokens": 2048,
+              "requests": 1
+            },
+            "analysis": {
+              "input_tokens": 16151,
+              "output_tokens": 8192,
+              "requests": 2
+            }
+          },
+          "input_tokens": 23810,
+          "output_tokens": 10240,
+          "request_count": 3
+        },
+        "patch_format_corrections": 0,
+        "stage": "analysis"
+      },
       "logical_base_sha": "6914f4b053ef8f5f3e1f3977ff75ff2c197b8134",
+      "logical_cycle_usage": {
+        "input_tokens": 23810,
+        "output_tokens": 10240,
+        "request_count": 3
+      },
       "opportunity_evidence": "45861b2a7a85c1583c995ad3c1c94cb49f2af95e7929e1c604401c4a85ab7bd3",
       "opportunity_id": "45861b2a7a85c1583c995ad3c1c94cb49f2af95e7929e1c604401c4a85ab7bd3",
       "owner_authorization": {
@@ -3177,9 +3217,10 @@
         "owner_authorized": true,
         "source": "Fresh owner-authorized high-impact bootstrap validation task (PR #133, 2026-12-25)"
       },
+      "owner_authorized_live_cycle_completed_at": 1798197469,
       "owner_authorized_live_cycle_started_at": 1798196792,
       "owner_authorized_live_cycles_started": 1,
-      "status": "QUEUED",
+      "status": "REVIEW_HOLD",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/research/arch/models.py:DecoderLM. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-45861b2a7a85c1583c995ad3c1c94cb4",
