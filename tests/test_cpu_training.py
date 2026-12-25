@@ -1,4 +1,5 @@
 import copy
+import math
 import resource
 import time
 
@@ -23,7 +24,7 @@ def test_four_arm_matrix_and_fixed_fifty_step_screen():
         quality = {
             "conventional_original": 0.70,
             "conventional_optimized": 0.70,
-            "retention_aware_original": 0.75,
+            "retention_aware_original": 0.80,
             "retention_aware_optimized": 0.80,
         }[arm]
         seconds = (20.0 if arm == "retention_aware_original" else
@@ -66,7 +67,7 @@ def test_retention_regression_and_checkpoint_corruption_are_rejected():
             "gradient_relative_error": 0.0,
             "checkpoint_integrity": arm != "retention_aware_optimized",
         }
-    result = run_staged_cpu_benchmark(run_arm, validation_steps=50)
+    result = run_staged_cpu_benchmark(run_arm, validation_steps=50, profile=lambda: {"status": "PROFILED", "top_operators": [{"operator": "aten::mm", "self_cpu_seconds": 0.1}]})
     assert result["winner"] is None
     assert "retention_aware_optimized" in result["rejected"]
 
@@ -232,3 +233,25 @@ def test_real_tiny_cpu_training_arms_run_fifty_step_screen_and_matched_seeds():
     assert all(len(rows) == 5 for rows in result["validation"].values())
     assert result["profile"]["status"] == "PROFILED"
     assert result["selection_objective"].startswith("positive paired reasoning/held-out gain")
+
+
+
+def test_folded_cpu_trainer_integrates_fold_unfold_and_optimizer_step():
+    from experiments.v9b_r3.cpu_inference_bench import build_bench_model
+    from vincent.neural_fusion.cpu_training import FoldedCPUTrainer
+    from vincent.neural_fusion.vincent_native.architecture import HeterogeneousPeerBranch
+
+    model, _ = build_bench_model(scale=0.03, seed=91, vocab_size=64, max_seq_len=64)
+    model = model.double()
+    optimizer = make_cpu_adamw(model.parameters(), lr=1e-3, foreach=True)
+    trainer = FoldedCPUTrainer(model, optimizer, max_grad_norm=1.0)
+    branch = next(m for m in model.modules() if isinstance(m, HeterogeneousPeerBranch))
+    before = branch.in_bridge.weight.detach().clone()
+    tokens = torch.randint(1, 64, (2, 8), dtype=torch.long)
+    receipt = trainer.train_step(lambda: model(tokens, labels=tokens)["loss"])
+    assert receipt["optimizer_step_completed"]
+    assert receipt["folded_branch_count"] > 0
+    assert math.isfinite(receipt["loss"])
+    assert not torch.equal(before, branch.in_bridge.weight.detach())
+    trainer.close()
+    assert not any("forward" in m.__dict__ for m in model.modules() if isinstance(m, HeterogeneousPeerBranch))

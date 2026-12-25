@@ -379,3 +379,68 @@ def run_staged_cpu_benchmark(
         "summaries": summaries, "rejected": rejected, "winner": winner,
         "selection_objective": "positive paired reasoning/held-out gain per measured CPU-hour; Bonferroni familywise 95% CI; speed alone cannot win",
     }
+
+
+
+class FoldedCPUTrainer:
+    """Optimizer-step wrapper that folds frozen peer branches and restores bridge gradients.
+
+    loss_closure may accumulate several micro-batches, but must return one scalar
+    objective. The folder is refreshed from updated bridge weights on the next
+    forward. The caller retains ownership of data order, scheduler and checkpoint
+    persistence.
+    """
+    def __init__(self, model: torch.nn.Module, optimizer: torch.optim.Optimizer, *,
+                 max_grad_norm: float | None = 1.0, compute_dtype: torch.dtype | None = None,
+                 activation_checkpoint: bool = False, artifact_store: Any = None):
+        if not isinstance(model, torch.nn.Module) or not isinstance(optimizer, torch.optim.Optimizer):
+            raise TypeError("FoldedCPUTrainer requires a torch model and optimizer")
+        if max_grad_norm is not None and (not math.isfinite(max_grad_norm) or max_grad_norm <= 0):
+            raise ValueError("max_grad_norm must be positive and finite or None")
+        from .bridge_fold import BridgeFolder
+        self.model, self.optimizer = model, optimizer
+        self.max_grad_norm = max_grad_norm
+        self.folder = BridgeFolder(model, compute_dtype=compute_dtype,
+                                   activation_checkpoint=activation_checkpoint,
+                                   artifact_store=artifact_store)
+        self.closed = False
+
+    def train_step(self, loss_closure: Callable[[], torch.Tensor]) -> Dict[str, Any]:
+        if self.closed:
+            raise RuntimeError("FoldedCPUTrainer is closed")
+        if not callable(loss_closure):
+            raise TypeError("loss_closure must be callable")
+        self.model.train()
+        self.optimizer.zero_grad(set_to_none=True)
+        try:
+            loss = loss_closure()
+            if not isinstance(loss, torch.Tensor) or loss.ndim != 0 or not torch.isfinite(loss):
+                raise ValueError("training closure must return a finite scalar tensor")
+            loss.backward()
+            self.folder.unfold()
+            params = [p for p in self.model.parameters() if p.grad is not None]
+            if not params or any(not torch.isfinite(p.grad).all() for p in params):
+                raise FloatingPointError("non-finite or missing folded training gradients")
+            if self.max_grad_norm is None:
+                norm = torch.linalg.vector_norm(torch.stack([p.grad.detach().norm() for p in params]))
+            else:
+                norm = torch.nn.utils.clip_grad_norm_(params, self.max_grad_norm)
+            if not torch.isfinite(norm):
+                raise FloatingPointError("non-finite gradient norm")
+            self.optimizer.step()
+            return {
+                "loss": float(loss.detach().item()),
+                "gradient_norm": float(norm.detach().item()),
+                "folded_branch_count": len(self.folder.entries),
+                "optimizer_step_completed": True,
+            }
+        except Exception:
+            self.optimizer.zero_grad(set_to_none=True)
+            self.folder.close()
+            self.closed = True
+            raise
+
+    def close(self) -> None:
+        if not self.closed:
+            self.folder.close()
+            self.closed = True
