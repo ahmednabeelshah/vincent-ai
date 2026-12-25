@@ -139,6 +139,18 @@ class CpuBenchmarkTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "isolated_rss_scope_required"):
             run("reference", rss_reader=lambda: 100)
 
+    def test_prompt_renderer_does_not_double_render_generation_input(self):
+        generated = []
+        result = run_cpu_benchmark(
+            FakeModel(), FakeTokenizer(), prompts(),
+            tokenizer_fingerprint="a" * 64, model_fingerprint="b" * 64,
+            model_label="render-check", warmup_count=0, clock=FakeClock(),
+            prompt_renderer=lambda _tok, prompt: "rendered:" + prompt,
+            generate_fn=lambda _m, _t, prompt, _n: generated.append(prompt) or [1, 2],
+        )
+        self.assertEqual(generated[0], "prompt-0")
+        self.assertEqual(result.to_receipt()["prompts"][0]["input_tokens"], len(FakeTokenizer().encode("rendered:prompt-0")))
+
     def test_output_budget_and_fingerprint_validation(self):
         with self.assertRaisesRegex(RuntimeError, "generation_token_budget_exceeded"):
             run("reference", output=tuple(range(65)), max_new_tokens=64)
