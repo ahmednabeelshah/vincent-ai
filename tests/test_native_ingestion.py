@@ -21,13 +21,20 @@ class RangeTests(unittest.TestCase):
         b=json.dumps(h).encode(); s=MemoryRangeSource(struct.pack("<Q",len(b))+b+bytes(6))
         with self.assertRaises(RangeReadError): read_safetensors_index(s)
     def test_qwen_extracts_only_one_expert(self):
-        h={"model.language_model.layers.0.mlp.experts.gate_up_proj":{"dtype":"U8","shape":[2,4,3],"data_offsets":[0,24]},
-           "model.language_model.layers.0.mlp.experts.down_proj":{"dtype":"U8","shape":[2,3,2],"data_offsets":[24,36]}}
-        b=json.dumps(h,separators=(",",":")).encode(); s=MemoryRangeSource(struct.pack("<Q",len(b))+b+bytes(range(36)))
-        ix=read_safetensors_index(s); before=s.bytes_read
-        g,d=extract_qwen4_expert(s,ix,layer=0,expert_id=1,num_experts=2,hidden_size=3,intermediate_size=2)
+        gn="model.language_model.layers.0.mlp.experts.gate_up_proj"
+        dn="model.language_model.layers.0.mlp.experts.down_proj"
+        h1={gn:{"dtype":"U8","shape":[2,4,3],"data_offsets":[0,24]}}
+        h2={dn:{"dtype":"U8","shape":[2,3,2],"data_offsets":[0,12]}}
+        b1=json.dumps(h1,separators=(",",":")).encode(); b2=json.dumps(h2,separators=(",",":")).encode()
+        s1=MemoryRangeSource(struct.pack("<Q",len(b1))+b1+bytes(range(24)))
+        s2=MemoryRangeSource(struct.pack("<Q",len(b2))+b2+bytes(range(24,36)))
+        i1=read_safetensors_index(s1); i2=read_safetensors_index(s2)
+        before=s1.bytes_read+s2.bytes_read
+        wm={gn:"shard-a",dn:"shard-b"}
+        g,d=extract_qwen4_expert(wm,{"shard-a":(s1,i1),"shard-b":(s2,i2)},
+            layer=0,expert_id=1,num_experts=2,hidden_size=3,intermediate_size=2)
         self.assertEqual(g.data,bytes(range(12,24))); self.assertEqual(d.data,bytes(range(30,36)))
-        self.assertEqual(s.bytes_read-before,18)
+        self.assertEqual(s1.bytes_read+s2.bytes_read-before,18)
 
 class AdapterTests(unittest.TestCase):
     def test_deepseek_e2m1_low_nibble_first(self):
