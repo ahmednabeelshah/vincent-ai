@@ -117,7 +117,7 @@ def test_native_model_forward_backward_and_resume(tmp_path):
 
     res1 = run_native_coordination_step(
         work_dir=tmp_path,
-        parent_sha256="deadbeef",
+        parent_sha256="a" * 64,
         base_model=base_model,
         model_tensors=model_tensors,
         train_batches=train_batches,
