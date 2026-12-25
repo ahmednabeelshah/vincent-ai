@@ -89,6 +89,9 @@ class ToolRegistry:
         entries: dict[str, ToolSpec] = {}
         for spec in tools:
             if (not isinstance(spec, ToolSpec)
+                    or not isinstance(spec.name, str)
+                    or not isinstance(spec.required_scopes, frozenset)
+                    or any(not isinstance(scope, str) for scope in spec.required_scopes)
                     or not isinstance(spec.risk, Risk)
                     or not re.fullmatch(r"[a-z][a-z0-9_.-]{0,63}", spec.name)
                     or not callable(spec.handler)):
@@ -173,8 +176,11 @@ class JarvisKernel:
             return self._receipt(run_id, plan.plan_id, "BLOCKED", False, "invalid_objective", ())
         if not isinstance(plan.steps, tuple) or not plan.steps or len(plan.steps) > self.max_steps:
             return self._receipt(run_id, plan.plan_id, "BLOCKED", False, "step_budget_exceeded_or_empty", ())
-        ids = [s.step_id for s in plan.steps if isinstance(s, ActionStep)]
-        if len(ids) != len(plan.steps) or len(set(ids)) != len(ids):
+        if any(not isinstance(s, ActionStep) or not isinstance(s.step_id, str) or not s.step_id
+               for s in plan.steps):
+            return self._receipt(run_id, plan.plan_id, "BLOCKED", False, "invalid_step_id", ())
+        ids = [s.step_id for s in plan.steps]
+        if len(set(ids)) != len(ids):
             return self._receipt(run_id, plan.plan_id, "BLOCKED", False, "invalid_or_duplicate_step_id", ())
         keys = [s.idempotency_key for s in plan.steps if s.idempotency_key is not None]
         if any(not isinstance(k, str) for k in keys) or len(set(keys)) != len(keys):
