@@ -136,7 +136,13 @@ def _mean_ci(values: Sequence[float]) -> Tuple[float, float, float]:
         return mean, float("-inf"), float("inf")
     sd = statistics.stdev(values)
     # Two-sided 95% Student-t critical values for df 4..9; conservative 1.96 thereafter.
-    critical = {4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262}.get(n - 1, 1.96)
+    critical = {
+        4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262,
+        10: 2.228, 11: 2.201, 12: 2.179, 13: 2.160, 14: 2.145,
+        15: 2.131, 16: 2.120, 17: 2.110, 18: 2.101, 19: 2.093,
+        20: 2.086, 21: 2.080, 22: 2.074, 23: 2.069, 24: 2.064,
+        25: 2.060, 26: 2.056, 27: 2.052, 28: 2.048, 29: 2.045,
+    }.get(n - 1, 2.05)
     half = critical * sd / math.sqrt(n)
     return mean, mean - half, mean + half
 
