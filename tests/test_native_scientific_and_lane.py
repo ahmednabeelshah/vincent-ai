@@ -218,3 +218,22 @@ def test_existing_inferaft_adapter_uses_shared_ledger_and_no_new_client():
     assert result["quota_ledger"] == "shared"
     assert result["usage"]["completion_tokens"] == 50
     assert client.cycle_token_budget == 1200
+
+
+
+def test_existing_runner_persists_native_lane_state_without_new_scheduler():
+    from vincent.frontier_autonomy.runner import run_native_lane_cycle
+    class Store:
+        def __init__(self):
+            self.values = {}
+        def read_json(self, key):
+            return self.values.get(key)
+        def write_json(self, key, value, message=""):
+            self.values[key] = value
+    store = Store()
+    adapters, _ = _adapters()
+    first = run_native_lane_cycle(store, adapters, now=1000, offline_fixture=True)
+    assert first["status"] == "COMPLETED"
+    assert "native_research_lane.json" in store.values
+    second = run_native_lane_cycle(store, adapters, now=1200, offline_fixture=True)
+    assert second["status"] == "COOLDOWN"
