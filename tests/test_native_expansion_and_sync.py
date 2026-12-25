@@ -138,7 +138,7 @@ def test_native_model_forward_backward_and_resume(tmp_path):
     # Resume from v0.0.1 and verify training_step increments to 2
     res2 = run_native_coordination_step(
         work_dir=tmp_path,
-        parent_sha256="deadbeef",
+        parent_sha256="a" * 64,
         base_model=base_model,
         model_tensors=model_tensors,
         train_batches=train_batches,
@@ -153,7 +153,7 @@ def test_native_model_forward_backward_and_resume(tmp_path):
 
     # Evidence-driven discovery responds to retention regression
     hyps = discover_native_hypotheses(2, recent_metrics={"retention_ce_delta": 0.08, "grad_norm": 0.9})
-    assert any(h["mechanism"] == "anchor_retention_regularization_sweep" for h in hyps)
+    assert any(h["mechanism"] == "retention_aware_anchor_sweep" for h in hyps)
 
 
 def test_sole_writer_lease_isolation_and_release(tmp_path):
