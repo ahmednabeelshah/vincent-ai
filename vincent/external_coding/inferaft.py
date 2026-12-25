@@ -71,7 +71,7 @@ REASONING_PROFILES: dict[str, dict[str, Any]] = {
     "reasoning": {"reasoning_effort": "high", "temperature": 0.2, "max_tokens": 16_384},
     "debugging": {"reasoning_effort": "high", "temperature": 0.1, "max_tokens": 16_384},
     "coding": {"reasoning_effort": "medium", "temperature": 0.1, "max_tokens": 32_768},
-    "verification": {"reasoning_effort": "low", "temperature": 0.0, "max_tokens": 6_144},
+    "verification": {"reasoning_effort": "low", "temperature": 0.0, "max_tokens": 2_048},
     "research": {"reasoning_effort": "high", "temperature": 0.3, "max_tokens": 16_384},
 }
 
@@ -1073,6 +1073,7 @@ class InferaftClient:
         cap = profile["max_tokens"] if max_output_tokens is None else min(
             int(profile["max_tokens"]), max(1, int(max_output_tokens))
         )
+        effective_allow_cont = False if role == "verification" else allow_continuations
         return self.complete(
             self.model,
             messages,
@@ -1084,5 +1085,5 @@ class InferaftClient:
             reasoning_effort=profile["reasoning_effort"],
             temperature=profile["temperature"],
             max_output_tokens=cap,
-            allow_continuations=allow_continuations,
+            allow_continuations=effective_allow_cont,
         )
