@@ -76,7 +76,7 @@ The existing five-minute controller remains the external-coding controller. The 
 ## Final status
 
 - IMPLEMENTED: source and benchmark harness on PR #107 branch.
-- OFFLINE TESTED: 64 CPU/adaptive/bridge-fold tests passed in 7.76s (run 51717599941); 2 persistent-cache contracts passed in 0.83s (run 51717605553); unified continuous research workflow succeeded (run 51717270964).
+- OFFLINE TESTED: 64 CPU/adaptive/bridge-fold tests passed in 7.76s (run 51717974884); 2 persistent-cache contracts passed in 0.83s (run 51717981287); unified continuous research workflow succeeded (run 51717981231).
 - LIVE VERIFIED: Claude's historical receipts and the read-only native parity/restore receipts described above; no new live execution this turn.
 - SCIENTIFICALLY ACCEPTED: no new CPU optimization or native learning improvement accepted.
 - ₹0 additional spend, CPU-only, no Databricks submission, no checkpoint access/write/promotion, no production activation, no merge.
@@ -90,4 +90,11 @@ The coordinator now reports training duration, sequence-token throughput and pro
 
 The benchmark harness now enforces SHA-256 immutable-parent and data-order receipts across arms/seeds, exactly 50 screening optimizer steps, at least five matched validation seeds, Bonferroni familywise 95% confidence intervals, retention/gradient/trajectory/checkpoint/RSS gates, and same-objective runtime comparisons. It will not accept a faster arm without a positive paired reasoning/held-out gain per measured CPU-hour.
 
-Latest offline results: 64 CPU/adaptive/bridge-fold tests passed in 6.20s (GitHub Actions run 51717270950); 2 persistent-cache contract tests passed (run 51717270969); unified continuous research workflow succeeded (run 51717270964). The synthetic benchmark fixture is a mechanics check only. No live native training or scientific acceptance is established.
+Latest offline results: 64 CPU/adaptive/bridge-fold tests passed in 6.20s (GitHub Actions run 51717270950); 2 persistent-cache contract tests passed (run 51717270969); unified continuous research workflow succeeded (run 51717981231). The synthetic benchmark fixture is a mechanics check only. No live native training or scientific acceptance is established.
+
+
+### Final benchmark safety refinement
+
+The benchmark receipt now requires `rss_scope=ISOLATED_ARM` in addition to positive peak RSS, immutable-parent digest and matched data-order digest. Process high-water RSS from the native coordinator is explicitly rejected as an isolated per-arm measurement. The real tiny CPU fixture executed the four 50-step screening arms but was correctly held before validation because its RSS was process-wide, not isolated. Deterministic synthetic receipts test the matched-seed/familywise selection logic; no native multi-seed benchmark or scientific acceptance is claimed.
+
+Final branch validation: 65 passed in 9.44s (run 51717974884); 2 persistent-cache tests passed in 0.95s (run 51717981287); unified continuous research workflow succeeded (run 51717981231). The reviewed-research notebook trailer gate remains failed because no notebook was submitted and no review trailer was fabricated.
