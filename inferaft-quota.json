@@ -3,9 +3,9 @@
   "billing_blocked": false,
   "daily_allowance": 5000000,
   "date_utc": "2026-12-25",
-  "expired_uncertain_tokens": 184649,
+  "expired_uncertain_tokens": 227598,
   "external_used_tokens": 0,
-  "last_updated_at": 1798214422.5132835,
+  "last_updated_at": 1798216743.9426796,
   "personal_reserve": 0,
   "previous_day": {
     "billing_blocked": false,
@@ -16,7 +16,7 @@
     "vincent_used_tokens": 499657
   },
   "provider": "inferaft",
-  "request_count": 26,
+  "request_count": 29,
   "reservations": {},
   "reset_at_epoch": 1798243200,
   "rolling_5h_cap": 2000000,
@@ -91,12 +91,19 @@
       "vincent_completion_tokens": 15515,
       "vincent_prompt_tokens": 33385,
       "vincent_used_tokens": 91637
+    },
+    "51814822661": {
+      "expired_uncertain_tokens": 42949,
+      "request_count": 3,
+      "vincent_completion_tokens": 11822,
+      "vincent_prompt_tokens": 17076,
+      "vincent_used_tokens": 71847
     }
   },
   "schema_version": 2,
   "telemetry": null,
   "vincent_cap": 5000000,
-  "vincent_completion_tokens": 103777,
-  "vincent_prompt_tokens": 159398,
-  "vincent_used_tokens": 447824
+  "vincent_completion_tokens": 115599,
+  "vincent_prompt_tokens": 176474,
+  "vincent_used_tokens": 519671
 }
