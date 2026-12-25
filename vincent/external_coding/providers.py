@@ -287,8 +287,13 @@ class FallbackCodingClient:
                 if guard_error:
                     raise guard_error[-1]
                 code = str(getattr(exc, "code", "") or type(exc).__name__)
-                # Never swallow policy/guard revocation or secret-detection errors.
-                if code in ("OWNER_POLICY_UNAVAILABLE", "OWNER_REVOKED") or "secret-like" in str(exc).lower():
+                # Never swallow policy/guard revocation, cycle budget/deadline limits, or secret-detection errors.
+                if code in (
+                    "OWNER_POLICY_UNAVAILABLE",
+                    "OWNER_REVOKED",
+                    "CYCLE_BUDGET_REACHED",
+                    "CYCLE_DEADLINE",
+                ) or "secret-like" in str(exc).lower():
                     raise
                 if code in ("BILLING_REQUIRED", "AUTH_OR_PERMISSION", "QUOTA_STATE_UNAVAILABLE", "QUOTA_UNKNOWN_FAIL_CLOSED"):
                     self._disabled_providers.add(name)
