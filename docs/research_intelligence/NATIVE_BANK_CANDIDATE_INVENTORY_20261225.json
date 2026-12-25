@@ -155,5 +155,56 @@
     "qwen_28th_bank_persisted": false,
     "batch3_modified": false,
     "candidate_promotion_enabled": false
+  },
+  "checkpoint_custody": {
+    "release_repository": "ahmednabeelshah/vincent-checkpoints",
+    "release_tag": "v9b-bea9feceb327-4224272fc253c015191cfbe4",
+    "parent_manifest_path": "native_sampled_recovery_v9b/provenance_manifest.json",
+    "parent_manifest_sha256": "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661",
+    "checkpoint_original_file_bytes": 839101658,
+    "release_assets": [
+      {
+        "name": "v9b-bundle.json",
+        "size_bytes": 3654,
+        "sha256": "4224272fc253c015191cfbe4066bd157938ea57f4fb5ed4fe734990582cc8207"
+      },
+      {
+        "name": "v9b-part-000.bin",
+        "size_bytes": 209715200,
+        "sha256": "fb8d3b773dc8a7ed0026601a4a9c9fae31ef07edde8aa2ee1c4789bb785fa6a2"
+      },
+      {
+        "name": "v9b-part-001.bin",
+        "size_bytes": 209715200,
+        "sha256": "676b60c924965e7bb88e85d65b64754850b33994044c936a331f064fe528919a"
+      },
+      {
+        "name": "v9b-part-002.bin",
+        "size_bytes": 209715200,
+        "sha256": "4a25574d040d7be0cf95576118e1dc9aecf88a08885c2dd3181e18705b2317bb"
+      },
+      {
+        "name": "v9b-part-003.bin",
+        "size_bytes": 209715200,
+        "sha256": "ee67f10e720b7c1fd3934bcda9a9ead6e2ae68566bdc55e983c5aca1c88a95f1"
+      },
+      {
+        "name": "v9b-part-004.bin",
+        "size_bytes": 33385262,
+        "sha256": "d933b6f7e86a3f4ab252555f2d9facbeca652e5bb479b0fbbc1577abdacd35ab"
+      }
+    ],
+    "release_asset_metadata_accessible": true,
+    "release_asset_binary_bytes_recovered": false,
+    "expected_library_files_present": false,
+    "current_library_contains_only_handoff_zip_for_this_archive": true,
+    "databricks_checkpoint_file_permission_in_connected_token": false,
+    "attempts": [
+      "GitHub release metadata/API",
+      "direct release asset retrieval",
+      "Library semantic search and complete Library listing",
+      "Databricks checkpoint authorization diagnostic"
+    ],
+    "minimum_owner_action": "Restore visibility of the existing v9b-bundle.json and five v9b-part-*.bin Library assets, or reauthorize the existing Databricks MCP connector for read-only checkpoint-file access. No manual repack, new checkpoint, or permission bypass is needed."
   }
 }
