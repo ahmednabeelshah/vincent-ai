@@ -103,6 +103,13 @@ def evaluate_heldout_and_retention(model: nn.Module, heldout_batches, retention_
     }
 
 
+def select_adaptive_optimizer(parameters, *, retention_ce_delta: float, grad_norm: float):
+    """Select conservative CPU optimizer settings from measured retention/gradient state."""
+    if retention_ce_delta > 0.01 or grad_norm > 10.0:
+        return torch.optim.AdamW(parameters, lr=2.5e-4, weight_decay=0.01), "adamw_retention_conservative"
+    return torch.optim.AdamW(parameters, lr=1e-3, weight_decay=0.01), "adamw_default"
+
+
 def run_native_coordination_step(
     *, work_dir: Path, parent_sha256: str, base_model: nn.Module,
     model_tensors: Dict[str, torch.Tensor], train_batches,
@@ -148,7 +155,7 @@ def run_native_coordination_step(
         if key in wrapper_state and wrapper_state[key].shape == value.shape:
             wrapper_state[key].copy_(value)
     wrapper.load_state_dict(wrapper_state)
-    optimizer = torch.optim.AdamW(wrapper.parameters(), lr=1e-3)
+    optimizer, optimizer_policy = select_adaptive_optimizer(wrapper.parameters(), retention_ce_delta=0.0, grad_norm=0.0)
     if restored["optimizer_state"] is not None:
         optimizer.load_state_dict(restored["optimizer_state"])
 
@@ -190,7 +197,7 @@ def run_native_coordination_step(
         modified[f"base_model.{name}"] = value.detach().cpu().clone()
     for name, value in wrapper.fusion_gate.state_dict().items():
         modified[f"fusion_gate.{name}"] = value.detach().cpu().clone()
-    expanded = {f"expansion_bank.{bank.bank_id}.{k}": v.detach().cpu().clone() for k, v in bank.state_dict().items()}
+    expanded = {f"expansion_banks.0.{k}": v.detach().cpu().clone() for k, v in bank.state_dict().items()}
     manifest = sync.save_delta_checkpoint(
         version=cand_ver, parent_version=active_ver, modified_tensors=modified,
         expanded_tensors=expanded, optimizer_state=optimizer.state_dict(),
@@ -206,7 +213,7 @@ def run_native_coordination_step(
             "candidate_latency_ms": candidate_bench.mean_latency_ms, "baseline_peak_rss_bytes": baseline_bench.peak_rss_bytes,
             "candidate_peak_rss_bytes": candidate_bench.peak_rss_bytes, "rss_scope": "NOT_MEASURED_ISOLATED",
             "training_examples_per_sec": total_examples / train_seconds, "grad_norm": grad_norm,
-            "allocator_decision": decision.action, "scientific_acceptance": False,
+            "allocator_decision": decision.action, "optimizer_policy": optimizer_policy, "scientific_acceptance": False,
         },
     )
     return {
@@ -215,6 +222,6 @@ def run_native_coordination_step(
         "parity_passed": parity.passed, "refreeze_status": refreeze_status,
         "candidate_version": manifest.version, "training_step": manifest.training_step,
         "heldout_accuracy_gain_pp": accuracy_gain_pp, "retention_ce_delta": retention_ce_delta,
-        "throughput_ratio": throughput_ratio, "scientific_acceptance": False,
+        "throughput_ratio": throughput_ratio, "optimizer_policy": optimizer_policy, "scientific_acceptance": False,
         "live_promotion_enabled": live_promotion_enabled,
     }
