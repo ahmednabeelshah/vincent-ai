@@ -1,3 +1,7 @@
+## Permanent cross-account working protocol (owner, 2026-12-25)
+
+Every new agent session must read AGENTS.md, HANDOFF.md and [the shared operating protocol](docs/AGENT_OPERATING_PROTOCOL.md) before work. A request to read Agent and Handoff documents includes this linked protocol. Follow its execution, research, verification and continuity rules, preserving existing security and owner approval gates. Accept Hindi instructions and report concisely in English. Complete all authorized unblocked work before reporting; record evidence in GitHub. Account-specific tool and usage limits still apply.
+
 ## External Coding Recovery v2 (2M/5h Rolling Quota & PR #105 Finding), 2026-12-25 UTC
 
 - Inspected PR #105 (`research/external-coding-recovery-20261224`, head `94e231c`): confirmed `vincent/external_coding/quota.py` has `0` additions and `844` deletions (wiped empty). Do not merge PR #105.
