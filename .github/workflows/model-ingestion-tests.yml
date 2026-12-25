@@ -14,7 +14,11 @@ on:
     branches: [research/model-ingestion-selective-adapters-20261225]
     paths:
       - 'vincent/model_ingestion/**'
+      - 'vincent/neural_fusion/vincent_native/architecture.py'
+      - 'vincent/neural_fusion/kimi_situ_expansion.py'
+      - 'bridge/native_recovery.py'
       - 'tests/test_native_ingestion.py'
+      - 'scripts/verify_public_model_ingestion.py'
       - '.github/workflows/model-ingestion-tests.yml'
 permissions:
   contents: read
