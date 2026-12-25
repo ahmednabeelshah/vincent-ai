@@ -106,8 +106,8 @@ def main():
         raise RuntimeError("DeepSeek V4.1 architecture/quantization contract drift")
     dexpert_names = []
     for proj in ("w1", "w2", "w3"):
-        w = f"model.layers.0.mlp.experts.0.{proj}.weight"
-        dexpert_names.extend((w, w.removesuffix(".weight") + ".weight_scale_inv"))
+        w = f"layers.0.ffn.experts.0.{proj}.weight"
+        dexpert_names.extend((w, w.removesuffix(".weight") + ".scale"))
     dh = source_handles(DEEPSEEK["repo"], DEEPSEEK["revision"], dwm, dexpert_names)
     deepseek_tensors, deepseek_decode_receipts = decode_deepseek_expert(
         dwm, dh, layer=0, expert_id=0,
@@ -164,7 +164,7 @@ def main():
             "repo": DEEPSEEK["repo"], "revision": DEEPSEEK["revision"],
             "config_sha256": dconfig_sha, "index_sha256": dindex_sha,
             "config_total_size": DEEPSEEK["total_size"],
-            "layer": 0, "expert": 0,
+            "layer": 0, "expert": 0, "swiglu_limit": dt["swiglu_limit"],
             "raw_packed_and_scale_receipts": deepseek_decode_receipts,
             "candidate": {
                 "tensor_count": len(deepseek_candidate.tensors),
