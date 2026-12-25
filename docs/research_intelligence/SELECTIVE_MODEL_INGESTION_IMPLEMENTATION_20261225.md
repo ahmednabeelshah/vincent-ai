@@ -71,3 +71,10 @@ The Safetensors index may map fused Qwen4 gate/up and down projections to differ
 
 - Post-correction local CPU suite: 10/10 synthetic tests passed; compileall passed.
 - GitHub Actions run `51748162999` passed the earlier implementation at head `6bdeac2df6b49bee78e1fb79b700609bd51eff9f`. This run predates the cross-shard correction. The updated PR head `91eb6fc31d9e5db5b1fd886f675c807505a45c05` has not yet received a corresponding CI run; do not describe the earlier success as validation of the latest commit.
+
+
+## CI receipt addendum
+
+- Selective ingestion Actions run [51748162999](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51748162999): SUCCESS, including CPU dependency installation, selective ingestion tests and compileall, at head `6bdeac2df6b49bee78e1fb79b700609bd51eff9f`. This is the initial implementation before the cross-shard resolver correction.
+- Unified PR workflow [51748162989](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51748162989): SUCCESS for contracts and offline CPU-only validation. Live Inferaft, native continuation admission and live external-coding stages were skipped.
+- Latest cross-shard correction was locally retested: 10/10 synthetic CPU tests and compileall passed. No CI run for that later head is currently recorded. Latest-head CI status is therefore **not yet verified**.
