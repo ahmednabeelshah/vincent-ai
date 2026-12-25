@@ -113,3 +113,52 @@ Added two local HTTP-server tests for the actual `HTTPRangeSource`: exact 206/Co
 ## Latest 13-test CI green receipt
 
 [Selective model ingestion CPU contracts run 51749556190](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51749556190) completed SUCCESS at code/test head `692cb641f1ec09014287473d6d2f37352cb19b5b`. The job installed pinned CPU-only PyTorch/NumPy, passed all 13 tests (including local HTTP 206 range acceptance and HTTP 200 full-response rejection), and passed compileall. This remains synthetic/local transport validation, not real model shard validation.
+
+
+## Actual public-model tensor extraction receipt (2026-12-25 UTC)
+
+**Verified by GitHub Actions run [51757199033](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51757199033), code head `e20e746bffbc66032df113f686e1241f93359d0b`.** The run passed 20 CPU tests, compileall, and the public model extraction script. It fetched only pinned config/index metadata and bounded HTTP byte ranges. No complete model shard or model checkpoint was downloaded.
+
+### Pinned sources and extracted ranges
+
+| Source | Immutable revision | Config SHA-256 | Safetensors index SHA-256 | Model bytes |
+|---|---|---|---|---:|
+| DeepSeek V4.1 Flash 1214 (MIT) | `8108c1f477ea07125394e8be834696f6f9b13cfe` | `8be45ce0476004a3f529fd896115a4a2e800a129ad2d3ec05b16050f52e21879` | `defec104573adef334cdd62afa003f4b939dbfdd5b027c1b429b040a6972e05e` | 510,286,023,000 |
+| Qwen4-35B-A3B (Apache-2.0) | `c93e56b88723044caa5fb44d752795e41f7a0cc8` | `14f1a7430d1af641c545ad54bff3c0541994dc5a8061cd58245ff6f484a0b1ba` | `0e83dee470bca51ebfd44394ac57cd7136e3ce497660af7c47c171348242e947` | 113,646,523,896 |
+
+- DeepSeek layer 0, expert 0: selected from `model-00003-of-00048.safetensors` (7,415,462,408 bytes). The HTTP reader fetched **19,059,760 bytes** (tensor payloads plus Safetensors header).
+- Qwen layer 0, expert 0: fused `gate_up_proj` selected from `model-00011-of-00033.safetensors` (3,657,863,056 bytes); `down_proj` selected from `model-00012-of-00033.safetensors` (3,758,097,088 bytes). The reader fetched **4,196,848 + 2,097,856 = 6,294,704 bytes**.
+- Total model-shard ranges fetched: **25,354,464 bytes**. No whole shard was downloaded. The raw selected tensor payloads account for 25,092,096 bytes; the balance is bounded header metadata.
+
+### Actual extracted tensor evidence
+
+DeepSeek's official flat source layout is `layers.{L}.ffn.experts.{E}.{w1,w2,w3}.weight` plus matching `.scale` tensors. The earlier attempted `model.layers...mlp...weight_scale_inv` path was wrong and failed closed; it was corrected against the actual official `weight_map`. The expert uses E2M1 FP4 nibbles, UE8M0 scales, block size 32 along K, and source `swiglu_limit=10.0`.
+
+| DeepSeek projection | Packed I8 SHA-256 | UE8M0 scale SHA-256 | Decoded FP32 SHA-256 | Logical coefficients |
+|---|---|---|---|---:|
+| gate / w1 | `2705331f29b3390271162614bcb648752133d1fb1cf99006e083a5ae4244754d` | `2a1819c47f8ac8838d25f05c213377d87eff97deb0655bd73d90e7031a4e2942` | `1897433b886b3a1f4615bc719cba2905e5104a7fa51729e20d9ddb775fb89e1c` | 11,796,480 |
+| up / w3 | `11ee277097b65e23ed159a906c09af0d9f0287aee44be6281d3b10522be74811` | `7a70926424f963e799b6222818975cf7e5b12df5d180f40669ef4bca5846f852` | `4b900a20a33253eb98ed0b59f4303f8fbc8509784984666de9011d3430b21e59` | 11,796,480 |
+| down / w2 | `4876a5ac180aad5d6a83057a378d26843512dae7c9e8e6741f3b977f459207ef` | `494750f635f3556c92ca7db6e37219113f20875a74245b2635be25eccea3e0ce` | `5f2a74b4d8f356ade7bc1f8be26c30778a3ba6f25643460b7042ea8027ec7a35` | 11,796,480 |
+
+DeepSeek's three decoded matrices were staged in the isolated candidate as BF16 (the E2M1 × power-of-two UE8M0 values are exactly representable in BF16):
+
+- `gate_proj.weight`: `7668d99272fd22cab5f7e1a76822831d3a124519b2989752f88e9912dbd3a889`
+- `up_proj.weight`: `57877eec83a96b1307e7db4b5212124a6694aa327c51b25df7168a02ee704633`
+- `down_proj.weight`: `1664fc73729a8a487c6fa1cc6e8f33a48a1bf25e75d854bcec7000157950e6be`
+
+Qwen's fused tensors were extracted across separate shards and split in the official gate-then-up order:
+
+- Raw fused `gate_up_proj`: `c03b9964c6d474a463af26caabfc2dbdd97ff95eb196eba5a3357400b0ad9409`
+- Raw fused `down_proj`: `f16463b89c4fecdf56cc288823d6720712624355f2ee428eb17259cf8b31b784`
+- Candidate `gate_proj.weight`: `26bff5c43ac717034e139bf5c9fb9ef2ab88bbea259cfec862ef08bbc02638f9`
+- Candidate `up_proj.weight`: `3093298aa09294c2827e73b75e5164dd8cbc6477b574bb4738000f5bfd6b5455`
+- Candidate `down_proj.weight`: `d03a4a2cc4e50ec06283bcebe8a301d1963b5ead528ef498802b6816439b0e39`
+
+### Candidate status and limits
+
+- Two actual `CandidateBank` objects were constructed in RAM and populated with the six real candidate tensors: DeepSeek **35,389,440** logical coefficients; Qwen **3,145,728**; combined **38,535,168**. Both reference the pinned parent manifest digest `bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661` and are hard-marked `promotable=false`.
+- The runner discarded the candidate tensors at job end. No candidate weights/checkpoint were persisted. This is actual selective extraction and in-memory candidate staging, **not** a saved native bank, not functional 27→28 integration, and not an intelligence result.
+- The immutable parent manifest bytes, V9B ZIP parts and exact existing DeepSeek peer mapping remain unavailable. The private parent digest is known, but cannot be used to validate the parent graph or replace its existing DeepSeek peer.
+- The source tokenizer files and paired real activations were not loaded. Byte-span tokenizer alignment is now implemented for distinct token boundaries; activation calibration uses a dual ridge solver when sample count is smaller than feature dimension. These later changes are being validated by the current-head CI run; they are not covered by run 51757199033.
+- The candidate branch supports DeepSeek's exact SwiGLU clamp and paired bridge offsets without changing legacy peer state-dict keys. It has synthetic tests, but no real parent/student activation pairs yet.
+- No checkpoint writes, no Batch 3 changes, no GPU, no paid compute, no promotion. The 27-bank reference inventory remains unchanged.
