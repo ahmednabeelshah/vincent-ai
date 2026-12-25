@@ -340,3 +340,5 @@ Final branch validation: 65 passed in 9.44s (run 51717974884); 2 persistent-cach
 - A scope-only token can be legitimately authorized while the optional RBAC `permissions[]` claim is absent. Report these separately; do not silently synthesize a token claim.
 - The authorization-only MCP tool does not read checkpoint files. No checkpoint custody or restoration claim is valid until a read-only Files API operation succeeds against the exact dedicated Volume and its returned manifest/parent hashes are independently verified.
 - Never use the export service principal to write, promote, mutate or upload checkpoint data. Preserve existing execute authorization independently.
+
+- The CPU notebook review workflow's immutable V9B archive gate is mandatory. If `Vincent_V9B_R1.zip` is unavailable in the reviewed source, do not bypass or weaken the checksum/regression step and do not fetch private checkpoint data into a public workflow. Keep CPU PREPARE and submission blocked until an owner-approved, policy-compliant source for the exact archive is available.
