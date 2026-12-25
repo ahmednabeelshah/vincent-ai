@@ -776,3 +776,12 @@ The matched comparison now explicitly requires native-intelligence score, task a
 - Paired expert branch now uses explicit paired activation calibration and byte-overlap weights; dual ridge chooses the sample-space solve when sample count < feature dimension. DeepSeek source SwiGLU clamp is applied. Existing legacy peer state_dict keys remain unchanged.
 - Notebook review workflow repair verified by [run 51758233049](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758233049): self-check and authorization/executor regression passed. Private V9B archive integrity was skipped because the archive is absent from this repository checkout.
 - No parent manifest bytes or existing DeepSeek mapping recovered; Databricks token still lacks file permission. No candidate checkpoint was persisted, no 28th bank added to runtime, no existing peer replaced, no Batch 3 change, no checkpoint write, no GPU/paid compute. Promotion remains disabled. Existing reference remains 27 banks / 617,426,443 semantic coefficients.
+
+
+### Final workflow receipts (2026-12-25 UTC)
+
+- Unified workflow [51758313103](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758313103) SUCCESS: contracts and offline coding isolation/admission/output/publication/receipt passed. Native continuation admission, live Inferaft and live claim/cycle/propose/test/publish were skipped; no native checkpoint workflow ran.
+- Compiled artifact cache CPU workflow [51758312984](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758312984) SUCCESS.
+- Selective model ingestion [51758305854 push](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758305854) and [51758313033 PR](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758313033) SUCCESS at code head `0d1ae0e868c2ae0ec441317782ed77348179e5da`.
+- Candidate inventory manifest added at `docs/research_intelligence/NATIVE_BANK_CANDIDATE_INVENTORY_20261225.json`.
+- PRs #120, #121 and #123 remain draft/open; no merge or promotion.
