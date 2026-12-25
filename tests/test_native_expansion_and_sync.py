@@ -256,3 +256,23 @@ def test_missing_isolated_rss_fails_closed_for_expansion():
     decision = AdaptiveCapacityAllocator().evaluate_expansion(metrics, [10.0], [1.0])
     assert decision.action == "HOLD"
     assert "Missing independently measured" in decision.reason
+
+
+
+def test_native_mode_rejects_missing_authenticated_manifest(tmp_path):
+    model = nn.Linear(4, 4, bias=False)
+    tensors = {
+        "block.0.weight_q": torch.ones((4, 4), dtype=torch.int8),
+        "block.0.weight_scale": torch.tensor(0.01),
+    }
+    with pytest.raises(PermissionError, match="trusted manifest verifier"):
+        run_native_coordination_step(
+            work_dir=tmp_path,
+            parent_sha256="a" * 64,
+            base_model=model,
+            model_tensors=tensors,
+            train_batches=[],
+            heldout_batches=[],
+            retention_batches=[],
+            fixture_mode=False,
+        )
