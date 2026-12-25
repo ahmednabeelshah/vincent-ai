@@ -164,7 +164,7 @@ def _probability_vector(logits: Any) -> tuple[bytes, str, int]:
         values = [float(x) for x in logits]
     except (TypeError, ValueError):
         raise ValueError("distribution_logits_invalid") from None
-    if any(isinstance(x, bool) or not math.isfinite(x) for x in logits):
+    if any(isinstance(raw, bool) or not math.isfinite(value) for raw, value in zip(logits, values)):
         raise ValueError("distribution_logits_non_finite")
     peak = max(values)
     exponentials = [math.exp(x - peak) for x in values]
@@ -427,6 +427,8 @@ def compare_cpu_benchmarks(reference: BenchmarkResult, candidate: BenchmarkResul
     ref_tps, cand_tps = ref_metrics["mean_output_tokens_per_second"], cand_metrics["mean_output_tokens_per_second"]
     has_ref_distribution = bool(reference.distribution_vectors)
     has_cand_distribution = bool(candidate.distribution_vectors)
+    if bool(a.get("distribution_metrics_available")) != has_ref_distribution or bool(b.get("distribution_metrics_available")) != has_cand_distribution:
+        raise ValueError("distribution_receipt_mismatch")
     if has_ref_distribution != has_cand_distribution:
         raise ValueError("unmatched_distribution_metrics")
     kl_lr_values: list[float] = []
