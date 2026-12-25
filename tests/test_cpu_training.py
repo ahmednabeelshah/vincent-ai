@@ -242,7 +242,7 @@ def test_folded_cpu_trainer_integrates_fold_unfold_and_optimizer_step():
     from vincent.neural_fusion.vincent_native.architecture import HeterogeneousPeerBranch
 
     model, _ = build_bench_model(scale=0.03, seed=91, vocab_size=64, max_seq_len=64)
-    model = model.double()
+    model = model.double().train().requires_grad_(True)
     optimizer = make_cpu_adamw(model.parameters(), lr=1e-3, foreach=True)
     trainer = FoldedCPUTrainer(model, optimizer, max_grad_norm=1.0)
     branch = next(m for m in model.modules() if isinstance(m, HeterogeneousPeerBranch))
@@ -255,3 +255,12 @@ def test_folded_cpu_trainer_integrates_fold_unfold_and_optimizer_step():
     assert not torch.equal(before, branch.in_bridge.weight.detach())
     trainer.close()
     assert not any("forward" in m.__dict__ for m in model.modules() if isinstance(m, HeterogeneousPeerBranch))
+
+
+
+def test_folded_cpu_trainer_rejects_frozen_model():
+    model = torch.nn.Linear(2, 2).requires_grad_(False)
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+    from vincent.neural_fusion.cpu_training import FoldedCPUTrainer
+    with pytest.raises(ValueError, match="trainable parameter"):
+        FoldedCPUTrainer(model, optimizer)

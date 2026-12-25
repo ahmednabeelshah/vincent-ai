@@ -395,6 +395,8 @@ class FoldedCPUTrainer:
                  activation_checkpoint: bool = False, artifact_store: Any = None):
         if not isinstance(model, torch.nn.Module) or not isinstance(optimizer, torch.optim.Optimizer):
             raise TypeError("FoldedCPUTrainer requires a torch model and optimizer")
+        if not any(p.requires_grad for p in model.parameters()):
+            raise ValueError("FoldedCPUTrainer requires at least one trainable parameter")
         if max_grad_norm is not None and (not math.isfinite(max_grad_norm) or max_grad_norm <= 0):
             raise ValueError("max_grad_norm must be positive and finite or None")
         from .bridge_fold import BridgeFolder
@@ -414,8 +416,9 @@ class FoldedCPUTrainer:
         self.optimizer.zero_grad(set_to_none=True)
         try:
             loss = loss_closure()
-            if not isinstance(loss, torch.Tensor) or loss.ndim != 0 or not torch.isfinite(loss):
-                raise ValueError("training closure must return a finite scalar tensor")
+            if (not isinstance(loss, torch.Tensor) or loss.ndim != 0 or not loss.requires_grad
+                    or not torch.isfinite(loss)):
+                raise ValueError("training closure must return a finite scalar tensor with a gradient graph")
             loss.backward()
             self.folder.unfold()
             params = [p for p in self.model.parameters() if p.grad is not None]
