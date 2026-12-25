@@ -165,11 +165,17 @@ def decode_deepseek_fp4(packed:bytes,scales:torch.Tensor,*,out_dim:int,in_dim:in
     return result
 
 def extract_deepseek_expert_projection(weight_map, shard_handles, *, layer:int, expert_id:int,
-        projection:str, out_dim:int, in_dim:int, tensor_prefix:str="model.layers"):
-    """Read packed weights and scales independently from their indexed shards."""
-    if layer<0 or expert_id<0 or projection not in ("w1","w2","w3"): raise ValueError("Invalid DeepSeek selector")
-    weight=f"{tensor_prefix}.{layer}.mlp.experts.{expert_id}.{projection}.weight"
-    scale=weight.removesuffix(".weight")+".weight_scale_inv"
+        projection:str, out_dim:int, in_dim:int, tensor_prefix:str="layers",
+        expert_container:str="ffn", scale_suffix:str|None=None):
+    """Read official V4 flat checkpoint keys and independently mapped scale shards."""
+    if layer<0 or expert_id<0 or projection not in ("w1","w2","w3") or expert_container not in ("ffn","mlp"):
+        raise ValueError("Invalid DeepSeek selector")
+    weight=f"{tensor_prefix}.{layer}.{expert_container}.experts.{expert_id}.{projection}.weight"
+    base=weight.removesuffix(".weight")
+    candidates=[base+scale_suffix] if scale_suffix else [base+".scale",base+".weight_scale_inv"]
+    present=[name for name in candidates if name in weight_map]
+    if len(present)!=1: raise RangeReadError(f"Expected exactly one official scale key for {weight}, found {present}")
+    scale=present[0]
     for name,shape,dtypes in ((weight,(out_dim,in_dim//2),("I8",)),
         (scale,(out_dim,in_dim//32),("F8_E4M3","F8_E4M3FN","F8_E8M0","F8_E8M0FNU"))):
         shard=weight_map.get(name)
@@ -181,14 +187,15 @@ def extract_deepseek_expert_projection(weight_map, shard_handles, *, layer:int, 
 
 
 def decode_deepseek_expert(weight_map, shard_handles, *, layer:int, expert_id:int,
-        hidden_size:int=5120, intermediate_size:int=2304, tensor_prefix:str="model.layers"):
+        hidden_size:int=5120, intermediate_size:int=2304, tensor_prefix:str="layers", expert_container:str="ffn", scale_suffix:str|None=None):
     specs={"w1":(intermediate_size,hidden_size,"gate_proj.weight"),
            "w3":(intermediate_size,hidden_size,"up_proj.weight"),
            "w2":(hidden_size,intermediate_size,"down_proj.weight")}
     tensors,receipts={},{}
     for proj,(out_dim,in_dim,slot) in specs.items():
         packed,scale=extract_deepseek_expert_projection(weight_map,shard_handles,layer=layer,
-            expert_id=expert_id,projection=proj,out_dim=out_dim,in_dim=in_dim,tensor_prefix=tensor_prefix)
+            expert_id=expert_id,projection=proj,out_dim=out_dim,in_dim=in_dim,tensor_prefix=tensor_prefix,
+            expert_container=expert_container,scale_suffix=scale_suffix)
         decoded=decode_deepseek_fp4(packed.data,decode_scale_bytes(scale.data,scale.dtype,(out_dim,in_dim//32)),
                                     out_dim=out_dim,in_dim=in_dim)
         tensors[slot]=decoded
