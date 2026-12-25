@@ -387,10 +387,13 @@ def _native_optimizer_profile(model):
 def _script_sha256(bridge_dir):
     from pathlib import Path
     here = Path(__file__).resolve()
+    root = Path(__file__).resolve().parents[1]
     paths = [
         here,
         here.with_name("vincent_native_v9b_diagnostics.py"),
-        Path(__file__).resolve().parents[1] / "experiments" / "v9b_r3" / "native_factored_optimizer.py",
+        here.with_name("vincent_native_v9b_continuation.py"),
+        root / "experiments" / "v9b_r3" / "native_factored_optimizer.py",
+        root / "vincent" / "frontier_autonomy" / "cpu_engine.py",
         Path(bridge_dir) / "native_recovery.py",
     ]
     h = hashlib.sha256()
@@ -1909,6 +1912,14 @@ def main():
     stage = native_stage_to_run(state)
     chain_ok = stage_chain_accepted(state, index) if index > 0 else True
     if stage is None or (not chain_ok and stage != "H-004-FACTORED"):
+        if index == 4 and chain_ok:
+            print(json.dumps({
+                "status": "NATIVE_SEQUENCE_COMPLETE",
+                "actual_model": False,
+                "completed_stages": index,
+                "checkpoint_writes": 0,
+            }, sort_keys=True), flush=True)
+            return 0
         print(json.dumps({
             "status": "PREVIOUS_NATIVE_STAGE_NOT_ACCEPTED",
             "actual_model": False,
