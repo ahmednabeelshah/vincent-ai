@@ -34,6 +34,36 @@ class LaneAdapters:
 
 
 
+
+
+def snapshot_existing_inferaft_quota(ledger, *, shared_ledger_verified: bool) -> Dict[str, Any]:
+    """Adapt the existing DailyTokenLedger snapshot without creating allowance."""
+    if shared_ledger_verified is not True or getattr(ledger, "provider", "inferaft") != "inferaft":
+        raise RuntimeError("Existing shared Inferaft ledger identity is not verified")
+    snapshot = ledger.snapshot()
+    daily_cap = int(snapshot.get("vincent_cap", 0))
+    rolling_cap = int(snapshot.get("rolling_5h_cap", 0))
+    rolling_used = int(snapshot.get("rolling_5h_used_tokens", 0))
+    reserved = int(snapshot.get("active_reserved_tokens", 0))
+    remaining = int(snapshot.get("safe_remaining_tokens", 0))
+    healthy = (
+        snapshot.get("billing_blocked") is not True
+        and snapshot.get("quota_basis") in {"LOCAL_ACCOUNTING", "PROVIDER_TELEMETRY"}
+        and daily_cap == 5_000_000
+        and rolling_cap == 2_000_000
+    )
+    return {
+        "healthy": healthy,
+        "shared_ledger": True,
+        "daily_cap": daily_cap,
+        "rolling_5h_cap": rolling_cap,
+        "remaining_daily": max(0, remaining),
+        "remaining_rolling_5h": max(0, min(remaining, rolling_cap - rolling_used - reserved)),
+        "quota_basis": snapshot.get("quota_basis"),
+        "telemetry_present": bool(snapshot.get("telemetry_present")),
+    }
+
+
 def make_telegram_report_adapter(bot_token: str, chat_id: str, *, urlopen=None):
     """Create a Telegram reporter that sends sanitized lifecycle receipts only."""
     if not bot_token or not chat_id:
