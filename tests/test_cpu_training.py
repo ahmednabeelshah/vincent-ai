@@ -70,7 +70,7 @@ def test_retention_regression_and_checkpoint_corruption_are_rejected():
             "retention_cross_entropy": 0.9 if ARM_SPECS[arm]["retention_aware"] else 0.4,
             "gradient_relative_error": 0.0,
             "checkpoint_integrity": arm != "retention_aware_optimized",
-            "parent_digest": "a" * 64, "data_order_digest": f"{seed:064x}",
+            "parent_digest": "a" * 64, "data_order_digest": f"{seed:064x}", "rss_scope": "ISOLATED_ARM",
         }
     result = run_staged_cpu_benchmark(run_arm, validation_steps=50, profile=lambda: {"status": "PROFILED", "top_operators": [{"operator": "aten::mm", "self_cpu_seconds": 0.1}]})
     assert result["winner"] is None
@@ -286,7 +286,7 @@ def test_staged_benchmark_rejects_unmatched_parent_identity():
             "retention_cross_entropy": 0.4, "gradient_relative_error": 0.0,
             "checkpoint_integrity": True,
             "parent_digest": ("b" if arm == "conventional_optimized" else "a") * 64,
-            "data_order_digest": f"{seed:064x}",
+            "data_order_digest": f"{seed:064x}", "rss_scope": "ISOLATED_ARM",
         }
     result = run_staged_cpu_benchmark(
         run_arm, validation_steps=50,
