@@ -100,3 +100,17 @@ jobs:
           python -m pytest -q tests/test_cpu_training.py tests/test_bridge_fold.py tests/test_bridge_fold_cache_minimal.py tests/test_compiled_artifact_store.py tests/test_native_expansion_and_sync.py tests/test_native_scientific_and_lane.py
       - name: Test checkpoint OAuth claim projection
         run: node --test tests/checkpoint-authz.test.mjs tests/checkpoint-read-only.test.mjs tests/checkpoint-worker-patch.test.mjs
+
+      - name: Checkout pinned JARVIS kernel for isolated validation
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ahmednabeelshah/vincent-ai
+          ref: 239ad14b141ea92a356e3e90b7c90931389b8361
+          path: jarvis
+          persist-credentials: false
+      - name: Run JARVIS offline kernel tests
+        env:
+          PYTHONPATH: jarvis
+        run: |
+          python -m py_compile jarvis/vincent/jarvis/__init__.py jarvis/vincent/jarvis/kernel.py
+          python -m unittest discover -s jarvis/tests -p 'test_jarvis_kernel.py' -v
