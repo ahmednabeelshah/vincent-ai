@@ -23,6 +23,9 @@ on:
       - 'tests/test_compiled_artifact_store.py'
       - 'tests/test_native_expansion_and_sync.py'
       - 'tests/test_native_scientific_and_lane.py'
+      - 'cloudflare/worker-patches/checkpoint-authz.mjs'
+      - 'tests/checkpoint-authz.test.mjs'
+      - 'docs/research_intelligence/CHECKPOINT_OAUTH_AUTHORIZATION_REPAIR_20261225.md'
       - '.github/workflows/native-adaptive-validation.yml'
   pull_request:
     paths:
@@ -84,3 +87,5 @@ jobs:
           MKL_NUM_THREADS: '1'
         run: |
           python -m pytest -q tests/test_cpu_training.py tests/test_bridge_fold.py tests/test_bridge_fold_cache_minimal.py tests/test_compiled_artifact_store.py tests/test_native_expansion_and_sync.py tests/test_native_scientific_and_lane.py
+      - name: Test checkpoint OAuth claim projection
+        run: node --test tests/checkpoint-authz.test.mjs
