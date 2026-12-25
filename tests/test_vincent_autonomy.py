@@ -138,5 +138,79 @@ class ExactEvidence(unittest.TestCase):
         api.file.return_value=b"{}"
         self.assertEqual(A.lane_d_evidence(api),{"state":"EVIDENCE_HOLD","approval":False})
 
+
+class JarvisKernel(unittest.TestCase):
+    def test_read_execution_requires_scope_and_verified_memory(self):
+        from vincent.jarvis import ActionStep, ExecutionPolicy, JarvisKernel, Plan, ToolRegistry, ToolSpec
+
+        class Evaluator:
+            def verify(self, plan, results):
+                return len(results) == len(plan.steps)
+
+        class Memory:
+            def __init__(self):
+                self.records = []
+            def append_verified(self, record):
+                self.records.append(record)
+
+        calls, memory = [], Memory()
+        registry = ToolRegistry([ToolSpec(
+            "read_doc", lambda args: calls.append(args) or {"ok": True},
+            frozenset({"docs:read"}),
+        )])
+        kernel = JarvisKernel(registry, ExecutionPolicy(frozenset({"docs:read"})), Evaluator(), memory)
+        receipt = kernel.run(Plan("jarvis-p1", "read", (ActionStep("step1", "read_doc", {"path": "a.md"}),)))
+        self.assertEqual(receipt.status, "COMPLETED")
+        self.assertTrue(receipt.verified)
+        self.assertEqual(calls, [{"path": "a.md"}])
+        self.assertEqual(len(memory.records), 1)
+
+    def test_write_and_protected_actions_fail_closed_without_exact_approval(self):
+        from vincent.jarvis import ActionStep, ExecutionPolicy, JarvisKernel, Plan, Risk, ToolRegistry, ToolSpec
+
+        calls = []
+        registry = ToolRegistry([
+            ToolSpec("write_doc", lambda args: calls.append(args), frozenset({"docs:write"}), Risk.WRITE),
+            ToolSpec("deploy", lambda args: calls.append(args), frozenset({"deploy"}), Risk.PROTECTED),
+        ])
+        class Evaluator:
+            def verify(self, plan, results):
+                return True
+
+        policy = ExecutionPolicy(frozenset({"docs:write", "deploy"}), allow_writes=True)
+        kernel = JarvisKernel(registry, policy, Evaluator())
+        write = kernel.run(Plan("jarvis-p2", "write", (
+            ActionStep("write1", "write_doc", {}, idempotency_key="write-once"),
+        )))
+        deploy = kernel.run(Plan("jarvis-p3", "deploy", (
+            ActionStep("deploy1", "deploy", {}, idempotency_key="deploy-once"),
+        )))
+        self.assertEqual(write.reason, "exact_plan_step_approval_required")
+        self.assertEqual(deploy.reason, "exact_plan_step_approval_required")
+        self.assertEqual(calls, [])
+
+    def test_unverified_results_are_not_remembered(self):
+        from vincent.jarvis import ActionStep, ExecutionPolicy, JarvisKernel, Plan, ToolRegistry, ToolSpec
+
+        class Reject:
+            def verify(self, plan, results):
+                return False
+        class Memory:
+            def __init__(self):
+                self.records = []
+            def append_verified(self, record):
+                self.records.append(record)
+
+        memory = Memory()
+        kernel = JarvisKernel(
+            ToolRegistry([ToolSpec("read_doc", lambda args: {"ok": True})]),
+            ExecutionPolicy(), Reject(), memory,
+        )
+        receipt = kernel.run(Plan("jarvis-p4", "research", (ActionStep("step1", "read_doc"),)))
+        self.assertEqual(receipt.status, "UNVERIFIED")
+        self.assertFalse(receipt.verified)
+        self.assertEqual(memory.records, [])
+
+
 if __name__ == "__main__":
     unittest.main()
