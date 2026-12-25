@@ -355,8 +355,11 @@ class PermanentBankRegistry:
         require_pinned_parent: bool = False,
         router_append_init_scale: float = 1e-3,
         router_append_bias_logit: float = -4.0,
+        training_exploration_eps: float = 0.05,
     ) -> dict[str, Any]:
         """Transactionally replace/append neural banks with automatic rollback on failure."""
+        if not 0.0 <= training_exploration_eps < 1.0:
+            raise ValueError("training_exploration_eps must be in [0, 1)")
         if self._rollback_state is not None:
             raise RuntimeError("Banks already applied; call rollback_model() first")
 
@@ -383,6 +386,15 @@ class PermanentBankRegistry:
         saved_replaced: list[tuple[int, int, nn.Module]] = []
         saved_appended: list[tuple[int, int]] = []
         saved_routers: dict[int, nn.Module] = {}
+        orig_training_exploration = {
+            li: (
+                hasattr(layer, "training_exploration_peer_idx"),
+                getattr(layer, "training_exploration_peer_idx", None),
+                hasattr(layer, "training_exploration_eps"),
+                getattr(layer, "training_exploration_eps", None),
+            )
+            for li, layer in enumerate(model.layers)
+        }
 
         # Stage rollback handle immediately so any mid-apply exception restores completely.
         self._rollback_state = {
@@ -392,6 +404,7 @@ class PermanentBankRegistry:
             "saved_replaced": saved_replaced,
             "saved_appended": saved_appended,
             "saved_routers": saved_routers,
+            "orig_training_exploration": orig_training_exploration,
         }
         try:
             for bank in sorted(self.banks.values(), key=lambda b: (b.spec.layer, b.spec.peer_idx)):
@@ -446,6 +459,13 @@ class PermanentBankRegistry:
                 layer.peers.append(bank)
                 if hasattr(layer, "num_peers"):
                     layer.num_peers = len(layer.peers)
+                # The appended peer must see training gradients even while its
+                # low initial router logit keeps it outside the sparse top-k.
+                if hasattr(layer, "set_training_exploration"):
+                    layer.set_training_exploration(expected_idx, training_exploration_eps)
+                else:
+                    layer.training_exploration_peer_idx = expected_idx
+                    layer.training_exploration_eps = float(training_exploration_eps)
                 saved_appended.append((bank.spec.layer, expected_idx))
                 if mutable_peer_ids is not None:
                     mutable_peer_ids.append(bank.spec.source_model)
@@ -461,6 +481,14 @@ class PermanentBankRegistry:
             "total_peers_after": sum(len(l.peers) for l in model.layers),
             "replaced_count": len(saved_replaced),
             "appended_count": len(saved_appended),
+            "training_exploration": {
+                str(li): {
+                    "peer_idx": int(getattr(model.layers[li], "training_exploration_peer_idx", -1)),
+                    "epsilon": float(getattr(model.layers[li], "training_exploration_eps", 0.0)),
+                    "training_only": True,
+                }
+                for li, _ in saved_appended
+            },
             "forward_hooks_registered": 0,
         }
 
@@ -475,6 +503,16 @@ class PermanentBankRegistry:
         for li, old_num in st["orig_num_peers"].items():
             if old_num is not None:
                 model.layers[li].num_peers = old_num
+        for li, (had_idx, old_idx, had_eps, old_eps) in st["orig_training_exploration"].items():
+            layer = model.layers[li]
+            if had_idx:
+                layer.training_exploration_peer_idx = old_idx
+            elif hasattr(layer, "training_exploration_peer_idx"):
+                delattr(layer, "training_exploration_peer_idx")
+            if had_eps:
+                layer.training_exploration_eps = old_eps
+            elif hasattr(layer, "training_exploration_eps"):
+                delattr(layer, "training_exploration_eps")
         for li, old_router in st["saved_routers"].items():
             model.layers[li].router = old_router
         for li, idx, orig_peer in st["saved_replaced"]:
