@@ -280,6 +280,13 @@ class NativeContinuationTests(unittest.TestCase):
             script_sha256="b" * 64,
         ))
 
+
+    def test_factored_retry_rejects_receipts_not_bound_to_latest_parent(self):
+        state = self.state(2, "H-004", status="INCONCLUSIVE")
+        state["last_parent_run_id"] = "51525093693"
+        self.assertIsNone(native_stage_to_run(state))
+        self.assertIsNone(next_stage(state, "51525093693"))
+
 if __name__ == "__main__":
     unittest.main()
 
