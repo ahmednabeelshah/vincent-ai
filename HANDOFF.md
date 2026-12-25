@@ -802,3 +802,12 @@ The matched comparison now explicitly requires native-intelligence score, task a
 - DeepSeek output contribution L2: 0.51175636; Qwen4: 0.28994787. Both outputs finite. INT8 per-channel relative L2 error: DeepSeek gate/up/down 0.00915/0.00916/0.00824; Qwen4 0.01149/0.01056/0.00841. Output hashes and full receipts are in the candidate inventory JSON.
 - Calibration used a d_model=16 synthetic fixture, not parent checkpoint activations. Held-out output cosine was weak (DeepSeek 0.286; Qwen4 0.432), so this is a mechanical adapter smoke test only, not accepted calibration, full model integration, or intelligence evidence. No source router was loaded.
 - Candidate tensors remain ephemeral and non-promotable. Parent manifest bytes, actual Vincent merge table, source-control-token mapping and real paired activations remain blocked by checkpoint custody.
+
+
+### Latest CI closure (2026-12-25 UTC)
+
+- Selective model ingestion [push run 51759073182](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51759073182) and [PR run 51759078634](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51759078634): SUCCESS at code head `5655d43f47a15728ab86529c6d0c135decd7851e`; 23 CPU tests, compileall, real source range extraction, tokenizer byte alignment and real-weight adapter smoke all passed.
+- Compiled artifact cache [51759078667](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51759078667): SUCCESS.
+- Unified workflow [51759078633](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51759078633): SUCCESS for contracts/offline checks. Native continuation and live Inferaft/claim/cycle/propose/test/publish stages skipped.
+- Review gate [51758233049](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758233049): SUCCESS; private archive absent and its integrity step was skipped.
+- Implementation code head `5655d43f47a15728ab86529c6d0c135decd7851e`; current documentation branch head `5bebfac0525c693f63300ae3572c700014257ae7`. PRs #120/#121/#123 remain draft/open.
