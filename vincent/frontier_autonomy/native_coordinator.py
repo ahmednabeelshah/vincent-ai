@@ -168,14 +168,41 @@ def run_native_coordination_step(
     unfreeze_mgr = ProgressiveUnfreezeManager()
     param, parity = unfreeze_mgr.unfreeze_block("block.0.weight", base_state["block.0.weight_q"], base_state["block.0.weight_scale"])
     exp_mgr = NativeExpansionManager(parent_checkpoint_sha256=parent_sha256, hidden_dim=hidden_dim)
-    bank = exp_mgr.add_expansion_bank(bottleneck_dim=max(8, hidden_dim // 4), reason="candidate_overlay")
-    wrapper = NativeExpandableModelWrapper(base_model, param, [bank])
+    prior = recent_metrics or {}
+    has_saved_bank = any(key.startswith("expansion_banks.0.") for key in base_state)
+    bank = None
+    capacity_decision = "HOLD_NO_INDEPENDENT_ACCEPTANCE"
+    if has_saved_bank:
+        bank = exp_mgr.add_expansion_bank(bottleneck_dim=max(8, hidden_dim // 4), reason="restore_existing_candidate_overlay")
+        capacity_decision = "RESTORE_EXISTING_CANDIDATE_OVERLAY"
+    elif (prior.get("scientifically_accepted") is True and prior.get("decision") == "ACCEPT"
+          and int(prior.get("seed_count", 0)) >= 5
+          and all(key in prior for key in ("accuracy_gain_mean", "retention_ce_delta_mean",
+                                           "candidate_examples_per_sec", "baseline_examples_per_sec",
+                                           "candidate_peak_rss_bytes"))):
+        prior_metrics = ExpansionMetrics(
+            intelligence_gain_pp=float(prior["accuracy_gain_mean"]) * 100.0,
+            retention_ce_delta=float(prior["retention_ce_delta_mean"]),
+            template_acc_delta=float(prior["accuracy_gain_mean"]) * 100.0,
+            cpu_tokens_per_sec=float(prior["candidate_examples_per_sec"]),
+            baseline_tokens_per_sec=float(prior["baseline_examples_per_sec"]),
+            peak_rss_bytes=int(prior["candidate_peak_rss_bytes"]),
+        )
+        capacity = AdaptiveCapacityAllocator().evaluate_expansion(
+            prior_metrics,
+            bank_grad_norms=[float(prior.get("grad_norm", 0.1))],
+            bank_saturation=[float(prior.get("saturation", 0.1))],
+        )
+        capacity_decision = capacity.action
+        if capacity.action in {"EXPAND_BANK", "EXPAND_BLOCK"}:
+            bank = exp_mgr.add_expansion_bank(bottleneck_dim=max(8, hidden_dim // 4), reason="independently_accepted_paired_seed_evidence")
+    banks = [bank] if bank is not None else []
+    wrapper = NativeExpandableModelWrapper(base_model, param, banks)
     wrapper_state = wrapper.state_dict()
     for key, value in base_state.items():
         if key in wrapper_state and wrapper_state[key].shape == value.shape:
             wrapper_state[key].copy_(value)
     wrapper.load_state_dict(wrapper_state)
-    prior = recent_metrics or {}
     optimizer, optimizer_policy = select_adaptive_optimizer(
         wrapper.parameters(),
         retention_ce_delta=float(prior.get("retention_ce_delta", 0.0)),
@@ -213,7 +240,7 @@ def run_native_coordination_step(
         baseline_tokens_per_sec=baseline_bench.examples_per_second,
         peak_rss_bytes=0,
     )
-    decision = AdaptiveCapacityAllocator().evaluate_expansion(metrics, bank_grad_norms=[grad_norm], bank_saturation=[min(1.0, grad_norm)])
+    decision = capacity_decision
     q_new, s_new, refreeze_status = unfreeze_mgr.refreeze_block("block.0.weight", retention_ce_delta=max(0.0, retention_ce_delta))
     next_patch = int(active_ver.split(".")[-1]) + 1
     cand_ver = f"v0.0.{next_patch}"
@@ -222,7 +249,7 @@ def run_native_coordination_step(
         modified[f"base_model.{name}"] = value.detach().cpu().clone()
     for name, value in wrapper.fusion_gate.state_dict().items():
         modified[f"fusion_gate.{name}"] = value.detach().cpu().clone()
-    expanded = {f"expansion_banks.0.{k}": v.detach().cpu().clone() for k, v in bank.state_dict().items()}
+    expanded = ({f"expansion_banks.0.{k}": v.detach().cpu().clone() for k, v in bank.state_dict().items()} if bank is not None else {})
     manifest = sync.save_delta_checkpoint(
         version=cand_ver, parent_version=active_ver, modified_tensors=modified,
         expanded_tensors=expanded, optimizer_state=optimizer.state_dict(),
@@ -238,15 +265,15 @@ def run_native_coordination_step(
             "candidate_latency_ms": candidate_bench.mean_latency_ms, "baseline_peak_rss_bytes": baseline_bench.peak_rss_bytes,
             "candidate_peak_rss_bytes": candidate_bench.peak_rss_bytes, "rss_scope": "NOT_MEASURED_ISOLATED",
             "training_examples_per_sec": total_examples / train_seconds, "grad_norm": grad_norm,
-            "allocator_decision": decision.action, "optimizer_policy": optimizer_policy, "scientific_acceptance": False,
+            "allocator_decision": decision, "optimizer_policy": optimizer_policy, "scientific_acceptance": False,
         },
     )
     return {
-        "decision": "CANDIDATE_ONLY" if decision.action != "HOLD" else "HOLD",
+        "decision": "CANDIDATE_ONLY" if decision not in {"HOLD_NO_INDEPENDENT_ACCEPTANCE", "HOLD"} else "HOLD",
         "execution_mode": "synthetic_fixture" if fixture_mode else "authenticated_native",
         "parity_passed": parity.passed, "refreeze_status": refreeze_status, "grad_norm": grad_norm,
         "candidate_version": manifest.version, "training_step": manifest.training_step,
         "heldout_accuracy_gain_pp": accuracy_gain_pp, "retention_ce_delta": retention_ce_delta,
-        "throughput_ratio": throughput_ratio, "optimizer_policy": optimizer_policy, "scientific_acceptance": False,
+        "throughput_ratio": throughput_ratio, "optimizer_policy": optimizer_policy, "capacity_decision": decision, "scientific_acceptance": False,
         "live_promotion_enabled": live_promotion_enabled,
     }
