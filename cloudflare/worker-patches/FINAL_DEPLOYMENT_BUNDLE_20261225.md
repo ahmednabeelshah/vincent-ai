@@ -1,8 +1,8 @@
 # Final Assembled MCP Worker Deployment Bundle — 2026-12-25 UTC
 
-Status: **FULLY ASSEMBLED & TESTED (`7/7` pass, `0` skip, `0` fail)**, **NOT deployed** (Cloudflare token absent in this VM). Zero source-code edits remain for ChatGPT.
+Status: **SOURCE REPAIRS IN PROGRESS; NOT DEPLOYED**. The previously staged version 140 omitted the active scheduled handler. The exact handler was recovered from active version 139 and restored in the candidate source. The checkpoint export dependency is now included in this source tree.
 
-## 1. Exact SHA-256 Digests (`fix/mcp-monitoring-recovery-20261225`)
+## 1. Exact SHA-256 Digests (`fix/mcp-monitoring-recovery-20261225` + checkpoint validation)
 
 | Module | SHA-256 |
 |---|---|
