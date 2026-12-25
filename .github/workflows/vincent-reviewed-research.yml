@@ -39,6 +39,7 @@ jobs:
           assert data.startswith(b'# Databricks notebook source\n')
           actual = hashlib.sha256(data).hexdigest()
           print(f'VERIFIED_NOTEBOOK_SHA256={actual}')
+          # Preserve the exact immutable-source digest in the run receipt.
           assert actual == digest, 'reviewed notebook source digest mismatch'
           compile(data, path, 'exec')
           PY
