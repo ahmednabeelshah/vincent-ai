@@ -111,29 +111,34 @@ def test_native_model_forward_backward_and_resume(tmp_path):
         "block.0.weight_q": torch.randint(-64, 64, (16, 16), dtype=torch.int8),
         "block.0.weight_scale": torch.tensor(0.02, dtype=torch.float32),
     }
-    train_batches = [(torch.randn(4, 16), torch.randn(4, 16)) for _ in range(2)]
-    heldout_batches = [(torch.randn(4, 16), torch.randn(4, 16))]
-    retention_batches = [(torch.randn(4, 16), torch.randn(4, 16))]
+    train_batches = [(torch.randn(4, 16), torch.randint(0, 16, (4,))) for _ in range(2)]
+    heldout_batches = [(torch.randn(4, 16), torch.randint(0, 16, (4,)))]
+    retention_batches = [(torch.randn(4, 16), torch.randint(0, 16, (4,)))]
 
     res1 = run_native_coordination_step(
         work_dir=tmp_path,
-        parent_sha256="deadbeef",
+        parent_sha256="a" * 64,
         base_model=base_model,
         model_tensors=model_tensors,
         train_batches=train_batches,
         heldout_batches=heldout_batches,
         retention_batches=retention_batches,
         live_promotion_enabled=False,
+        fixture_mode=True,
     )
     assert res1["parity_passed"] is True
     assert res1["grad_norm"] > 0.0
     assert res1["training_step"] == 1
     assert res1["live_promotion_enabled"] is False
+    assert res1["execution_mode"] == "synthetic_fixture"
+    assert res1["scientific_acceptance"] is False
+    assert "heldout_accuracy_gain_pp" in res1
+    assert "retention_ce_delta" in res1
 
     # Resume from v0.0.1 and verify training_step increments to 2
     res2 = run_native_coordination_step(
         work_dir=tmp_path,
-        parent_sha256="deadbeef",
+        parent_sha256="a" * 64,
         base_model=base_model,
         model_tensors=model_tensors,
         train_batches=train_batches,
@@ -141,13 +146,14 @@ def test_native_model_forward_backward_and_resume(tmp_path):
         retention_batches=retention_batches,
         resume_from_version="v0.0.1",
         live_promotion_enabled=False,
+        fixture_mode=True,
     )
     assert res2["training_step"] == 2
     assert res2["candidate_version"] == "v0.0.2"
 
     # Evidence-driven discovery responds to retention regression
     hyps = discover_native_hypotheses(2, recent_metrics={"retention_ce_delta": 0.08, "grad_norm": 0.9})
-    assert any(h["mechanism"] == "anchor_retention_regularization_sweep" for h in hyps)
+    assert any(h["mechanism"] == "retention_aware_anchor_sweep" for h in hyps)
 
 
 def test_sole_writer_lease_isolation_and_release(tmp_path):
@@ -226,3 +232,122 @@ def test_fencing_generation_expiry_and_stale_writer_rejection(tmp_path):
         fencing_generation=l2["fencing_generation"],
     )
     assert m.version == "v0.0.1"
+
+
+
+def test_gradient_pressure_alone_never_authorizes_expansion():
+    from vincent.native_expansion import AdaptiveCapacityAllocator, ExpansionMetrics
+    allocator = AdaptiveCapacityAllocator()
+    metrics = ExpansionMetrics(
+        intelligence_gain_pp=0.0,
+        retention_ce_delta=0.0,
+        template_acc_delta=0.0,
+        cpu_tokens_per_sec=100.0,
+        baseline_tokens_per_sec=100.0,
+        peak_rss_bytes=1024,
+    )
+    decision = allocator.evaluate_expansion(metrics, bank_grad_norms=[100.0], bank_saturation=[1.0])
+    assert decision.action == "HOLD"
+
+
+def test_missing_isolated_rss_fails_closed_for_expansion():
+    from vincent.native_expansion import AdaptiveCapacityAllocator, ExpansionMetrics
+    metrics = ExpansionMetrics(2.0, 0.0, 2.0, 100.0, 100.0, 0)
+    decision = AdaptiveCapacityAllocator().evaluate_expansion(metrics, [10.0], [1.0])
+    assert decision.action == "HOLD"
+    assert "Missing independently measured" in decision.reason
+
+
+
+def test_native_mode_rejects_missing_authenticated_manifest(tmp_path):
+    model = nn.Linear(4, 4, bias=False)
+    tensors = {
+        "block.0.weight_q": torch.ones((4, 4), dtype=torch.int8),
+        "block.0.weight_scale": torch.tensor(0.01),
+    }
+    with pytest.raises(PermissionError, match="trusted manifest verifier"):
+        run_native_coordination_step(
+            work_dir=tmp_path,
+            parent_sha256="a" * 64,
+            base_model=model,
+            model_tensors=tensors,
+            train_batches=[],
+            heldout_batches=[],
+            retention_batches=[],
+            fixture_mode=False,
+        )
+
+
+
+def test_adaptive_expansion_requires_prior_paired_seed_acceptance(tmp_path):
+    model = nn.Linear(16, 16, bias=False)
+    tensors = {
+        "block.0.weight_q": torch.randint(-32, 32, (16, 16), dtype=torch.int8),
+        "block.0.weight_scale": torch.tensor(0.01),
+    }
+    train = [(torch.randn(4, 16), torch.randint(0, 16, (4,)))]
+    heldout = [(torch.randn(4, 16), torch.randint(0, 16, (4,)))]
+    result = run_native_coordination_step(
+        work_dir=tmp_path,
+        parent_sha256="b" * 64,
+        base_model=model,
+        model_tensors=tensors,
+        train_batches=train,
+        heldout_batches=heldout,
+        retention_batches=heldout,
+        fixture_mode=True,
+        recent_metrics={
+            "scientifically_accepted": True,
+            "decision": "ACCEPT",
+            "seed_count": 5,
+            "accuracy_gain_mean": 0.02,
+            "retention_ce_delta_mean": 0.001,
+            "candidate_tokens_per_sec": 100.0,
+            "baseline_tokens_per_sec": 100.0,
+            "candidate_peak_rss_bytes": 1024,
+        },
+    )
+    assert result["capacity_decision"] == "EXPAND_BLOCK"
+    assert result["decision"] == "CANDIDATE_ONLY"
+    assert result["scientific_acceptance"] is False
+
+
+def test_task_gated_fusion_and_expansion_bank_forward_backward():
+    from vincent.frontier_autonomy.native_coordinator import NativeExpandableModelWrapper
+    from vincent.native_expansion import ZeroInitResidualBank
+    base = nn.Linear(4, 4, bias=False)
+    param = nn.Parameter(torch.eye(4))
+    bank = ZeroInitResidualBank(hidden_dim=4, bottleneck_dim=2, bank_id=27)
+    model = NativeExpandableModelWrapper(base, param, [bank])
+    inputs = torch.randn(3, 4)
+    output = model(inputs)
+    assert output.shape == (3, 4)
+    output.square().mean().backward()
+    assert model.fusion_gate.weight.grad is not None
+    assert bank.up.weight.grad is not None
+
+
+
+def test_native_coordinator_sequence_forward_backward_with_output_head(tmp_path):
+    model = nn.Linear(4, 4, bias=False)
+    head = nn.Linear(4, 7, bias=False)
+    tensors = {
+        "block.0.weight_q": torch.randint(-32, 32, (4, 4), dtype=torch.int8),
+        "block.0.weight_scale": torch.tensor(0.01),
+    }
+    x = torch.randn(2, 3, 4)
+    y = torch.randint(0, 7, (2, 3))
+    result = run_native_coordination_step(
+        work_dir=tmp_path,
+        parent_sha256="c" * 64,
+        base_model=model,
+        output_head=head,
+        model_tensors=tensors,
+        train_batches=[(x, y)],
+        heldout_batches=[(x, y)],
+        retention_batches=[(x, y)],
+        fixture_mode=True,
+    )
+    assert result["execution_mode"] == "synthetic_fixture"
+    assert result["training_step"] == 1
+    assert result["scientific_acceptance"] is False

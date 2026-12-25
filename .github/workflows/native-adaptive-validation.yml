@@ -1,0 +1,98 @@
+name: Native adaptive research offline validation
+
+on:
+  push:
+    branches:
+      - research/native-adaptive-audit-20261225
+    paths:
+      - 'vincent/neural_fusion/cpu_training.py'
+      - 'vincent/neural_fusion/expanded_fusion.py'
+      - 'vincent/neural_fusion/vincent_native/global_width.py'
+      - 'vincent/neural_fusion/bridge_fold.py'
+      - 'vincent/neural_fusion/compiled_artifact_store.py'
+      - 'vincent/frontier_autonomy/native_coordinator.py'
+      - 'vincent/frontier_autonomy/scientific_evaluation.py'
+      - 'vincent/frontier_autonomy/native_research_lane.py'
+      - 'vincent/frontier_autonomy/runner.py'
+      - 'vincent/native_expansion.py'
+      - 'vincent/progressive_unfreeze.py'
+      - 'vincent/checkpoint_sync.py'
+      - 'tests/test_cpu_training.py'
+      - 'tests/test_bridge_fold.py'
+      - 'tests/test_bridge_fold_cache_minimal.py'
+      - 'tests/test_compiled_artifact_store.py'
+      - 'tests/test_native_expansion_and_sync.py'
+      - 'tests/test_native_scientific_and_lane.py'
+      - 'cloudflare/worker-patches/checkpoint-authz.mjs'
+      - 'tests/checkpoint-authz.test.mjs'
+      - 'cloudflare/worker-patches/checkpoint-read-only.mjs'
+      - 'tests/checkpoint-read-only.test.mjs'
+      - 'docs/research_intelligence/CHECKPOINT_OAUTH_AUTHORIZATION_REPAIR_20261225.md'
+      - '.github/workflows/native-adaptive-validation.yml'
+  pull_request:
+    paths:
+      - 'vincent/neural_fusion/cpu_training.py'
+      - 'vincent/neural_fusion/bridge_fold.py'
+      - 'vincent/neural_fusion/compiled_artifact_store.py'
+      - 'vincent/frontier_autonomy/native_coordinator.py'
+      - 'vincent/frontier_autonomy/scientific_evaluation.py'
+      - 'vincent/frontier_autonomy/native_research_lane.py'
+      - 'vincent/native_expansion.py'
+      - 'vincent/progressive_unfreeze.py'
+      - 'vincent/checkpoint_sync.py'
+      - 'tests/test_cpu_training.py'
+      - 'tests/test_bridge_fold.py'
+      - 'tests/test_bridge_fold_cache_minimal.py'
+      - 'tests/test_compiled_artifact_store.py'
+      - 'tests/test_native_expansion_and_sync.py'
+      - 'tests/test_native_scientific_and_lane.py'
+      - 'cloudflare/worker-patches/checkpoint-authz.mjs'
+      - 'tests/checkpoint-authz.test.mjs'
+      - 'cloudflare/worker-patches/checkpoint-read-only.mjs'
+      - 'tests/checkpoint-read-only.test.mjs'
+      - 'docs/research_intelligence/CHECKPOINT_OAUTH_AUTHORIZATION_REPAIR_20261225.md'
+      - '.github/workflows/native-adaptive-validation.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-adaptive-validation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  offline-native-fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+          cache: pip
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: ahmednabeelshah/vincent-ai
+          ref: 957dec79aaf5c074a188f443831b72f6526f76b5
+          path: v9b-engine
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Install CPU-only test dependencies
+        run: |
+          python -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+          python -m pip install --disable-pip-version-check numpy==2.2.3 pytest==8.3.5 safetensors==0.5.3
+      - name: Run native architecture, checkpoint and scientific fixtures
+        env:
+          PYTHONPATH: ${{ github.workspace }}/v9b-engine:${{ github.workspace }}
+          CUDA_VISIBLE_DEVICES: ''
+          OMP_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+        run: |
+          python -m pytest -q tests/test_cpu_training.py tests/test_bridge_fold.py tests/test_bridge_fold_cache_minimal.py tests/test_compiled_artifact_store.py tests/test_native_expansion_and_sync.py tests/test_native_scientific_and_lane.py
+      - name: Test checkpoint OAuth claim projection
+        run: node --test tests/checkpoint-authz.test.mjs tests/checkpoint-read-only.test.mjs

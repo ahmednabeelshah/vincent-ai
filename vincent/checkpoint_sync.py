@@ -19,6 +19,7 @@ import io
 import json
 import os
 import re
+import random
 import time
 import uuid
 from contextlib import contextmanager
@@ -72,7 +73,7 @@ def _tensor_dict_sha256(tensors: Dict[str, torch.Tensor]) -> str:
         t = tensors[key].detach().cpu().contiguous()
         h.update(str(t.dtype).encode("utf-8"))
         h.update(str(tuple(t.shape)).encode("utf-8"))
-        h.update(t.numpy().tobytes())
+        h.update(t.reshape(-1).view(torch.uint8).numpy().tobytes())
     return h.hexdigest()
 
 
@@ -92,15 +93,42 @@ def _deserialize_obj(data: bytes) -> Any:
 
 
 def capture_rng_state() -> Dict[str, Any]:
-    """Capture CPU (and CUDA if available) RNG state for exact continuation."""
-    state: Dict[str, Any] = {"torch_cpu": torch.get_rng_state()}
+    """Capture Python, NumPy and Torch RNG states for durable CPU continuation."""
+    state: Dict[str, Any] = {"torch_cpu": torch.get_rng_state(), "python_random": random.getstate()}
+    try:
+        import numpy as np
+        name, keys, pos, has_gauss, cached = np.random.get_state()
+        state["numpy_random"] = {
+            "algorithm": name,
+            "keys": torch.as_tensor(keys.astype("int64")),
+            "position": int(pos),
+            "has_gauss": int(has_gauss),
+            "cached_gaussian": float(cached),
+        }
+    except ImportError:
+        state["numpy_random"] = None
     if torch.cuda.is_available():
         state["torch_cuda_all"] = torch.cuda.get_rng_state_all()
     return state
 
 
 def restore_rng_state(state: Dict[str, Any]) -> None:
-    """Restore CPU (and CUDA if available) RNG state."""
+    """Restore Python, NumPy and Torch RNG states when present."""
+    if "python_random" in state:
+        random.setstate(tuple(state["python_random"]))
+    numpy_state = state.get("numpy_random")
+    if numpy_state:
+        try:
+            import numpy as np
+            np.random.set_state((
+                str(numpy_state["algorithm"]),
+                numpy_state["keys"].cpu().numpy().astype("uint32"),
+                int(numpy_state["position"]),
+                int(numpy_state["has_gauss"]),
+                float(numpy_state["cached_gaussian"]),
+            ))
+        except ImportError:
+            raise RuntimeError("NumPy RNG state exists but NumPy is unavailable")
     if "torch_cpu" in state:
         torch.set_rng_state(state["torch_cpu"])
     if "torch_cuda_all" in state and torch.cuda.is_available():

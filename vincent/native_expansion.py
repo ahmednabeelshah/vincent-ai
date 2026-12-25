@@ -105,6 +105,15 @@ class AdaptiveCapacityAllocator:
         bank_saturation: Sequence[float],
     ) -> ExpansionDecision:
         """Decide whether to expand, hold, or prune based on measured signals."""
+        if metrics.peak_rss_bytes <= 0 or metrics.baseline_tokens_per_sec <= 0 or metrics.cpu_tokens_per_sec <= 0:
+            return ExpansionDecision(
+                action="HOLD",
+                target_bank_id=None,
+                added_params=0,
+                reason="Missing independently measured CPU throughput or peak RSS",
+                score=0.0,
+            )
+
         if not metrics.within_memory_budget:
             return ExpansionDecision(
                 action="HOLD",
@@ -149,13 +158,13 @@ class AdaptiveCapacityAllocator:
         best_idx = max(range(len(scores)), key=lambda i: scores[i])
         best_score = scores[best_idx]
 
-        if metrics.intelligence_gain_pp >= self.min_intelligence_gain_pp or best_score > 0.5:
+        if metrics.intelligence_gain_pp >= self.min_intelligence_gain_pp and metrics.template_acc_delta >= self.min_intelligence_gain_pp:
             action = "EXPAND_BANK" if best_score > 1.0 else "EXPAND_BLOCK"
             return ExpansionDecision(
                 action=action,
                 target_bank_id=best_idx,
-                added_params=0,  # populated upon materialization
-                reason="Measured intelligence/saturation justifies capacity growth",
+                added_params=0,
+                reason="Independent held-out task-accuracy gain and resource gates justify capacity growth",
                 score=best_score,
             )
 

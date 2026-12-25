@@ -628,3 +628,130 @@ A read-only `vincent_general_review_file` attempt against FPOC branch head `4bc0
 ### AntiGravity checkpoint schema review response (2026-12-24 IST)
 
 AntiGravity replied on issue #86 in comment 8035092026: it confirms checkpoint schema v2 and `DeltaVolumeStorageAdapter` / Files API 2.0 pointer-fallback compatibility, with 26/26 local tests passing. It explicitly preserves live promotion disabled, H004/H006, Claude's Volume, and original checkpoints. This closes the schema-v2 compatibility review gate for PR #95. It does **not** identify the exact native-controller invocation point, confirm that the immutable native base/manifest is present in the dedicated Volume, or identify the sole writer/lease. Those questions were repeated in issue #86 comment 8035217746. PR #95 remains draft; no controller wiring, base upload, native delta upload, or competing Databricks CPU job has occurred.
+
+
+## Native Adaptive Research Implementation (2026-12-25)
+
+Branch: `research/native-adaptive-audit-20261225`, PR #107. Owner explicitly authorized native source, evaluator, test, configuration, workflow, AGENTS and HANDOFF edits on this isolated branch. This does not authorize checkpoint payload reads, Databricks submissions, live compute, checkpoint promotion, production deployment, or merge to main.
+
+### Implemented in this branch
+- `vincent/frontier_autonomy/scientific_evaluation.py`: top-1 task accuracy, independent retention token CE, repeated inference latency/throughput, optional isolated-process peak RSS callback, paired-seed 95% t intervals and fail-closed acceptance (minimum five unique seeds, practical effect, retention, throughput and memory gates).
+- `vincent/frontier_autonomy/native_coordinator.py`: explicit fixture/native provenance gate; task-gated residual fusion, interference penalty, cross-entropy training, progressive unfreeze/refreeze, optimizer policy, matched pre/post diagnostic throughput, full candidate model/fusion/bank state persistence. A single run always writes an unaccepted candidate; no fabricated acceptance receipt.
+- `vincent/native_expansion.py`: gradient/saturation cannot authorize expansion alone; requires independent held-out accuracy and measured resource metrics, otherwise HOLD.
+- `vincent/checkpoint_sync.py`: Python, NumPy and Torch RNG state capture/restore for durable continuation; existing immutable delta, SHA-256, writer lease, CAS and promotion guards remain fail-closed.
+- `vincent/frontier_autonomy/native_research_lane.py`: adapter-driven 15-minute orchestration, shared Inferaft quota snapshot requirement, existing DeepSeek route only, campaign exclusion, CPU lease checks, fingerprint deduplication, independent evaluation, candidate-only persistence and Telegram reporting. Offline end-to-end adapters are testable; live DeepSeek/CPU adapter binding is not yet live verified.
+- Added `tests/test_native_scientific_and_lane.py` and expanded `tests/test_native_expansion_and_sync.py` for metrics, paired-seed gates, orchestration, deduplication, RNG restoration and expansion rejection.
+
+### Evidence boundary and remaining blockers
+- GitHub Actions run 51711907799 passed 26 synthetic CPU fixture tests on commit 214c4f0643722c64d4b11ecb33572c3578f1bb52. No actual native checkpoint was accessed or trained.
+- Isolated peak RSS is required by the acceptance API. If no independent per-arm RSS callback is supplied, RSS is explicitly NOT_MEASURED_ISOLATED and the expansion allocator returns HOLD.
+- A paired-seed scientific ACCEPT is a gate result only; promotion remains separately authorized and disabled by default.
+- Databricks diagnostic still reports checkpoint scope present but dedicated checkpoint permission absent. Exact recovery: grant the exact Vincent service principal `READ_VOLUME`, `USE_CATALOG`, and `USE_SCHEMA` on the existing checkpoint volume (do not grant write unless separately approved); refresh the scoped OAuth token; verify the dedicated checkpoint permission claim using the checkpoint authorization diagnostic; then verify immutable release/manifest identity through the authorized read-only route. Do not attempt payload reads until that diagnostic confirms permission and the owner-authorized path is explicit. No Databricks job or checkpoint read was submitted in this work.
+- Existing 5-minute controller is unchanged. The 15-minute native lane orchestration contract and offline path are implemented, but production scheduler binding and live DeepSeek researcher adapter remain NOT LIVE VERIFIED. No separate scheduler or quota was created.
+- Claude experiments and AntiGravity-owned PR #102/self-modification remain untouched. No live compute, checkpoint write/promotion, merge, deployment or additional expenditure occurred.
+
+
+### Implementation follow-up (2026-12-25)
+- Added exact-answer/rubric reasoning task scoring and wired it as an option into paired-seed matched control/treatment evaluation. Student-t critical values are conservative across seed counts; retention CE and retention-accuracy noninferiority are both checked.
+- Adaptive fusion is task-conditioned and has a branch-interference penalty. The coordinator no longer adds expansion banks unconditionally: new banks require a prior independently accepted result with at least five seeds, a meaningful accuracy effect, retention/throughput evidence and independently measured peak RSS. Existing saved candidate overlays are restored. Single-run output is always `scientific_acceptance=false`.
+- The 15-minute lane now enforces the shared 5,000,000 daily / 2,000,000 rolling-five-hour caps, excludes Claude/AntiGravity/DeepSeek active campaigns, persists the DeepSeek claim cooldown, deduplicates fingerprints, resumes pending experiments through an injected recovery adapter, and reports holds/recovery/completion through Telegram adapter. Offline tests use synthetic callbacks only.
+- Existing unified PR workflow contracts now run both native regression test files. A dedicated pull-request-only CPU validation workflow is also included; no new scheduled workflow or controller cadence was added. The existing 5-minute controller remains unchanged. Current GitHub Actions receipts observed during this session were for an earlier head and did not execute these latest tests; do not claim CI passed until a run at the final PR head is successful.
+- Native checkpoint access remains blocked: diagnostic reports checkpoint scope claim but no dedicated permission claim. No payload read, Databricks submit, native training, promotion, merge or deployment occurred. ₹0 additional spend; Claude and AntiGravity workstreams unchanged.
+
+
+### Verification status correction (2026-12-25)
+The new native tests have been authored and wired into PR CI, but no successful Actions run at the final branch head has been observed. Treat all new code as IMPLEMENTED, not TESTED, until a run against the final head completes successfully. Earlier Actions run 51710566929 used an earlier commit and did not include the new native test command; run 51710559919 failed its unrelated reviewed-notebook trailer gate. No native test pass or live verification is claimed.
+
+
+### Final verification receipt (2026-12-25)
+- Native adaptive offline validation run 51711907799: SUCCESS, 26 passed in 2.56s, CPU-only PyTorch 2.6.0, NumPy 2.2.3, pytest 8.3.5. Tested commit: `214c4f0643722c64d4b11ecb33572c3578f1bb52`.
+- Coverage includes task and sequence token CE, exact/rubric reasoning scoring, paired-seed acceptance/rejection, matched control/treatment, isolated RSS callback, forward/backward/optimizer fixture integration, expansion evidence gate, Python/NumPy/Torch RNG restoration, lane cadence/quota/campaign/dedup/recovery, shared Inferaft adapter, Telegram sanitization, and runner state persistence.
+- Reviewed-research workflow run 51711907770 failed its separate exact immutable CPU notebook review-trailer step and skipped notebook-specific regression/admission checks. No notebook submission was intended; no review gate was bypassed.
+- Code is TESTED on synthetic CPU fixtures only. Native weights remain NOT LIVE VERIFIED; no native scientific acceptance or intelligence improvement is claimed.
+
+
+## CPU-optimized native training continuation (2026-12-25)
+
+Branch: `research/native-adaptive-audit-20261225`, PR #107. The five Issue #108 research artifacts were retrieved and read. See `docs/research_intelligence/CPU_NATIVE_TRAINING_IMPLEMENTATION_20261225.md` for the method matrix and measured/estimated evidence separation.
+
+### Recovered Claude receipts
+- Batch 2 run `422269984476165`, job `802778021441688`, terminal SUCCESS, CPU-only, 31,920.7s. Report: `RESEARCH_CONTROLLER_CPU_V1_COMPLETE`; `quality_claim_allowed=false`; `promotion_allowed=false`; no completed candidates; one work unit remaining. Four work units show 500/1,000/1,000/750 steps and 20.985-28.919 s/step. No claim of improvement.
+- H-003 native baseline receipt: 645/645 tensors restored, six matched prompts with exact logits/generated IDs, 12/176 exact answers, zero checkpoint writes. Selective inference route 0.5829x, slower than reference.
+- Run `986995079637521` actual-parent bridge-fold parity: batch 4 3.029x and batch 16 7.307x for fold/gradient computation; gradient relative L2 1.23e-6 / 3.03e-6, update relative L2 4.94e-5 / 1.38e-4. No optimizer steps, so not end-to-end training acceleration.
+- Run `508726587682215`: actual model, seed 1, 250 steps, 28.406s/step, 9,538.7s total. Run `980896789588517`: actual model, seed 0, 250 steps, 7.385s/step, 2,115.2s total. These are unmatched seeds and cannot establish a causal speedup or quality comparison. The Issue #108 2.88x folded candidate missed preregistered trajectory tolerance.
+- Run `624421911137904`: actual parent restore/parity, 645/645 inventory, parent/frozen unchanged, zero checkpoint writes and zero optimizer steps.
+
+### New CPU training implementation
+- Added `vincent/neural_fusion/cpu_training.py`: thread-pool configuration, foreach AdamW fallback with FP32 master weights, BF16 parity-and-speed gate, four-arm staged benchmark, exact 50-step screening, at least five matched validation seeds, training time/TPS/RSS/reasoning/held-out/retention CE/gradient/checkpoint metrics, and positive paired quality gain per CPU-hour selection. Optimized runtime is compared with the original runtime for the same learning objective; memory is gated on the same basis.
+- Added `tests/test_cpu_training.py`; expanded `.github/workflows/native-adaptive-validation.yml` to test the CPU harness, full-topology bridge folding, persistent artifact cache and existing native scientific/lane tests.
+- Existing `BridgeFolder` already implements exact chain-rule training folds and uses the persistent content-addressed cache when configured. BF16 remains gated, not enabled by default. Sparse gradients, direct folded-matrix optimization, ternary conversion and custom C/AVX extensions were not selected. Inference speedups are not training speedups.
+
+### Permission, custody and controller boundaries
+- Fresh Databricks capabilities: checkpoint scope present but dedicated permission claim absent. The authorized checkpoint permission diagnostic returned `file_access_attempted=false`; recheck still reports `checkpoint_permission_in_token=false`. No Unity Catalog GRANT/admin mutation is exposed by the connected tool surface.
+- CPU workload `research-cpu-v1` does not require the checkpoint permission claim, but still requires exact owner-reviewed notebook, pinned CI/review digest, PREPARE READY, shared lease/quota and separate submit authorization. No job was submitted.
+- Synthetic Files API 2.0 receipts 51589805017/51590262973 prove only synthetic object CAS and cross-run restore. Native base presence/lineage in `/Volumes/workspace/default/vincent_checkpoint_sync` is not proven; no native delta was uploaded.
+- Existing five-minute controller remains the external-coding lane. The 900-second native research lane and durable runner adapters are implemented/offline-tested, but live adapter binding is held until the workflow can prove Claude/AntiGravity/DeepSeek campaign state and shared CPU lease. No second scheduler or quota was created.
+- No Databricks compute, native payload read/write, training submission, checkpoint promotion, production deployment, merge or additional spend. No native scientific acceptance.
+
+
+## Final CPU training integration and validation (2026-12-25)
+
+- `FoldedCPUTrainer` is now integrated into `run_native_coordination_step`. It runs each objective through exact BridgeFolder fold/backward/unfold, validates finite gradients, applies the selected optimizer, and closes the folder before evaluation or checkpoint serialization.
+- The native coordinator uses foreach CPU AdamW/SGD. Optimizer restore preserves the current CPU foreach policy instead of silently accepting a scalar policy from an older optimizer state.
+- The native coordinator persists derived folded artifacts in the separate `work_dir/compiled-artifacts` content-addressed cache. This is derived compute state, not a checkpoint or weight destination.
+- Training duration, sequence-token throughput and process high-water RSS are now reported separately from inference throughput. RSS is labelled `PROCESS_HIGH_WATER_NOT_ISOLATED`; it must not be represented as an isolated per-arm memory measurement.
+- The four-arm harness now requires SHA-256 parent and data-order digests, screens all arms for exactly 50 steps, validates at least five matched seeds, applies a Bonferroni familywise 95% confidence interval, compares runtime variants within the same learning objective, and rejects mismatched parents/data order. It selects positive reasoning/held-out gain per measured CPU-hour, not speed alone.
+- Offline CPU fixture validation on the latest code: 65 passed in 9.44s (run `51717974884`). Persistent cache contracts: 2 passed (run `51717981287`). Unified continuous research workflow: SUCCESS (run `51717981231`); offline external-coding isolation, admission and publish/receipt passed. Live Inferaft verification and native continuation admission were skipped, not bypassed.
+- Reviewed-research workflow `51717154411` remains failed at the required `Vincent-Review` notebook trailer gate. This PR contains no Databricks notebook submission; the gate was not bypassed.
+- These tests include synthetic small-model training and scaled full-topology fixtures. They do not constitute live 617,426,443-coefficient training or scientific acceptance.
+
+
+### Final benchmark safety refinement
+
+The benchmark receipt now requires `rss_scope=ISOLATED_ARM` in addition to positive peak RSS, immutable-parent digest and matched data-order digest. Process high-water RSS from the native coordinator is explicitly rejected as an isolated per-arm measurement. The real tiny CPU fixture executed the four 50-step screening arms but was correctly held before validation because its RSS was process-wide, not isolated. Deterministic synthetic receipts test the matched-seed/familywise selection logic; no native multi-seed benchmark or scientific acceptance is claimed.
+
+Final branch validation: 65 passed in 9.44s (run 51717974884); 2 persistent-cache tests passed in 0.95s (run 51717981287); unified continuous research workflow succeeded (run 51717981231). The reviewed-research notebook trailer gate remains failed because no notebook was submitted and no review trailer was fabricated.
+
+
+## Native checkpoint authorization and live validation continuation (2026-12-25)
+
+### Repository and CI verification
+- Recovered PR #107 at source head `8734c18dbe0bae9f59feeb05a179735c3fc7ebaf`, branch `research/native-adaptive-audit-20261225`. PR remains open, draft, mergeable and unmerged.
+- Independently inspected `cpu_training.py`, `bridge_fold.py`, `native_coordinator.py`, `scientific_evaluation.py`, `checkpoint_sync.py`, `native_research_lane.py`, tests and the reviewed-research workflow.
+- GitHub Actions `51718221387`: CPU-only PyTorch 2.6.0 suite **65 passed in 9.12s**. It covers CPU training, bridge folding, cache contracts, native expansion/sync, scientific evaluation and research-lane adapters.
+- GitHub Actions `51718221405`: compiled-artifact cache suite ran 14 tests (2.46s) plus bridge-fold cache suite 2 tests (1.01s). These test files are also in the 65-test suite, so they are overlapping reruns, not two additional unique tests. Correct unique count: **65, not 67**.
+- GitHub Actions `51718221390`: unified workflow SUCCESS; five jobs executed successfully and three live/native jobs were skipped. Skipped is not a pass or an admission.
+- These PR checks used GitHub's PR merge checkout `7a2329b83b6d34df97727c154fdeb1dd39a91468`, whose head was `8734c18dbe0bae9f59feeb05a179735c3fc7ebaf`.
+- Reviewed-research workflow still fails its authentic `Vincent-Review` trailer requirement. No trailer was fabricated and no gate was bypassed.
+
+### Implementation review
+- Bridge folding is exact by associativity for the supported SiTU/SwiGLU/matrix-projection/linear-slice branches. Backward gradients are reconstructed into the original trainable bridge weights by the chain rule. Norm-spectral paths remain unchanged; unknown branches and unsupported bridge structures fail closed.
+- `FoldedCPUTrainer` performs fold/forward/backward/unfold, checks finite gradients, applies CPU optimizer updates and restores original forwards on close. CPU foreach AdamW/SGD and foreach-policy-preserving optimizer-state restore are present. FP32 remains default; BF16 requires numerical parity and measured speed admission.
+- The content-addressed cache stores derived folded artifacts separately from model weights. Checkpoint synchronization code hashes reconstructed weights, optimizer bytes and RNG bytes; restore returns optimizer and RNG state, and native coordinator restores RNG and optimizer policy.
+- Four-arm benchmark selector implements a 50-step screen, at least five matched validation seeds, parent/data-order digests, Bonferroni familywise 95% CI, separate reasoning/held-out/retention metrics, gradient parity, checkpoint integrity and per-arm isolated RSS. The actual tiny CPU fixture was correctly held because it reported process-wide high-water RSS, not isolated per-arm RSS. The harness is callback-driven; no native dataset/model arm adapter or reviewed CPU notebook exists yet. No matched native benchmark or scientific intelligence improvement has been accepted.
+
+### Databricks authorization and custody
+- Capabilities confirm free CPU workload `research-cpu-v1`, zero timeout, execution scope verified, and no requirement for the dedicated checkpoint permission claim on the CPU job route. It still requires an owner-pushed immutable CPU notebook, authentic trailer/digest, successful pinned review CI, and `vincent_general_cpu_prepare` returning READY before submit.
+- The checkpoint diagnostic reports `scope_verified=true`, `execute_scope_preserved=true`, `file_access_attempted=false`; capability read after the diagnostic still reports `checkpoint_permission_in_token=false`. No payload read/write was attempted.
+- Exact checkpoint service principal: `vincent-checkpoint-sync`. Dedicated target: `/Volumes/workspace/default/vincent_checkpoint_sync` (catalog `workspace`, schema `default`, volume `vincent_checkpoint_sync`). Prior handoff reports grants, but effective current grants and the permission claim are not verified. The connected MCP surface has no Unity Catalog grant/ACL action.
+- Required administrator action: verify effective `USE CATALOG` on `workspace`, `USE SCHEMA` on `workspace.default`, and `READ VOLUME` on `workspace.default.vincent_checkpoint_sync` for `vincent-checkpoint-sync`; then refresh/reauthorize that principal's scoped OAuth token and rerun checkpoint authorization. Do not send credentials in chat or commit them. `WRITE VOLUME` is not needed for read-only custody verification and must not be used until immutable native base custody is proven.
+- Synthetic Files API 2.0 receipts `51589805017` and `51590262973` verify synthetic CAS/cross-job restore only. They do not prove native base presence or lineage in the dedicated Volume.
+- Existing native receipts checked: `808991048458593` terminal SUCCESS, 250 steps, actual-model flag, parent unchanged/write-denied, but quality claim and promotion disabled; `39352129256235` terminal report `HOLD_actual_checkpoint_restore_RuntimeError`, zero optimizer steps; `422269984476165` terminal controller success but no completed candidates, one work unit remaining, quality/promotion disabled. Prior runs `508726587682215`, `980896789588517`, and `624421911137904` retain their documented unmatched-seed or zero-optimizer-step limitations. No new Databricks run was submitted.
+
+### Duplicate prevention and autonomous lane
+- Latest registered runs checked (`808991048458593`, `715219516282053`, `39352129256235`, `422269984476165`) are terminal. Connection probe shows `visible_active_count=0` but `global_visibility_attested=false`; account-wide absence of an active Batch 3 cannot be asserted. No Batch 3 was submitted by this workstream. Before any future submit, require fresh global campaign visibility and the shared CPU lease/admission to rule out duplication with the primary ChatGPT account and Claude/AntiGravity.
+- The 15-minute native lane is implemented and offline-tested. It uses the existing Inferaft DeepSeek client/ledger adapters, a 900-second minimum cadence, 5M daily and 2M rolling-five-hour caps, active-campaign checks, CPU lease checks, deduplication, recovery and candidate-only persistence. Live adapter binding, quota snapshot, global campaign visibility and lease are not verified; no live DeepSeek call or quota reservation occurred.
+- No Databricks job, checkpoint read/write, checkpoint promotion, merge, deployment, new scheduler or spend occurred.
+
+## MCP checkpoint OAuth authorization repair (2026-12-25)
+
+- PR #107 branch `research/native-adaptive-audit-20261225` now contains `cloudflare/worker-patches/checkpoint-authz.mjs`, five Node tests, and `docs/research_intelligence/CHECKPOINT_OAUTH_AUTHORIZATION_REPAIR_20261225.md`.
+- Deployed Worker independently inspected through Cloudflare API: `vincent-general-mcp`, deployment `284ba279-afce-4649-a58c-5a80b51e4d3d`, version `e25953dd-14d1-46a7-9153-21c059b05f1b` at 100%.
+- Confirmed claim mismatch: the Worker authenticates the dedicated `vincent:checkpoint:read` OAuth scope in the signed `scope` claim. Its separate diagnostic `checkpoint_permission_in_token` checks Auth0's optional standard `permissions[]` RBAC claim. The checkpoint consent tool checks the verified scope plus the existing execute scope, not `permissions[]`. Live diagnostics: `scope_verified=true`, `execute_scope_preserved=true`, `file_access_attempted=false`; capabilities show scope present and RBAC permissions claim absent.
+- Auth0 documents that custom API access tokens omit `permissions[]` by default; the API RBAC and `Add Permissions in the Access Token` settings control that claim. Current connected tools cannot inspect/change Auth0 API settings or assign user permissions. No Auth0 setting was changed and no additional Databricks grant/MCP reconnect was requested.
+- Critical second finding: deployed General MCP bundle has no Files API directory/file reader. `VINCENT_CHECKPOINT_EXPORT_CLIENT_ID/SECRET` bindings are present but unused by deployed modules. `vincent_general_checkpoint_authorize` is diagnostic-only and never reads bytes. Thus the current Worker cannot yet perform the requested actual checkpoint read, regardless of the claim projection.
+- Isolated patch helper reports scope, RBAC claim presence and verified authorization separately; it does not manufacture a JWT claim or bypass signature/scope validation. Five Node tests cover scope-only, unverified scope, permissions-only, both claims and malformed types. CI runs these tests.
+- Remaining protected operations: (1) inspect/enable the correct Auth0 API RBAC + Add Permissions setting and ensure the owner identity is assigned `vincent:checkpoint:read`, then reauthorize once; (2) implement/review and deploy the read-only Files API adapter using the dedicated service principal. Production Worker deployment is not performed without approval.
+- No checkpoint bytes read or written; no immutable parent custody, checkpoint integrity or restoration claim; no Databricks job submitted; no CPU workstream, Claude, AntiGravity or main branch changed. Free CPU workload remains available independently of checkpoint claim.
+
+- Follow-up implementation on PR #107: added a pure Worker claim-projection helper and bounded read-only Databricks Files API adapter pinned to `/Volumes/workspace/default/vincent_checkpoint_sync`. Adapter requests `files:read` (not `all-apis`), uses only GET for directory/manifest access, rejects traversal and non-JSON paths, caps metadata reads at 1 MiB / 4 MiB, hashes manifest bytes and emits only whitelisted metadata. Nine mocked Node tests pass locally. No live Databricks read or Worker deployment occurred. Databricks documents `:read` as GET/HEAD-only; Files API may incur transfer charges, so live read stays blocked pending confirmed ₹0 cost and approved production deployment.
