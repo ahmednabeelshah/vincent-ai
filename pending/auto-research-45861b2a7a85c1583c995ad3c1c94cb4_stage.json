@@ -1,0 +1,26 @@
+{
+  "analysis": "1. **Exact measurable bottleneck**\n   - In `DecoderLM.trunk`, every forward runs a Python-level layer loop with `i % nb` indexing. For MoE configurations it also rebuilds the MoE FFN list (`isinstance` scan over blocks) and computes `sum(m.aux ...) / len` plus `torch.stack([...]).max()` on every call.\n   - In `DecoderLM.forward`, every call allocates `self._valid = ids != PAD` even for dense `DecoderLM` instances that never consume `_valid`; subclasses such as `MoDLM` and `LoopedACTLM` do consume it.\n   - This is redundant allocation/Python dispatch overhead, not an O(n\u00b2) step. The measurable question is whether that overhead is a meaningful fraction of full-suite CPU wall time on the tiny models used by the tests.\n\n2. **Concrete baseline target**\n   - Paired baseline/candidate measurement on the immutable CPU suite: candidate must achieve **\u226510% reduction in full-suite wall time** under identical threads, seeds, and ordering, with all tests passing.\n   - There is no reproducible failure in the supplied scope, so the failure-to-pass gate does not apply. The expected effect is not claimed until measured; if the paired ratio does not clear 1.10, the hypothesis is falsified and the change should not be accepted.\n\n3. **Invariants and edge cases**\n   - Preserve `model(ids) -> logits [B,T,V]`, `aux_loss`, `c`/`LossShim`, `stats()`, `compute_scale()`, parameter count, state-dict keys, and all preset construction behavior.\n   - Preserve bitwise/atol-identical logits, gradients, causal masking, PAD handling, training/eval behavior, and deterministic seeding.\n   - Preserve exact block execution order, `pattern` cycling, `unique_blocks` sharing, MoE aux-loss averaging, and `expert_load_max` semantics/order.\n   - Edge cases that must remain identical: `n_experts == 0` vs `> 0`; no PAD vs all PAD; variable `T` and `B`; `unique_blocks == 1` with `layers > 1`; tied and factorized heads; subclasses inheriting `forward`/`trunk`; device and dtype transitions; any post-construction mutation of `blocks` or `cfg` must not silently use stale metadata.\n\n4. **Distinct alternative hypothesis**\n   - If per-forward Python scan/allocation is not large enough to clear 10%, the next falsifiable hypothesis is that repeated allocation of position-index tensors (`arange`/`expand`) in `DecoderLM.forward` dominates the small-model forward path, and that safe reuse/caching keyed by length and device reduces suite wall time by \u226510%. It fails if tensor kernels/backward/optimizer dominate, or if caching changes device/stream/dynamic-shape behavior.",
+  "base_sha": "b4e743093aa7699e3908c4ab9c15bb14ce6a6d29",
+  "models": {
+    "coding": "openrouter/free",
+    "reasoning": "deepseek-v4.1-flash"
+  },
+  "policy_sha256": "206f61b961ae0321d42692a7114f2bab92839da48fe78710a6887cf7bcd6cf58",
+  "saved_at": 1798201304,
+  "schema_version": 1,
+  "stage": "generation",
+  "static_validation_passed": false,
+  "task_id": "auto-research-45861b2a7a85c1583c995ad3c1c94cb4",
+  "usage": {
+    "coding": {
+      "completion_tokens": 10681,
+      "prompt_tokens": 17721,
+      "requests": 2
+    },
+    "reasoning": {
+      "completion_tokens": 3274,
+      "prompt_tokens": 8136,
+      "requests": 1
+    }
+  }
+}

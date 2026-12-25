@@ -1,10 +1,5 @@
 {
-  "active": {
-    "claimed_at": 1798200870.4780276,
-    "expires_at": 1798204470.4780276,
-    "run_id": "51783366326",
-    "task_id": "auto-research-45861b2a7a85c1583c995ad3c1c94cb4"
-  },
+  "active": null,
   "entries": {
     "0b7c95bf4d91552b124341eecb3bcb85b496273d9647ffde12469f10ecafde44": {
       "error_code": "PATCH_VALIDATION",
@@ -248,20 +243,20 @@
       "updated_at": 1798115489
     },
     "auto-research-45861b2a7a85c1583c995ad3c1c94cb4": {
-      "error_code": "CYCLE_DEADLINE",
+      "error_code": "CYCLE_BUDGET_REACHED",
       "failure_diagnostics": {
-        "error_category": "CONTEXT",
+        "error_category": "QUOTA",
         "model_usage": {
           "by_model": {
             "deepseek-v4.1-flash": {
-              "input_tokens": 25766,
-              "output_tokens": 11699,
-              "requests": 3
+              "input_tokens": 45023,
+              "output_tokens": 5322,
+              "requests": 5
             },
             "unknown": {
-              "input_tokens": 8153,
-              "output_tokens": 8192,
-              "requests": 1
+              "input_tokens": 27522,
+              "output_tokens": 10681,
+              "requests": 3
             }
           },
           "by_stage": {
@@ -272,25 +267,34 @@
             },
             "analysis": {
               "input_tokens": 8136,
-              "output_tokens": 9651,
+              "output_tokens": 3274,
               "requests": 1
             },
+            "correction": {
+              "input_tokens": 38326,
+              "output_tokens": 4503,
+              "requests": 4
+            },
             "generation": {
-              "input_tokens": 18124,
-              "output_tokens": 8192,
+              "input_tokens": 18424,
+              "output_tokens": 6178,
               "requests": 2
             }
           },
-          "input_tokens": 33919,
-          "output_tokens": 19891,
-          "request_count": 4
+          "input_tokens": 72545,
+          "output_tokens": 16003,
+          "request_count": 8
         },
         "patch_format_corrections": 0,
-        "stage": "generation"
+        "patch_sha256": "08c67f980f8caaf7131aa05ec51d8c14806565236732f8fad804edf04c019cdb",
+        "stage": "correction",
+        "validation_rule": "PATCH_EMPTY"
       },
-      "status": "REVIEW_HOLD",
+      "retry_at_epoch": 1798202217,
+      "retry_attempt": 1,
+      "status": "PROVIDER_COOLDOWN",
       "task_id": "auto-research-45861b2a7a85c1583c995ad3c1c94cb4",
-      "updated_at": 1798198949
+      "updated_at": 1798201317
     },
     "auto-research-473ba8a2418e32705e11ae1ab3175e1d": {
       "error_code": "PATCH_EMPTY",
