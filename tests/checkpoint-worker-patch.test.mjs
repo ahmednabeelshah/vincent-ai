@@ -1,4 +1,4 @@
-import test from 'node:test';
+// The native validation workflow also runs the separately pinned JARVIS kernel suite.\nimport test from 'node:test';
 import assert from 'node:assert/strict';
 import { sha256, applyCheckpointReadIntegration, preparePinnedGeneralWorker,
   DEPLOYED_GENERAL_WORKER_SHA256, CHECKPOINT_READ_MODULE } from '../cloudflare/worker-patches/prepare-general-worker.mjs';
