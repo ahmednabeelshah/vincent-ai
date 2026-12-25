@@ -68,6 +68,63 @@ def pinned_model(meta: dict) -> tuple[dict, dict, str, str]:
     return config, weight_map, config_sha, index_sha
 
 
+
+def verify_qwen_tokenizer_byte_alignment() -> dict:
+    base = f"https://huggingface.co/{QWEN['repo']}/resolve/{QWEN['revision']}"
+    vocab_raw = get_metadata(base + "/tiktoken.model")
+    config_raw = get_metadata(base + "/tokenizer_config.json")
+    tokenizer_code = get_metadata(base + "/tokenization_qwen4.py")
+    chat_code = get_metadata(base + "/encoding_qwen4.py")
+    tokenizer_config = json.loads(config_raw)
+    tree = ast.parse(tokenizer_code.decode("utf-8"))
+    pat_str = None
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "pat_str" for t in node.targets):
+            pat_str = ast.literal_eval(node.value)
+            break
+    if not isinstance(pat_str, str):
+        raise RuntimeError("Could not recover the official Qwen4 tokenizer regex")
+    with tempfile.NamedTemporaryFile(prefix="qwen4-tokenizer-", suffix=".model") as vocab_file:
+        vocab_file.write(vocab_raw)
+        vocab_file.flush()
+        ranks = load_tiktoken_bpe(vocab_file.name)
+    base_tokens = len(ranks)
+    added = tokenizer_config.get("added_tokens_decoder", {})
+    known = {int(k): v["content"] for k, v in added.items()}
+    special_tokens = {
+        known.get(token_id, f"<|reserved_token_{token_id}|>"): token_id
+        for token_id in range(base_tokens, 248320)
+    }
+    enc = tiktoken.Encoding(name="qwen4-pinned", pat_str=pat_str,
+        mergeable_ranks=ranks, special_tokens=special_tokens)
+    text = "Vincent tokenizer bridge: hello, world! 你好 — byte-span alignment."
+    qwen_ids = enc.encode(text, disallowed_special=())
+    qwen_pieces = [enc.decode_single_token_bytes(token_id) for token_id in qwen_ids]
+    # The actual checkpoint-owned Vincent merge list is private; validate the
+    # bridge against its byte-level fallback without pretending to load that list.
+    vincent = VincentNeutralTokenizer(merges=[])
+    vincent_ids = vincent.encode(text)
+    vincent_pieces = [vincent.id_to_bytes[token_id] for token_id in vincent_ids]
+    aligned = align_token_byte_spans(qwen_pieces, vincent_pieces)
+    raw = text.encode("utf-8")
+    if b"".join(qwen_pieces) != raw or b"".join(vincent_pieces) != raw:
+        raise RuntimeError("Tokenizer byte reconstruction failed")
+    return {
+        "qwen_vocab_sha256": hashlib.sha256(vocab_raw).hexdigest(),
+        "qwen_tokenizer_config_sha256": hashlib.sha256(config_raw).hexdigest(),
+        "qwen_tokenizer_code_sha256": hashlib.sha256(tokenizer_code).hexdigest(),
+        "qwen_chat_encoder_sha256": hashlib.sha256(chat_code).hexdigest(),
+        "qwen_vocab_size": enc.n_vocab,
+        "sample_utf8_bytes": len(raw),
+        "qwen_token_count": len(qwen_ids),
+        "vincent_byte_fallback_token_count": len(vincent_ids),
+        "overlap_segments": len(aligned.overlap_bytes),
+        "aligned_utf8_bytes": int(aligned.overlap_bytes.sum()),
+        "actual_vincent_merge_artifact_loaded": False,
+        "control_tokens": "kept outside byte-span alignment; requires explicit protocol mapping",
+    }
+
+
 def source_handles(repo: str, revision: str, weight_map: dict, names: list[str]):
     handles = {}
     for name in names:
