@@ -214,3 +214,17 @@ GitHub release metadata exposes these six assets:
 The current Library listing contains eight files and only one archive, `Handoff.zip` (70,952,003 bytes); it contains academic Package/Claude archives, not the V9B bundle. None of the six release assets is present. The Databricks checkpoint authorization diagnostic confirms the connected token lacks checkpoint-file permission. Direct asset retrieval did not return bundle bytes. No alternate connector or permission boundary was bypassed.
 
 **Minimum owner action:** restore visibility of these six existing Library assets, or reauthorize the existing Databricks MCP connector for read-only checkpoint-file access. No repackaging, new checkpoint, manual reconstruction, or permission bypass is needed. Once readable, use the existing `bridge/private_v9b_bundle.py unpack` verifier; it validates the immutable manifest, shard hashes, tokenizer/config/index, protected corpus pins, receipt and completion marker before any candidate is attached. No write to the original checkpoint is authorized by this recovery step.
+
+
+## Actual-weight adapter smoke test (2026-12-25 UTC)
+
+[Run 51759073182](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51759073182) loaded the real extracted DeepSeek and Qwen candidate tensors into the production `HeterogeneousPeerBranch(kind="swiglu_expert_paired")`, computed source expert outputs with those weights, fitted deterministic synthetic input/output bridges, ran the branch, then zeroed the expert weights as a control. Both outputs were finite and measurably changed when the imported weights were enabled:
+
+| Candidate | L2 contribution vs zeroed expert | Output SHA-256 | INT8 relative L2 quantization error (gate / up / down) |
+|---|---:|---|---|
+| DeepSeek 1214 | 0.51175636 | `6a7465935ef5a5fdbc23fcd9e9baca1798bf54d4c63dc8f6db4febd23b1967c8` | 0.00915 / 0.00916 / 0.00824 |
+| Qwen4 | 0.28994787 | `0fb37ab299af506902d875763ca04ead33ee6ef303606ee8623bb020cf62096e` | 0.01149 / 0.01056 / 0.00841 |
+
+Both were exercised with a small `d_model=16` fixture and synthetic paired activations. The source expert weights were real; the Vincent-side activation pairs were not. Held-out output cosine was only 0.286 for DeepSeek and 0.432 for Qwen4 (input cosine 0.720 and 0.730 respectively). This is a successful mechanical adapter/contribution smoke test, **not** an accepted calibration, not full native model integration, and not an intelligence result. The low held-out output alignment is evidence that the tiny synthetic calibration is inadequate; it must not be hidden or promoted. Real parent/student activations and representative evaluation data are required.
+
+The full per-branch quantization, calibration and output receipts are in `docs/research_intelligence/NATIVE_BANK_CANDIDATE_INVENTORY_20261225.json`.
