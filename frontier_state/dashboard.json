@@ -274,6 +274,22 @@
     },
     {
       "benchmark_617m": null,
+      "cand_reasoning_mean": 0.27768,
+      "cpu_s": 60.701,
+      "ctrl_reasoning_mean": 0.29554,
+      "id": "EXP-ADAPTI-B999D0-CONF",
+      "mean_delta_pp": -1.786,
+      "retention_ratio": 0.8383,
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -6.137,
+        2.566
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "adaptive_computation"
+    },
+    {
+      "benchmark_617m": null,
       "cand_reasoning_mean": 0.31161,
       "cpu_s": 31.572,
       "ctrl_reasoning_mean": 0.31116,
@@ -447,6 +463,38 @@
       ],
       "tier": "tier2_multistep_ood",
       "track": "math_reasoning"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.29783,
+      "cpu_s": 37.31,
+      "ctrl_reasoning_mean": 0.29565,
+      "id": "EXP-META_S-D64B2A",
+      "mean_delta_pp": 0.217,
+      "retention_ratio": 1.0044,
+      "status": "INCONCLUSIVE",
+      "t_ci95_pp": [
+        -2.709,
+        3.143
+      ],
+      "tier": "tier1_modular",
+      "track": "meta_self_supervised"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.29565,
+      "cpu_s": 52.137,
+      "ctrl_reasoning_mean": 0.29674,
+      "id": "EXP-META_S-D64B2A-CONF",
+      "mean_delta_pp": -0.109,
+      "retention_ratio": 1.0044,
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -1.72,
+        1.502
+      ],
+      "tier": "tier1_modular",
+      "track": "meta_self_supervised"
     },
     {
       "benchmark_617m": null,
@@ -1276,51 +1324,51 @@
     },
     {
       "benchmark_617m": null,
-      "cand_reasoning_mean": 0.27768,
-      "cpu_s": 60.701,
-      "ctrl_reasoning_mean": 0.29554,
-      "id": "EXP-ADAPTI-B999D0-CONF",
-      "mean_delta_pp": -1.786,
-      "retention_ratio": 0.8383,
-      "status": "REJECTED",
+      "cand_reasoning_mean": 0.30446,
+      "cpu_s": 59.545,
+      "ctrl_reasoning_mean": 0.29955,
+      "id": "REP-ADAPTI-F5EF57",
+      "mean_delta_pp": 0.491,
+      "retention_ratio": 0.9597,
+      "status": "INCONCLUSIVE",
       "t_ci95_pp": [
-        -6.137,
-        2.566
+        -1.968,
+        2.95
       ],
       "tier": "tier2_multistep_ood",
       "track": "adaptive_computation"
     },
     {
       "benchmark_617m": null,
-      "cand_reasoning_mean": 0.29783,
-      "cpu_s": 37.31,
-      "ctrl_reasoning_mean": 0.29565,
-      "id": "EXP-META_S-D64B2A",
-      "mean_delta_pp": 0.217,
-      "retention_ratio": 1.0044,
-      "status": "INCONCLUSIVE",
+      "cand_reasoning_mean": 0.37935,
+      "cpu_s": 51.823,
+      "ctrl_reasoning_mean": 0.4337,
+      "id": "REP-ADAPTI-95F28A",
+      "mean_delta_pp": -5.435,
+      "retention_ratio": 0.9912,
+      "status": "REJECTED",
       "t_ci95_pp": [
-        -2.709,
-        3.143
+        -8.415,
+        -2.455
       ],
       "tier": "tier1_modular",
-      "track": "meta_self_supervised"
+      "track": "adaptive_fusion"
     },
     {
       "benchmark_617m": null,
       "cand_reasoning_mean": 0.29565,
-      "cpu_s": 52.137,
-      "ctrl_reasoning_mean": 0.29674,
-      "id": "EXP-META_S-D64B2A-CONF",
-      "mean_delta_pp": -0.109,
-      "retention_ratio": 1.0044,
-      "status": "REJECTED",
+      "cpu_s": 65.06,
+      "ctrl_reasoning_mean": 0.28043,
+      "id": "EXP-ALGORI-0858F6",
+      "mean_delta_pp": 1.522,
+      "retention_ratio": 0.9913,
+      "status": "INCONCLUSIVE",
       "t_ci95_pp": [
-        -1.72,
-        1.502
+        -1.693,
+        4.737
       ],
       "tier": "tier1_modular",
-      "track": "meta_self_supervised"
+      "track": "algorithm_discovery"
     }
   ],
   "actual_model_modified": false,
@@ -1341,15 +1389,15 @@
   "deduplication": {
     "active_reservations": 0,
     "duplicates_prevented": 3,
-    "followups_allowed": 83,
+    "followups_allowed": 88,
     "historical_campaigns_imported": 10,
-    "permanent_fingerprints": 91,
+    "permanent_fingerprints": 94,
     "reclaimed_interrupted": 0,
     "replications_allowed": 17,
     "semantic_duplicates_prevented": 4578
   },
-  "experiments_completed": 81,
-  "experiments_queued": 0,
+  "experiments_completed": 84,
+  "experiments_queued": 1,
   "experiments_running": 0,
   "frontier_candidates": [
     {
@@ -1452,32 +1500,39 @@
     }
   ],
   "hypotheses_accepted": 14,
-  "hypotheses_generated": 85,
-  "hypotheses_inconclusive": 31,
-  "hypotheses_rejected": 36,
+  "hypotheses_generated": 89,
+  "hypotheses_inconclusive": 33,
+  "hypotheses_rejected": 37,
   "native_intelligence_improvements": {
     "actual_617m_latest_state": "REJECT_SCALE (0 exact generation, preserved from issue #8)",
     "actual_617m_latest_verified_run": 554421616622376,
     "note": "Public synthetic wins do NOT imply actual 617M promotion without separate protected validation.",
     "public_proxy_accepted_count": 14
   },
-  "next_research_directions": [],
+  "next_research_directions": [
+    {
+      "id": "EXP-ALGORI-0858F6-CONF",
+      "priority": 0.81,
+      "tier": "tier1_modular",
+      "track": "algorithm_discovery"
+    }
+  ],
   "recent_error_corrections": [],
   "resources": {
-    "consecutive_meaningful_cycles": 27,
-    "cpu_hours_consumed": 0.611281,
-    "cycles_completed": 255,
+    "consecutive_meaningful_cycles": 28,
+    "cpu_hours_consumed": 0.660289,
+    "cycles_completed": 256,
     "peak_ram_bytes": 875667456,
     "peak_ram_mib": 835.1,
     "runner_cpu_model": "AMD EPYC 7763 64-Core Processor",
-    "runner_mem_available_mib": 14792.8,
+    "runner_mem_available_mib": 14814.1,
     "runner_simd_flags": [
       "sse4_2",
       "avx2",
       "fma"
     ],
     "runner_visible_cpus": 4,
-    "throughput_seeds_per_cpu_min": 10.93
+    "throughput_seeds_per_cpu_min": 10.5
   },
   "schema": "vincent-frontier-dashboard-v1",
   "scope": "PUBLIC_SYNTHETIC_CPU_ONLY",
@@ -1490,6 +1545,6 @@
     "paid_compute": false
   },
   "status": "COMPLETED_MEANINGFUL",
-  "updated_at_utc": "2026-12-25T08:48:46.121180+00:00",
-  "workflow_run_id": "51757499672"
+  "updated_at_utc": "2026-12-25T09:04:23.201676+00:00",
+  "workflow_run_id": "51759399615"
 }
