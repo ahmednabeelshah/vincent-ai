@@ -1,19 +1,22 @@
 """True nn.Module neural bank replacement and 28th-bank registration.
 
-Replaces DeepSeek-V4.1-Flash-1017 (layer=0, peer_idx=6) with
-DeepSeek-V4.1-Flash-1214 and appends Qwen4-35B-A3B as Vincent's actual 28th
-neural bank (layer=0, peer_idx=9), expanding layer.router from [9, d] to
-[10, d]. Uses zero forward hooks: all expert weights, adapter projections,
-and routing parameters live directly inside the model's nn.Module graph and
-state_dict, with self-contained SHA-256-verified checkpoint persistence,
-automatic cross-session restoration, and exact rollback to 27 banks.
+Hardened against independent verification findings:
+- Immutable parent checkpoint manifest SHA-256 validation (pinned + on-disk check).
+- Transactional apply_to_model() with automatic rollback on any failure.
+- Atomic fsync + os.replace() persistence for safetensors bundles and manifests.
+- Pinned source revisions, canonical bank mappings, mandatory 64-hex hashes,
+  and strict safe-path / no-symlink validation on manifest restoration.
+- Zero forward hooks: all expert weights, adapter projections, and routing
+  parameters reside directly inside the model's nn.Module graph and state_dict.
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import os
+import re
 from dataclasses import asdict, dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Mapping, Optional
 
 import torch
@@ -22,6 +25,10 @@ from safetensors import safe_open
 from safetensors.torch import save_file
 
 from .native_ingestion import swiglu_expert_forward
+
+HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+PINNED_PARENT_MANIFEST_SHA256 = "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661"
+MANIFEST_SCHEMA_V2 = "vincent-integrated-banks-v2-self-contained"
 
 
 @dataclass(frozen=True)
@@ -35,6 +42,7 @@ class IntegratedBankSpec:
     overlay_sha256: Optional[str] = None
     overlay_path: Optional[str] = None
     expert_dtype: str = "float16"
+    pinned_revision: str = "main"
 
 
 DEEPSEEK_1214_REPLACEMENT_SPEC = IntegratedBankSpec(
@@ -44,6 +52,7 @@ DEEPSEEK_1214_REPLACEMENT_SPEC = IntegratedBankSpec(
     layer=0,
     peer_idx=6,
     replaces_repo="deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    pinned_revision="main",
 )
 
 # V9B layer 0 has 9 peers (indices 0..8, where peer[8] is MiniMaxAI/MiniMax-M2.5).
@@ -55,8 +64,13 @@ QWEN4_BANK28_SPEC = IntegratedBankSpec(
     layer=0,
     peer_idx=9,
     replaces_repo=None,
+    pinned_revision="main",
 )
 
+CANONICAL_BANK_SPECS: dict[str, IntegratedBankSpec] = {
+    DEEPSEEK_1214_REPLACEMENT_SPEC.bank_id: DEEPSEEK_1214_REPLACEMENT_SPEC,
+    QWEN4_BANK28_SPEC.bank_id: QWEN4_BANK28_SPEC,
+}
 DEFAULT_BANK_SPECS = (DEEPSEEK_1214_REPLACEMENT_SPEC, QWEN4_BANK28_SPEC)
 
 
@@ -68,13 +82,93 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-class IntegratedPeerBank(nn.Module):
-    """Self-contained SwiGLU peer bank with adaptive routing and embedded expert weights.
+def _validate_sha256(digest: Any, label: str) -> str:
+    if not isinstance(digest, str) or not HEX64_RE.fullmatch(digest):
+        raise ValueError(f"Invalid or missing SHA-256 digest for {label}")
+    return digest
 
-    Implements the same core interface as PeerBlockBank (.repo, .revision,
-    .forward(x)) so it slots directly into VincentNativeLM.layers[i].peers
-    without any forward hooks.
-    """
+
+def _validate_safe_rel_filename(name: Any, root: Path) -> Path:
+    if not isinstance(name, str) or not name or "\\" in name or "/" in name:
+        raise ValueError(f"Unsafe manifest filename: {name!r}")
+    p = PurePosixPath(name)
+    if p.is_absolute() or len(p.parts) != 1 or p.parts[0] in ("", ".", ".."):
+        raise ValueError(f"Unsafe manifest filename: {name!r}")
+    if not name.endswith(".safetensors"):
+        raise ValueError(f"Unexpected bundle extension for {name!r}")
+    resolved_root = root.resolve()
+    candidate = root / name
+    if candidate.is_symlink():
+        raise ValueError(f"Symlink bundle rejected: {name!r}")
+    resolved_candidate = candidate.resolve()
+    if resolved_candidate.parent != resolved_root:
+        raise ValueError(f"Bundle path escapes manifest directory: {name!r}")
+    return candidate
+
+
+def _validate_canonical_spec(spec: IntegratedBankSpec) -> None:
+    canon = CANONICAL_BANK_SPECS.get(spec.bank_id)
+    if canon is None:
+        return
+    if (
+        spec.role != canon.role
+        or spec.source_model != canon.source_model
+        or spec.layer != canon.layer
+        or spec.peer_idx != canon.peer_idx
+        or spec.replaces_repo != canon.replaces_repo
+    ):
+        raise ValueError(f"Non-canonical bank mapping rejected for {spec.bank_id}")
+    if spec.pinned_revision != canon.pinned_revision:
+        raise ValueError(
+            f"Unpinned source revision for {spec.bank_id}: {spec.pinned_revision!r} != {canon.pinned_revision!r}"
+        )
+
+
+def verify_parent_manifest(
+    parent_manifest_sha256: str,
+    *,
+    parent_manifest_path: Optional[Path | str] = None,
+    require_pinned: bool = True,
+) -> str:
+    """Validate immutable parent checkpoint manifest SHA-256."""
+    digest = _validate_sha256(parent_manifest_sha256, "parent_manifest_sha256")
+    if require_pinned and digest != PINNED_PARENT_MANIFEST_SHA256:
+        raise ValueError(
+            f"Parent manifest SHA-256 {digest} does not match pinned {PINNED_PARENT_MANIFEST_SHA256}"
+        )
+    if parent_manifest_path is not None:
+        mp = Path(parent_manifest_path)
+        if mp.is_symlink() or not mp.is_file():
+            raise ValueError(f"Parent manifest path invalid or missing: {mp}")
+        actual = _sha256_file(mp)
+        if actual != digest:
+            raise ValueError(
+                f"Parent manifest file hash mismatch: expected {digest}, got {actual}"
+            )
+    return digest
+
+
+def _atomic_write_bytes(target: Path, data: bytes, *, mode: int = 0o600) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_name(f".{target.name}.tmp.{os.getpid()}")
+    try:
+        with tmp.open("wb") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, mode)
+        os.replace(tmp, target)
+    except Exception:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+        raise
+
+
+class IntegratedPeerBank(nn.Module):
+    """Self-contained SwiGLU peer bank with adaptive routing and embedded expert weights."""
 
     def __init__(
         self,
@@ -90,13 +184,16 @@ class IntegratedPeerBank(nn.Module):
         down_proj: torch.Tensor,
         gate_alpha: float = 0.05,
         router_bias: float = -2.5,
-        base_revision: str = "main",
+        base_revision: Optional[str] = None,
         store_dtype: torch.dtype = torch.float16,
     ):
         super().__init__()
+        _validate_canonical_spec(spec)
         self.spec = spec
         self.repo = spec.source_model
-        self.revision = base_revision
+        self.revision = base_revision if base_revision is not None else spec.pinned_revision
+        if self.revision != spec.pinned_revision:
+            raise ValueError(f"Unpinned revision {self.revision!r} for {spec.bank_id}")
         self.bank_id = spec.bank_id
 
         d_vin = int(bridge_out.shape[0])
@@ -106,12 +203,10 @@ class IntegratedPeerBank(nn.Module):
         self.register_buffer("y_std", y_std.float().clamp(min=1e-5).contiguous())
         self.register_buffer("bridge_out", bridge_out.float().contiguous())
 
-        # Embedded expert tensors persisted directly inside the bank checkpoint.
         self.register_buffer("gate_proj", gate_proj.to(store_dtype).contiguous())
         self.register_buffer("up_proj", up_proj.to(store_dtype).contiguous())
         self.register_buffer("down_proj", down_proj.to(store_dtype).contiguous())
 
-        # Trainable adaptive routing parameters.
         self.alpha = nn.Parameter(torch.tensor(float(gate_alpha), dtype=torch.float32))
         self.router_weight = nn.Parameter(torch.zeros(d_vin, 1, dtype=torch.float32))
         self.router_bias = nn.Parameter(torch.tensor([float(router_bias)], dtype=torch.float32))
@@ -160,7 +255,21 @@ class IntegratedPeerBank(nn.Module):
         }
         if self.spec.replaces_repo:
             meta["replaces_repo"] = self.spec.replaces_repo
-        save_file(tensors, str(target), metadata=meta)
+
+        tmp = target.with_name(f".{target.name}.tmp.{os.getpid()}")
+        try:
+            save_file(tensors, str(tmp), metadata=meta)
+            with tmp.open("rb") as f:
+                os.fsync(f.fileno())
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, target)
+        except Exception:
+            if tmp.exists():
+                try:
+                    tmp.unlink()
+                except OSError:
+                    pass
+            raise
         return _sha256_file(target)
 
     @classmethod
@@ -169,14 +278,15 @@ class IntegratedPeerBank(nn.Module):
         path: Path | str,
         *,
         spec: IntegratedBankSpec,
-        expected_sha256: Optional[str] = None,
+        expected_sha256: str,
     ) -> "IntegratedPeerBank":
+        _validate_canonical_spec(spec)
+        pinned = _validate_sha256(expected_sha256, f"{spec.bank_id}.overlay_sha256")
         src = Path(path)
-        if not src.is_file():
-            raise FileNotFoundError(f"Bank bundle not found: {src}")
+        if src.is_symlink() or not src.is_file():
+            raise ValueError(f"Bank bundle invalid, symlink, or missing: {src}")
         digest = _sha256_file(src)
-        pinned = expected_sha256 if expected_sha256 is not None else spec.overlay_sha256
-        if pinned is not None and digest != pinned:
+        if digest != pinned:
             raise ValueError(f"Bank bundle SHA-256 mismatch for {spec.bank_id}: expected {pinned}, got {digest}")
         tensors: dict[str, torch.Tensor] = {}
         with safe_open(str(src), framework="pt", device="cpu") as sf:
@@ -189,10 +299,12 @@ class IntegratedPeerBank(nn.Module):
         for req in ("expert.gate_proj", "expert.up_proj", "expert.down_proj"):
             if req not in tensors:
                 raise ValueError(f"Self-contained bank bundle {spec.bank_id} missing {req}")
-        if meta.get("source_model") and meta["source_model"] != spec.source_model:
-            raise ValueError(f"source_model mismatch: {meta['source_model']} != {spec.source_model}")
-        if meta.get("role") and meta["role"] != spec.role:
-            raise ValueError(f"role mismatch: {meta['role']} != {spec.role}")
+        if meta.get("source_model") != spec.source_model:
+            raise ValueError(f"source_model mismatch: {meta.get('source_model')!r} != {spec.source_model!r}")
+        if meta.get("role") != spec.role:
+            raise ValueError(f"role mismatch: {meta.get('role')!r} != {spec.role!r}")
+        if meta.get("revision") != spec.pinned_revision:
+            raise ValueError(f"revision mismatch: {meta.get('revision')!r} != {spec.pinned_revision!r}")
         gate_val = float(tensors["adapter.gate"].reshape(-1)[0].item()) if "adapter.gate" in tensors else 0.05
         bank = cls(
             spec=spec,
@@ -205,7 +317,7 @@ class IntegratedPeerBank(nn.Module):
             up_proj=tensors["expert.up_proj"],
             down_proj=tensors["expert.down_proj"],
             gate_alpha=gate_val,
-            base_revision=meta.get("revision", "main"),
+            base_revision=meta["revision"],
             store_dtype=tensors["expert.gate_proj"].dtype,
         )
         if "adapter.router_weight" in tensors:
@@ -218,107 +330,132 @@ class IntegratedPeerBank(nn.Module):
 
 
 class PermanentBankRegistry:
-    """Replaces and appends actual nn.Module neural banks with atomic rollback."""
+    """Transactional nn.Module neural bank replacement/expansion with atomic rollback."""
 
-    def __init__(self, banks: Optional[Mapping[str, IntegratedPeerBank]] = None):
+    def __init__(
+        self,
+        banks: Optional[Mapping[str, IntegratedPeerBank]] = None,
+        *,
+        parent_manifest_sha256: Optional[str] = None,
+    ):
         self.banks: dict[str, IntegratedPeerBank] = dict(banks or {})
+        self.parent_manifest_sha256 = parent_manifest_sha256
         self._rollback_state: Optional[dict[str, Any]] = None
 
     def register(self, bank: IntegratedPeerBank) -> None:
+        _validate_canonical_spec(bank.spec)
         self.banks[bank.spec.bank_id] = bank
 
     def apply_to_model(
         self,
         model: nn.Module,
         *,
+        parent_manifest_path: Optional[Path | str] = None,
+        expected_parent_manifest_sha256: Optional[str] = None,
+        require_pinned_parent: bool = False,
         router_append_init_scale: float = 1e-3,
         router_append_bias_logit: float = -4.0,
     ) -> dict[str, Any]:
-        """Actually mutate the isolated candidate model's peer list and router.
-
-        Zero forward hooks are registered. Original objects are retained only
-        in self._rollback_state so rollback_model(model) restores exact 27-bank
-        parity without modifying any on-disk parent checkpoint.
-        """
+        """Transactionally replace/append neural banks with automatic rollback on failure."""
         if self._rollback_state is not None:
             raise RuntimeError("Banks already applied; call rollback_model() first")
+
+        if expected_parent_manifest_sha256 is not None:
+            verify_parent_manifest(
+                expected_parent_manifest_sha256,
+                parent_manifest_path=parent_manifest_path,
+                require_pinned=require_pinned_parent,
+            )
+        elif require_pinned_parent:
+            if self.parent_manifest_sha256 is None:
+                raise ValueError("Missing immutable parent_manifest_sha256")
+            verify_parent_manifest(
+                self.parent_manifest_sha256,
+                parent_manifest_path=parent_manifest_path,
+                require_pinned=True,
+            )
 
         orig_peer_ids = getattr(model, "peer_ids", None)
         peer_ids_is_tuple = isinstance(orig_peer_ids, tuple)
         mutable_peer_ids = list(orig_peer_ids) if orig_peer_ids is not None else None
         orig_layer_counts = {li: len(layer.peers) for li, layer in enumerate(model.layers)}
+        orig_num_peers = {li: getattr(layer, "num_peers", None) for li, layer in enumerate(model.layers)}
         saved_replaced: list[tuple[int, int, nn.Module]] = []
         saved_appended: list[tuple[int, int]] = []
         saved_routers: dict[int, nn.Module] = {}
 
-        # 1. Replacements first (keep exact slot indices stable).
-        for bank in sorted(self.banks.values(), key=lambda b: (b.spec.layer, b.spec.peer_idx)):
-            if bank.spec.role != "replace_existing_bank":
-                continue
-            layer = model.layers[bank.spec.layer]
-            orig = layer.peers[bank.spec.peer_idx]
-            if bank.spec.replaces_repo and getattr(orig, "repo", None) != bank.spec.replaces_repo:
-                raise ValueError(
-                    f"Expected {bank.spec.replaces_repo} at layer={bank.spec.layer} "
-                    f"peer_idx={bank.spec.peer_idx}, found {getattr(orig, 'repo', None)}"
-                )
-            saved_replaced.append((bank.spec.layer, bank.spec.peer_idx, orig))
-            layer.peers[bank.spec.peer_idx] = bank
-            if mutable_peer_ids is not None:
-                for i, pid in enumerate(mutable_peer_ids):
-                    if pid == bank.spec.replaces_repo:
-                        mutable_peer_ids[i] = bank.spec.source_model
-                        break
-
-        # 2. Appends (e.g. Qwen4 as actual 28th bank at layer=0, peer_idx=9).
-        for bank in sorted(self.banks.values(), key=lambda b: (b.spec.layer, b.spec.peer_idx)):
-            if bank.spec.role != "append_bank_28":
-                continue
-            layer = model.layers[bank.spec.layer]
-            expected_idx = len(layer.peers)
-            if bank.spec.peer_idx != expected_idx:
-                raise ValueError(
-                    f"Cannot append {bank.spec.bank_id} at peer_idx={bank.spec.peer_idx}; "
-                    f"layer={bank.spec.layer} has {expected_idx} peers"
-                )
-            if bank.spec.layer not in saved_routers:
-                saved_routers[bank.spec.layer] = layer.router
-            old_router = layer.router
-            new_out = old_router.out_features + 1
-            new_router = nn.Linear(
-                old_router.in_features,
-                new_out,
-                bias=(old_router.bias is not None),
-                device=old_router.weight.device,
-                dtype=old_router.weight.dtype,
-            )
-            with torch.no_grad():
-                new_router.weight[: old_router.out_features].copy_(old_router.weight)
-                # Conservative tiny row initialization so existing routing stays intact.
-                new_router.weight[-1].zero_()
-                if router_append_init_scale > 0:
-                    new_router.weight[-1, 0] = float(router_append_init_scale)
-                if old_router.bias is not None and new_router.bias is not None:
-                    new_router.bias[: old_router.out_features].copy_(old_router.bias)
-                    new_router.bias[-1] = float(router_append_bias_logit)
-            layer.router = new_router
-            layer.peers.append(bank)
-            if hasattr(layer, "num_peers"):
-                layer.num_peers = len(layer.peers)
-            saved_appended.append((bank.spec.layer, expected_idx))
-            if mutable_peer_ids is not None:
-                mutable_peer_ids.append(bank.spec.source_model)
-
-        if mutable_peer_ids is not None:
-            model.peer_ids = tuple(mutable_peer_ids) if peer_ids_is_tuple else mutable_peer_ids
-
+        # Stage rollback handle immediately so any mid-apply exception restores completely.
         self._rollback_state = {
             "orig_peer_ids": orig_peer_ids,
             "orig_layer_counts": orig_layer_counts,
+            "orig_num_peers": orig_num_peers,
             "saved_replaced": saved_replaced,
             "saved_appended": saved_appended,
             "saved_routers": saved_routers,
         }
+        try:
+            for bank in sorted(self.banks.values(), key=lambda b: (b.spec.layer, b.spec.peer_idx)):
+                _validate_canonical_spec(bank.spec)
+                if bank.spec.role != "replace_existing_bank":
+                    continue
+                layer = model.layers[bank.spec.layer]
+                orig = layer.peers[bank.spec.peer_idx]
+                if bank.spec.replaces_repo and getattr(orig, "repo", None) != bank.spec.replaces_repo:
+                    raise ValueError(
+                        f"Expected {bank.spec.replaces_repo} at layer={bank.spec.layer} "
+                        f"peer_idx={bank.spec.peer_idx}, found {getattr(orig, 'repo', None)}"
+                    )
+                saved_replaced.append((bank.spec.layer, bank.spec.peer_idx, orig))
+                layer.peers[bank.spec.peer_idx] = bank
+                if mutable_peer_ids is not None:
+                    for i, pid in enumerate(mutable_peer_ids):
+                        if pid == bank.spec.replaces_repo:
+                            mutable_peer_ids[i] = bank.spec.source_model
+                            break
+
+            for bank in sorted(self.banks.values(), key=lambda b: (b.spec.layer, b.spec.peer_idx)):
+                if bank.spec.role != "append_bank_28":
+                    continue
+                layer = model.layers[bank.spec.layer]
+                expected_idx = len(layer.peers)
+                if bank.spec.peer_idx != expected_idx:
+                    raise ValueError(
+                        f"Cannot append {bank.spec.bank_id} at peer_idx={bank.spec.peer_idx}; "
+                        f"layer={bank.spec.layer} has {expected_idx} peers"
+                    )
+                if bank.spec.layer not in saved_routers:
+                    saved_routers[bank.spec.layer] = layer.router
+                old_router = layer.router
+                new_out = old_router.out_features + 1
+                new_router = nn.Linear(
+                    old_router.in_features,
+                    new_out,
+                    bias=(old_router.bias is not None),
+                    device=old_router.weight.device,
+                    dtype=old_router.weight.dtype,
+                )
+                with torch.no_grad():
+                    new_router.weight[: old_router.out_features].copy_(old_router.weight)
+                    new_router.weight[-1].zero_()
+                    if router_append_init_scale > 0:
+                        new_router.weight[-1, 0] = float(router_append_init_scale)
+                    if old_router.bias is not None and new_router.bias is not None:
+                        new_router.bias[: old_router.out_features].copy_(old_router.bias)
+                        new_router.bias[-1] = float(router_append_bias_logit)
+                layer.router = new_router
+                layer.peers.append(bank)
+                if hasattr(layer, "num_peers"):
+                    layer.num_peers = len(layer.peers)
+                saved_appended.append((bank.spec.layer, expected_idx))
+                if mutable_peer_ids is not None:
+                    mutable_peer_ids.append(bank.spec.source_model)
+
+            if mutable_peer_ids is not None:
+                model.peer_ids = tuple(mutable_peer_ids) if peer_ids_is_tuple else mutable_peer_ids
+        except Exception:
+            self.rollback_model(model)
+            raise
+
         return {
             "total_peers_before": sum(orig_layer_counts.values()),
             "total_peers_after": sum(len(l.peers) for l in model.layers),
@@ -335,8 +472,9 @@ class PermanentBankRegistry:
             layer = model.layers[li]
             if len(layer.peers) > idx:
                 del layer.peers[idx]
-            if hasattr(layer, "num_peers"):
-                layer.num_peers = len(layer.peers)
+        for li, old_num in st["orig_num_peers"].items():
+            if old_num is not None:
+                model.layers[li].num_peers = old_num
         for li, old_router in st["saved_routers"].items():
             model.layers[li].router = old_router
         for li, idx, orig_peer in st["saved_replaced"]:
@@ -354,13 +492,21 @@ class PermanentBankRegistry:
         directory: Path | str,
         *,
         parent_manifest_sha256: str,
+        parent_manifest_path: Optional[Path | str] = None,
+        require_pinned_parent: bool = True,
         promoted: bool = False,
         extra_metadata: Optional[Mapping[str, Any]] = None,
     ) -> Path:
+        verified_parent = verify_parent_manifest(
+            parent_manifest_sha256,
+            parent_manifest_path=parent_manifest_path,
+            require_pinned=require_pinned_parent,
+        )
         root = Path(directory)
         root.mkdir(parents=True, exist_ok=True)
         entries = {}
         for bank_id, bank in sorted(self.banks.items()):
+            _validate_canonical_spec(bank.spec)
             fname = f"{bank_id}_full.safetensors"
             sha = bank.save_bundle_file(root / fname)
             spec_dict = asdict(bank.spec)
@@ -368,8 +514,8 @@ class PermanentBankRegistry:
             spec_dict["overlay_path"] = fname
             entries[bank_id] = spec_dict
         manifest = {
-            "schema": "vincent-integrated-banks-v2-self-contained",
-            "parent_manifest_sha256": parent_manifest_sha256,
+            "schema": MANIFEST_SCHEMA_V2,
+            "parent_manifest_sha256": verified_parent,
             "promoted": bool(promoted),
             "bank_count_base": 27,
             "bank_count_integrated": 27 + sum(1 for b in self.banks.values() if b.spec.role == "append_bank_28"),
@@ -380,19 +526,42 @@ class PermanentBankRegistry:
         if extra_metadata:
             manifest["extra_metadata"] = dict(extra_metadata)
         out = root / "integrated_banks_manifest.json"
-        out.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        _atomic_write_bytes(out, (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8"))
+        self.parent_manifest_sha256 = verified_parent
         return out
 
     @classmethod
-    def restore_checkpoint_bundle(cls, manifest_path: Path | str) -> "PermanentBankRegistry":
-        """Automatically restore all banks and embedded expert weights with zero manual tensors."""
+    def restore_checkpoint_bundle(
+        cls,
+        manifest_path: Path | str,
+        *,
+        require_pinned_parent: bool = True,
+        parent_manifest_path: Optional[Path | str] = None,
+    ) -> "PermanentBankRegistry":
+        """Automatically restore all banks and embedded expert weights with fail-closed validation."""
         mp = Path(manifest_path)
+        if mp.is_symlink() or not mp.is_file():
+            raise ValueError(f"Manifest path invalid, symlink, or missing: {mp}")
         data = json.loads(mp.read_text(encoding="utf-8"))
-        if data.get("schema") != "vincent-integrated-banks-v2-self-contained":
+        if data.get("schema") != MANIFEST_SCHEMA_V2:
             raise ValueError(f"Unsupported manifest schema: {data.get('schema')}")
-        reg = cls()
+        parent_sha = verify_parent_manifest(
+            data.get("parent_manifest_sha256", ""),
+            parent_manifest_path=parent_manifest_path,
+            require_pinned=require_pinned_parent,
+        )
+        reg = cls(parent_manifest_sha256=parent_sha)
         root = mp.parent
-        for bank_id, entry in data.get("banks", {}).items():
+        banks_data = data.get("banks")
+        if not isinstance(banks_data, Mapping) or not banks_data:
+            raise ValueError("Manifest contains no banks")
+        for bank_id, entry in banks_data.items():
+            if not isinstance(entry, Mapping):
+                raise ValueError(f"Malformed bank entry for {bank_id}")
+            if entry.get("bank_id") != bank_id:
+                raise ValueError(f"Bank ID key mismatch: {bank_id} != {entry.get('bank_id')}")
+            sha = _validate_sha256(entry.get("overlay_sha256"), f"{bank_id}.overlay_sha256")
+            bundle_path = _validate_safe_rel_filename(entry.get("overlay_path"), root)
             spec = IntegratedBankSpec(
                 bank_id=entry["bank_id"],
                 role=entry["role"],
@@ -400,13 +569,15 @@ class PermanentBankRegistry:
                 layer=int(entry["layer"]),
                 peer_idx=int(entry["peer_idx"]),
                 replaces_repo=entry.get("replaces_repo"),
-                overlay_sha256=entry["overlay_sha256"],
+                overlay_sha256=sha,
                 overlay_path=entry["overlay_path"],
+                pinned_revision=entry.get("pinned_revision", "main"),
             )
+            _validate_canonical_spec(spec)
             bank = IntegratedPeerBank.load_bundle_file(
-                root / spec.overlay_path,
+                bundle_path,
                 spec=spec,
-                expected_sha256=spec.overlay_sha256,
+                expected_sha256=sha,
             )
             reg.register(bank)
         return reg

@@ -1,6 +1,8 @@
-"""Unit tests for true nn.Module DeepSeek-1214 replacement and Qwen4 28th bank."""
+"""Unit tests for hardened PermanentBankRegistry and IntegratedPeerBank."""
 from __future__ import annotations
 
+import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,6 +12,7 @@ import torch.nn as nn
 
 from vincent.model_ingestion.bank_registry import (
     DEEPSEEK_1214_REPLACEMENT_SPEC,
+    PINNED_PARENT_MANIFEST_SHA256,
     QWEN4_BANK28_SPEC,
     IntegratedBankSpec,
     IntegratedPeerBank,
@@ -48,6 +51,7 @@ class _DummyLayer(nn.Module):
     def __init__(self, repos: list[str], d: int = 8):
         super().__init__()
         self.peers = nn.ModuleList([_DummyPeer(r) for r in repos])
+        self.num_peers = len(repos)
         self.router = nn.Linear(d, len(repos), bias=False)
         self.moe_norm = nn.LayerNorm(d)
 
@@ -75,68 +79,124 @@ class _DummyModel(nn.Module):
             "MiniMaxAI/MiniMax-M2.5",
         ]
         self.layers = nn.ModuleList([_DummyLayer(repos_l0, d=8)])
-        self.peer_ids = list(repos_l0)
+        self.peer_ids = tuple(repos_l0)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.layers[0](x)
 
 
-class BankRegistryV2Tests(unittest.TestCase):
-    def test_specs_match_real_v9b_peer_indices(self):
-        self.assertEqual(DEEPSEEK_1214_REPLACEMENT_SPEC.layer, 0)
-        self.assertEqual(DEEPSEEK_1214_REPLACEMENT_SPEC.peer_idx, 6)
-        self.assertEqual(DEEPSEEK_1214_REPLACEMENT_SPEC.replaces_repo, "deepseek-ai/DeepSeek-V4.1-Flash-1017")
-        self.assertEqual(QWEN4_BANK28_SPEC.layer, 0)
-        self.assertEqual(QWEN4_BANK28_SPEC.peer_idx, 9)
-        self.assertEqual(QWEN4_BANK28_SPEC.role, "append_bank_28")
-
+class BankRegistryHardenedTests(unittest.TestCase):
     def test_true_module_replacement_append_auto_restore_and_rollback(self):
         ds = _tiny_bank(DEEPSEEK_1214_REPLACEMENT_SPEC)
         qw = _tiny_bank(QWEN4_BANK28_SPEC)
         reg = PermanentBankRegistry({ds.spec.bank_id: ds, qw.spec.bank_id: qw})
 
-        m1 = _DummyModel()
-        m2 = _DummyModel()
+        m1, m2 = _DummyModel(), _DummyModel()
         m2.load_state_dict(m1.state_dict())
         x = torch.randn(1, 4, 8)
         with torch.no_grad():
             y_parent = m1(x).clone()
 
         with tempfile.TemporaryDirectory() as tmp:
-            mp = reg.save_checkpoint_bundle(tmp, parent_manifest_sha256="bea9fece", promoted=False)
-            # Zero manual expert tensors passed on restore!
+            mp = reg.save_checkpoint_bundle(
+                tmp,
+                parent_manifest_sha256=PINNED_PARENT_MANIFEST_SHA256,
+                promoted=False,
+            )
             restored = PermanentBankRegistry.restore_checkpoint_bundle(mp)
-            info1 = reg.apply_to_model(m1)
-            info2 = restored.apply_to_model(m2)
+            info1 = reg.apply_to_model(m1, require_pinned_parent=True)
+            info2 = restored.apply_to_model(m2, require_pinned_parent=True)
 
             self.assertEqual(info1["forward_hooks_registered"], 0)
             self.assertEqual(len(m1.layers[0].moe_norm._forward_hooks), 0)
             self.assertEqual(len(m1.layers[0].peers), 10)
+            self.assertEqual(m1.layers[0].num_peers, 10)
             self.assertEqual(m1.layers[0].router.out_features, 10)
             self.assertEqual(m1.layers[0].peers[6].repo, "deepseek-ai/DeepSeek-V4.1-Flash-1214")
             self.assertEqual(m1.layers[0].peers[9].repo, "Qwen/Qwen4-35B-A3B")
+            self.assertIsInstance(m1.peer_ids, tuple)
             self.assertEqual(info2["replaced_count"], 1)
             self.assertEqual(info2["appended_count"], 1)
 
             with torch.no_grad():
                 self.assertTrue(torch.allclose(m1(x), m2(x), atol=1e-6))
 
-            # Rollback returns exact 9 peers (27-bank layout) and exact parent output.
             rb = reg.rollback_model(m1)
             self.assertTrue(rb["rolled_back"])
             self.assertEqual(len(m1.layers[0].peers), 9)
+            self.assertEqual(m1.layers[0].num_peers, 9)
             self.assertEqual(m1.layers[0].router.out_features, 9)
             self.assertEqual(m1.layers[0].peers[6].repo, "deepseek-ai/DeepSeek-V4.1-Flash-1017")
+            self.assertIsInstance(m1.peer_ids, tuple)
             with torch.no_grad():
                 self.assertTrue(torch.allclose(m1(x), y_parent, atol=1e-6))
 
-    def test_tampered_bundle_fails_closed(self):
+    def test_transactional_auto_rollback_on_mid_apply_failure(self):
         ds = _tiny_bank(DEEPSEEK_1214_REPLACEMENT_SPEC)
+        qw = _tiny_bank(QWEN4_BANK28_SPEC)
+        reg = PermanentBankRegistry({ds.spec.bank_id: ds, qw.spec.bank_id: qw})
+        m = _DummyModel()
+        # Corrupt peer[8] so replacement succeeds first, then append fails on wrong index.
+        m.layers[0].peers.append(_DummyPeer("extra/peer"))
+        m.layers[0].num_peers = 10
+        with self.assertRaises(ValueError):
+            reg.apply_to_model(m)
+        # Replacement MUST have been rolled back automatically!
+        self.assertEqual(m.layers[0].peers[6].repo, "deepseek-ai/DeepSeek-V4.1-Flash-1017")
+        self.assertEqual(len(m.layers[0].peers), 10)
+        self.assertEqual(m.layers[0].num_peers, 10)
+
+    def test_rejects_unpinned_parent_hash_and_tampered_bundle(self):
+        ds = _tiny_bank(DEEPSEEK_1214_REPLACEMENT_SPEC)
+        reg = PermanentBankRegistry({ds.spec.bank_id: ds})
         with tempfile.TemporaryDirectory() as tmp:
-            p = Path(tmp) / "ds.safetensors"
-            ds.save_bundle_file(p)
             with self.assertRaises(ValueError):
-                IntegratedPeerBank.load_bundle_file(p, spec=DEEPSEEK_1214_REPLACEMENT_SPEC, expected_sha256="0" * 64)
+                reg.save_checkpoint_bundle(tmp, parent_manifest_sha256="a" * 64, require_pinned_parent=True)
+            mp = reg.save_checkpoint_bundle(tmp, parent_manifest_sha256=PINNED_PARENT_MANIFEST_SHA256)
+            data = json.loads(mp.read_text(encoding="utf-8"))
+            data["banks"][ds.spec.bank_id]["overlay_sha256"] = "0" * 64
+            mp.write_text(json.dumps(data), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                PermanentBankRegistry.restore_checkpoint_bundle(mp)
+
+    def test_rejects_path_traversal_and_symlink_manifest(self):
+        ds = _tiny_bank(DEEPSEEK_1214_REPLACEMENT_SPEC)
+        reg = PermanentBankRegistry({ds.spec.bank_id: ds})
+        with tempfile.TemporaryDirectory() as tmp:
+            mp = reg.save_checkpoint_bundle(tmp, parent_manifest_sha256=PINNED_PARENT_MANIFEST_SHA256)
+            data = json.loads(mp.read_text(encoding="utf-8"))
+            data["banks"][ds.spec.bank_id]["overlay_path"] = "../evil.safetensors"
+            mp.write_text(json.dumps(data), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                PermanentBankRegistry.restore_checkpoint_bundle(mp)
+
+            sym = Path(tmp) / "sym_manifest.json"
+            os.symlink(mp, sym)
+            with self.assertRaises(ValueError):
+                PermanentBankRegistry.restore_checkpoint_bundle(sym)
+
+    def test_rejects_unpinned_revision_and_noncanonical_mapping(self):
+        bad_rev = IntegratedBankSpec(
+            bank_id=DEEPSEEK_1214_REPLACEMENT_SPEC.bank_id,
+            role=DEEPSEEK_1214_REPLACEMENT_SPEC.role,
+            source_model=DEEPSEEK_1214_REPLACEMENT_SPEC.source_model,
+            layer=0,
+            peer_idx=6,
+            replaces_repo=DEEPSEEK_1214_REPLACEMENT_SPEC.replaces_repo,
+            pinned_revision="unpinned-branch",
+        )
+        with self.assertRaises(ValueError):
+            _tiny_bank(bad_rev)
+
+        bad_idx = IntegratedBankSpec(
+            bank_id=QWEN4_BANK28_SPEC.bank_id,
+            role=QWEN4_BANK28_SPEC.role,
+            source_model=QWEN4_BANK28_SPEC.source_model,
+            layer=0,
+            peer_idx=8,  # wrong: peer[8] is MiniMax-M2.5
+        )
+        with self.assertRaises(ValueError):
+            _tiny_bank(bad_idx)
 
 
 if __name__ == "__main__":
