@@ -13,6 +13,7 @@ import urllib.request
 import torch
 import tiktoken
 from tiktoken.load import load_tiktoken_bpe
+from tokenizers import Tokenizer
 
 from vincent.model_ingestion.native_ingestion import (
     HTTPRangeSource, build_isolated_candidate, decode_deepseek_expert,
@@ -67,6 +68,38 @@ def pinned_model(meta: dict) -> tuple[dict, dict, str, str]:
         raise RuntimeError("Missing Safetensors weight_map")
     return config, weight_map, config_sha, index_sha
 
+
+
+
+def verify_deepseek_tokenizer_byte_alignment() -> dict:
+    base = f"https://huggingface.co/{DEEPSEEK['repo']}/resolve/{DEEPSEEK['revision']}"
+    tokenizer_raw = get_metadata(base + "/tokenizer.json")
+    encoding_raw = get_metadata(base + "/encoding/encoding.py")
+    tok = Tokenizer.from_str(tokenizer_raw.decode("utf-8"))
+    text = "DeepSeek tokenizer alignment sample: hello world 123."
+    encoded = tok.encode(text, add_special_tokens=False)
+    raw = text.encode("utf-8")
+    char_to_byte = [0]
+    for char in text:
+        char_to_byte.append(char_to_byte[-1] + len(char.encode("utf-8")))
+    pieces = [raw[char_to_byte[a]:char_to_byte[b]] for a, b in encoded.offsets if b > a]
+    if b"".join(pieces) != raw:
+        raise RuntimeError("DeepSeek tokenizer offsets do not reconstruct the source text")
+    vincent = VincentNeutralTokenizer(merges=[])
+    ids = vincent.encode(text)
+    vincent_pieces = [vincent.id_to_bytes[token_id] for token_id in ids]
+    aligned = align_token_byte_spans(pieces, vincent_pieces)
+    return {
+        "tokenizer_json_sha256": hashlib.sha256(tokenizer_raw).hexdigest(),
+        "prompt_encoding_sha256": hashlib.sha256(encoding_raw).hexdigest(),
+        "source_token_count": len(encoded.ids),
+        "vincent_byte_fallback_token_count": len(ids),
+        "sample_utf8_bytes": len(raw),
+        "overlap_segments": len(aligned.overlap_bytes),
+        "aligned_utf8_bytes": int(aligned.overlap_bytes.sum()),
+        "actual_vincent_merge_artifact_loaded": False,
+        "control_tokens": "kept outside byte-span alignment; requires explicit protocol mapping",
+    }
 
 
 def verify_qwen_tokenizer_byte_alignment() -> dict:
