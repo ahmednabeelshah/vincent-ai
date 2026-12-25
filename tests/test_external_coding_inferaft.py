@@ -961,6 +961,30 @@ class FallbackRouterAndStandingTests(unittest.TestCase):
         self.assertFalse(fb.called)
         self.assertEqual(router.fallback_events, [])
 
+    def test_verification_role_is_bounded_and_never_continues(self):
+        client = InferaftClient(api_key="test-key")
+        with patch.object(client, "complete", return_value=SimpleNamespace(text='{"verdict":"PASS"}')) as complete:
+            client.complete_role(
+                "verification",
+                [{"role": "user", "content": "Return a compact JSON verdict."}],
+                allow_continuations=True,
+                max_output_tokens=8_192,
+            )
+        self.assertEqual(complete.call_args.kwargs["max_output_tokens"], 2_048)
+        self.assertFalse(complete.call_args.kwargs["allow_continuations"])
+
+    def test_non_verification_role_keeps_explicit_continuations(self):
+        client = InferaftClient(api_key="test-key")
+        with patch.object(client, "complete", return_value=SimpleNamespace(text="done")) as complete:
+            client.complete_role(
+                "coding",
+                [{"role": "user", "content": "Return code."}],
+                allow_continuations=True,
+                max_output_tokens=1_024,
+            )
+        self.assertEqual(complete.call_args.kwargs["max_output_tokens"], 1_024)
+        self.assertTrue(complete.call_args.kwargs["allow_continuations"])
+
     def test_inferaft_clamps_max_tokens_to_remaining_cycle_budget(self):
         seen_payloads = []
 
