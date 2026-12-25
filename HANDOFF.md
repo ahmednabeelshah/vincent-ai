@@ -1,5 +1,16 @@
 ## Autonomous Research Recovery (PR #112 & PR #114), 2026-12-25 UTC
 
+## DeepSeek V4.1 Flash 1214 native-bank upgrade audit (2026-12-25 UTC)
+
+- Audit branch: `research/deepseek-1214-native-bank-audit-20261225`; base `2fce7f2c24e9f4df8b9dbe31f8f06a87e4d227cf`; audit report commit `b648ba1618501279e622de295d55be898bdb7b6a`.
+- Official source verified: `deepseek-ai/DeepSeek-V4.1-Flash-1214`, repository revision `1589ebaad349c28fa53ee02584ff0b48c1728522`, config revision `8108c1f`, MIT, public/ungated, 763,205,315,794 parameters, 48 Safetensors shards, 510,304,183,238 total model-file bytes.
+- Config: 40 layers, hidden 5,120, MoE intermediate 2,304, 384 routed + 1 shared expert, top-6, 129,280 vocabulary, 1,048,576 context, FP8/FP4 block quantization, vision/Engram/DSpark components. Official Expert tensor mapping candidate: `w1 -> gate_proj`, `w3 -> up_proj`, `w2 -> down_proj`; one expert = 35,389,440 coefficients before scales.
+- **Target not found:** current main has no identifiable temporary DeepSeek V4.1 native bank, no current neural-source manifest, and no 1214 entry. Current code references `deepseek-v4.1-flash` as Inferaft external provider only. Historical source-pack branch has V3.1/V3.2 entries still marked weights-not-acquired/integration-pending, not a 1214 bank.
+- Compatibility is incomplete: Vincent's neutral tokenizer differs; current peer loader does not preserve DeepSeek FP4 block scales, source SwiGLU clamp, or top-k/shared-expert routing. A learned functional bridge requires paired source/student activations; isolated expert weights or SVD-only bridge are insufficient.
+- Actual acquisition/import: **0 tensors, 0 bytes, 0 coefficients**. Candidate checkpoint: none. Tensor hashes: none. Existing checkpoint reads/writes: 0/0. Batch 3 submissions/changes: 0/0. Other 26 banks, Qwen and original weights unchanged. No CPU benchmark or functional/interference/intelligence tests were run because there is no candidate/source activation path.
+- No full model download was attempted. Do not proceed until exact bank ID, immutable parent manifest, selected expert/layer IDs, Safetensors index/shard mapping, zero-cost source-activation plan, exact FP4/runtime semantics and scientific acceptance gates are verified.
+- Full details and next steps: [DeepSeek 1214 native-bank upgrade audit](docs/research_intelligence/DEEPSEEK_1214_NATIVE_BANK_UPGRADE_20261225.md).
+
 ## Permanent AIM: hardware-independent extreme optimization (owner directive, 2026-12-25)
 
 Maximize verified intelligence and learning quality while minimizing end-to-end training time, inference latency, resource consumption and cost across CPU and GPU hardware. This is a permanent research and commercial objective regardless of whether any particular method has been experimented with or proven; unverified targets must never be presented as achieved. CPU-first remains the current execution strategy, including the Dec 25–26 training focus, not a permanent prohibition on GPU use. Pursue transferable mathematical optimizations plus separately tuned CPU/GPU kernels, precision, memory, batching and parallelism. Validate each on its target hardware with matched quality, retention, numerical stability, wall time, resource usage and cost per successful task. Do not extrapolate CPU speedups to GPU or multiply overlapping gains without evidence.
