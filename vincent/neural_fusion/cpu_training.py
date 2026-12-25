@@ -168,15 +168,18 @@ class ArmResult:
     retention_cross_entropy: float
     gradient_relative_error: float
     checkpoint_integrity: bool
+    parent_digest: str
+    data_order_digest: str
 
 
 def _as_arm_result(raw: Mapping[str, Any], *, arm: str, seed: int, stage: str, steps: int) -> ArmResult:
-    required = ("training_seconds", "training_tokens_per_second", "peak_rss_bytes",
-                "reasoning_accuracy", "heldout_performance", "retention_cross_entropy",
-                "gradient_relative_error", "checkpoint_integrity")
+    numeric = ("training_seconds", "training_tokens_per_second", "peak_rss_bytes",
+               "reasoning_accuracy", "heldout_performance", "retention_cross_entropy",
+               "gradient_relative_error")
+    required = numeric + ("checkpoint_integrity", "parent_digest", "data_order_digest")
     if not isinstance(raw, Mapping) or any(k not in raw for k in required):
         raise ValueError("arm runner omitted a required training/evaluation receipt field")
-    values = [float(raw[k]) for k in required[:-1]]
+    values = [float(raw[k]) for k in numeric]
     if not all(math.isfinite(v) for v in values):
         raise ValueError("arm runner returned non-finite metrics")
     seconds, tps, rss, accuracy, heldout, retention_ce, grad_error = values
@@ -185,8 +188,14 @@ def _as_arm_result(raw: Mapping[str, Any], *, arm: str, seed: int, stage: str, s
         raise ValueError("arm runner returned out-of-domain metrics")
     if raw["checkpoint_integrity"] is not True:
         raise ValueError("checkpoint integrity verification failed")
+    for key in ("parent_digest", "data_order_digest"):
+        value = raw[key]
+        if (not isinstance(value, str) or len(value) != 64
+                or any(ch not in "0123456789abcdef" for ch in value.lower())):
+            raise ValueError(f"{key} must be a SHA-256 hex digest")
     return ArmResult(arm, int(seed), stage, int(steps), seconds, tps, int(rss),
-                     accuracy, heldout, retention_ce, grad_error, True)
+                     accuracy, heldout, retention_ce, grad_error, True,
+                     raw["parent_digest"].lower(), raw["data_order_digest"].lower())
 
 
 def _mean_familywise_ci(values: Sequence[float], comparisons: int = 3) -> tuple[float, float, float]:
@@ -198,11 +207,11 @@ def _mean_familywise_ci(values: Sequence[float], comparisons: int = 3) -> tuple[
         return mean, float("-inf"), float("inf")
     sd = statistics.stdev(values)
     # t critical for alpha/(2*3), conservative for the three non-control arms.
-    critical = {4: 3.747, 5: 3.163, 6: 2.969, 7: 2.841, 8: 2.752, 9: 2.685,
-                10: 2.634, 11: 2.593, 12: 2.560, 13: 2.533, 14: 2.510,
-                15: 2.490, 16: 2.473, 17: 2.457, 18: 2.443, 19: 2.430,
-                20: 2.418, 21: 2.408, 22: 2.398, 23: 2.390, 24: 2.381,
-                25: 2.374, 26: 2.367, 27: 2.360, 28: 2.354, 29: 2.348}.get(len(values) - 1, 2.35)
+    critical = {4: 3.961, 5: 3.534, 6: 3.287, 7: 3.128, 8: 3.016, 9: 2.933,
+                10: 2.870, 11: 2.820, 12: 2.779, 13: 2.746, 14: 2.718,
+                15: 2.694, 16: 2.673, 17: 2.655, 18: 2.639, 19: 2.625,
+                20: 2.613, 21: 2.601, 22: 2.591, 23: 2.582, 24: 2.574,
+                25: 2.566, 26: 2.559, 27: 2.552, 28: 2.546, 29: 2.541}.get(len(values) - 1, 2.54)
     half = critical * sd / math.sqrt(len(values))
     return mean, mean - half, mean + half
 
@@ -286,6 +295,10 @@ def run_staged_cpu_benchmark(
     for arm, result in screening.items():
         if arm == "conventional_original" or arm in rejected:
             continue
+        if (result.parent_digest != baseline.parent_digest
+                or result.data_order_digest != baseline.data_order_digest):
+            rejected[arm] = "SCREEN_PARENT_OR_DATA_ORDER_MISMATCH"
+            continue
         if result.retention_cross_entropy - baseline.retention_cross_entropy > max_retention_ce_increase:
             rejected[arm] = "SCREEN_RETENTION_REGRESSION"
 
@@ -324,6 +337,9 @@ def run_staged_cpu_benchmark(
         if len(matched) < minimum_seeds:
             rejected[arm] = "UNMATCHED_SEEDS"
             continue
+        if any(a.parent_digest != b.parent_digest or a.data_order_digest != b.data_order_digest for a, b in matched):
+            rejected[arm] = "PARENT_OR_DATA_ORDER_MISMATCH"
+            continue
         accuracy_delta = [b.reasoning_accuracy - a.reasoning_accuracy for a, b in matched]
         heldout_delta = [b.heldout_performance - a.heldout_performance for a, b in matched]
         retention_delta = [b.retention_cross_entropy - a.retention_cross_entropy for a, b in matched]
@@ -334,24 +350,28 @@ def run_staged_cpu_benchmark(
         mean_seconds = statistics.mean(r.training_seconds for _, r in matched)
         cpu_hours = mean_seconds / 3600.0
         score = mean_gain / max(cpu_hours, 1e-12)
-        # Compare runtime variants within the same learning objective, not against
-        # conventional training when retention replay changes the step cost.
+        # Runtime variants compare with the original runtime for the same learning
+        # objective. The separate time ratio captures retention-objective overhead.
         learning_mode = ARM_SPECS[arm]["retention_aware"]
         optimized_runtime = ARM_SPECS[arm]["optimized_runtime"]
-        original_arm = ("retention_aware_original" if learning_mode else "conventional_original") if optimized_runtime else "conventional_original"
-        original_rows = validation.get(original_arm, [])
-        original_by_seed = {r.seed: r for r in original_rows}
-        runtime_pairs = [(original_by_seed[r.seed], r) for _, r in matched if r.seed in original_by_seed]
-        speedup = (statistics.mean(a.training_seconds / b.training_seconds for a, b in runtime_pairs)
-                   if runtime_pairs else 0.0)
+        runtime_reference_arm = ("retention_aware_original" if learning_mode else "conventional_original")
+        runtime_reference_rows = validation.get(runtime_reference_arm, [])
+        runtime_reference_by_seed = {r.seed: r for r in runtime_reference_rows}
+        runtime_pairs = [(runtime_reference_by_seed[r.seed], r) for _, r in matched if r.seed in runtime_reference_by_seed]
+        runtime_speedup = (statistics.mean(a.training_seconds / b.training_seconds for a, b in runtime_pairs)
+                           if optimized_runtime and runtime_pairs else (1.0 if not optimized_runtime else 0.0))
         rss_ratio = (statistics.mean(b.peak_rss_bytes / max(a.peak_rss_bytes, 1) for a, b in runtime_pairs)
                      if runtime_pairs else float("inf"))
+        conventional_by_seed = {r.seed: r for r in base_rows}
+        conventional_pairs = [(conventional_by_seed[r.seed], r) for _, r in matched if r.seed in conventional_by_seed]
+        time_ratio = (statistics.mean(a.training_seconds / b.training_seconds for a, b in conventional_pairs)
+                      if conventional_pairs else 0.0)
         # Runtime-only changes must also preserve the paired learning trajectory.
         if optimized_runtime and runtime_pairs:
             trajectory_error = max((abs(a.reasoning_accuracy - b.reasoning_accuracy) for a, b in runtime_pairs), default=0.0)
         else:
             trajectory_error = 0.0
-        speed_gate = (not optimized_runtime) or speedup > 1.0
+        speed_gate = (not optimized_runtime) or runtime_speedup > 1.0
         accepted = (ci_low > 0.0 and mean_ce <= max_retention_ce_increase
                     and max_ce <= max_retention_ce_increase and speed_gate
                     and rss_ratio <= max_peak_rss_ratio
@@ -361,7 +381,8 @@ def run_staged_cpu_benchmark(
             "seed_count": len(matched), "reasoning_accuracy_gain_mean": statistics.mean(accuracy_delta),
             "heldout_gain_mean": statistics.mean(heldout_delta), "quality_gain_mean": mean_gain,
             "quality_gain_familywise_95ci": [ci_low, ci_high], "retention_ce_delta_mean": mean_ce,
-            "retention_ce_delta_max": max_ce, "training_speedup": speedup,
+            "retention_ce_delta_max": max_ce, "runtime_speedup": runtime_speedup,
+            "training_time_ratio_vs_conventional": time_ratio,
             "peak_rss_ratio": rss_ratio, "mean_training_seconds": mean_seconds,
             "intelligence_gain_per_cpu_hour": score,
             "trajectory_accuracy_max_abs_delta": trajectory_error, "scientifically_accepted": accepted,

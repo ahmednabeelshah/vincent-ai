@@ -1,4 +1,5 @@
 import copy
+import hashlib
 import math
 import resource
 import time
@@ -34,13 +35,15 @@ def test_four_arm_matrix_and_fixed_fifty_step_screen():
             "peak_rss_bytes": 64 * 1024 * 1024, "reasoning_accuracy": quality,
             "heldout_performance": quality, "retention_cross_entropy": 0.45 if ARM_SPECS[arm]["retention_aware"] else 0.50,
             "gradient_relative_error": 0.001, "checkpoint_integrity": True,
+            "parent_digest": "a" * 64, "data_order_digest": f"{seed:064x}",
         }
     result = run_staged_cpu_benchmark(run_arm, seeds=(0, 1, 2, 3, 4), validation_steps=100, profile=lambda: {"status": "PROFILED", "top_operators": [{"operator": "aten::mm", "self_cpu_seconds": 0.1}]})
     assert result["decision"] == "ACCEPT"
     assert result["winner"] == "retention_aware_optimized"
     assert len([c for c in calls if c[3] == "screen" and c[2] == 50]) == 4
     assert len([c for c in calls if c[3] == "validate" and c[2] == 100]) == 20
-    assert result["summaries"]["retention_aware_optimized"]["training_speedup"] == 4.0
+    assert result["summaries"]["retention_aware_optimized"]["runtime_speedup"] == 4.0
+    assert result["summaries"]["retention_aware_original"]["runtime_speedup"] == 1.0
 
 
 def test_speed_alone_never_wins_without_intelligence_gain():
@@ -50,7 +53,8 @@ def test_speed_alone_never_wins_without_intelligence_gain():
             "training_tokens_per_second": 500.0, "peak_rss_bytes": 1000,
             "reasoning_accuracy": 0.5, "heldout_performance": 0.5,
             "retention_cross_entropy": 0.4, "gradient_relative_error": 0.0,
-            "checkpoint_integrity": True,
+            "checkpoint_integrity": True, "parent_digest": "a" * 64,
+            "data_order_digest": f"{seed:064x}",
         }
     result = run_staged_cpu_benchmark(run_arm, validation_steps=50, profile=lambda: {"status": "PROFILED", "top_operators": [{"operator": "aten::mm", "self_cpu_seconds": 0.1}]})
     assert result["decision"] == "INCONCLUSIVE"
@@ -66,6 +70,7 @@ def test_retention_regression_and_checkpoint_corruption_are_rejected():
             "retention_cross_entropy": 0.9 if ARM_SPECS[arm]["retention_aware"] else 0.4,
             "gradient_relative_error": 0.0,
             "checkpoint_integrity": arm != "retention_aware_optimized",
+            "parent_digest": "a" * 64, "data_order_digest": f"{seed:064x}",
         }
     result = run_staged_cpu_benchmark(run_arm, validation_steps=50, profile=lambda: {"status": "PROFILED", "top_operators": [{"operator": "aten::mm", "self_cpu_seconds": 0.1}]})
     assert result["winner"] is None
@@ -183,14 +188,20 @@ def test_real_tiny_cpu_training_arms_run_fifty_step_screen_and_matched_seeds():
         )
         model = copy.deepcopy(initial)
         optimizer = make_cpu_adamw(model.parameters(), lr=0.02, foreach=optimized)
-        rng = torch.Generator().manual_seed(seed + 1000)
+        train_rng = torch.Generator().manual_seed(seed + 1000)
+        retention_rng = torch.Generator().manual_seed(seed + 2000)
+        train_batches = [torch.randint(0, train_x.shape[0], (16,), generator=train_rng) for _ in range(steps)]
+        retention_batches = [torch.randint(0, ret_x.shape[0], (16,), generator=retention_rng) for _ in range(steps)]
+        order_hash = hashlib.sha256(b"".join(x.numpy().tobytes() for x in train_batches + retention_batches)).hexdigest()
+        parent_hash = hashlib.sha256(b"".join(k.encode() + v.detach().cpu().contiguous().numpy().tobytes()
+                                                for k, v in initial.state_dict().items())).hexdigest()
         started = time.perf_counter()
-        for _ in range(steps):
-            idx = torch.randint(0, train_x.shape[0], (16,), generator=rng)
+        for step_index in range(steps):
+            idx = train_batches[step_index]
             optimizer.zero_grad(set_to_none=True)
             loss = F.cross_entropy(model(train_x[idx]), train_y[idx])
             if retention:
-                ridx = torch.randint(0, ret_x.shape[0], (16,), generator=rng)
+                ridx = retention_batches[step_index]
                 loss = loss + 0.2 * F.cross_entropy(model(ret_x[ridx]), ret_y[ridx])
             loss.backward()
             optimizer.step()
@@ -213,7 +224,8 @@ def test_real_tiny_cpu_training_arms_run_fifty_step_screen_and_matched_seeds():
             "heldout_performance": accuracy,
             "retention_cross_entropy": ret_ce,
             "gradient_relative_error": grad_error,
-            "checkpoint_integrity": integrity,
+            "checkpoint_integrity": integrity, "parent_digest": parent_hash,
+            "data_order_digest": order_hash,
         }
 
     probe = torch.nn.Parameter(torch.ones((4, 4)))
@@ -264,3 +276,23 @@ def test_folded_cpu_trainer_rejects_frozen_model():
     from vincent.neural_fusion.cpu_training import FoldedCPUTrainer
     with pytest.raises(ValueError, match="trainable parameter"):
         FoldedCPUTrainer(model, optimizer)
+
+
+
+def test_staged_benchmark_rejects_unmatched_parent_identity():
+    def run_arm(*, arm, seed, steps, stage):
+        return {
+            "training_seconds": 10.0, "training_tokens_per_second": 10.0,
+            "peak_rss_bytes": 1000, "reasoning_accuracy": 0.8 if arm != "conventional_original" else 0.7,
+            "heldout_performance": 0.8 if arm != "conventional_original" else 0.7,
+            "retention_cross_entropy": 0.4, "gradient_relative_error": 0.0,
+            "checkpoint_integrity": True,
+            "parent_digest": ("b" if arm == "conventional_optimized" else "a") * 64,
+            "data_order_digest": f"{seed:064x}",
+        }
+    result = run_staged_cpu_benchmark(
+        run_arm, validation_steps=50,
+        profile=lambda: {"status": "PROFILED", "top_operators": [{"operator": "aten::mm", "self_cpu_seconds": 0.1}]},
+    )
+    assert result["rejected"]["conventional_optimized"] == "SCREEN_PARENT_OR_DATA_ORDER_MISMATCH"
+    assert "conventional_optimized" not in result["validation"]
