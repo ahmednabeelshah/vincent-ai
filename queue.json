@@ -1,7 +1,7 @@
 {
   "discovery_inventory": {
     "modules_with_linked_tests": 46,
-    "novel_experiments": 271,
+    "novel_experiments": 270,
     "public_modules_inspected": 90,
     "test_files_inspected": 48,
     "weaknesses_detected": 73
@@ -3137,6 +3137,61 @@
       "test_ram_mb": 4096,
       "test_timeout_seconds": 600,
       "validation_note": "Baseline passes validate_python_source(); previous SECURITY_VALIDATION hold preserved."
+    },
+    {
+      "context_paths": [
+        "tests/test_ws_arch.py",
+        "vincent/research/arch/models.py"
+      ],
+      "editable_paths": [
+        "vincent/research/arch/models.py"
+      ],
+      "experiment_spec": {
+        "experiment": "regression_or_efficiency",
+        "files": {
+          "vincent/research/arch/models.py": "4848702782fe10e4424c950d38361d3fa864c71b7ac17222dbd1afab0d4d7f42"
+        },
+        "scopes": [
+          {
+            "branches": 10,
+            "kind": "class",
+            "loops": 6,
+            "name": "DecoderLM",
+            "nodes": 729,
+            "path": "vincent/research/arch/models.py"
+          }
+        ],
+        "test": "tests/test_ws_arch.py",
+        "test_sha256": "df591b795f6b46758f2bdafaa4b5d6002241f0238138095fb3dc2889745ac34e"
+      },
+      "generate_independent_acceptance_test": true,
+      "logical_base_sha": "6914f4b053ef8f5f3e1f3977ff75ff2c197b8134",
+      "opportunity_evidence": "45861b2a7a85c1583c995ad3c1c94cb49f2af95e7929e1c604401c4a85ab7bd3",
+      "opportunity_id": "45861b2a7a85c1583c995ad3c1c94cb49f2af95e7929e1c604401c4a85ab7bd3",
+      "owner_authorization": {
+        "allow_cpu_self_correction": true,
+        "authorized_task_id": "auto-research-45861b2a7a85c1583c995ad3c1c94cb4",
+        "billing_status": "VERIFIED_FREE",
+        "cost_risk_accepted": true,
+        "maximum_live_cycles": 1,
+        "owner_authorized": true,
+        "source": "Fresh owner-authorized high-impact bootstrap validation task (PR #133, 2026-12-25)"
+      },
+      "owner_authorized_live_cycles_started": 0,
+      "status": "QUEUED",
+      "target_branch": "main",
+      "task": "Independently inspect this evidence-selected research scope: vincent/research/arch/models.py:DecoderLM. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
+      "task_id": "auto-research-45861b2a7a85c1583c995ad3c1c94cb4",
+      "test_command": [
+        "python3",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/test_ws_arch.py"
+      ],
+      "test_ram_mb": 4096,
+      "test_timeout_seconds": 600,
+      "validation_note": "Top-ranked high-impact DecoderLM task (score=157.4, loops=6, nodes=729) with baseline-target analysis prompt."
     }
   ]
 }
