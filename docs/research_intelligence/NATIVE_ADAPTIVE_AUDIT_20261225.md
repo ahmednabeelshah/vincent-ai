@@ -30,15 +30,15 @@ The native mechanisms are **IMPLEMENTED as prototypes**, but actual native-weigh
 
 | Mechanism | Status | Evidence boundary |
 |---|---|---|
-| Residual expansion bank / capacity allocator | IMPLEMENTED | Source exists; not validated on native weights |
+| Adaptive functional fusion / capacity allocator | IMPLEMENTED / fixture-tested | Task-conditioned gates, interference penalty; expansion requires prior paired-seed acceptance and independent RSS |
 | INT8-to-FP32 unfreeze and refreeze | IMPLEMENTED | Conversion/parity code exists; no authenticated native training |
 | Incremental checkpoint protocol and CAS | IMPLEMENTED | Synthetic storage receipts exist; native base custody and ACL not proven |
 | Optimizer/RNG state serialization | IMPLEMENTED | Serialization/restore code exists; native cross-job restoration not proven |
 | Native forward/backward/optimizer path | TESTED via synthetic fixture | Explicit fixture mode; native mode requires authenticated signed custody manifest and exact architecture |
-| Reasoning accuracy and retention CE evaluation | IMPLEMENTED | Classification accuracy and token CE are separate; fixture-tested |
-| Independent throughput baseline | IMPLEMENTED (diagnostic) | Pre/post repeated throughput and latency; independent paired-arm acceptance API requires isolated callbacks |
-| Statistical acceptance | IMPLEMENTED | Five unique paired seeds, 95% t interval and prespecified accuracy/retention/throughput/RSS gates |
-| 15-minute native research lane | IMPLEMENTED / fixture-tested | Adapter orchestration, quota/lease/campaign gates, 900s cadence and dedup; live adapter binding unverified |
+| Reasoning accuracy and retention CE evaluation | IMPLEMENTED / fixture-tested | Exact-answer/rubric task scoring plus classification accuracy; independent retention token CE |
+| Matched control/treatment throughput, latency and RSS | IMPLEMENTED / fixture-tested | Five-seed paired arm runner; isolated RSS callback required; single-run coordinator remains diagnostic only |
+| Statistical acceptance | IMPLEMENTED / fixture-tested | Five unique paired seeds, Student-t 95% CI, exact reasoning accuracy option, retention CE/accuracy, throughput and RSS gates |
+| 15-minute native research lane | IMPLEMENTED / fixture-tested | Shared 5M/day and 2M/5h quota checks, lease/campaign gates, 900s cadence, dedup, recovery and Telegram adapter; live adapter binding unverified |
 | Native weight training | NOT LIVE VERIFIED | No native checkpoint read or training receipt |
 | Scientific acceptance | NOT ESTABLISHED | No valid native matched control/treatment result |
 
@@ -67,16 +67,14 @@ The native lane must be distinct from the existing five-minute external coding w
 
 No second scheduler, independent token allowance, Databricks submission, or external provider fallback is authorized by this audit.
 
-## Owner-review gates
+## Authorization and remaining live gates
 
-The following remain protected by `AGENTS.md` and require the existing human review/approval: `vincent/native_expansion.py`, `vincent/progressive_unfreeze.py`, `vincent/checkpoint_sync.py`, `.github/`, `tests/`, native V9B scripts, `HANDOFF.md`, credentials, and checkpoint assets. This branch intentionally changes none of them.
+The owner explicitly authorized edits to protected native source, tests, workflows, AGENTS.md and HANDOFF.md on this isolated branch. This authorization is branch-scoped and does not authorize checkpoint payload access, Databricks job submission, live compute, promotion, deployment or merge to main.
 
-## Next admissible actions
-
-- Obtain a dedicated, narrowly scoped owner-approved checkpoint-read path for the exact native base, without broadening public-runner access or changing Claude's custody.
-- Confirm the intended native runtime entrypoint and the existing authorized compute lane owner.
-- Obtain owner review for the protected code/workflow changes and a separate exact-source CPU execution authorization.
-- Only after the above, implement the evaluator and integration corrections, run regression CI, and prepare a native CPU candidate. No promotion is implied.
+- The exact Databricks diagnostic still reports the dedicated checkpoint permission missing. Recovery: have the Databricks workspace/volume administrator grant the exact Vincent checkpoint service principal `READ_VOLUME`, `USE_CATALOG` and `USE_SCHEMA` on the existing dedicated Volume; refresh its scoped OAuth token; rerun the checkpoint authorization diagnostic and require the dedicated permission claim before any payload read. Preserve write privileges as currently configured and do not touch Claude's Volume. Then verify immutable base/manifest identity and lineage using the owner-approved read-only path.
+- Live compute still requires the exact owner-reviewed CPU notebook, successful pinned push CI with Vincent-Review trailer/digest, shared lease/quota readiness and the existing CPU prepare READY gate. No submission was made.
+- Live DeepSeek adapter binding to this orchestration module remains unverified; no separate scheduler, quota or provider was created.
+- Scientific acceptance and promotion remain separate. No native intelligence improvement is claimed.
 
 
 ## Implementation update on isolated PR #107 (2026-12-25)
