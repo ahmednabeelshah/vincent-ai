@@ -518,11 +518,23 @@ class ExternalCodingPipeline:
                         self.patch_regeneration_rules.append(self.validation_rule)
                         # This is the SAME logical cycle, same authorized context.
                         # Send stable rule only; never send the invalid response.
+                        rule_hint = ""
+                        if self.validation_rule == "PATCH_TRUNCATED_RESPONSE":
+                            rule_hint = (
+                                " Keep changes concise and minimal so the entire response finishes cleanly"
+                                " with all required closing markers."
+                            )
+                        elif self.validation_rule == "PATCH_EMPTY":
+                            rule_hint = (
+                                " The previous response was empty or identical to the original source."
+                                " Produce a concrete, non-empty improvement within the approved scope."
+                            )
                         response = self._call("correction", "coding", [
                             {"role":"system", "content":system},
                             {"role":"user", "content":prompt +
                              "\nThe previous response failed deterministic format validation: " +
                              self.validation_rule + ". Generate a fresh complete response. " + output_contract +
+                             rule_hint +
                              " Do not invent missing context, modify tests or protected paths."},
                         ], deadline=deadline)
                         old = usage["coding"]; new = _usage(response)

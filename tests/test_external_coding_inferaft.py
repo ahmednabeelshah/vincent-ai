@@ -911,5 +911,127 @@ class FallbackRouterAndStandingTests(unittest.TestCase):
             self.assertEqual(failure["code"], "QUOTA_STATE_UNAVAILABLE")
 
 
+    def test_fallback_router_does_not_failover_on_cycle_budget_or_deadline(self):
+        class BudgetExhaustedProvider:
+            provider_name = "inferaft"
+            verified_free = True
+            supports_extended_options = True
+            request_diagnostics = []
+            cycle_tokens_used = 100
+            cycle_token_budget = 100
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                pass
+
+            def close(self):
+                pass
+
+            def complete_role(self, *args, **kwargs):
+                raise QuotaExceededError("budget", status_code=429, code="CYCLE_BUDGET_REACHED", retry_eligible=False)
+
+        class FallbackShouldNotRun:
+            provider_name = "openrouter"
+            verified_free = True
+            supports_extended_options = True
+            request_diagnostics = []
+            called = False
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                pass
+
+            def close(self):
+                pass
+
+            def complete_role(self, *args, **kwargs):
+                self.called = True
+                raise AssertionError("Fallback provider must not be called on CYCLE_BUDGET_REACHED")
+
+        fb = FallbackShouldNotRun()
+        router = FallbackCodingClient([BudgetExhaustedProvider(), fb], require_verified_free=True)
+        with router:
+            with self.assertRaises(QuotaExceededError) as ctx:
+                router.complete_role("coding", [{"role": "user", "content": "hi"}])
+        self.assertEqual(ctx.exception.code, "CYCLE_BUDGET_REACHED")
+        self.assertFalse(fb.called)
+        self.assertEqual(router.fallback_events, [])
+
+    def test_inferaft_clamps_max_tokens_to_remaining_cycle_budget(self):
+        seen_payloads = []
+
+        def fake_http(path, payload, *, method="POST", timeout=30.0, stream=False):
+            seen_payloads.append(dict(payload))
+            data = {
+                "id": "cmp-clamp",
+                "model": "deepseek-v4.1-flash",
+                "choices": [{"message": {"role": "assistant", "content": "ok"}, "finish_reason": "stop"}],
+                "usage": {"prompt_tokens": 100, "completion_tokens": 50, "total_tokens": 150},
+            }
+            return data, ProviderTelemetry()
+
+        client = InferaftClient(api_key="test-key", ledger=None, min_request_interval_seconds=0.0)
+        client.cycle_token_budget = 2_000
+        client.cycle_tokens_used = 1_000  # remaining = 1,000
+        with patch.object(client, "_http_request", side_effect=fake_http):
+            client._post_with_compat_and_backoff(
+                {"model": "deepseek-v4.1-flash", "messages": [{"role": "user", "content": "x"}], "max_tokens": 4_000},
+                timeout=30.0,
+                stream=False,
+                estimated_tokens=4_100,  # est_prompt = 100 -> clamped_max = 900 (>= 512)
+                deadline=None,
+            )
+        self.assertEqual(len(seen_payloads), 1)
+        self.assertEqual(seen_payloads[0]["max_tokens"], 900)
+
+    def test_pipeline_regeneration_adds_rule_specific_hints(self):
+        prompts = []
+
+        class StubClient:
+            supports_extended_options = True
+            current_stage = "init"
+
+            def __init__(self):
+                self.calls = 0
+
+            def complete_role(self, role, messages, **kwargs):
+                self.calls += 1
+                prompts.append(messages[-1]["content"])
+                if role == "reasoning":
+                    return ModelResponse(model="m", text="analysis", requests=1, prompt_tokens=1, completion_tokens=1)
+                if role == "verification":
+                    return ModelResponse(model="m", text='{"verdict":"PASS","findings":[],"corrections":[]}', requests=1, prompt_tokens=1, completion_tokens=1)
+                if self.calls == 2:
+                    return ModelResponse(model="m", text="", requests=1, prompt_tokens=1, completion_tokens=1, finish_reason="stop")
+                return ModelResponse(
+                    model="m",
+                    text="def f(x):\n    return x + 2\n# VINCENT_FUNCTION_END\n",
+                    requests=1,
+                    prompt_tokens=1,
+                    completion_tokens=1,
+                    finish_reason="stop",
+                )
+
+        from vincent.external_coding.pipeline import ExternalCodingPipeline
+        pipe = ExternalCodingPipeline(StubClient())
+        src = "def f(x):\n    return x + 1\n"
+        cand = pipe.propose(
+            task_id="t-hint",
+            task="Improve f",
+            context=src,
+            base_sha="a" * 40,
+            editable_paths=["pkg/mod.py"],
+            fingerprint="b" * 64,
+            regenerate_malformed=True,
+            function_replacement={"source": src, "path": "pkg/mod.py", "function": "f"},
+        )
+        self.assertEqual(cand.review_verdict, "PASS")
+        self.assertTrue(any("concise and minimal" in p for p in prompts))
+
+
 if __name__ == "__main__":
     unittest.main()

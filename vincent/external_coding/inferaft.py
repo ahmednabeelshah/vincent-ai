@@ -664,12 +664,29 @@ class InferaftClient:
             cycle_budget = getattr(self, "cycle_token_budget", None)
             cycle_used = int(getattr(self, "cycle_tokens_used", 0) or 0)
             if cycle_budget is not None and cycle_used + estimated_tokens > int(cycle_budget):
-                raise QuotaExceededError(
-                    "Adaptive cycle token budget reached",
-                    status_code=429,
-                    code="CYCLE_BUDGET_REACHED",
-                    retry_eligible=False,
-                )
+                remaining = int(cycle_budget) - cycle_used
+                current_max = payload.get("max_tokens")
+                if isinstance(current_max, int) and current_max > 0:
+                    est_prompt = max(0, int(estimated_tokens) - current_max)
+                    clamped_max = remaining - est_prompt
+                    if clamped_max >= 512:
+                        payload = dict(payload)
+                        payload["max_tokens"] = clamped_max
+                        estimated_tokens = est_prompt + clamped_max
+                    else:
+                        raise QuotaExceededError(
+                            "Adaptive cycle token budget reached",
+                            status_code=429,
+                            code="CYCLE_BUDGET_REACHED",
+                            retry_eligible=False,
+                        )
+                else:
+                    raise QuotaExceededError(
+                        "Adaptive cycle token budget reached",
+                        status_code=429,
+                        code="CYCLE_BUDGET_REACHED",
+                        retry_eligible=False,
+                    )
             if attempt == 0 and self._last_request_completed_at is not None and self._adaptive_interval_seconds > 0:
                 gap = self._adaptive_interval_seconds - (time.monotonic() - self._last_request_completed_at)
                 if gap > 0:
