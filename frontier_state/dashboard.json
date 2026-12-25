@@ -194,6 +194,22 @@
     },
     {
       "benchmark_617m": null,
+      "cand_reasoning_mean": 0.30089,
+      "cpu_s": 29.801,
+      "ctrl_reasoning_mean": 0.29196,
+      "id": "EXP-SCIENT-0E8989",
+      "mean_delta_pp": 0.893,
+      "retention_ratio": 0.8991,
+      "status": "INCONCLUSIVE",
+      "t_ci95_pp": [
+        -1.19,
+        2.976
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
+    },
+    {
+      "benchmark_617m": null,
       "cand_reasoning_mean": 0.425,
       "cpu_s": 43.313,
       "ctrl_reasoning_mean": 0.44783,
@@ -652,6 +668,22 @@
     },
     {
       "benchmark_617m": null,
+      "cand_reasoning_mean": 0.38043,
+      "cpu_s": 46.493,
+      "ctrl_reasoning_mean": 0.39783,
+      "id": "REP-ADAPTI-28AC87",
+      "mean_delta_pp": -1.739,
+      "retention_ratio": 0.8646,
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -4.772,
+        1.294
+      ],
+      "tier": "tier1_modular",
+      "track": "adaptive_fusion"
+    },
+    {
+      "benchmark_617m": null,
       "cand_reasoning_mean": 0.28214,
       "cpu_s": 42.013,
       "ctrl_reasoning_mean": 0.28125,
@@ -668,35 +700,51 @@
     },
     {
       "benchmark_617m": null,
-      "cand_reasoning_mean": 0.30089,
-      "cpu_s": 29.801,
-      "ctrl_reasoning_mean": 0.29196,
-      "id": "EXP-SCIENT-0E8989",
-      "mean_delta_pp": 0.893,
-      "retention_ratio": 0.8991,
-      "status": "INCONCLUSIVE",
+      "cand_reasoning_mean": 0.30804,
+      "cpu_s": 23.049,
+      "ctrl_reasoning_mean": 0.31562,
+      "id": "EXP-SCIENT-0E8989-CONF",
+      "mean_delta_pp": -0.759,
+      "retention_ratio": 1.0469,
+      "status": "REJECTED",
       "t_ci95_pp": [
-        -1.19,
-        2.976
+        -5.174,
+        3.656
       ],
       "tier": "tier2_multistep_ood",
       "track": "scientific_discovery"
     },
     {
       "benchmark_617m": null,
-      "cand_reasoning_mean": 0.38043,
-      "cpu_s": 46.493,
-      "ctrl_reasoning_mean": 0.39783,
-      "id": "REP-ADAPTI-28AC87",
-      "mean_delta_pp": -1.739,
-      "retention_ratio": 0.8646,
+      "cand_reasoning_mean": 0.28839,
+      "cpu_s": 33.857,
+      "ctrl_reasoning_mean": 0.29955,
+      "id": "REP-ADAPTI-970801",
+      "mean_delta_pp": -1.116,
+      "retention_ratio": 1.1724,
       "status": "REJECTED",
       "t_ci95_pp": [
-        -4.772,
-        1.294
+        -7.044,
+        4.812
       ],
-      "tier": "tier1_modular",
-      "track": "adaptive_fusion"
+      "tier": "tier2_multistep_ood",
+      "track": "adaptive_computation"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.29955,
+      "cpu_s": 20.584,
+      "ctrl_reasoning_mean": 0.29777,
+      "id": "REP-CONTIN-CD344A",
+      "mean_delta_pp": 0.179,
+      "retention_ratio": 0.9903,
+      "status": "INCONCLUSIVE",
+      "t_ci95_pp": [
+        -3.901,
+        4.259
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "continual_retention"
     }
   ],
   "actual_model_modified": false,
@@ -708,7 +756,7 @@
     "hypothesis_generation": "deterministic_evidence_driven_orchestration",
     "vincent_native_617m_intelligence_gain_claimed": false
   },
-  "commit_sha": "f5bc237ede4f7af73be1d9b740840aec175f4a18",
+  "commit_sha": "1300f43c790b3885a50d69f5547810780e1631bb",
   "current_blockers": [
     "Private 617M Databricks execution remains strictly separated on Claude's controller (zero Databricks usage here).",
     "543.84M persistent coefficients are frozen INT8 buffers; reversible trainable conversion requires separate reviewed experiment.",
@@ -717,14 +765,14 @@
   "deduplication": {
     "active_reservations": 0,
     "duplicates_prevented": 3,
-    "followups_allowed": 44,
+    "followups_allowed": 50,
     "historical_campaigns_imported": 10,
-    "permanent_fingerprints": 52,
+    "permanent_fingerprints": 55,
     "reclaimed_interrupted": 0,
     "replications_allowed": 13,
     "semantic_duplicates_prevented": 4578
   },
-  "experiments_completed": 42,
+  "experiments_completed": 45,
   "experiments_queued": 1,
   "experiments_running": 0,
   "frontier_candidates": [
@@ -800,9 +848,9 @@
     }
   ],
   "hypotheses_accepted": 10,
-  "hypotheses_generated": 47,
-  "hypotheses_inconclusive": 15,
-  "hypotheses_rejected": 17,
+  "hypotheses_generated": 50,
+  "hypotheses_inconclusive": 16,
+  "hypotheses_rejected": 19,
   "native_intelligence_improvements": {
     "actual_617m_latest_state": "REJECT_SCALE (0 exact generation, preserved from issue #8)",
     "actual_617m_latest_verified_run": 554421616622376,
@@ -811,28 +859,31 @@
   },
   "next_research_directions": [
     {
-      "id": "EXP-SCIENT-0E8989-CONF",
-      "priority": 0.81,
-      "tier": "tier2_multistep_ood",
-      "track": "scientific_discovery"
+      "id": "REP-ADAPTI-569A47",
+      "priority": 0.88,
+      "tier": "tier1_modular",
+      "track": "adaptive_fusion"
     }
   ],
   "recent_error_corrections": [],
   "resources": {
-    "consecutive_meaningful_cycles": 14,
-    "cpu_hours_consumed": 0.284274,
-    "cycles_completed": 242,
+    "consecutive_meaningful_cycles": 15,
+    "cpu_hours_consumed": 0.305799,
+    "cycles_completed": 243,
     "peak_ram_bytes": 875667456,
     "peak_ram_mib": 835.1,
-    "runner_cpu_model": "AMD EPYC 7763 64-Core Processor",
-    "runner_mem_available_mib": 14817.7,
+    "runner_cpu_model": "AMD EPYC 9V74 80-Core Processor",
+    "runner_mem_available_mib": 14904.8,
     "runner_simd_flags": [
       "sse4_2",
       "avx2",
-      "fma"
+      "fma",
+      "avx512f",
+      "avx512_vnni",
+      "avx512_bf16"
     ],
     "runner_visible_cpus": 4,
-    "throughput_seeds_per_cpu_min": 12.08
+    "throughput_seeds_per_cpu_min": 12.04
   },
   "schema": "vincent-frontier-dashboard-v1",
   "scope": "PUBLIC_SYNTHETIC_CPU_ONLY",
@@ -845,6 +896,6 @@
     "paid_compute": false
   },
   "status": "COMPLETED_MEANINGFUL",
-  "updated_at_utc": "2026-12-25T06:33:54.561852+00:00",
-  "workflow_run_id": "51739933533"
+  "updated_at_utc": "2026-12-25T06:37:52.873623+00:00",
+  "workflow_run_id": "51740652872"
 }
