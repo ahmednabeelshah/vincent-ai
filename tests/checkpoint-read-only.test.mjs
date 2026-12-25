@@ -16,13 +16,13 @@ test('reader is pinned to the dedicated Volume and uses M2M all-apis token', asy
   const calls=[];
   const reader=createCheckpointReadOnly(env,{fetcher:async(url,init)=>{
     calls.push({url,init});
-    if(url.endsWith('/oidc/v1/token'))return response(JSON.stringify({access_token:'opaque-test-token',token_type:'Bearer',expires_in:3600,scope:'all-apis'}));
+    if(url.endsWith('/oidc/v1/token'))return response(JSON.stringify({access_token:'opaque-test-token',token_type:'Bearer',expires_in:3600,scope:'files:read'}));
     return response(JSON.stringify({contents:[]}));
   }});
   assert.deepEqual(await reader.listRoot(),[]);
   assert.equal(calls.length,2);
   assert.equal(calls[0].init.method,'POST');
-  assert.equal(calls[0].init.body,'grant_type=client_credentials&scope=all-apis');
+  assert.equal(calls[0].init.body,'grant_type=client_credentials&scope=files:read');
   assert.equal(calls[1].init.method,'GET');
   assert.ok(calls[1].url.endsWith('/api/2.0/fs/directories'+CHECKPOINT_VOLUME));
 });
@@ -31,7 +31,7 @@ test('manifest read returns digest and whitelisted metadata, never raw manifest 
   const calls=[];
   const reader=createCheckpointReadOnly(env,{fetcher:async(url,init)=>{
     calls.push({url,init});
-    if(url.endsWith('/oidc/v1/token'))return response(JSON.stringify({access_token:'opaque-test-token',token_type:'Bearer',expires_in:3600,scope:'all-apis'}));
+    if(url.endsWith('/oidc/v1/token'))return response(JSON.stringify({access_token:'opaque-test-token',token_type:'Bearer',expires_in:3600,scope:'files:read'}));
     return response(JSON.stringify({schema:'checkpoint-v2',parent_manifest_sha256:'a'.repeat(64),private_note:'do-not-return',tensor_count:3}));
   }});
   const result=await reader.readManifest('manifest.json');
@@ -56,7 +56,7 @@ test('rejects traversal, absolute paths, non-JSON files and backslashes before n
 
 test('rejects oversized manifests and non-JSON responses', async () => {
   const reader=createCheckpointReadOnly(env,{fetcher:async(url)=>{
-    if(url.endsWith('/oidc/v1/token'))return response(JSON.stringify({access_token:'opaque-test-token',token_type:'Bearer',expires_in:3600,scope:'all-apis'}));
+    if(url.endsWith('/oidc/v1/token'))return response(JSON.stringify({access_token:'opaque-test-token',token_type:'Bearer',expires_in:3600,scope:'files:read'}));
     return response('x'.repeat(4*1024*1024+1));
   }});
   await assert.rejects(reader.readManifest('manifest.json'),/CHECKPOINT_READ_TOO_LARGE/);
