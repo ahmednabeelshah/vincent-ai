@@ -141,13 +141,17 @@ def native_stage_to_run(state: dict | None):
     if index == 0:
         return "H-003"
     h003 = _latest_receipt(state, "H-003")
-    if not _receipt_accepted(h003, "H-003"):
+    if (not _receipt_accepted(h003, "H-003")
+            or str(h003.get("parent_run_id", "")) != str(state.get("last_parent_run_id", ""))):
         return None
     if index == 1:
         return "H-004"
     if index == 2:
         latest = (state.get("receipts") or [])[-1]
-        if not isinstance(latest, dict) or not _receipt_integrity_ok(latest):
+        if (not isinstance(latest, dict)
+                or not _receipt_integrity_ok(latest)
+                or not str(latest.get("parent_run_id", "")).isdigit()
+                or str(latest.get("parent_run_id", "")) != str(state.get("last_parent_run_id", ""))):
             return None
         if latest.get("stage") == "H-004":
             if _receipt_accepted(latest, "H-004"):
@@ -162,7 +166,8 @@ def native_stage_to_run(state: dict | None):
         return None
     if index == 3:
         latest = (state.get("receipts") or [])[-1]
-        if _receipt_accepted(latest, "H-004-FACTORED"):
+        if (_receipt_accepted(latest, "H-004-FACTORED")
+                and str(latest.get("parent_run_id", "")) == str(state.get("last_parent_run_id", ""))):
             return "H-006"
     return None
 
