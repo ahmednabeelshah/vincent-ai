@@ -1611,10 +1611,23 @@ def run_hypothesis(
         del train_rows
         model_ref, tok_ref, _, _ = _restore_fast(checkpoint, engine_dir, bridge_dir)
         graph(model_ref)
+        # Pair every stochastic training operation across baseline and candidate.
+        # Restore is completed before capturing RNG state, so model construction
+        # cannot shift one arm's dropout or other CPU randomness.
+        import random
+        random.seed(seed)
+        np.random.seed(seed & 0xFFFFFFFF)
+        torch.manual_seed(seed)
+        paired_python_rng = random.getstate()
+        paired_numpy_rng = np.random.get_state()
+        paired_torch_rng = torch.random.get_rng_state()
         baseline = _arm("adam", model_ref, tok_ref, batches, heldout, prompts, truths, engine_dir)
         del model_ref, tok_ref
         model_cand, tok_cand, _, _ = _restore_fast(checkpoint, engine_dir, bridge_dir)
         graph(model_cand)
+        random.setstate(paired_python_rng)
+        np.random.set_state(paired_numpy_rng)
+        torch.random.set_rng_state(paired_torch_rng)
         candidate_kind = (
             "muon" if kind == "H-004"
             else "factored" if kind == "H-004-FACTORED"
@@ -1626,6 +1639,7 @@ def run_hypothesis(
         delta = candidate["exact_correct"] - baseline["exact_correct"]
         seed_result = {
             "seed": seed, "baseline": baseline, "candidate": candidate,
+            "paired_rng": True,
             "exact_delta_pp": round(100.0 * delta / max(baseline["exact_tested"], 1), 4),
             "retention_ce_delta": round(candidate["heldout_ce"] - baseline["heldout_ce"], 6),
         }
@@ -1684,6 +1698,7 @@ def run_hypothesis(
         "candidate_cpu_seconds": round(statistics.mean(r["candidate"]["training_seconds"] for r in results), 4),
         "process_peak_rss_bytes": max(r["candidate"]["process_peak_rss_bytes"] for r in results),
         "finite": all(r["candidate"]["finite"] for r in results),
+        "paired_rng": all(r.get("paired_rng") is True for r in results),
         "checkpoint_writes": 0,
         "seed_count": len(results),
     }
@@ -1711,7 +1726,8 @@ def run_hypothesis(
             summary["baseline_cpu_seconds_mean"], 1e-9
         )
         summary["training_speed_ratio_vs_adam"] = round(speed_ratio, 6)
-        if (not summary["finite"] or ratio > 0.10 or not parity_ci
+        if (not summary["finite"] or not summary["paired_rng"]
+                or ratio > 0.10 or not parity_ci
                 or summary["retention_ce_delta_mean"] > 0.25 or speed_ratio > 1.0):
             summary["status"] = "REJECTED"
         elif retention_ok and speed_ratio <= 0.98:
