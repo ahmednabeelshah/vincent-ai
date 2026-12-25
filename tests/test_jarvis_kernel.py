@@ -21,7 +21,7 @@ class Memory:
 
 
 class JarvisKernelTests(unittest.TestCase):
-    def test_read_tool_runs_and_only_verified_receipt_is_remembered():
+    def test_read_tool_runs_and_only_verified_receipt_is_remembered(self):
         calls, memory = [], Memory()
         registry = ToolRegistry([ToolSpec("read_doc", lambda args: calls.append(args) or {"text": "ok"},
                                           frozenset({"docs:read"}))])
@@ -36,7 +36,7 @@ class JarvisKernelTests(unittest.TestCase):
         assert receipt.steps[0].result_sha256
 
 
-    def test_write_is_denied_without_exact_external_approval():
+    def test_write_is_denied_without_exact_external_approval(self):
         calls = []
         registry = ToolRegistry([ToolSpec("write_doc", lambda args: calls.append(args) or {"ok": True},
                                           frozenset({"docs:write"}), Risk.WRITE)])
@@ -47,7 +47,7 @@ class JarvisKernelTests(unittest.TestCase):
         assert calls == []
 
 
-    def test_exact_step_approval_is_required_even_when_write_policy_is_enabled():
+    def test_exact_step_approval_is_required_even_when_write_policy_is_enabled(self):
         calls = []
         registry = ToolRegistry([ToolSpec("write_doc", lambda args: calls.append(args) or {"ok": True},
                                           frozenset({"docs:write"}), Risk.WRITE)])
@@ -58,7 +58,7 @@ class JarvisKernelTests(unittest.TestCase):
         assert calls == [{"path": "a"}]
 
 
-    def test_missing_scope_blocks_before_tool_call():
+    def test_missing_scope_blocks_before_tool_call(self):
         calls = []
         registry = ToolRegistry([ToolSpec("read_doc", lambda args: calls.append(args), frozenset({"docs:read"}))])
         kernel = JarvisKernel(registry, ExecutionPolicy(), Accept())
@@ -67,7 +67,7 @@ class JarvisKernelTests(unittest.TestCase):
         assert calls == []
 
 
-    def test_unknown_tool_and_invalid_json_arguments_fail_closed():
+    def test_unknown_tool_and_invalid_json_arguments_fail_closed(self):
         registry = ToolRegistry([ToolSpec("noop", lambda args: {"ok": True})])
         kernel = JarvisKernel(registry, ExecutionPolicy(), Accept())
         unknown = kernel.run(Plan("p5", "x", (ActionStep("s1", "shell"),)))
@@ -76,7 +76,7 @@ class JarvisKernelTests(unittest.TestCase):
         assert invalid.reason == "invalid_arguments"
 
 
-    def test_duplicate_step_ids_and_idempotency_keys_are_rejected():
+    def test_duplicate_step_ids_and_idempotency_keys_are_rejected(self):
         registry = ToolRegistry([ToolSpec("read_doc", lambda args: {"ok": True})])
         kernel = JarvisKernel(registry, ExecutionPolicy(), Accept())
         duplicate_ids = kernel.run(Plan("p7", "x", (
@@ -92,7 +92,7 @@ class JarvisKernelTests(unittest.TestCase):
         assert invalid_id.reason == "invalid_step_id"
 
 
-    def test_non_read_actions_require_idempotency_key_and_exact_scope():
+    def test_non_read_actions_require_idempotency_key_and_exact_scope(self):
         registry = ToolRegistry([ToolSpec("external_post", lambda args: {"ok": True},
                                           frozenset({"network:post"}), Risk.EXTERNAL)])
         policy = ExecutionPolicy(frozenset({"network:post"}), frozenset({"s1"}), allow_external=True)
@@ -101,7 +101,7 @@ class JarvisKernelTests(unittest.TestCase):
         assert receipt.reason == "idempotency_key_required"
 
 
-    def test_protected_actions_need_separate_protected_policy():
+    def test_protected_actions_need_separate_protected_policy(self):
         registry = ToolRegistry([ToolSpec("deploy", lambda args: {"ok": True},
                                           frozenset({"deploy"}), Risk.PROTECTED)])
         policy = ExecutionPolicy(frozenset({"deploy"}), frozenset({"s1"}), allow_protected=False)
@@ -110,7 +110,7 @@ class JarvisKernelTests(unittest.TestCase):
         assert kernel.run(Plan("p10", "deploy", (step,))).reason == "protected_policy_disabled"
 
 
-    def test_unverified_results_are_never_written_to_memory():
+    def test_unverified_results_are_never_written_to_memory(self):
         memory = Memory()
         registry = ToolRegistry([ToolSpec("read_doc", lambda args: {"answer": 42})])
         kernel = JarvisKernel(registry, ExecutionPolicy(), Reject(), memory)
@@ -119,7 +119,7 @@ class JarvisKernelTests(unittest.TestCase):
         assert memory.records == []
 
 
-    def test_tool_failure_is_not_retried_implicitly():
+    def test_tool_failure_is_not_retried_implicitly(self):
         calls = []
         def fail(args):
             calls.append(args)
@@ -132,7 +132,7 @@ class JarvisKernelTests(unittest.TestCase):
         assert "sensitive" not in repr(receipt)
 
 
-    def test_plan_and_result_budgets_are_enforced():
+    def test_plan_and_result_budgets_are_enforced(self):
         registry = ToolRegistry([ToolSpec("read_doc", lambda args: "x" * 10, max_result_bytes=5)])
         kernel = JarvisKernel(registry, ExecutionPolicy(), Accept(), max_steps=1)
         too_many = kernel.run(Plan("p13", "x", (ActionStep("s1", "read_doc"), ActionStep("s2", "read_doc"))))
