@@ -2899,52 +2899,48 @@
         "test_sha256": "51a1962838b1323a4a0986c2924949addb30201fbb0c2cae6a9d4dfe968c5b85"
       },
       "generate_independent_acceptance_test": true,
-      "last_error_code": "CYCLE_BUDGET_REACHED",
+      "last_error_code": "SECURITY_VALIDATION",
       "last_failure_diagnostics": {
-        "error_category": "QUOTA",
+        "error_category": "ENGINE",
         "model_usage": {
           "by_model": {
             "deepseek-v4.1-flash": {
-              "input_tokens": 36585,
-              "output_tokens": 13981,
-              "requests": 4
-            },
-            "unknown": {
-              "input_tokens": 11960,
-              "output_tokens": 0,
-              "requests": 1
+              "input_tokens": 27298,
+              "output_tokens": 10151,
+              "requests": 3
             }
           },
           "by_stage": {
             "acceptance_test": {
-              "input_tokens": 15648,
-              "output_tokens": 6144,
-              "requests": 2
+              "input_tokens": 8216,
+              "output_tokens": 0,
+              "requests": 1
             },
             "analysis": {
               "input_tokens": 8977,
-              "output_tokens": 7837,
+              "output_tokens": 7453,
               "requests": 1
             },
             "generation": {
-              "input_tokens": 23920,
-              "output_tokens": 0,
-              "requests": 2
+              "input_tokens": 10105,
+              "output_tokens": 2698,
+              "requests": 1
             }
           },
-          "input_tokens": 48545,
-          "output_tokens": 13981,
-          "request_count": 5
+          "input_tokens": 27298,
+          "output_tokens": 10151,
+          "request_count": 3
         },
         "patch_format_corrections": 0,
-        "stage": "generation"
+        "patch_sha256": "7adf2244b31e7eb67f94ce6328df4feed85fb98e56deb47de00f40eec4e92b78",
+        "stage": "static_validation"
       },
       "last_recovered_from": "CYCLE_BUDGET_REACHED",
       "logical_base_sha": "f5bc237ede4f7af73be1d9b740840aec175f4a18",
       "logical_cycle_usage": {
-        "input_tokens": 48545,
-        "output_tokens": 13981,
-        "request_count": 5
+        "input_tokens": 75843,
+        "output_tokens": 24132,
+        "request_count": 8
       },
       "opportunity_evidence": "9555f5e8ce373f2a21688c404784bc1216c8f7688840928f3594bb60d4c6c867",
       "opportunity_id": "9555f5e8ce373f2a21688c404784bc1216c8f7688840928f3594bb60d4c6c867",
@@ -2957,10 +2953,11 @@
         "owner_authorized": true,
         "source": "Explicit owner-authorized bootstrap validation task (2026-12-25)"
       },
+      "owner_authorized_live_cycle_completed_at": 1798184013,
       "owner_authorized_live_cycle_started_at": 1798183809,
       "owner_authorized_live_cycles_started": 1,
       "provider_retry_attempts": 1,
-      "status": "QUEUED",
+      "status": "REVIEW_HOLD",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/knowledge/logic.py:brute_force_sat. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-9555f5e8ce373f2a21688c404784bc12",
