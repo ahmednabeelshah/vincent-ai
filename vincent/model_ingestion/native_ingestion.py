@@ -313,12 +313,23 @@ def fit_paired_bridge(source:torch.Tensor,target:torch.Tensor,*,train_count:int,
       (pred_train-truth_train).square().mean().item(),(pred_test-truth_test).square().mean().item(),
       torch.nn.functional.cosine_similarity(pred_test.flatten(),truth_test.flatten(),dim=0).item())
 
-def build_matched_experiment_spec(*,parent_manifest:bytes,dataset_manifest:bytes,evaluation_panel:bytes,
-                                  prompt_manifest:bytes,seeds:Sequence[int],token_budget:int,max_cpu_hours:float):
-    if not all((parent_manifest,dataset_manifest,evaluation_panel,prompt_manifest)): raise ValueError("Missing immutable manifests")
-    if not seeds or len(set(seeds))!=len(seeds) or token_budget<=0 or max_cpu_hours<=0: raise ValueError("Invalid experiment budget")
+def build_matched_experiment_spec(*,dataset_manifest:bytes,evaluation_panel:bytes,
+                                  prompt_manifest:bytes,seeds:Sequence[int],token_budget:int,max_cpu_hours:float,
+                                  parent_manifest:bytes|None=None,parent_manifest_sha256:str|None=None):
+    if not all((dataset_manifest,evaluation_panel,prompt_manifest)):
+        raise ValueError("Missing immutable experiment manifests")
+    if parent_manifest is not None:
+        parent_sha=hashlib.sha256(parent_manifest).hexdigest()
+        if parent_manifest_sha256 is not None and parent_manifest_sha256!=parent_sha:
+            raise ValueError("Parent manifest bytes/digest mismatch")
+    else:
+        parent_sha=parent_manifest_sha256
+        if not isinstance(parent_sha,str) or not re.fullmatch(r"[0-9a-f]{64}",parent_sha):
+            raise ValueError("Pinned parent manifest digest required")
+    if not seeds or len(set(seeds))!=len(seeds) or token_budget<=0 or max_cpu_hours<=0:
+        raise ValueError("Invalid experiment budget")
     h=lambda b:hashlib.sha256(b).hexdigest()
-    return {"parent_sha256":h(parent_manifest),"dataset_sha256":h(dataset_manifest),
+    return {"parent_sha256":parent_sha,"dataset_sha256":h(dataset_manifest),
       "evaluation_sha256":h(evaluation_panel),"prompt_sha256":h(prompt_manifest),"seeds":list(seeds),
       "token_budget":token_budget,"max_cpu_hours":max_cpu_hours,"baseline":"27-bank-reference",
       "candidate":"28-bank-isolated-candidate","promotion_enabled":False,"hardware":"authorized-free-cpu-only",
