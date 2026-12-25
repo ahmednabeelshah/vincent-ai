@@ -133,3 +133,24 @@ Summary of verified execution across Workstreams 1, 2, 3, and Batch 3 recovery. 
   - `review` hit `CYCLE_BUDGET_REACHED` (HTTP 200, zero HTTP 429s). **PR #137 verified live**: zero `openrouter/free` fallback calls occurred on `CYCLE_BUDGET_REACHED`; task entered compliant `PROVIDER_COOLDOWN` with persisted review-stage checkpoint for automatic scheduled resume.
   - Quota: `91,637` rolling 5h / `447,824` daily (`1,908,363` safe remaining of `2M/5h`).
 - Remaining: 3/3 consecutive completed/promoted live DeepSeek cycles remain pending (scheduled controller will automatically resume `DecoderLM` directly at `stage=review`).
+
+## 8. True `nn.Module` 28-Bank Integration (PR #140 `b1fdb29b`) and Live Review-Stage Resume `51814822661`
+
+### Workstream 1: True Architectural Bank Replacement & 28th Bank (PR #140 `b1fdb29b`)
+- Replaced forward hooks with true `nn.Module` graph membership in `vincent/model_ingestion/bank_registry.py` (`IntegratedPeerBank` + `PermanentBankRegistry`).
+- Critical real-model finding: V9B `layer 0` has **9 peers** (`0..8`, where `peer[8]` is `MiniMaxAI/MiniMax-M2.5`). Therefore `Qwen/Qwen4-35B-A3B` appends cleanly at **`layer=0, peer_idx=9`**, expanding `layer.num_peers` (`9 -> 10`), `layer.router` (`[9, 128] -> [10, 128]`), and total banks (`27 -> 28`).
+- `DeepSeek-V4.1-Flash-1214` directly replaces `layer=0, peer_idx=6` (`deepseek-ai/DeepSeek-V4.1-Flash-1017`).
+- Self-contained v2 bundle (`integrated_banks_manifest.json`, SHA-256 `bd438f7e6f3e189627651e371075761803f6407ae5b4e04846db8d6505c55bde`) embeds FP16 expert weights (`deepseek_v41_flash_1214_full.safetensors`: `76,064,936 B`; `qwen4_35b_a3b_bank28_full.safetensors`: `8,407,112 B`), PCA-aligned adapters, and adaptive routing parameters.
+- Real restored 617M V9B verification:
+  - Cross-session auto-restore (**zero manually supplied expert tensors**): **`0.501 s`**.
+  - `uses_forward_hooks: false`, `forward_hooks_registered: 0`, `total_peers: 27 -> 28`, `replaced_count: 1`, `appended_count: 1`.
+  - 28-bank forward: `3,694.4 ms`, `finite: true`, `max_diff: 1.631847`, `kl: 0.009852`, `argmax_agree: 0.8889`, `peak_rss_mb: 1,338.8 MiB`.
+  - Exact rollback to 27 banks: `total_peers: 27`, `num_peers: 9`, `router_out: 9`, **`rollback_exact_max_diff: 0.0e+00`**.
+- Unit tests: `tests/test_bank_registry.py` + `tests/test_native_ingestion.py` **26/26 passed**.
+
+### Workstream 2: Live Scheduled Review-Stage Resume `51814822661`
+- Scheduled `vincent-unified-experiment-queue.yml` run `51814822661` (`cycle` **SUCCESS**) claimed `DecoderLM` directly at **`stage=review`** (`04a30619`), skipping `analysis`/`acceptance_test`/`generation`.
+- `review` on Inferaft DeepSeek V4.1 Flash: HTTP 200 **`COMPLETED`** (`8,547 / 5,678`, zero HTTP 429s).
+- `correction` timed out on Inferaft -> `openrouter/free` returned `NO_FINAL_TEXT_CONTINUATION` (`8,192` out) -> `CYCLE_DEADLINE` (`REVIEW_HOLD`, `9a780888`).
+- Quota: `71,847` rolling 5h / `519,671` daily (`1,928,153` safe remaining of `2M/5h`).
+- Remaining blocker: **0/3 promoted DeepSeek cycles**; OpenRouter continuation timeout during `correction` on `DecoderLM` prevented completing the cycle.
