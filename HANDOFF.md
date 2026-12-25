@@ -816,4 +816,4 @@ The matched comparison now explicitly requires native-intelligence score, task a
 ### Final branch head correction
 
 - Latest code/test head: `5655d43f47a15728ab86529c6d0c135decd7851e`.
-- Latest documentation/AGENTS/HANDOFF branch head: `6082edbc9ddc193c3196c7f328146d78c0055859`.
+- Subsequent documentation-only commits are recorded in the same draft branch; use the live PR head for the current reference.
