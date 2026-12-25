@@ -785,3 +785,12 @@ The matched comparison now explicitly requires native-intelligence score, task a
 - Selective model ingestion [51758305854 push](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758305854) and [51758313033 PR](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758313033) SUCCESS at code head `0d1ae0e868c2ae0ec441317782ed77348179e5da`.
 - Candidate inventory manifest added at `docs/research_intelligence/NATIVE_BANK_CANDIDATE_INVENTORY_20261225.json`.
 - PRs #120, #121 and #123 remain draft/open; no merge or promotion.
+
+
+### Exact V9B custody asset manifest (2026-12-25 UTC)
+
+- Private release metadata: `ahmednabeelshah/vincent-checkpoints`, tag `v9b-bea9feceb327-4224272fc253c015191cfbe4`.
+- Parent manifest: `native_sampled_recovery_v9b/provenance_manifest.json`, SHA-256 `bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661`; original checkpoint file bytes 839,101,658.
+- Release assets and hashes are in `docs/research_intelligence/NATIVE_BANK_CANDIDATE_INVENTORY_20261225.json`: `v9b-bundle.json` (3,654 bytes), `v9b-part-000.bin` through `v9b-part-003.bin` (209,715,200 bytes each), and `v9b-part-004.bin` (33,385,262 bytes).
+- Current Library listing has eight items; only `Handoff.zip` is an archive and it is not the V9B checkpoint. All six expected bundle assets are absent. GitHub release metadata is accessible but binary bytes were not returned. Databricks connected token reports no checkpoint-file permission.
+- Minimum owner action: restore visibility of the six existing Library assets or reauthorize the existing Databricks MCP connector with read-only checkpoint-file access. Then run existing `bridge/private_v9b_bundle.py unpack` integrity verification. No manual reconstruction or permission bypass.
