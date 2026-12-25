@@ -25,10 +25,20 @@ def finish(payload):
 try:
     current_user = dbutils.notebook.entry_point.getDbutils().notebook().getContext().userName().get()
     identity_hash = hashlib.sha256(str(current_user).encode("utf-8")).hexdigest()[:16]
-    identity_matches = "vincent-checkpoint-sync" in str(current_user).lower()
+    identity_matches = str(current_user).strip().lower() == "vincent-checkpoint-sync"
 except Exception:
     identity_hash = None
     identity_matches = False
+
+
+if not identity_matches:
+    finish({
+        "status": "HOLD_RUN_AS_IDENTITY_UNVERIFIED",
+        "identity_matches_checkpoint_sync": False,
+        "identity_fingerprint": identity_hash,
+        "writes_attempted": 0,
+        "payload_bytes_read": 0,
+    })
 
 try:
     entries = dbutils.fs.ls(VOLUME)
