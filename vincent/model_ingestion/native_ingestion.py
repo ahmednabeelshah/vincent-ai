@@ -295,30 +295,107 @@ def build_isolated_candidate(*,candidate_id:str,source_model:str,source_revision
                          copied,hashes,count,False)
 
 @dataclass(frozen=True)
+class TokenByteAlignment:
+    source_indices:torch.Tensor
+    target_indices:torch.Tensor
+    overlap_bytes:torch.Tensor
+    total_bytes:int
+
+@dataclass(frozen=True)
+class TokenActivationPairs:
+    source:torch.Tensor
+    target:torch.Tensor
+    sample_weights:torch.Tensor
+    row_ids:Tuple[str,...]
+    total_bytes:int
+
+def align_token_byte_spans(source_pieces:Sequence[bytes],target_pieces:Sequence[bytes])->TokenByteAlignment:
+    """Align different tokenizer segmentations by exact UTF-8 byte overlap, never token IDs."""
+    if not source_pieces or not target_pieces or any(not isinstance(x,bytes) or not x for x in (*source_pieces,*target_pieces)):
+        raise ValueError("Token byte pieces must be non-empty byte strings")
+    source_text=b"".join(source_pieces); target_text=b"".join(target_pieces)
+    if source_text!=target_text: raise ValueError("Source and target tokenizers do not reconstruct identical bytes")
+    def spans(pieces):
+        out=[]; pos=0
+        for i,piece in enumerate(pieces):
+            out.append((pos,pos+len(piece),i)); pos+=len(piece)
+        return out
+    a,b=spans(source_pieces),spans(target_pieces)
+    i=j=0; si=[]; ti=[]; overlap=[]
+    while i<len(a) and j<len(b):
+        start=max(a[i][0],b[j][0]); end=min(a[i][1],b[j][1])
+        if end>start:
+            si.append(a[i][2]); ti.append(b[j][2]); overlap.append(end-start)
+        if a[i][1]<=b[j][1]: i+=1
+        if b[j][1]<=a[i-1][1] if i else False: j+=1
+        elif j<len(b) and (i==len(a) or b[j][1]<=a[i][1]): j+=1
+    if sum(overlap)!=len(source_text) or not overlap:
+        raise ValueError("Token byte alignment left uncovered content")
+    return TokenByteAlignment(torch.tensor(si,dtype=torch.long),torch.tensor(ti,dtype=torch.long),
+        torch.tensor(overlap,dtype=torch.float32),len(source_text))
+
+def align_token_activations(source_pieces:Sequence[bytes],target_pieces:Sequence[bytes],
+        source_hidden:torch.Tensor,target_hidden:torch.Tensor,*,example_id:str)->TokenActivationPairs:
+    """Build byte-overlap-weighted paired hidden rows for one example.
+
+    Split examples into train/held-out sets before calling this function. Returned row
+    IDs are unique token-overlap rows, but share the supplied example_id prefix.
+    """
+    if source_hidden.ndim!=2 or target_hidden.ndim!=2:
+        raise ValueError("Token hidden states must be rank-2")
+    if source_hidden.shape[0]!=len(source_pieces) or target_hidden.shape[0]!=len(target_pieces):
+        raise ValueError("Tokenizer pieces and hidden-state rows differ")
+    a=align_token_byte_spans(source_pieces,target_pieces)
+    src=source_hidden.index_select(0,a.source_indices.to(source_hidden.device))
+    tgt=target_hidden.index_select(0,a.target_indices.to(target_hidden.device))
+    ids=tuple(f"{example_id}:{i}" for i in range(len(a.overlap_bytes)))
+    return TokenActivationPairs(src,tgt,a.overlap_bytes.to(src.device),ids,a.total_bytes)
+
+
+@dataclass(frozen=True)
 class BridgeFit:
     weight:torch.Tensor
     bias:torch.Tensor
     train_mse:float
     heldout_mse:float
     heldout_cosine:float
+    solver:str
 
 def fit_paired_bridge(source:torch.Tensor,target:torch.Tensor,*,train_count:int,train_ids:Sequence[str],
-                      heldout_ids:Sequence[str],ridge:float=1e-4)->BridgeFit:
+                      heldout_ids:Sequence[str],ridge:float=1e-4,
+                      sample_weights:torch.Tensor|None=None)->BridgeFit:
     if source.ndim!=2 or target.ndim!=2 or source.shape[0]!=target.shape[0]: raise ValueError("Paired activations must be rank 2")
     if source.shape[0]!=len(train_ids)+len(heldout_ids) or train_count!=len(train_ids): raise ValueError("Activation rows and IDs mismatch")
     if set(train_ids)&set(heldout_ids) or len(set(train_ids))!=len(train_ids) or len(set(heldout_ids))!=len(heldout_ids):
         raise ValueError("Calibration/held-out IDs must be unique and disjoint")
     if train_count<2 or not heldout_ids or ridge<=0: raise ValueError("Insufficient paired samples or invalid ridge")
     if not torch.isfinite(source).all() or not torch.isfinite(target).all(): raise ValueError("Activations must be finite")
-    x,y=source[:train_count].double(),target[:train_count].double(); xm,ym=x.mean(0),y.mean(0)
+    weights=torch.ones(source.shape[0],dtype=torch.float64) if sample_weights is None else sample_weights.detach().cpu().double()
+    if weights.ndim!=1 or weights.numel()!=source.shape[0] or not torch.isfinite(weights).all() or (weights<=0).any():
+        raise ValueError("Calibration sample weights must be finite and positive")
+    x,y=source[:train_count].double(),target[:train_count].double()
+    wt=weights[:train_count]; root=wt.sqrt()
+    xm=(x*wt[:,None]).sum(0)/wt.sum(); ym=(y*wt[:,None]).sum(0)/wt.sum()
     xc,yc=x-xm,y-ym
-    w=torch.linalg.solve(xc.T@xc+ridge*torch.eye(x.shape[1],dtype=x.dtype),xc.T@yc).T
+    xw,yw=xc*root[:,None],yc*root[:,None]
+    if train_count<=x.shape[1]:
+        gram=xw@xw.T+ridge*torch.eye(train_count,dtype=x.dtype)
+        alpha=torch.linalg.solve(gram,yw)
+        w=alpha.T@xw
+        solver="dual"
+    else:
+        gram=xw.T@xw+ridge*torch.eye(x.shape[1],dtype=x.dtype)
+        w=torch.linalg.solve(gram,xw.T@yw).T
+        solver="primal"
     b=ym-xm@w.T
     pred_train=x@w.T+b; pred_test=source[train_count:].double()@w.T+b
     truth_train,truth_test=target[:train_count].double(),target[train_count:].double()
-    return BridgeFit(w.float().contiguous(),b.float().contiguous(),
-      (pred_train-truth_train).square().mean().item(),(pred_test-truth_test).square().mean().item(),
-      torch.nn.functional.cosine_similarity(pred_test.flatten(),truth_test.flatten(),dim=0).item())
+    train_weights=wt/wt.sum(); heldout_weights=weights[train_count:]/weights[train_count:].sum()
+    train_mse=((pred_train-truth_train).square().mean(1)*train_weights).sum().item()
+    heldout_mse=((pred_test-truth_test).square().mean(1)*heldout_weights).sum().item()
+    root_test=heldout_weights.sqrt()[:,None]
+    cosine=torch.nn.functional.cosine_similarity((pred_test*root_test).flatten(),(truth_test*root_test).flatten(),dim=0).item()
+    return BridgeFit(w.float().contiguous(),b.float().contiguous(),train_mse,heldout_mse,cosine,solver)
 
 def build_matched_experiment_spec(*,dataset_manifest:bytes,evaluation_panel:bytes,
                                   prompt_manifest:bytes,seeds:Sequence[int],token_budget:int,max_cpu_hours:float,
