@@ -162,3 +162,26 @@ Qwen's fused tensors were extracted across separate shards and split in the offi
 - The source tokenizer files and paired real activations were not loaded. Byte-span tokenizer alignment is now implemented for distinct token boundaries; activation calibration uses a dual ridge solver when sample count is smaller than feature dimension. These later changes are being validated by the current-head CI run; they are not covered by run 51757199033.
 - The candidate branch supports DeepSeek's exact SwiGLU clamp and paired bridge offsets without changing legacy peer state-dict keys. It has synthetic tests, but no real parent/student activation pairs yet.
 - No checkpoint writes, no Batch 3 changes, no GPU, no paid compute, no promotion. The 27-bank reference inventory remains unchanged.
+
+
+## Latest full extraction and tokenizer CI receipt
+
+[Selective model ingestion run 51758305854](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758305854) completed SUCCESS at head `0d1ae0e868c2ae0ec441317782ed77348179e5da`:
+
+- **23/23 CPU tests passed**, including HTTP range rejection, FP4/E8M0 decoding, paired bridge calibration, BF16 inference, byte-span alignment, and dual ridge calibration.
+- `compileall` passed.
+- The script repeated actual DeepSeek and Qwen tensor extraction and in-memory candidate staging: **8 source payload tensors**, **6 candidate tensors**, **38,535,168 logical coefficients**, **25,354,464 bytes of selected shard ranges**.
+- DeepSeek tokenizer JSON and official `encoding/encoding.py` were retrieved at the pinned revision. Tokenizer JSON SHA-256: `c90dfa01249db1be4245780a052ede752e1361c612ac6d08e2bdada7d599476b`; prompt encoding SHA-256: `bd194ea0bb5f65f0ceb16d9c7264edcc78e7abfee39b3722d943813626c5487f`. On a 53-byte sample, 13 DeepSeek tokens aligned across 53 byte-overlap segments with exact byte coverage.
+- Qwen4's pinned `tiktoken.model`, `tokenizer_config.json`, `tokenization_qwen4.py` and `encoding_qwen4.py` were retrieved. SHA-256 values: vocab `0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315`; tokenizer config `905ca410d792e6ac350c8b3047f49ea51ab5e9a2e83f054226a68cf458112d15`; tokenizer code `ce4252e2cbc736892abbb28b20270c3aa72246c42699367d926de1128e6eaa18`; chat encoder `65b904c1196040fce39387469b9c94a80d005a031eef441fdcdc282f2ee50ad7`. The tokenizer reported vocab size 248,320; on a 71-byte sample, 16 Qwen tokens aligned across 71 byte-overlap segments with exact byte coverage.
+- These tokenizer tests use Vincent's byte-level fallback (`merges=[]`) because the actual checkpoint-owned Vincent merge artifact is in the unavailable private bundle. They validate cross-tokenizer byte-span alignment, not the final trained-vocabulary or control-token mapping. Qwen/DeepSeek control tokens remain deliberately outside this content-byte alignment and require explicit protocol mapping.
+
+### CI governance repair
+
+The separate notebook review workflow was failing on ordinary Python source changes because its path filter included every `**/*.py` and `**/*.ipynb`, while the job required a notebook digest trailer. It also attempted to hash a private `Vincent_V9B_R1.zip` that is absent from this checkout. The path scope now targets the intended immutable CPU notebooks, protected MCP inputs, the archive if present, and its own workflow. Workflow-only changes run a path-scope self-check. Archive integrity is skipped only when the private archive is absent; when present, the checksum and regression test still run.
+
+- [Review workflow run 51758233049](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758233049): SUCCESS; workflow path-scope self-check and authorization/executor regression passed. Archive check was skipped because the private archive is absent.
+- The failed pre-fix workflow runs remain failures in history; they are not relabelled as passes.
+
+### Remaining hard boundary
+
+The two in-memory candidate objects are not saved native banks. The exact parent manifest content and three V9B ZIP parts are not present in the current Library, and the connected Databricks token lacks checkpoint-file permission. Existing DeepSeek bank mappings, the actual Vincent merge artifact, real paired baseline/student activations, and checkpoint locations therefore remain unavailable. Do not replace the existing DeepSeek peer, persist a 28th bank, or promote either candidate until those inputs and scientific gates are satisfied.
