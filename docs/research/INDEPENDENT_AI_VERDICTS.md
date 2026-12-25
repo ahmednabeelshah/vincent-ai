@@ -1,4 +1,11 @@
 # Independent AI verdicts — 2026-12-25
+
+## Permanent AIM: hardware-independent extreme optimization (owner directive, 2026-12-25)
+
+Maximize verified intelligence and learning quality while minimizing end-to-end training time, inference latency, resource consumption and cost across CPU and GPU hardware. This is a permanent research and commercial objective regardless of whether any particular method has been experimented with or proven; unverified targets must never be presented as achieved. CPU-first remains the current execution strategy, including the Dec 25–26 training focus, not a permanent prohibition on GPU use. Pursue transferable mathematical optimizations plus separately tuned CPU/GPU kernels, precision, memory, batching and parallelism. Validate each on its target hardware with matched quality, retention, numerical stability, wall time, resource usage and cost per successful task. Do not extrapolate CPU speedups to GPU or multiply overlapping gains without evidence.
+
+For large-scale training, enable efficient GPU execution where authorized and advantageous, including A10G evaluation when permitted; for inference, select CPU or GPU according to measured quality, latency, throughput, availability and total cost. Preserve the 10–50x training research ambitions and progressive capacity roadmap toward 1T, with no guaranteed speedup or scale. Commercial hosting may use the most cost-effective compliant hardware; no paid resources or new GPU execution are authorized by this documentation change. Preserve current Batch 3, immutable checkpoints, quota, security, custody and existing execution gates. This directive supersedes any earlier CPU-only wording as a long-term architectural objective, not current execution restrictions.
+
 Owner supplied independent responses from Claude, DeepSeek and Gemini to the same Vincent research prompt. This is a faithful condensed record, not verbatim transcripts or independently reproduced experiments. None inspected the repository. Literature, platform and price claims require independent verification before use.
 
 | Dimension | Claude | DeepSeek | Gemini |
