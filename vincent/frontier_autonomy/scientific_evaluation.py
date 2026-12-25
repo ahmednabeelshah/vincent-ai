@@ -1,0 +1,192 @@
+"""Scientific evaluation primitives for native adaptive research.
+
+Task accuracy and token-level retention cross-entropy are deliberately separate.
+Paired-seed acceptance is fail-closed and never infers intelligence from MSE.
+"""
+from __future__ import annotations
+
+import math
+import statistics
+import time
+from dataclasses import asdict, dataclass
+from typing import Callable, Dict, Iterable, List, Sequence, Tuple
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+
+@dataclass(frozen=True)
+class TaskMetrics:
+    accuracy: float
+    cross_entropy: float
+    examples: int
+    tokens: int
+
+
+@dataclass(frozen=True)
+class InferenceMetrics:
+    examples_per_second: float
+    mean_latency_ms: float
+    p95_latency_ms: float
+    peak_rss_bytes: int
+    measurement_scope: str
+
+
+@dataclass(frozen=True)
+class SeedComparison:
+    seed: int
+    baseline_accuracy: float
+    candidate_accuracy: float
+    baseline_retention_ce: float
+    candidate_retention_ce: float
+    baseline_throughput: float
+    candidate_throughput: float
+    baseline_peak_rss_bytes: int
+    candidate_peak_rss_bytes: int
+
+
+def _validate_batches(batches: Sequence[Tuple[torch.Tensor, torch.Tensor]]) -> None:
+    if not batches:
+        raise ValueError("Evaluation batch set must not be empty")
+    for logits_x, targets in batches:
+        if logits_x.ndim < 2 or targets.ndim != 1:
+            raise ValueError("Classification batches require features and 1-D class-index targets")
+        if targets.dtype not in (torch.int8, torch.int16, torch.int32, torch.int64, torch.uint8):
+            raise TypeError("Targets must be integer class indices")
+
+
+@torch.inference_mode()
+def evaluate_task_accuracy(model: nn.Module, batches: Sequence[Tuple[torch.Tensor, torch.Tensor]]) -> TaskMetrics:
+    """Exact top-1 task accuracy plus token/example CE on a frozen held-out suite."""
+    _validate_batches(batches)
+    model.eval()
+    correct = total = 0
+    ce_sum = 0.0
+    for inputs, targets in batches:
+        logits = model(inputs)
+        if logits.ndim != 2 or logits.shape[0] != targets.shape[0]:
+            raise ValueError("Model must return [batch, classes] logits")
+        if int(targets.max()) >= logits.shape[1] or int(targets.min()) < 0:
+            raise ValueError("Target class index outside model output vocabulary")
+        ce_sum += float(F.cross_entropy(logits, targets.long(), reduction="sum").item())
+        correct += int((logits.argmax(dim=-1) == targets).sum().item())
+        total += int(targets.numel())
+    return TaskMetrics(accuracy=correct / total, cross_entropy=ce_sum / total, examples=total, tokens=total)
+
+
+def evaluate_retention_cross_entropy(
+    model: nn.Module, batches: Sequence[Tuple[torch.Tensor, torch.Tensor]]
+) -> TaskMetrics:
+    """Independent retention suite: token-level CE and accuracy, never MSE."""
+    return evaluate_task_accuracy(model, batches)
+
+
+def benchmark_inference(
+    model: nn.Module,
+    batches: Sequence[Tuple[torch.Tensor, torch.Tensor]],
+    *,
+    warmup: int = 2,
+    repeats: int = 7,
+    isolated_peak_rss: Callable[[nn.Module, Sequence[Tuple[torch.Tensor, torch.Tensor]]], int] | None = None,
+) -> InferenceMetrics:
+    """Measure latency/throughput; RSS is accepted only from an isolated arm runner."""
+    if not batches or warmup < 0 or repeats < 3:
+        raise ValueError("Benchmark requires batches, nonnegative warmup and at least 3 repeats")
+    model.eval()
+    sample = batches[0][0]
+    with torch.inference_mode():
+        for _ in range(warmup):
+            model(sample)
+        durations: List[float] = []
+        examples = 0
+        for _ in range(repeats):
+            start = time.perf_counter()
+            n = 0
+            for inputs, _targets in batches:
+                model(inputs)
+                n += int(inputs.shape[0])
+            durations.append(time.perf_counter() - start)
+            examples = max(examples, n)
+    ordered = sorted(durations)
+    mean_s = statistics.mean(durations)
+    p95_s = ordered[min(len(ordered) - 1, math.ceil(0.95 * len(ordered)) - 1)]
+    if isolated_peak_rss is None:
+        rss, scope = 0, "NOT_MEASURED_ISOLATED"
+    else:
+        rss = int(isolated_peak_rss(model, batches))
+        if rss <= 0:
+            raise ValueError("Isolated RSS runner must return a positive byte count")
+        scope = "ISOLATED_ARM_PROCESS"
+    return InferenceMetrics(
+        examples_per_second=(examples * repeats) / max(sum(durations), 1e-12),
+        mean_latency_ms=mean_s * 1000.0 / len(batches),
+        p95_latency_ms=p95_s * 1000.0 / len(batches),
+        peak_rss_bytes=rss,
+        measurement_scope=scope,
+    )
+
+
+def _mean_ci(values: Sequence[float]) -> Tuple[float, float, float]:
+    n = len(values)
+    mean = statistics.mean(values)
+    if n < 2:
+        return mean, float("-inf"), float("inf")
+    sd = statistics.stdev(values)
+    # Two-sided 95% Student-t critical values for df 4..9; conservative 1.96 thereafter.
+    critical = {4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262}.get(n - 1, 1.96)
+    half = critical * sd / math.sqrt(n)
+    return mean, mean - half, mean + half
+
+
+def evaluate_paired_seed_acceptance(
+    comparisons: Sequence[SeedComparison],
+    *,
+    minimum_accuracy_gain: float = 0.01,
+    max_retention_ce_delta: float = 0.02,
+    min_throughput_ratio: float = 0.75,
+    max_peak_rss_ratio: float = 1.10,
+    minimum_seeds: int = 5,
+) -> Dict[str, object]:
+    """Fail-closed paired-seed gate; no aggregate-only or missing-metric acceptance."""
+    if len(comparisons) < minimum_seeds:
+        return {"decision": "REJECT_INVALID_EVIDENCE", "reason": "INSUFFICIENT_PAIRED_SEEDS", "seed_count": len(comparisons)}
+    seeds = [x.seed for x in comparisons]
+    if len(set(seeds)) != len(seeds):
+        return {"decision": "REJECT_INVALID_EVIDENCE", "reason": "DUPLICATE_SEEDS", "seed_count": len(comparisons)}
+    numeric = []
+    for x in comparisons:
+        numeric.extend([
+            x.baseline_accuracy, x.candidate_accuracy, x.baseline_retention_ce,
+            x.candidate_retention_ce, x.baseline_throughput, x.candidate_throughput,
+        ])
+        if x.baseline_throughput <= 0 or x.candidate_throughput <= 0 or x.baseline_peak_rss_bytes <= 0 or x.candidate_peak_rss_bytes <= 0:
+            return {"decision": "REJECT_INVALID_EVIDENCE", "reason": "MISSING_OR_NONPOSITIVE_RESOURCE_METRIC", "seed_count": len(comparisons)}
+    if not all(math.isfinite(v) for v in numeric):
+        return {"decision": "REJECT_INVALID_EVIDENCE", "reason": "NONFINITE_METRIC", "seed_count": len(comparisons)}
+    gains = [x.candidate_accuracy - x.baseline_accuracy for x in comparisons]
+    mean_gain, lower, upper = _mean_ci(gains)
+    ce_deltas = [x.candidate_retention_ce - x.baseline_retention_ce for x in comparisons]
+    throughput_ratios = [x.candidate_throughput / x.baseline_throughput for x in comparisons]
+    rss_ratios = [x.candidate_peak_rss_bytes / x.baseline_peak_rss_bytes for x in comparisons]
+    retention_delta = statistics.mean(ce_deltas)
+    throughput_ratio = statistics.mean(throughput_ratios)
+    rss_ratio = statistics.mean(rss_ratios)
+    checks = {
+        "accuracy_effect": lower > 0.0 and mean_gain >= minimum_accuracy_gain,
+        "retention_noninferiority": max(ce_deltas) <= max_retention_ce_delta,
+        "throughput_noninferiority": min(throughput_ratios) >= min_throughput_ratio,
+        "memory_budget": max(rss_ratios) <= max_peak_rss_ratio,
+    }
+    return {
+        "decision": "ACCEPT" if all(checks.values()) else "REJECT",
+        "reason": "ALL_PRESPECIFIED_GATES_PASSED" if all(checks.values()) else "SCIENTIFIC_GATE_FAILED",
+        "seed_count": len(comparisons),
+        "accuracy_gain_mean": mean_gain,
+        "accuracy_gain_ci95": [lower, upper],
+        "retention_ce_delta_mean": retention_delta,
+        "throughput_ratio_mean": throughput_ratio,
+        "peak_rss_ratio_mean": rss_ratio,
+        "per_seed_accuracy_gains": gains,
+        "gates": checks,
+    }
