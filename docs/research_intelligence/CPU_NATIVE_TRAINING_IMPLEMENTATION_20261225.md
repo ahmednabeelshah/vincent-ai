@@ -76,7 +76,7 @@ The existing five-minute controller remains the external-coding controller. The 
 ## Final status
 
 - IMPLEMENTED: source and benchmark harness on PR #107 branch.
-- OFFLINE TESTED: pending final GitHub Actions receipt for the new CPU benchmark and extended bridge/cache suite.
+- OFFLINE TESTED: 64 CPU/adaptive/bridge-fold tests passed in 7.76s (run 51717599941); 2 persistent-cache contracts passed in 0.83s (run 51717605553); unified continuous research workflow succeeded (run 51717270964).
 - LIVE VERIFIED: Claude's historical receipts and the read-only native parity/restore receipts described above; no new live execution this turn.
 - SCIENTIFICALLY ACCEPTED: no new CPU optimization or native learning improvement accepted.
 - ₹0 additional spend, CPU-only, no Databricks submission, no checkpoint access/write/promotion, no production activation, no merge.
@@ -84,7 +84,7 @@ The existing five-minute controller remains the external-coding controller. The 
 
 ## Final integration update (2026-12-25)
 
-The CPU training engine is now wired into `run_native_coordination_step` through `FoldedCPUTrainer`. Each optimizer step uses the training-compatible BridgeFolder path: frozen peer projections are folded, backward reconstructs bridge gradients, the fold is removed before the optimizer update, and the next forward reuses/refills the content-addressed derived artifact cache. The native coordinator creates the cache under the separate `work_dir/compiled-artifacts` directory and closes it after the run. Foreach AdamW/SGD is selected for CPU and restored optimizer state cannot silently turn the optimizer back to a scalar execution policy.
+The CPU training engine is now wired into `run_native_coordination_step` through `FoldedCPUTrainer`. The added `expanded_fusion.py` and `vincent_native/global_width.py` provide zero-gain peer-block insertion and append-only hidden-width growth for future scaling; the scaled fixture tests do not validate billion-parameter operation. Each optimizer step uses the training-compatible BridgeFolder path: frozen peer projections are folded, backward reconstructs bridge gradients, the fold is removed before the optimizer update, and the next forward reuses/refills the content-addressed derived artifact cache. The native coordinator creates the cache under the separate `work_dir/compiled-artifacts` directory and closes it after the run. Foreach AdamW/SGD is selected for CPU and restored optimizer state cannot silently turn the optimizer back to a scalar execution policy.
 
 The coordinator now reports training duration, sequence-token throughput and process high-water RSS separately from inference throughput. Its RSS is explicitly `PROCESS_HIGH_WATER_NOT_ISOLATED`; only an isolated per-arm benchmark callback may supply the memory value used for a matched four-arm comparison.
 
