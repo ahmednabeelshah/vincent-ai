@@ -40,6 +40,20 @@ def run(model_label, output=(1, 2, 3), *, records=None, clock=None, **kwargs):
     )
 
 
+
+def run_distribution(model_label, logits, *, records=None):
+    return run_cpu_benchmark(
+        FakeModel(), FakeTokenizer(), records or prompts(),
+        tokenizer_fingerprint="a" * 64,
+        model_fingerprint=("b" if model_label == "reference" else "c") * 64,
+        model_label=model_label,
+        generate_fn=lambda _m, _t, _p, _n: [1, 2, 3],
+        distribution_fn=lambda _m, _t, _prompt: list(logits),
+        warmup_count=0,
+        clock=FakeClock(),
+    )
+
+
 class CpuBenchmarkTests(unittest.TestCase):
     def test_exactly_50_prompts_and_cpu_receipt(self):
         result = run("reference")
@@ -150,6 +164,45 @@ class CpuBenchmarkTests(unittest.TestCase):
         )
         self.assertEqual(generated[0], "prompt-0")
         self.assertEqual(result.to_receipt()["prompts"][0]["input_tokens"], len(FakeTokenizer().encode("rendered:prompt-0")))
+
+
+    def test_first_token_kl_and_total_variation_are_computed_without_raw_logits(self):
+        ref = run_distribution("reference", [0.0, 1.0, 2.0])
+        cand = run_distribution("candidate", [2.0, 1.0, 0.0])
+        comparison = compare_cpu_benchmarks(ref, cand)
+        self.assertTrue(comparison["distribution_metrics_available"])
+        self.assertGreater(comparison["mean_kl_reference_to_candidate"], 0.0)
+        self.assertGreater(comparison["mean_kl_candidate_to_reference"], 0.0)
+        self.assertGreater(comparison["mean_symmetric_kl"], 0.0)
+        self.assertGreater(comparison["mean_total_variation"], 0.0)
+        row = ref.to_receipt()["prompts"][0]
+        self.assertEqual(row["distribution_vocab_size"], 3)
+        self.assertEqual(len(row["logits_sha256"]), 64)
+        self.assertNotIn("prompt-0", str(ref.to_receipt()))
+
+    def test_identical_first_token_distributions_have_zero_kl_and_tv(self):
+        ref = run_distribution("reference", [0.0, 1.0, 2.0])
+        cand = run_distribution("candidate", [0.0, 1.0, 2.0])
+        comparison = compare_cpu_benchmarks(ref, cand)
+        self.assertAlmostEqual(comparison["mean_kl_reference_to_candidate"], 0.0, places=6)
+        self.assertAlmostEqual(comparison["mean_kl_candidate_to_reference"], 0.0, places=6)
+        self.assertAlmostEqual(comparison["mean_total_variation"], 0.0, places=6)
+
+    def test_distribution_vocab_mismatch_is_rejected(self):
+        ref = run_distribution("reference", [0.0, 1.0, 2.0])
+        cand = run_distribution("candidate", [0.0, 1.0])
+        with self.assertRaisesRegex(ValueError, "unmatched_distribution_vocab"):
+            compare_cpu_benchmarks(ref, cand)
+
+    def test_distribution_metrics_must_be_present_on_both_arms(self):
+        ref = run_distribution("reference", [0.0, 1.0, 2.0])
+        cand = run("candidate")
+        with self.assertRaisesRegex(ValueError, "unmatched_distribution_metrics"):
+            compare_cpu_benchmarks(ref, cand)
+
+    def test_invalid_distribution_logits_fail_closed(self):
+        with self.assertRaisesRegex(RuntimeError, "distribution_probe_failed"):
+            run_distribution("reference", [0.0, float("nan"), 2.0])
 
     def test_output_budget_and_fingerprint_validation(self):
         with self.assertRaisesRegex(RuntimeError, "generation_token_budget_exceeded"):
