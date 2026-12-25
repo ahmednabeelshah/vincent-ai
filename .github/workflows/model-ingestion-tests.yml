@@ -4,7 +4,11 @@ on:
     branches: [main]
     paths:
       - 'vincent/model_ingestion/**'
+      - 'vincent/neural_fusion/vincent_native/architecture.py'
+      - 'vincent/neural_fusion/kimi_situ_expansion.py'
+      - 'bridge/native_recovery.py'
       - 'tests/test_native_ingestion.py'
+      - 'scripts/verify_public_model_ingestion.py'
       - '.github/workflows/model-ingestion-tests.yml'
   push:
     branches: [research/model-ingestion-selective-adapters-20261225]
@@ -25,7 +29,7 @@ env:
 jobs:
   synthetic-cpu-contracts:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -42,4 +46,7 @@ jobs:
       - name: Run selective ingestion tests
         run: |
           "$RUNNER_TEMP/model-ingestion/bin/python" -m unittest discover -s tests -p 'test_native_ingestion.py' -v
-          "$RUNNER_TEMP/model-ingestion/bin/python" -m compileall -q vincent/model_ingestion tests/test_native_ingestion.py
+          "$RUNNER_TEMP/model-ingestion/bin/python" -m compileall -q vincent/model_ingestion vincent/neural_fusion/vincent_native/architecture.py vincent/neural_fusion/kimi_situ_expansion.py bridge/native_recovery.py scripts/verify_public_model_ingestion.py tests/test_native_ingestion.py
+      - name: Extract pinned public model expert ranges (no full weight downloads)
+        run: |
+          "$RUNNER_TEMP/model-ingestion/bin/python" scripts/verify_public_model_ingestion.py
