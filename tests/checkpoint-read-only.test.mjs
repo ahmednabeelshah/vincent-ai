@@ -67,21 +67,22 @@ import { checkpointReadTool, checkpointReadDefinition, CHECKPOINT_READ_TOOL } fr
 test('MCP read tool is read-only, has a dedicated scope and does not require execute', async () => {
   assert.equal(CHECKPOINT_READ_TOOL,'vincent_general_checkpoint_read');
   assert.equal(checkpointReadDefinition.annotations.readOnlyHint,true);
-  assert.deepEqual(checkpointReadDefinition.securitySchemes,undefined);
+  assert.deepEqual(checkpointReadDefinition.securitySchemes,[{type:'oauth2',scopes:['vincent:checkpoint:read']}]);
   const calls=[];
   const auth=async(_h,_c,scope)=>{calls.push(scope);return scope==='vincent:checkpoint:read';};
-  const denied=await checkpointReadTool('Bearer x',{},auth,env,{action:'list'});
+  const denied=await checkpointReadTool('Bearer x',{},auth,env,{action:'list'},()=>({listRoot:async()=>[],readManifest:async()=>({})}));
   assert.equal(denied.isError,undefined);
+  assert.equal(denied.content[0].text,'[]');
   assert.deepEqual(calls,['vincent:checkpoint:read']);
 });
 
 test('MCP read tool rejects unexpected arguments and missing dedicated scope', async () => {
   let fetchCalls=0;
   const auth=async()=>false;
-  const denied=await checkpointReadTool('Bearer x',{},auth,env,{action:'list'});
+  const denied=await checkpointReadTool('Bearer x',{},auth,env,{action:'list'},()=>{throw Error('reader must not be created')});
   assert.equal(denied.isError,true);
   assert.match(denied.content[0].text,/scope required/);
-  const invalid=await checkpointReadTool('Bearer x',{},async()=>true,env,{action:'list',path:'manifest.json'});
+  const invalid=await checkpointReadTool('Bearer x',{},async()=>true,env,{action:'list',path:'manifest.json'},()=>{throw Error('reader must not be created')});
   assert.equal(invalid.isError,true);
   assert.equal(fetchCalls,0);
 });
