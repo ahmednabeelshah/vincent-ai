@@ -3051,7 +3051,6 @@
         "output_tokens": 18180,
         "request_count": 5
       },
-      "next_attempt_at": 1798188528,
       "opportunity_evidence": "e9c607e50cd9e4bfef3c984ba8645ef8dbc8aa65c04f1a0778cfa055870ce4a8",
       "opportunity_id": "e9c607e50cd9e4bfef3c984ba8645ef8dbc8aa65c04f1a0778cfa055870ce4a8",
       "owner_authorization": {
@@ -3065,10 +3064,9 @@
       },
       "owner_authorized_live_cycle_started_at": 1798187328,
       "owner_authorized_live_cycles_started": 1,
-      "provider_resume_status": "QUEUED",
-      "provider_retry_after_seconds": null,
+      "provider_resume_count": 1,
       "provider_retry_attempts": 1,
-      "status": "PROVIDER_COOLDOWN",
+      "status": "QUEUED",
       "target_branch": "main",
       "task": "Independently inspect this evidence-selected research scope: vincent/knowledge/syllogism.py:valid_forms. Formulate a novel falsifiable hypothesis about correctness, intelligence or efficiency, including expected effect and failure cases. Implement a bounded improvement. Independent acceptance is the immutable linked CPU test suite and paired baseline/candidate measurement. Preserve interfaces; no checkpoint, infrastructure, dataset or test changes. Do not claim capabilities beyond measured evidence.",
       "task_id": "auto-research-e9c607e50cd9e4bfef3c984ba8645ef8",
