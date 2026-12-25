@@ -326,9 +326,9 @@ def align_token_byte_spans(source_pieces:Sequence[bytes],target_pieces:Sequence[
         start=max(a[i][0],b[j][0]); end=min(a[i][1],b[j][1])
         if end>start:
             si.append(a[i][2]); ti.append(b[j][2]); overlap.append(end-start)
-        if a[i][1]<=b[j][1]: i+=1
-        if b[j][1]<=a[i-1][1] if i else False: j+=1
-        elif j<len(b) and (i==len(a) or b[j][1]<=a[i][1]): j+=1
+        a_end,b_end=a[i][1],b[j][1]
+        if a_end<=b_end: i+=1
+        if b_end<=a_end: j+=1
     if sum(overlap)!=len(source_text) or not overlap:
         raise ValueError("Token byte alignment left uncovered content")
     return TokenByteAlignment(torch.tensor(si,dtype=torch.long),torch.tensor(ti,dtype=torch.long),
