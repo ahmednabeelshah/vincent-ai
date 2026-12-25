@@ -43,7 +43,7 @@ def run_native_research_cycle(
     """Run one bounded orchestration pass; every live boundary is adapter-gated."""
     current = float(time.time() if now is None else now)
     journal = dict(state or {})
-    last = float(journal.get("last_deepseek_claim_at", 0.0))
+    last = float(journal.get("last_deepseek_claim_at", journal.get("last_native_research_at", 0.0)))
     if current - last < MIN_INTERVAL_SECONDS:
         return {"status": "COOLDOWN", "retry_after_seconds": max(0, int(MIN_INTERVAL_SECONDS - (current - last)))}
     campaigns = adapters.active_campaigns()
