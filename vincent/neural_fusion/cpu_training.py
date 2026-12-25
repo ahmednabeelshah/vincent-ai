@@ -1,0 +1,334 @@
+"""CPU training runtime guards and staged, matched native-learning benchmarks.
+
+This module measures training, not inference. It deliberately does not assume
+that a faster forward pass makes an optimizer step faster or preserves the
+training trajectory. Callers supply the real model, frozen data splits and
+arm-specific train/evaluate callbacks; no dataset or checkpoint is opened here.
+"""
+from __future__ import annotations
+
+import math
+import statistics
+import time
+from contextlib import nullcontext
+from dataclasses import asdict, dataclass
+from typing import Any, Callable, Dict, Iterable, Mapping, Sequence
+
+import torch
+
+
+ARM_SPECS = {
+    "conventional_original": {"retention_aware": False, "optimized_runtime": False},
+    "conventional_optimized": {"retention_aware": False, "optimized_runtime": True},
+    "retention_aware_original": {"retention_aware": True, "optimized_runtime": False},
+    "retention_aware_optimized": {"retention_aware": True, "optimized_runtime": True},
+}
+
+
+@dataclass(frozen=True)
+class CpuRuntimeProfile:
+    intraop_threads: int
+    interop_threads: int
+    cpu_capability: str
+    mkldnn_available: bool
+    bf16_autocast_available: bool
+
+
+def configure_cpu_runtime(*, intraop_threads: int | None = None, interop_threads: int = 1) -> CpuRuntimeProfile:
+    """Set bounded PyTorch CPU thread pools; never silently oversubscribe."""
+    cores = max(1, int(torch.get_num_threads() if intraop_threads is None else intraop_threads))
+    interop = max(1, int(interop_threads))
+    if intraop_threads is not None and cores != intraop_threads:
+        raise ValueError("intraop_threads must be a positive integer")
+    if interop != interop_threads:
+        raise ValueError("interop_threads must be a positive integer")
+    torch.set_num_threads(cores)
+    try:
+        torch.set_num_interop_threads(interop)
+    except RuntimeError:
+        # PyTorch only permits changing inter-op threads before parallel work.
+        # Report the effective value rather than failing an otherwise valid run.
+        interop = int(torch.get_num_interop_threads())
+    try:
+        capability = str(torch.backends.cpu.get_cpu_capability())
+    except Exception:
+        capability = "UNKNOWN"
+    mkldnn = bool(getattr(torch.backends, "mkldnn", None) and torch.backends.mkldnn.is_available())
+    try:
+        bf16_available = bool(torch.amp.autocast_mode.is_autocast_available("cpu"))
+    except Exception:
+        bf16_available = False
+    return CpuRuntimeProfile(cores, interop, capability, mkldnn, bf16_available)
+
+
+def make_cpu_adamw(parameters: Iterable[torch.nn.Parameter], *, lr: float, weight_decay: float = 0.01,
+                   foreach: bool = True) -> torch.optim.AdamW:
+    """Use PyTorch's vectorized CPU optimizer path when requested.
+
+    The optimizer still updates FP32 master parameters. Fused/foreach execution
+    is a runtime choice, not a change to the objective or optimizer algorithm.
+    """
+    if not math.isfinite(lr) or lr <= 0 or not math.isfinite(weight_decay) or weight_decay < 0:
+        raise ValueError("invalid AdamW hyperparameters")
+    params = list(parameters)
+    if not params:
+        raise ValueError("AdamW requires at least one parameter")
+    try:
+        return torch.optim.AdamW(params, lr=lr, weight_decay=weight_decay, foreach=bool(foreach))
+    except (TypeError, RuntimeError, NotImplementedError):
+        if not foreach:
+            raise
+        return torch.optim.AdamW(params, lr=lr, weight_decay=weight_decay, foreach=False)
+
+
+@dataclass(frozen=True)
+class BF16ParityReport:
+    accepted: bool
+    max_logit_abs_error: float
+    relative_loss_error: float
+    max_gradient_relative_error: float
+    measured_speedup: float
+    reasons: tuple[str, ...]
+
+
+def assess_bf16_candidate(
+    *,
+    reference_logits: torch.Tensor,
+    candidate_logits: torch.Tensor,
+    reference_loss: float,
+    candidate_loss: float,
+    reference_gradients: Mapping[str, torch.Tensor],
+    candidate_gradients: Mapping[str, torch.Tensor],
+    reference_seconds: float,
+    candidate_seconds: float,
+    max_logit_abs_error: float = 0.02,
+    max_relative_loss_error: float = 0.005,
+    max_gradient_relative_error: float = 0.02,
+    min_speedup: float = 1.02,
+) -> BF16ParityReport:
+    """Admit BF16 only after finite-output, loss, gradient and speed checks."""
+    reasons: list[str] = []
+    numeric = (reference_loss, candidate_loss, reference_seconds, candidate_seconds)
+    if not all(math.isfinite(float(v)) for v in numeric) or reference_seconds <= 0 or candidate_seconds <= 0:
+        raise ValueError("BF16 comparison requires finite losses and positive timings")
+    if reference_logits.shape != candidate_logits.shape:
+        raise ValueError("BF16 logits shape mismatch")
+    ref = reference_logits.detach().float()
+    got = candidate_logits.detach().float()
+    if not torch.isfinite(ref).all() or not torch.isfinite(got).all():
+        reasons.append("NONFINITE_LOGITS")
+        max_logit = float("inf")
+    else:
+        max_logit = float((ref - got).abs().max().item()) if ref.numel() else 0.0
+        if max_logit > max_logit_abs_error:
+            reasons.append("LOGIT_PARITY")
+    loss_error = abs(float(reference_loss) - float(candidate_loss)) / max(abs(float(reference_loss)), 1e-8)
+    if loss_error > max_relative_loss_error:
+        reasons.append("LOSS_PARITY")
+    if set(reference_gradients) != set(candidate_gradients):
+        grad_error = float("inf")
+        reasons.append("GRADIENT_INVENTORY")
+    else:
+        grad_error = 0.0
+        for name in sorted(reference_gradients):
+            a, b = reference_gradients[name], candidate_gradients[name]
+            if a.shape != b.shape or not torch.isfinite(a).all() or not torch.isfinite(b).all():
+                grad_error = float("inf")
+                break
+            denom = float(a.detach().float().norm().item())
+            error = float((a.detach().float() - b.detach().float()).norm().item()) / max(denom, 1e-12)
+            grad_error = max(grad_error, error)
+        if grad_error > max_gradient_relative_error:
+            reasons.append("GRADIENT_PARITY")
+    speedup = float(reference_seconds) / float(candidate_seconds)
+    if speedup < min_speedup:
+        reasons.append("NO_MEASURED_SPEEDUP")
+    return BF16ParityReport(not reasons, max_logit, loss_error, grad_error, speedup, tuple(reasons))
+
+
+def cpu_bf16_autocast(report: BF16ParityReport | None):
+    """Return BF16 autocast only after an accepted parity-and-speed receipt."""
+    enabled = bool(report is not None and report.accepted)
+    if not enabled:
+        return nullcontext()
+    return torch.autocast(device_type="cpu", dtype=torch.bfloat16, enabled=True)
+
+
+@dataclass(frozen=True)
+class ArmResult:
+    arm: str
+    seed: int
+    stage: str
+    steps: int
+    training_seconds: float
+    training_tokens_per_second: float
+    peak_rss_bytes: int
+    reasoning_accuracy: float
+    heldout_performance: float
+    retention_cross_entropy: float
+    gradient_relative_error: float
+    checkpoint_integrity: bool
+
+
+def _as_arm_result(raw: Mapping[str, Any], *, arm: str, seed: int, stage: str, steps: int) -> ArmResult:
+    required = ("training_seconds", "training_tokens_per_second", "peak_rss_bytes",
+                "reasoning_accuracy", "heldout_performance", "retention_cross_entropy",
+                "gradient_relative_error", "checkpoint_integrity")
+    if not isinstance(raw, Mapping) or any(k not in raw for k in required):
+        raise ValueError("arm runner omitted a required training/evaluation receipt field")
+    values = [float(raw[k]) for k in required[:-1]]
+    if not all(math.isfinite(v) for v in values):
+        raise ValueError("arm runner returned non-finite metrics")
+    seconds, tps, rss, accuracy, heldout, retention_ce, grad_error = values
+    if (seconds <= 0 or tps <= 0 or rss <= 0 or not 0 <= accuracy <= 1
+            or not 0 <= heldout <= 1 or retention_ce < 0 or grad_error < 0):
+        raise ValueError("arm runner returned out-of-domain metrics")
+    if raw["checkpoint_integrity"] is not True:
+        raise ValueError("checkpoint integrity verification failed")
+    return ArmResult(arm, int(seed), stage, int(steps), seconds, tps, int(rss),
+                     accuracy, heldout, retention_ce, grad_error, True)
+
+
+def _mean_ci(values: Sequence[float]) -> tuple[float, float, float]:
+    if not values:
+        return 0.0, float("-inf"), float("inf")
+    mean = statistics.mean(values)
+    if len(values) < 2:
+        return mean, float("-inf"), float("inf")
+    sd = statistics.stdev(values)
+    # Conservative two-sided 95% Student-t critical values.
+    critical = {4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262,
+                10: 2.228, 11: 2.201, 12: 2.179, 13: 2.160, 14: 2.145,
+                15: 2.131, 16: 2.120, 17: 2.110, 18: 2.101, 19: 2.093,
+                20: 2.086, 21: 2.080, 22: 2.074, 23: 2.069, 24: 2.064,
+                25: 2.060, 26: 2.056, 27: 2.052, 28: 2.048, 29: 2.045}.get(len(values) - 1, 2.05)
+    half = critical * sd / math.sqrt(len(values))
+    return mean, mean - half, mean + half
+
+
+def run_staged_cpu_benchmark(
+    run_arm: Callable[..., Mapping[str, Any]],
+    *,
+    seeds: Sequence[int] = (0, 1, 2, 3, 4),
+    screening_steps: int = 50,
+    validation_steps: int = 250,
+    max_retention_ce_increase: float = 0.02,
+    max_gradient_relative_error: float = 0.02,
+    minimum_seeds: int = 5,
+    profile: Callable[[], Mapping[str, Any]] | None = None,
+) -> Dict[str, Any]:
+    """Screen all four arms for 50 steps, then compare surviving arms on paired seeds.
+
+    run_arm(arm=..., seed=..., steps=..., stage=...) must start each seed from
+    the same immutable parent and matched data order. It returns measured
+    training/evaluation metrics. No inference TPS is accepted as training TPS.
+    """
+    if screening_steps != 50:
+        raise ValueError("screening stage is preregistered at exactly 50 optimizer steps")
+    if validation_steps < screening_steps:
+        raise ValueError("validation_steps must be at least screening_steps")
+    if len(seeds) < minimum_seeds or len(set(seeds)) != len(seeds):
+        raise ValueError("validation requires the configured number of unique matched seeds")
+    profile_receipt = dict(profile() or {}) if profile is not None else {}
+    screening: dict[str, ArmResult] = {}
+    rejected: dict[str, str] = {}
+    for arm in ARM_SPECS:
+        try:
+            raw = run_arm(arm=arm, seed=int(seeds[0]), steps=screening_steps, stage="screen")
+            screening[arm] = _as_arm_result(raw, arm=arm, seed=int(seeds[0]), stage="screen", steps=screening_steps)
+            if screening[arm].gradient_relative_error > max_gradient_relative_error:
+                rejected[arm] = "SCREEN_GRADIENT_PARITY"
+        except Exception as exc:
+            rejected[arm] = "SCREEN_" + type(exc).__name__
+    baseline = screening.get("conventional_original")
+    if baseline is None or "conventional_original" in rejected:
+        return {"decision": "HOLD_BASELINE_INVALID", "profile": profile_receipt,
+                "screening": {k: asdict(v) for k, v in screening.items()}, "rejected": rejected,
+                "validation": {}, "winner": None}
+    for arm, result in screening.items():
+        if arm == "conventional_original" or arm in rejected:
+            continue
+        if result.retention_cross_entropy - baseline.retention_cross_entropy > max_retention_ce_increase:
+            rejected[arm] = "SCREEN_RETENTION_REGRESSION"
+
+    validation: dict[str, list[ArmResult]] = {}
+    for arm in ARM_SPECS:
+        if arm in rejected:
+            continue
+        rows = []
+        for seed in seeds:
+            try:
+                raw = run_arm(arm=arm, seed=int(seed), steps=validation_steps, stage="validate")
+                item = _as_arm_result(raw, arm=arm, seed=int(seed), stage="validate", steps=validation_steps)
+                if item.gradient_relative_error > max_gradient_relative_error:
+                    raise ValueError("GRADIENT_PARITY")
+                rows.append(item)
+            except Exception as exc:
+                rejected[arm] = "VALIDATION_" + type(exc).__name__
+                rows = []
+                break
+        if rows:
+            validation[arm] = rows
+    base_rows = validation.get("conventional_original")
+    if not base_rows or len(base_rows) < minimum_seeds:
+        return {"decision": "HOLD_BASELINE_VALIDATION_INCOMPLETE", "profile": profile_receipt,
+                "screening": {k: asdict(v) for k, v in screening.items()},
+                "validation": {k: [asdict(v) for v in v] for k, v in validation.items()},
+                "rejected": rejected, "winner": None}
+
+    by_seed = {r.seed: r for r in base_rows}
+    candidates = []
+    summaries: dict[str, Any] = {}
+    for arm, rows in validation.items():
+        if arm == "conventional_original":
+            continue
+        matched = [(by_seed[r.seed], r) for r in rows if r.seed in by_seed]
+        if len(matched) < minimum_seeds:
+            rejected[arm] = "UNMATCHED_SEEDS"
+            continue
+        accuracy_delta = [b.reasoning_accuracy - a.reasoning_accuracy for a, b in matched]
+        heldout_delta = [b.heldout_performance - a.heldout_performance for a, b in matched]
+        retention_delta = [b.retention_cross_entropy - a.retention_cross_entropy for a, b in matched]
+        quality_delta = [(x + y) / 2.0 for x, y in zip(accuracy_delta, heldout_delta)]
+        mean_gain, ci_low, ci_high = _mean_ci(quality_delta)
+        mean_ce = statistics.mean(retention_delta)
+        max_ce = max(retention_delta)
+        mean_seconds = statistics.mean(r.training_seconds for _, r in matched)
+        cpu_hours = mean_seconds / 3600.0
+        score = mean_gain / max(cpu_hours, 1e-12)
+        speedup = statistics.mean(a.training_seconds / b.training_seconds for a, b in matched)
+        # Runtime-only changes must also preserve the paired learning trajectory.
+        learning_mode = ARM_SPECS[arm]["retention_aware"]
+        original_arm = "retention_aware_original" if learning_mode else "conventional_original"
+        original_rows = validation.get(original_arm, [])
+        if ARM_SPECS[arm]["optimized_runtime"] and original_rows:
+            original_by_seed = {r.seed: r for r in original_rows}
+            trajectory_pairs = [(original_by_seed[r.seed], r) for _, r in matched if r.seed in original_by_seed]
+            trajectory_error = max((abs(a.reasoning_accuracy - b.reasoning_accuracy) for a, b in trajectory_pairs), default=0.0)
+        else:
+            trajectory_error = 0.0
+        accepted = (ci_low > 0.0 and mean_ce <= max_retention_ce_increase
+                    and max_ce <= max_retention_ce_increase and speedup > 1.0
+                    and trajectory_error <= max_gradient_relative_error
+                    and all(r.checkpoint_integrity for _, r in matched))
+        summaries[arm] = {
+            "seed_count": len(matched), "reasoning_accuracy_gain_mean": statistics.mean(accuracy_delta),
+            "heldout_gain_mean": statistics.mean(heldout_delta), "quality_gain_mean": mean_gain,
+            "quality_gain_95ci": [ci_low, ci_high], "retention_ce_delta_mean": mean_ce,
+            "retention_ce_delta_max": max_ce, "training_speedup": speedup,
+            "mean_training_seconds": mean_seconds, "intelligence_gain_per_cpu_hour": score,
+            "trajectory_accuracy_max_abs_delta": trajectory_error, "scientifically_accepted": accepted,
+        }
+        if accepted:
+            candidates.append((score, arm))
+        else:
+            rejected.setdefault(arm, "NO_POSITIVE_CONFIDENT_GAIN_OR_GATE_FAILURE")
+    winner = max(candidates, default=(0.0, None), key=lambda item: item[0])[1]
+    return {
+        "decision": "ACCEPT" if winner else "INCONCLUSIVE",
+        "profile": profile_receipt,
+        "screening": {k: asdict(v) for k, v in screening.items()},
+        "validation": {k: [asdict(v) for v in v] for k, v in validation.items()},
+        "summaries": summaries, "rejected": rejected, "winner": winner,
+        "selection_objective": "positive paired reasoning/held-out gain per measured CPU-hour; speed alone cannot win",
+    }
