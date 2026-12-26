@@ -1,4 +1,17 @@
 # Databricks notebook source
+# MAGIC %uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0
+
+# COMMAND ----------
+
+# MAGIC %uv pip install numpy==2.2.6 numba==0.61.2 llvmlite==0.44.0 safetensors==0.7.0
+
+# COMMAND ----------
+
+if __name__ == "__main__" and "dbutils" in globals():
+    dbutils.library.restartPython()
+
+# COMMAND ----------
+
 """Standalone Read-Only Native Intelligence & Parity Benchmark for Vincent AI Four-Source Migration.
 
 Pure Python 3 standard library preflight + optional PyTorch/safetensors native evaluation.
@@ -14,7 +27,6 @@ Verifies:
    TTFT/decode latency, peak RSS, 27-slot ablation sensitivity, gradient flow on
    trainable params (frozen buffers untouched), and paired held-out eval when provided.
 """
-from __future__ import annotations
 
 import hashlib
 import json
@@ -23,11 +35,20 @@ import os
 import re
 import resource
 import struct
+import sys
 import time
 from pathlib import Path
 from typing import Any
 
 PARENT_SHA256 = "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661"
+CANDIDATE_SHA256 = "55b00b1b17d6c2a81502cac80b7bd6e61b7c3a52328ad63b7a1ffc2bf641171c"
+PARENT_PATH = Path("/Volumes/workspace/default/vincent_parent_readonly/native_sampled_recovery_v9b")
+CANDIDATE_PATH = Path("/Volumes/workspace/default/vincent_checkpoint_sync/candidate-four-source-pr146-cbecca1")
+INPUT_PATH = PARENT_PATH.parent / "native_unification_inputs_v2"
+CPU_RUNNER_UUID = "25bdd244-46f5-4d44-a661-d040d7624235"
+DEDICATED_WRITER_UUID = "18be4dba-8724-4a92-aae1-461d83bb3e1b"
+AUTHORIZED_READERS = frozenset({CPU_RUNNER_UUID, DEDICATED_WRITER_UUID})
+PANEL_SHA256 = "99a721b9441baa50dd880fc54cacaaeb18b968a3fa87053931467e31e60b91ec"
 APPROVED_SOURCES: dict[str, str] = {
     "deepseek-ai/DeepSeek-V4.1-Flash-1214": "8108c1f477ea07125394e8be834696f6f9b13cfe",
     "zai-org/GLM-5.3": "ba32f8c19c8738e2c57c71798c601d477a7bf844",
@@ -159,10 +180,12 @@ def run_benchmark(
     max_new_tokens: int = 16,
     expected_parent_sha: str = PARENT_SHA256,
     strict_counts: bool = True,
+    expected_candidate_sha: str | None = None,
+    paired_panels: dict[str, list[dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     t0 = time.perf_counter()
     p_manifest, p_cfg, p_idx, p_shapes = verify_checkpoint_integrity(parent_dir, expected_manifest_sha=expected_parent_sha)
-    c_manifest, c_cfg, c_idx, c_shapes = verify_checkpoint_integrity(candidate_dir)
+    c_manifest, c_cfg, c_idx, c_shapes = verify_checkpoint_integrity(candidate_dir, expected_manifest_sha=expected_candidate_sha)
 
     if c_manifest.get("parent_provenance_sha256") != expected_parent_sha:
         raise ValueError("Candidate parent provenance mismatch")
@@ -374,6 +397,50 @@ def run_benchmark(
             "accuracy_delta": (c_correct - p_correct) / max(len(items), 1),
         }
 
+    if paired_panels is not None:
+        if not finite_ok or not trainable_grads or frozen_has_grad:
+            raise ValueError("Native finite-gradient contract failed")
+        from decimal import Decimal
+        from experiments.v9b_r3.cpu_runtime import frozen_cache
+        from vincent.neural_fusion.paired_checkpoint_eval import batch_greedy
+        from vincent.neural_fusion.vincent_native.pilot_acceptance import numeric_answer
+        # Match the already reviewed 64-token/batch-4 historical generation contract.
+        # Use only immutable exact caches with measured parity; never train on evaluation rows.
+        def guard():
+            if time.perf_counter() - t0 > 14400:
+                raise RuntimeError("CPU diagnostic time bound exceeded")
+        def evaluate(model, tok):
+            model.requires_grad_(False)
+            answers = {}
+            optimizations = {}
+            for name, rows in paired_panels.items():
+                guard()
+                prompts = [r["prompt"] for r in rows]
+                with torch.inference_mode(), frozen_cache(model, probe_ids) as optimization:
+                    # Check representative actual-model greedy parity before using batched generation.
+                    sample = prompts[:2]
+                    ref = [model.generate(tok, x, max_new_tokens=64, temperature=0.0)["generated_ids"] for x in sample]
+                    trial = batch_greedy(model, tok, sample, max_new_tokens=64, batch_size=4)
+                    if [x["generated_ids"] for x in trial] != ref:
+                        raise RuntimeError("Paired batch generation parity failed")
+                    outputs = batch_greedy(model, tok, prompts, max_new_tokens=64, batch_size=4, progress_check=guard)
+                if len(outputs) != len(rows):
+                    raise RuntimeError("Incomplete evaluation")
+                answers[name] = [
+                    numeric_answer(o["generated_text"]) == Decimal(str(r["expected"]))
+                    for r, o in zip(rows, outputs)
+                ]
+                optimizations[name] = dict(optimization)
+            return answers, optimizations
+        p_answers, p_opt = evaluate(p_model, p_tok)
+        c_answers, c_opt = evaluate(c_model, c_tok)
+        eval_summary = {"status": "PAIRED_PANELS_COMPLETED", "panels": {}, "independent_external_acceptance": False,
+                        "parent_cache": p_opt, "candidate_cache": c_opt}
+        for name, rows in paired_panels.items():
+            a, b = p_answers[name], c_answers[name]
+            eval_summary["panels"][name] = {"items": len(rows), "parent_correct": sum(a),
+                "candidate_correct": sum(b), "forgetting_count": sum(x and not y for x, y in zip(a, b)),
+                "accuracy_delta": (sum(b)-sum(a))/len(rows)}
     report.update({
         "status": "NATIVE_BENCHMARK_COMPLETED",
         "native_torch_status": "EXECUTED",
@@ -400,49 +467,95 @@ def _emit(payload: dict[str, Any]) -> None:
         print(text)
 
 
+def verified_runtime_principal(session) -> str:
+    if session is None:
+        raise RuntimeError("Missing Databricks SQL session")
+    rows = session.sql("SELECT current_user() AS principal").collect()
+    if len(rows) != 1:
+        raise PermissionError("Ambiguous runtime identity")
+    principal = str(rows[0]["principal"]).casefold()
+    if principal not in AUTHORIZED_READERS:
+        raise PermissionError("Runtime principal not authorized")
+    return principal
+
+
+def failure_receipt(stage: str, exc: Exception, principal: str | None) -> dict[str, Any]:
+    # The MCP's bounded quality-report schema exposes stopped_reason and
+    # quality_gate.failed; failed_stage alone is not visible remotely.
+    reason = stage + ":" + type(exc).__name__
+    return {"status": "FOUR_SOURCE_BENCHMARK_HOLD", "verdict": "HOLD",
+            "stopped_reason": reason, "failed_stage": stage, "error_class": type(exc).__name__,
+            "runtime_principal_uuid": principal, "execution_device": "cpu",
+            "quality_gate": {"status": "HOLD", "failed": [reason]},
+            "original_checkpoint_writes": 0, "promoted": False,
+            "promotion_allowed": False, "quality_claim_allowed": False}
+
+
 def _main() -> None:
-    parent_path = Path(os.environ.get("VINCENT_PARENT_PATH", "/Volumes/workspace/default/vincent_parent_readonly/native_sampled_recovery_v9b"))
-    candidate_path = Path(os.environ.get("VINCENT_CANDIDATE_PATH", ""))
-    eval_path_raw = os.environ.get("VINCENT_EVAL_JSONL_PATH", "").strip()
-    eval_path = Path(eval_path_raw) if eval_path_raw else None
-    max_eval_items = int(os.environ.get("VINCENT_MAX_EVAL_ITEMS", "176"))
-    max_new_tokens = int(os.environ.get("VINCENT_MAX_NEW_TOKENS", "16"))
-    expected_parent_sha = os.environ.get("VINCENT_EXPECTED_PARENT_SHA", PARENT_SHA256)
-    strict_counts = os.environ.get("VINCENT_STRICT_V9B_COUNTS", "1") != "0"
-
+    """Reviewed fixed candidate; reject missing inputs and never promote."""
+    stage = "RUNTIME_IDENTITY"
+    start = time.monotonic()
+    principal = None
     try:
-        for key in ("parent_path", "candidate_path", "eval_jsonl_path", "max_eval_items", "max_new_tokens"):
-            try:
-                val = dbutils.widgets.get(key).strip()  # type: ignore[name-defined]
-            except Exception:
-                val = ""
-            if not val:
-                continue
-            if key == "parent_path":
-                parent_path = Path(val)
-            elif key == "candidate_path":
-                candidate_path = Path(val)
-            elif key == "eval_jsonl_path":
-                eval_path = Path(val)
-            elif key == "max_eval_items":
-                max_eval_items = int(val)
-            elif key == "max_new_tokens":
-                max_new_tokens = int(val)
-    except NameError:
-        pass
-
-    if not str(candidate_path):
-        raise ValueError("VINCENT_CANDIDATE_PATH (or candidate_path widget) is required")
-
-    result = run_benchmark(
-        parent_dir=parent_path,
-        candidate_dir=candidate_path,
-        eval_jsonl_path=eval_path,
-        max_eval_items=max_eval_items,
-        max_new_tokens=max_new_tokens,
-        expected_parent_sha=expected_parent_sha,
-        strict_counts=strict_counts,
-    )
+        session = globals().get("spark")
+        if session is None:
+            from pyspark.sql import SparkSession
+            session = SparkSession.getActiveSession()
+        principal = verified_runtime_principal(session)
+        stage = "PARENT_MANIFEST_READ"
+        if _sha256_file(PARENT_PATH / "provenance_manifest.json") != PARENT_SHA256:
+            raise ValueError("Parent identity mismatch")
+        stage = "CANDIDATE_MANIFEST_READ"
+        if _sha256_file(CANDIDATE_PATH / "provenance_manifest.json") != CANDIDATE_SHA256:
+            raise ValueError("Candidate identity mismatch")
+        stage = "CPU_DEPENDENCIES"
+        root = next(p for p in (Path.cwd(), *Path.cwd().parents)
+                    if (p / "experiments/v9b_r3/cpu_runtime.py").is_file()
+                    and (p / "vincent/neural_fusion/expanded_fusion.py").is_file())
+        sys.path.insert(0, str(root))
+        from experiments.v9b_r3.cpu_runtime import preflight
+        threads = preflight()
+        import torch, safetensors, numpy, numba, llvmlite
+        if (torch.__version__.split("+")[0], safetensors.__version__, numpy.__version__,
+                numba.__version__, llvmlite.__version__) != ("2.11.0", "0.7.0", "2.2.6", "0.61.2", "0.44.0"):
+            raise RuntimeError("Pinned dependency drift")
+        stage = "TOKENIZER_PANEL"
+        from experiments.v9b_r3.frozen_parent_diagnostic import answer_span
+        from vincent.neural_fusion.vincent_native.tokenizer import VincentNeutralTokenizer
+        answer_span(VincentNeutralTokenizer([]), "Boundary check", "ANSWER: -1.25", 512)
+        from vincent.neural_fusion.paired_checkpoint_eval import build_panels, fresh_tasks
+        from vincent.neural_fusion.vincent_native.training_and_datasets import load_verified_trading_corpus, load_pinned_validation
+        from vincent.neural_fusion.build_trading_corpus import normalized
+        stage = "PINNED_CORPUS_READ"
+        train, _ = load_verified_trading_corpus(INPUT_PATH / "corpus")
+        stage = "PINNED_VALIDATION_READ"
+        val, _ = load_pinned_validation(INPUT_PATH / "validation")
+        stage = "PANEL_IDENTITY"
+        historical, evidence = build_panels(train, val)
+        if len(historical) != 176 or evidence["task_sha256"] != PANEL_SHA256:
+            raise ValueError("Historical panel identity mismatch")
+        diagnostic = fresh_tasks(seed=261219, per_family=4)
+        forbidden = {normalized(x["prompt"]) for x in historical}
+        forbidden.update(normalized(r["messages"][0]["content"]) for r in train+val)
+        if len(diagnostic) != 36 or any(normalized(x["prompt"]) in forbidden for x in diagnostic):
+            raise ValueError("Diagnostic overlap")
+        del train, val
+        stage = "NATIVE_BENCHMARK"
+        result = run_benchmark(parent_dir=PARENT_PATH, candidate_dir=CANDIDATE_PATH,
+            expected_parent_sha=PARENT_SHA256, expected_candidate_sha=CANDIDATE_SHA256,
+            paired_panels={"historical": historical, "post_checkpoint_diagnostic": diagnostic})
+        if result.get("native_torch_status") != "EXECUTED" or result["eval_panel"]["status"] != "PAIRED_PANELS_COMPLETED":
+            raise RuntimeError("Incomplete native evaluation")
+        # Strict readback of all original/candidate artifact hashes after inference and gradient check.
+        stage = "CHECKPOINT_READBACK"
+        verify_checkpoint_integrity(PARENT_PATH, expected_manifest_sha=PARENT_SHA256)
+        verify_checkpoint_integrity(CANDIDATE_PATH, expected_manifest_sha=CANDIDATE_SHA256)
+        result.update(cpu_threads=threads, execution_device="cpu", checkpoint_readback=True,
+                      runtime_principal_uuid=principal, verdict="BENCHMARK_COMPLETED_UNPROMOTED",
+                      promotion_allowed=False, quality_claim_allowed=False,
+                      wall_seconds=round(time.monotonic()-start, 3))
+    except Exception as exc:
+        result = failure_receipt(stage, exc, principal)
     _emit(result)
 
 
