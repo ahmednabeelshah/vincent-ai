@@ -8,6 +8,7 @@ on:
       - '.github/workflows/vincent-native-frontier-github.yml'
       - 'scripts/run_github_native_cycle.py'
       - 'vincent/optimization_engine/databricks_storage.py'
+      - 'vincent/optimization_engine/resident_native.py'
   workflow_dispatch:
     inputs:
       mode:
@@ -79,8 +80,8 @@ jobs:
           MKL_NUM_THREADS: "4"
         run: |
           MODE="${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'cycle' }}"
-          SECONDS_WIN="${{ github.event_name == 'workflow_dispatch' && inputs.seconds || '600' }}"
-          MAX_TRIALS="${{ github.event_name == 'workflow_dispatch' && inputs.max_trials || '1' }}"
+          SECONDS_WIN="${{ github.event_name == 'workflow_dispatch' && inputs.seconds || '180' }}"
+          MAX_TRIALS="${{ github.event_name == 'workflow_dispatch' && inputs.max_trials || '0' }}"
           python3 scripts/run_github_native_cycle.py \
             --mode "$MODE" \
             --seconds "$SECONDS_WIN" \
