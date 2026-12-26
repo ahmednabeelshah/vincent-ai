@@ -328,7 +328,8 @@ def inspect_inventory(parent_dir: Path, expected_parent_sha: str = PARENT_SHA256
     # Include categories and exact finite counts there; never return tensor data.
     diagnostics = {"slots": slots, "expansions": expansions, "tensor_count": len(shapes),
                    "preserved_slots": preserved, "physical_elements": physical,
-                   "quant_scale_metadata": scales, "semantic_total": semantic["total"],
+                   "quant_scale_metadata": scales, "native_branch_scale_parameters": native_branch_scales,
+                   "semantic_total": semantic["total"],
                    "trainable_params": semantic["trainable"], "frozen_params": semantic["frozen"]}
     categories = sorted({i.split(":", 1)[0] for i in issues})
     return {"status": "VINCENT_FOUR_SOURCE_INVENTORY_READY" if not issues else "VINCENT_FOUR_SOURCE_INVENTORY_HOLD",
