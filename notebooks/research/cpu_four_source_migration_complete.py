@@ -26,6 +26,8 @@ import array
 import copy
 import hashlib
 import json
+import io
+from http.client import IncompleteRead
 import math
 import os
 import re
@@ -100,6 +102,58 @@ _SHARD_RE = re.compile(r"^[A-Za-z0-9._-]+(?:-[0-9]{5}-of-[0-9]{5})?\.safetensors
 _MAX_INDEX_BYTES = 32 * 1024 * 1024
 _MAX_HEADER_BYTES = 16 * 1024 * 1024
 _MAX_SCALE_BYTES = 32 * 1024 * 1024
+
+# Verified HF paths_info sizes at the immutable approved revisions (2026-12-26).
+_PINNED_INDEX_BYTES = {
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214": 7_470_294,
+    "zai-org/GLM-5.3": 11_359_251,
+    "moonshotai/Kimi-K3.1-Pro": 59_776_878,
+    "Qwen/Qwen4-35B-A3B": 150_088,
+}
+_READ_CHUNK_BYTES = 1024 * 1024
+
+
+class DownloadBudgetExceeded(RuntimeError):
+    """The per-invocation cumulative response-body budget cannot admit more bytes."""
+
+
+def _check_http_headers(status, hdrs, url, *, max_bytes, expected_status, expected_size, expected_range):
+    if status != expected_status:
+        raise ValueError(f"Unexpected HTTP {status}, expected {expected_status} for {url}")
+    enc = hdrs.get("content-encoding", "identity").lower().strip()
+    if enc not in ("", "identity"):
+        raise ValueError(f"Disallowed Content-Encoding {enc!r} for {url}")
+    if expected_range is not None:
+        start, end = expected_range
+        match = re.fullmatch(rf"bytes {start}-{end}/(\d+)", hdrs.get("content-range", ""))
+        if match is None or int(match.group(1)) <= end:
+            raise ValueError(f"Strict Content-Range rejected for {url}")
+    length = hdrs.get("content-length")
+    if length is None:
+        return None
+    if not re.fullmatch(r"[0-9]+", length):
+        raise ValueError(f"Invalid Content-Length for {url}")
+    length = int(length)
+    if length > max_bytes or (expected_size is not None and length != expected_size):
+        raise ValueError(f"Response length {length} outside pinned/bounded limit for {url}")
+    return length
+
+
+def _write_index_cache(path, raw):
+    # Write the full pinned index (not an unverified transformed weight_map).
+    # Atomic same-directory replacement; old cache format is deliberately ignored.
+    fd, tmp = tempfile.mkstemp(prefix=".index-", dir=path.parent)
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(raw)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
 
 # Live-verified exact-shape anchor mappings (Databricks CPU run 982547185716019).
 VERIFIED_ANCHORS: dict[tuple[int, int], tuple[str, list[tuple[str, str, int | None, int | None]]]] = {
@@ -444,6 +498,31 @@ def _find_scale_key(weight_map: dict[str, str], weight_key: str) -> str | None:
     return None
 
 
+_RESUME_CHUNK_BYTES = 8 * 1024 * 1024
+
+
+def _resume_dir(path):
+    if path.is_symlink():
+        raise ValueError("Unsafe resume directory")
+    path.mkdir(exist_ok=True)
+    if not path.is_dir():
+        raise ValueError("Invalid resume directory")
+    return path
+
+
+def _resume_identity(value):
+    return sha256_bytes(json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8"))
+
+
+def _read_resume_chunk(path, identity, size):
+    if path.is_symlink() or not path.is_file() or path.stat().st_size != size + 128:
+        raise ValueError("Invalid cached range chunk")
+    raw = path.read_bytes()
+    if raw[:64] != identity.encode("ascii") or raw[64:128] != sha256_bytes(raw[128:]).encode("ascii"):
+        raise ValueError("Cached range chunk SHA-256/identity mismatch")
+    return raw[128:]
+
+
 class StrictHFExtractor:
     """Bounded, pinned-revision HTTP 206 Range client with durable index cache."""
 
@@ -462,6 +541,11 @@ class StrictHFExtractor:
         self.used_bytes = 0
         self.requests = 0
         self.cache_hits = 0
+        self.resume_dir = None
+        self.range_bytes_reused = 0
+        self.range_bytes_persisted = 0
+        self.tensor_resume_hits = 0
+        self.tensor_resume_saved = 0
         self.per_repo_bytes: dict[str, int] = {}
         self.cache_dir = Path(cache_dir) if cache_dir else None
         if self.cache_dir:
@@ -480,105 +564,191 @@ class StrictHFExtractor:
             raise PermissionError(f"Unpinned revision for {repo}: {rev} != {expected}")
         return f"https://huggingface.co/{repo}/resolve/{rev}/"
 
-    def _reserve(self, repo: str, nbytes: int) -> None:
-        if nbytes <= 0:
-            raise ValueError(f"Invalid byte reservation: {nbytes}")
-        if self.used_bytes + nbytes > self.budget_bytes:
-            raise RuntimeError(f"Download byte budget exceeded: {self.used_bytes + nbytes} > {self.budget_bytes}")
+    def _remaining(self):
+        return self.budget_bytes - self.used_bytes
+
+    def _charge(self, repo, nbytes):
+        if nbytes < 0 or nbytes > self._remaining():
+            raise DownloadBudgetExceeded(f"Download budget cannot admit {nbytes} more bytes for {repo}")
         self.used_bytes += nbytes
-        self.requests += 1
         self.per_repo_bytes[repo] = self.per_repo_bytes.get(repo, 0) + nbytes
 
-    def _http_get(self, url: str, headers: dict[str, str], *, max_bytes: int) -> tuple[int, dict[str, str], bytes]:
+    def _http_get(self, repo, url, headers, *, max_bytes, expected_status, expected_size=None, expected_range=None):
+        """Read response bodies in <=1 MiB chunks and account for every consumed byte.
+        No full shard fallback: status/range/encoding/length are checked before reading.
+        Failed attempts retain their already-consumed bytes against the same budget.
+        """
+        if not (0 < max_bytes):
+            raise ValueError(f"Invalid response bound for {url}")
+        def admit():
+            if self._remaining() <= 0 or (expected_size is not None and expected_size > self._remaining()):
+                raise DownloadBudgetExceeded(f"Download budget exhausted before {url}; remaining={self._remaining()}")
+        admit()
         if self._fetcher is not None:
+            # Injected fixture transport returns a complete in-memory body; real HTTP
+            # always uses the incremental reader below.
+            self.requests += 1
             status, hdrs, raw = self._fetcher(url, headers, self.timeout)
+            self._charge(repo, len(raw))
             norm = {k.lower(): v for k, v in hdrs.items()}
-            enc = norm.get("content-encoding", "identity").lower().strip()
-            if enc not in ("", "identity"):
-                raise ValueError(f"Disallowed Content-Encoding '{enc}' for {url}")
-            if len(raw) > max_bytes:
-                raise ValueError(f"Response exceeds bounded limit ({len(raw)} > {max_bytes})")
+            declared = _check_http_headers(status, norm, url, max_bytes=max_bytes,
+                expected_status=expected_status, expected_size=expected_size, expected_range=expected_range)
+            if len(raw) > max_bytes or (expected_size is not None and len(raw) != expected_size) or (declared is not None and len(raw) != declared):
+                raise ValueError(f"Response exceeds or mismatches bounded length for {url}")
             return status, norm, raw
-        last_err: Exception | None = None
+
+        last_err = None
         for attempt in range(self.max_retries):
+            admit()
+            self.requests += 1
             try:
                 with urlopen(Request(url, headers=headers), timeout=self.timeout) as resp:
                     norm = {k.lower(): v for k, v in resp.headers.items()}
-                    enc = norm.get("content-encoding", "identity").lower().strip()
-                    if enc not in ("", "identity"):
-                        raise ValueError(f"Disallowed Content-Encoding '{enc}' for {url}")
-                    raw = resp.read(max_bytes + 1)
-                    if len(raw) > max_bytes:
-                        raise ValueError(f"Response exceeds bounded limit (>{max_bytes})")
-                    return resp.status, norm, raw
+                    declared = _check_http_headers(resp.status, norm, url, max_bytes=max_bytes,
+                        expected_status=expected_status, expected_size=expected_size, expected_range=expected_range)
+                    if declared is not None and declared > self._remaining():
+                        raise DownloadBudgetExceeded(f"Response length exceeds remaining download budget for {url}")
+                    body = io.BytesIO()
+                    count = 0
+                    # HTTPResponse enforces Content-Length framing. Without it,
+                    # require EOF before accepting, including at the pinned limit.
+                    while declared is None or count < declared:
+                        bound = min(max_bytes - count, self._remaining())
+                        if bound <= 0:
+                            if declared is None and count == max_bytes and self._remaining() > 0:
+                                probe = resp.read(1)
+                                self._charge(repo, len(probe))
+                                if probe:
+                                    raise ValueError(f"Response exceeds bounded limit for {url}")
+                                break
+                            raise DownloadBudgetExceeded(f"Response incomplete at download bound for {url}")
+                        n = min(_READ_CHUNK_BYTES, bound, declared - count if declared is not None else bound)
+                        try:
+                            chunk = resp.read(n)
+                        except IncompleteRead as exc:
+                            self._charge(repo, len(exc.partial))
+                            raise OSError(f"Incomplete response for {url}") from exc
+                        self._charge(repo, len(chunk))
+                        if len(chunk) > n:
+                            raise ValueError(f"Transport returned oversized chunk for {url}")
+                        if not chunk:
+                            break
+                        body.write(chunk)
+                        count += len(chunk)
+                    if (declared is not None and count != declared) or (expected_size is not None and count != expected_size):
+                        raise ValueError(f"Truncated or mismatched response for {url}: {count} bytes")
+                    return resp.status, norm, body.getvalue()
             except HTTPError as exc:
-                if exc.code in (429, 500, 502, 503, 504) and attempt + 1 < self.max_retries:
-                    last_err = exc
-                    time.sleep(min(2.0 ** attempt, 8.0))
-                    continue
-                raise
+                exc.close()
+                if exc.code not in (429, 500, 502, 503, 504) or attempt + 1 >= self.max_retries:
+                    raise
+                last_err = exc
             except (URLError, TimeoutError, OSError) as exc:
                 last_err = exc
-                if attempt + 1 < self.max_retries:
-                    time.sleep(min(2.0 ** attempt, 8.0))
-                    continue
-                raise
+                if attempt + 1 >= self.max_retries:
+                    raise
+            time.sleep(min(2.0 ** attempt, 8.0))
         raise RuntimeError(f"Exhausted retries for {url}: {last_err}")
 
-    def fetch_index(self, repo: str, rev: str) -> dict[str, str]:
+    def fetch_index(self, repo, rev):
         base = self._base_url(repo, rev)
         ck = (repo, rev)
         if ck in self._index_cache:
             return self._index_cache[ck]
-        cfile = None
+        pinned_size = _PINNED_INDEX_BYTES[repo]
+        expected_size = pinned_size if self._fetcher is None else None
+        max_bytes = pinned_size if self._fetcher is None else max(_MAX_INDEX_BYTES, pinned_size)
+        url = base + "model.safetensors.index.json"
+        cache_file = None
         if self.cache_dir:
-            cfile = self.cache_dir / f"{repo.replace('/', '__')}_{rev[:12]}_index.json"
-            if cfile.is_file():
-                wm = json.loads(cfile.read_text(encoding="utf-8"))
-                self._index_cache[ck] = wm
-                self.cache_hits += 1
-                return wm
-        status, _, raw = self._http_get(
-            base + "model.safetensors.index.json",
-            {"Accept-Encoding": "identity"},
-            max_bytes=_MAX_INDEX_BYTES,
-        )
-        if status != 200:
-            raise ValueError(f"Unexpected index HTTP status {status} for {repo}@{rev}")
-        wm = json.loads(raw)["weight_map"]
+            cache_file = self.cache_dir / f"{repo.replace('/', '__')}_{rev}_raw_v2.json"
+        if cache_file is not None and cache_file.exists():
+            if cache_file.is_symlink() or cache_file.stat().st_size > max_bytes or (expected_size is not None and cache_file.stat().st_size != expected_size):
+                raise ValueError(f"Invalid cached pinned index for {repo}@{rev}")
+            receipt = cache_file.with_suffix(".sha256")
+            if receipt.is_symlink() or not receipt.is_file() or receipt.stat().st_size != 64:
+                raise ValueError(f"Missing cached index integrity receipt for {repo}@{rev}")
+            raw = cache_file.read_bytes()
+            if sha256_bytes(raw) != receipt.read_text(encoding="ascii"):
+                raise ValueError(f"Cached index SHA-256 mismatch for {repo}@{rev}")
+            self.cache_hits += 1
+        else:
+            _, _, raw = self._http_get(repo, url, {"Accept-Encoding": "identity"},
+                max_bytes=max_bytes, expected_status=200, expected_size=expected_size)
+        try:
+            wm = json.loads(raw)["weight_map"]
+        except (ValueError, KeyError, TypeError) as exc:
+            raise ValueError(f"Invalid index JSON in {url}") from exc
+        if not isinstance(wm, dict) or (self._fetcher is None and not wm) or any(not isinstance(k, str) or not isinstance(v, str) or not _SHARD_RE.fullmatch(v) for k, v in wm.items()):
+            raise ValueError(f"Invalid weight_map in {url}")
+        if cache_file is not None and not cache_file.exists():
+            _write_index_cache(cache_file, raw)
+            _write_index_cache(cache_file.with_suffix(".sha256"), sha256_bytes(raw).encode("ascii"))
         self._index_cache[ck] = wm
-        if cfile:
-            atomic_write_json(cfile, wm)
         return wm
 
-    def fetch_range(self, repo: str, rev: str, shard: str, start: int, size: int) -> bytes:
+    def fetch_range(self, repo, rev, shard, start, size):
         base = self._base_url(repo, rev)
-        if not _SHARD_RE.fullmatch(shard):
-            raise ValueError(f"Unsafe shard filename: {shard}")
-        self._reserve(repo, size)
-        end = start + size - 1
-        status, hdrs, raw = self._http_get(
-            base + shard,
-            {"Range": f"bytes={start}-{end}", "Accept-Encoding": "identity"},
-            max_bytes=size,
-        )
-        if status != 206:
-            raise ValueError(f"Strict HTTP 206 rejected ({status}) for {repo}/{shard}")
-        cr = hdrs.get("content-range", "")
-        if not re.fullmatch(rf"bytes {start}-{end}/\d+", cr):
-            raise ValueError(f"Strict Content-Range rejected '{cr}' for {repo}/{shard}")
-        if len(raw) != size:
-            raise ValueError(f"Range byte length mismatch: {len(raw)} != {size}")
-        return raw
+        if not _SHARD_RE.fullmatch(shard) or start < 0 or size <= 0:
+            raise ValueError(f"Unsafe shard or range: {shard} {start} {size}")
+        def request(offset, length):
+            end = offset + length - 1
+            _, _, raw = self._http_get(repo, base + shard,
+                {"Range": f"bytes={offset}-{end}", "Accept-Encoding": "identity"},
+                max_bytes=length, expected_status=206, expected_size=length,
+                expected_range=(offset, end))
+            return raw
+
+        if self.resume_dir is None:
+            return request(start, size)
+        # Stable independently verified chunks, never a full-tensor HTTP request.
+        # Same boundaries on every retry; only newly consumed HTTP bytes are charged.
+        # One file contains identity, SHA-256 and bytes, committed atomically.
+        out = io.BytesIO()
+        for offset in range(start, start + size, _RESUME_CHUNK_BYTES):
+            length = min(_RESUME_CHUNK_BYTES, start + size - offset)
+            identity = _resume_identity([repo, rev, shard, offset, length])
+            path = self.resume_dir / (identity + ".range")
+            if path.exists() or path.is_symlink():
+                raw = _read_resume_chunk(path, identity, length)
+                self.range_bytes_reused += length
+            else:
+                raw = request(offset, length)
+                _write_index_cache(path, identity.encode("ascii") + sha256_bytes(raw).encode("ascii") + raw)
+                self.range_bytes_persisted += length
+            out.write(raw)
+        return out.getvalue()
 
     def fetch_header(self, repo: str, rev: str, shard: str) -> tuple[int, dict[str, Any]]:
         ck = (repo, rev, shard)
         if ck in self._header_cache:
             return self._header_cache[ck]
-        hdr_len = struct.unpack("<Q", self.fetch_range(repo, rev, shard, 0, 8))[0]
-        if not (0 < hdr_len <= _MAX_HEADER_BYTES):
-            raise ValueError(f"Invalid remote header length {hdr_len} for {repo}/{shard}")
-        meta = json.loads(self.fetch_range(repo, rev, shard, 8, hdr_len))
+        self._base_url(repo, rev)
+        if not _SHARD_RE.fullmatch(shard):
+            raise ValueError("Unsafe shard filename")
+        cache = self.cache_dir / f"{repo.replace('/', '__')}_{rev}_{shard}.header_v1" if self.cache_dir else None
+        if cache is not None and cache.exists():
+            receipt = cache.with_suffix(".header_v1.sha256")
+            if cache.is_symlink() or not 8 < cache.stat().st_size <= _MAX_HEADER_BYTES + 8 or receipt.is_symlink() or not receipt.is_file() or receipt.stat().st_size != 64:
+                raise ValueError(f"Invalid cached shard header for {repo}/{shard}")
+            raw = cache.read_bytes()
+            if sha256_bytes(raw) != receipt.read_text(encoding="ascii"):
+                raise ValueError(f"Cached shard header SHA-256 mismatch for {repo}/{shard}")
+            hdr_len = struct.unpack("<Q", raw[:8])[0]
+            if hdr_len != len(raw)-8:
+                raise ValueError("Cached header length mismatch")
+            meta = json.loads(raw[8:])
+            self.cache_hits += 1
+        else:
+            raw_len = self.fetch_range(repo, rev, shard, 0, 8)
+            hdr_len = struct.unpack("<Q", raw_len)[0]
+            if not (0 < hdr_len <= _MAX_HEADER_BYTES):
+                raise ValueError(f"Invalid remote header length {hdr_len} for {repo}/{shard}")
+            raw_hdr = self.fetch_range(repo, rev, shard, 8, hdr_len)
+            meta = json.loads(raw_hdr)
+            if cache is not None:
+                _write_index_cache(cache, raw_len + raw_hdr)
+                _write_index_cache(cache.with_suffix(".header_v1.sha256"), sha256_bytes(raw_len + raw_hdr).encode("ascii"))
         val = (hdr_len + 8, meta)
         self._header_cache[ck] = val
         return val
@@ -625,7 +795,18 @@ class StrictHFExtractor:
             slice_shape = list(full_shape)
             eff_row_start = 0
 
-        raw = self.fetch_range(repo, rev, shard, off + slice_a, slice_b - slice_a)
+        # Direct rectangular reads for plain/FP8 matrices when >=50% bytes saved.
+        # Packed FP4 keeps complete rows for existing group32 decoder.
+        selective = (dt != "U8" and row_start is not None and col_count is not None
+                     and 0 <= col_start < col_start + col_count <= full_shape[1]
+                     and col_count * 2 <= full_shape[1] and row_count <= 256)
+        if selective:
+            raw = b"".join(self.fetch_range(repo, rev, shard,
+                          off + a + ((row_start + r) * full_shape[1] + col_start) * width,
+                          col_count * width) for r in range(row_count))
+            slice_shape = [row_count, col_count]
+        else:
+            raw = self.fetch_range(repo, rev, shard, off + slice_a, slice_b - slice_a)
         raw_hashes = [sha256_bytes(raw)]
         scale_key: str | None = None
 
@@ -642,7 +823,7 @@ class StrictHFExtractor:
             s_raw = self.fetch_range(repo, rev, s_shard, s_off + sa, sb - sa)
             raw_hashes.append(sha256_bytes(s_raw))
             vals = decode_fp8_block_scaled(
-                raw, dt, full_shape, slice_shape, eff_row_start, s_raw, str(se["dtype"]), list(se["shape"])
+                raw, dt, full_shape, slice_shape, eff_row_start, s_raw, str(se["dtype"]), list(se["shape"]), col_start=col_start if selective else 0
             )
             logical_shape = slice_shape
         elif dt == "U8" and source_key.endswith((".weight_packed", ".weight")) and len(full_shape) == 2:
@@ -671,7 +852,7 @@ class StrictHFExtractor:
         else:
             raise ValueError(f"Unsupported remote dtype: {dt}")
 
-        if col_count is not None:
+        if col_count is not None and not selective:
             if len(logical_shape) != 2:
                 raise ValueError("Column slicing requires 2D tensor")
             rows, cols = logical_shape
@@ -790,27 +971,192 @@ def slot_targets(layer: int, slot: int, tensor_shapes: dict[str, tuple[list[int]
 
 
 def _candidate_keys(wm: dict[str, str], *, is_1d_norm: bool, prefer_layer: int) -> list[str]:
-    norm_re = re.compile(r"(?:^|\.)(?:input_layernorm|post_attention_layernorm|attn_norm|ffn_norm|q_norm|k_norm|norm)\.weight$")
-    proj_re = re.compile(
-        r"(?:^|\.)(?:q_proj|k_proj|v_proj|o_proj|q_a_proj|q_b_proj|wq_a|wq_b|wkv_a|wkv_b|"
-        r"kv_a_proj_with_mqa|kv_b_proj|gate_proj|up_proj|down_proj|in_proj|out_proj|w1|w2|w3)\.weight(?:_packed)?$"
-    )
-    excluded = ("vision", "visual", "audio", "mtp", "projector", "router", "scale", "embed", "lm_head")
-    scored: list[tuple[int, int, str]] = []
+    norm_re = re.compile(r"(?:^|\.)(?:input_layernorm|post_attention_layernorm|attn_norm|ffn_norm|q_norm|k_norm|kv_norm|q_a_layernorm|kv_a_layernorm|norm)\.weight$")
+    proj_re = re.compile(r"(?:^|\.)(?:q_proj|k_proj|v_proj|o_proj|q_a_proj|q_b_proj|wq_a|wq_b|wkv|wkv_a|wkv_b|wo_a|wo_b|kv_a_proj_with_mqa|kv_b_proj|gate_proj|up_proj|down_proj|in_proj|out_proj|gate_up_proj|w1|w2|w3)\.weight(?:_packed)?$")
+    excluded = ("vision", "visual", "audio", "mtp", "projector", "router", "scale", "embed", "lm_head", "aligner")
+    groups = {}
     for k in wm:
         kl = k.lower()
-        if any(tok in kl for tok in excluded):
-            continue
-        if is_1d_norm and not norm_re.search(kl):
-            continue
-        if not is_1d_norm and not proj_re.search(kl):
+        if any(tok in kl for tok in excluded) or not (norm_re if is_1d_norm else proj_re).search(kl):
             continue
         m = re.search(r"(?:layers|blocks)\.(\d+)\.", kl)
-        lnum = int(m.group(1)) if m else 999
-        rank = 0 if ("attn" in kl or "linear_attn" in kl) else (2 if ".experts." in kl else 1)
-        scored.append((rank, abs(lnum - (prefer_layer % 32)), k))
-    scored.sort()
-    return [k for _, _, k in scored]
+        if not m:
+            continue
+        family = re.sub(r"\.\d+(?=\.)", ".#", kl)
+        expert = ".experts." in kl and ".shared_experts." not in kl
+        rank = 2 if expert else (0 if re.search(r"(?:wo_b|wo_a|down_proj|out_proj|o_proj|w2)\.weight", kl) else 1)
+        groups.setdefault((rank, family), []).append((abs(int(m.group(1)) - prefer_layer), k))
+    # Interleave families instead of spending the entire 64-key probe on one projection family.
+    # Dense/shared projections first; expert shards only as a fallback.
+    for items in groups.values():
+        items.sort()
+    result = []
+    for rank in (0, 1, 2):
+        families = [groups[k] for k in sorted(groups) if k[0] == rank]
+        for i in range(min(8, max((len(f) for f in families), default=0))):
+            result.extend(f[i][1] for f in families if i < len(f))
+    return result
+
+
+def _verified_source_geometry(extractor, repo, rev, key, target=None):
+    sh, dt = extractor.resolve_remote_shape_dtype(repo, rev, key)
+    logical = [sh[0], 2 * sh[1]] if dt == "U8" and len(sh) == 2 else sh
+    if not sh or any(not isinstance(x, int) or x <= 0 for x in sh):
+        raise ValueError("Invalid source dimensions")
+    if target is not None and (len(logical) != len(target) or (logical != target if len(target) == 1 else any(a < b for a,b in zip(logical,target)))):
+        raise ValueError("Source geometry cannot fit target")
+    if dt in ("BF16", "F16", "F32"):
+        return sh, dt
+    if len(sh) != 2 or dt not in ("F8_E4M3", "F8_E4M3FN", "U8"):
+        raise ValueError("Unsupported source geometry")
+    wm = extractor.fetch_index(repo, rev)
+    sk = _find_scale_key(wm, key)
+    if sk is None:
+        raise ValueError("Missing pinned source scales")
+    ss, sd = extractor.resolve_remote_shape_dtype(repo, rev, sk)
+    if dt == "U8":
+        if sh[1] % 16 or ss != [sh[0], sh[1] // 16] or sd not in ("U8", "F8_E8M0", "F8_E8M0FNU"):
+            raise ValueError("Unsupported packed scale geometry")
+        return [sh[0], 2 * sh[1]], dt
+    if len(ss) != 2 or any(x <= 0 for x in ss) or sd not in ("F8_E8M0", "F8_E8M0FNU", "F32", "BF16", "F16"):
+        raise ValueError("Unsupported FP8 scale geometry")
+    if any(math.ceil(x/y) not in (16,32,64,128) for x,y in zip(sh,ss)):
+        raise ValueError("Unsupported FP8 block size")
+    return sh, dt
+
+
+_NORM_MAPPING = "source_rms_gain_initializer_v1"
+
+
+def _residual_norm_key(key):
+    return bool(re.search(r"(?:^|\.)(?:input_layernorm|post_attention_layernorm|pre_feedforward_layernorm|post_feedforward_layernorm|attn_norm|ffn_norm)\.weight$", key.lower())
+                and re.search(r"(?:layers|blocks)\.\d+\.", key.lower())
+                and not any(x in key.lower() for x in ("vision", "visual", "audio", "mtp", "projector", "router")))
+
+
+def _norm_initializer_allowed(member, shape, dtype):
+    # Only the observed mismatched native norm_spectral geometry. No matrix,
+    # bridge, router, anchor or arbitrary 1D vector may use this fallback.
+    return (shape == [12288] and dtype == "I8" and
+            bool(re.fullmatch(r"(?:base|blocks\.\d+)\.norm_weight", member)))
+
+
+def _norm_gain_values(values, target_shape):
+    if not 0 < len(values) <= 65536 or any(not math.isfinite(v) for v in values):
+        raise ValueError("Invalid source normalization values")
+    gain = math.sqrt(math.fsum(v*v for v in values) / len(values))
+    if not math.isfinite(gain) or gain < 1e-8:
+        raise ValueError("Invalid or degenerate source RMS gain")
+    return [gain] * target_shape[0]
+
+
+def _verify_norm_initializer(key, tr, raw, scale_raw):
+    if (tr.get("mapping_method") != _NORM_MAPPING or
+            not re.fullmatch(r"layers\.\d+\.peers\.\d+\.(?:base|blocks\.\d+)\.norm_weight_q", key) or
+            tr.get("shape") != [12288] or tr.get("dtype") != "I8" or tr.get("is_anchor") or
+            not _residual_norm_key(tr.get("source_key", "")) or
+            tr.get("row_start") is not None or tr.get("row_count") is not None or
+            tr.get("col_start") != 0 or tr.get("col_count") is not None or tr.get("scale_key") is not None):
+        raise ValueError("Invalid derived normalization mapping")
+    source_shape, dtype = tr.get("source_shape"), tr.get("source_dtype")
+    if (not isinstance(source_shape, list) or len(source_shape) != 1 or
+            not isinstance(source_shape[0], int) or not 0 < source_shape[0] <= 65536 or
+            source_shape == tr["shape"] or dtype not in ("F32", "F16", "BF16")):
+        raise ValueError("Invalid derived normalization source geometry")
+    encoded = tr.get("source_norm_raw_hex")
+    if not isinstance(encoded, str) or len(encoded) != 2 * source_shape[0] * DTYPE_BYTES[dtype]:
+        raise ValueError("Invalid derived normalization source evidence")
+    source_raw = bytes.fromhex(encoded)
+    if tr.get("source_raw_sha256") != [sha256_bytes(source_raw)]:
+        raise ValueError("Derived normalization source digest mismatch")
+    vals = _norm_gain_values(decode_tensor(source_raw, dtype), tr["shape"])
+    q, scale, _ = quantize_int8_per_channel(vals, tr["shape"])
+    if raw != q or scale_raw != scale:
+        raise ValueError("Derived normalization reconstruction mismatch")
+
+
+def _derived_norm_count(receipts):
+    return sum(math.prod(tr["shape"]) for rec in receipts
+               for tr in rec.get("tensor_records", {}).values()
+               if tr.get("mapping_method") == _NORM_MAPPING)
+
+
+def _plan_verified_slot(extractor, indices, allocator, targets, preferred, anchor_map, prefer_layer, *, allow_norm_initializer=True):
+    """Metadata-only, transactional plan. No weight payload before all targets fit."""
+    base = allocator.to_dict()
+    # Anchored slots retain the independently verified source; other slots may
+    # select another approved source as a whole, never mix source identities.
+    options = [preferred] if anchor_map else [preferred] + [r for r in APPROVED_SOURCES if r != preferred]
+    failures = []
+    for repo in options:
+        trial = DisjointSliceAllocator.from_dict(base)
+        rev = APPROVED_SOURCES[repo]
+        allocations = []
+        for i,t in enumerate(targets):
+            shape = t["shape"]
+            anchor = anchor_map.get(t["member"])
+            candidates = [anchor[0]] if anchor else _candidate_keys(indices[repo], is_1d_norm=len(shape)==1, prefer_layer=prefer_layer+i)[:64]
+            if (allow_norm_initializer == "fallback" and not anchor and
+                    _norm_initializer_allowed(t["member"], shape, t.get("dtype"))):
+                # Expand the bounded residual-stream norm probe only for this
+                # fallback; avoid head-local q/k normalization statistics.
+                nearby = sorted((k for k in indices[repo] if _residual_norm_key(k)),
+                    key=lambda k: (abs(int(re.search(r"(?:layers|blocks)\.(\d+)\.", k.lower()).group(1))-prefer_layer-i), k))
+                candidates = list(dict.fromkeys(candidates + nearby[:128]))
+            found = None
+            for key in candidates:
+                try:
+                    adapt = False
+                    try:
+                        logical, dt = _verified_source_geometry(extractor, repo, rev, key, shape)
+                    except ValueError:
+                        if not (allow_norm_initializer == "fallback" and not anchor and
+                                _norm_initializer_allowed(t["member"], shape, t.get("dtype")) and _residual_norm_key(key)):
+                            continue
+                        logical, dt = _verified_source_geometry(extractor, repo, rev, key)
+                        if (len(logical) != 1 or logical == shape or logical[0] > 65536 or
+                                dt not in ("BF16","F16","F32")):
+                            continue
+                        adapt = True
+                    if len(shape) == 1:
+                        if (logical != shape and not adapt) or dt not in ("BF16","F16","F32"):
+                            continue
+                        rs=rc=None; cs=0; cc=None
+                    elif len(shape)==2:
+                        if anchor:
+                            rs,rc=anchor[1:]
+                            cs=0; cc=None
+                            if len(logical)!=2 or rs is None or rc!=shape[0] or rs<0 or rs+rc>logical[0] or logical[1]!=shape[1]:
+                                continue
+                        else:
+                            rect=trial.try_find_2d(repo,key,logical,shape[0],shape[1])
+                            if rect is None:
+                                continue
+                            rs,rc,cs,cc=rect
+                            if cs==0 and cc==logical[1]:
+                                cc=None
+                    else:
+                        continue
+                    trial.reserve(repo,key,row_start=rs,row_count=rc,col_start=cs,col_count=cc)
+                    found=(key,rs,rc,cs,cc,bool(anchor))
+                    if adapt:
+                        found += (_NORM_MAPPING, tuple(logical))
+                    break
+                except DownloadBudgetExceeded:
+                    raise
+                except (ValueError,KeyError):
+                    continue
+            if found is None:
+                failures.append(f"{repo}:{t['key']} {shape}")
+                break
+            allocations.append(found)
+        if len(allocations)==len(targets) and targets:
+            return repo,rev,trial,allocations
+    if allow_norm_initializer is True and any(_norm_initializer_allowed(t["member"], t["shape"], t.get("dtype"))
+                                              and t["member"] not in anchor_map for t in targets):
+        return _plan_verified_slot(extractor, indices, allocator, targets, preferred, anchor_map,
+                                   prefer_layer, allow_norm_initializer="fallback")
+    raise ValueError("No fully compatible slot plan: " + "; ".join(failures))
 
 
 # ---------------------------------------------------------------------------
@@ -838,6 +1184,8 @@ def validate_stage_coverage(config, shapes, stage, overlays, read_parent, *, str
     coords = [(r["layer"], r["slot"]) for r in recs]
     if len(coords) != len(set(coords)) or set(coords) != set(expected_coords):
         raise ValueError("Stage slot coverage mismatch")
+    if strict and {r["target_repo"] for r in recs} != set(APPROVED_SOURCES):
+        raise ValueError("Four-source coverage mismatch")
     allocator = DisjointSliceAllocator()
     expected_keys = set()
     expected_overlay_files = set()
@@ -916,7 +1264,16 @@ def validate_stage_coverage(config, shapes, stage, overlays, read_parent, *, str
             if tr.get("old_sha256") != old_sha or tr.get("new_sha256") != new_sha:
                 raise ValueError("Replacement digest mismatch")
             if k in source_keys:
-                if old_sha == new_sha or tr.get("source_repo") != repo or tr.get("source_revision") != rev:
+                method = tr.get("mapping_method")
+                if method is not None:
+                    sk = k[:-2] + "_scale"
+                    if sk not in required:
+                        raise ValueError("Derived normalization missing quantization pair")
+                    _verify_norm_initializer(k, tr, raw, overlays[sk][2])
+                    changed = old_sha != new_sha or read_parent(sk)[2] != overlays[sk][2]
+                else:
+                    changed = old_sha != new_sha
+                if not changed or tr.get("source_repo") != repo or tr.get("source_revision") != rev:
                     raise ValueError("Replacement missing physical change or pinned source")
                 hashes = tr.get("source_raw_sha256")
                 if not tr.get("source_key") or not isinstance(hashes, list) or not hashes or any(not isinstance(h, str) or not re.fullmatch(r"[a-f0-9]{64}", h) for h in hashes):
@@ -938,6 +1295,8 @@ def validate_stage_coverage(config, shapes, stage, overlays, read_parent, *, str
         raise ValueError("Unexpected overlay tensor or file")
     if stage.get("replaced_coefficients") != replaced_count or stage.get("preserved_coefficients") != preserved_count:
         raise ValueError("Stage coefficient accounting mismatch")
+    if stage.get("derived_norm_coefficients", 0) != _derived_norm_count(recs):
+        raise ValueError("Derived normalization accounting mismatch")
     return allocator
 
 
@@ -1055,6 +1414,8 @@ def repair_config(parent_cfg: dict[str, Any], slot_receipts: list[dict[str, Any]
         "license_notices": copy.deepcopy(SOURCE_LICENSE_NOTICES),
         "identity_key": "slot_id",
         "excluded_sources_removed": True,
+        "derived_norm_coefficients": _derived_norm_count(slot_receipts),
+        "derived_norm_mapping": _NORM_MAPPING,
         "expected_counts": dict(EXPECTED_COUNTS),
         "expected_physical_elements": EXPECTED_PHYSICAL_ELEMENTS,
     }
@@ -1119,11 +1480,19 @@ def verify_candidate(cand_dir: Path, expected_parent_sha: str, *, strict_counts:
     sm = json.loads(stage_receipt.read_text(encoding="utf-8"))
     if sm.get("parent_sha256") != expected_parent_sha:
         raise ValueError("Receipt parent mismatch")
+    derived_count = _derived_norm_count(sm["slot_receipts"])
+    if (sm.get("derived_norm_coefficients", 0) != derived_count or
+            cfg.get("four_source_migration", {}).get("derived_norm_coefficients", 0) != derived_count):
+        raise ValueError("Candidate derived normalization accounting mismatch")
     cache = {}
     for rec in sm["slot_receipts"]:
         for k, tr in rec.get("tensor_records", {}).items():
             if k not in idx or sha256_bytes(read_local_tensor(root / idx[k], k, cache)[2]) != tr["new_sha256"]:
                 raise ValueError("Published replacement digest mismatch")
+            if tr.get("mapping_method") is not None:
+                sk = k[:-2] + "_scale"
+                _verify_norm_initializer(k, tr, read_local_tensor(root / idx[k], k, cache)[2],
+                                         read_local_tensor(root / idx[sk], sk, cache)[2])
     sem_counts, scale_meta, physical = compute_semantic_counts(shapes)
     router_checks = 0
     for l_idx, lspecs in enumerate(cfg["layer_peer_specs"]):
@@ -1158,8 +1527,51 @@ def verify_candidate(cand_dir: Path, expected_parent_sha: str, *, strict_counts:
         "expected_semantic_counts": dict(EXPECTED_COUNTS),
         "router_layers_verified": router_checks,
         "approved_sources_only": True,
+        "derived_norm_coefficients": derived_count,
         "promoted": False,
     }
+
+
+def _load_completed_tensor(directory, identity, expected, parent_reader):
+    receipt_path = directory / "tensor_receipt.json"
+    tensor_path = directory / "tensor.safetensors"
+    if not receipt_path.exists() and not receipt_path.is_symlink():
+        return None
+    if receipt_path.is_symlink() or tensor_path.is_symlink() or not tensor_path.is_file():
+        raise ValueError("Unsafe completed tensor cache")
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    if receipt["identity"] != identity or receipt["sha256"] != sha256_file(tensor_path):
+        raise ValueError("Completed tensor cache integrity mismatch")
+    records = receipt["records"]
+    _, hdr = parse_safetensors_header(tensor_path)
+    if hdr.get("__metadata__") != {"resume_identity": identity, "records_sha256": _resume_identity(records)}:
+        raise ValueError("Completed tensor receipt metadata mismatch")
+    if set(records) != set(expected) or set(hdr) - {"__metadata__"} != set(expected):
+        raise ValueError("Completed tensor keys mismatch")
+    values = {}
+    for key, (shape, dtype) in expected.items():
+        actual = read_local_tensor(tensor_path, key)
+        old_shape, old_dtype, old_raw = parent_reader(key)
+        rec = records[key]
+        if (actual[:2] != (shape, dtype) or (old_shape, old_dtype) != (shape, dtype)
+                or rec["shape"] != shape or rec["dtype"] != dtype
+                or rec["old_sha256"] != sha256_bytes(old_raw)
+                or rec["new_sha256"] != sha256_bytes(actual[2])):
+            raise ValueError("Completed tensor schema or payload mismatch")
+        values[key] = actual
+    return values, records
+
+
+def _save_completed_tensor(directory, identity, tensors, records):
+    digest = write_safetensors_file(directory / "tensor.safetensors", tensors,
+        metadata={"resume_identity": identity, "records_sha256": _resume_identity(records)}, verify_readback=True)
+    atomic_write_json(directory / "tensor_receipt.json",
+                      {"identity": identity, "sha256": digest, "records": records})
+    # Raw chunks are redundant only after the converted result is durable.
+    for path in directory.glob("*.range"):
+        if path.is_symlink():
+            raise ValueError("Unsafe cached range")
+        path.unlink()
 
 
 # ---------------------------------------------------------------------------
@@ -1178,6 +1590,8 @@ def run_migration(
     fetcher: Callable[[str, dict[str, str], int], tuple[int, dict[str, str], bytes]] | None = None,
 ) -> dict[str, Any]:
     require_disjoint_paths(parent_dir, stage_dir, publish_dir)
+    if not 0 < byte_budget <= 256 * 1024 * 1024:
+        raise ValueError("Per-run download budget must be within 256 MiB")
     # Always verify stdlib codec invariants before any work.
     assert decode_tensor(bytes.fromhex("803f"), "BF16") == [1.0]
     assert decode_tensor(bytes([0x38, 0xB8, 0x01]), "F8_E4M3") == [1.0, -1.0, 2.0 ** -9]
@@ -1315,6 +1729,8 @@ def run_migration(
                 "extra_provenance": {
                     "replaced_tensor_count": replaced_keys,
                     "replaced_coefficients": sm.get("replaced_coefficients", 0),
+                    "derived_norm_coefficients": sm.get("derived_norm_coefficients", 0),
+                    "direct_source_coefficients": sm.get("replaced_coefficients", 0) - sm.get("derived_norm_coefficients", 0),
                     "preserved_coefficients": sm.get("preserved_coefficients", 0),
                     "bytes_downloaded": sm.get("bytes_downloaded", 0),
                     "promoted": False,
@@ -1340,6 +1756,7 @@ def run_migration(
         raise ValueError(f"Unsupported mode: {mode}")
 
     stage_dir.mkdir(parents=True, exist_ok=True)
+    resume_root = _resume_dir(stage_dir / "_tensor_resume_v1")
     alloc_path = stage_dir / "allocator_state.json"
     # Rebuild reservations from individually committed, hash-bound receipts.
     # allocator_state is diagnostic only: a crash between receipt and allocator
@@ -1380,7 +1797,16 @@ def run_migration(
         cache_dir=stage_dir / "_hf_cache",
         fetcher=fetcher,
     )
-    remote_indices = {r: extractor.fetch_index(r, rev) for r, rev in APPROVED_SOURCES.items()}
+    try:
+        remote_indices = {r: extractor.fetch_index(r, rev) for r, rev in APPROVED_SOURCES.items()}
+    except Exception as exc:
+        # Do not overwrite a previous stage receipt on a failed index fetch.
+        # Report bytes consumed in successful, failed and retried responses.
+        return {"status": "STAGE_INDEX_DOWNLOAD_HOLD", "errors": [{"errors": [f"{type(exc).__name__}: {exc}"]}],
+                "bytes_downloaded": extractor.used_bytes, "byte_budget": byte_budget,
+                "http_requests": extractor.requests, "per_repo_bytes": extractor.per_repo_bytes,
+                "original_checkpoint_writes": 0, "promoted": False}
+
     lcache: dict[Path, tuple[int, dict[str, Any]]] = {}
 
     slot_receipts: list[dict[str, Any]] = []
@@ -1390,6 +1816,7 @@ def run_migration(
     preserved_coeffs = 0
     total_slots = 0
     processed_this_run = 0
+    budget_exhausted = False
     total_expansions = 0
     old_exp = parent_cfg.get("peer_expansion", {})
 
@@ -1405,6 +1832,7 @@ def run_migration(
                 if is_preserved
                 else (active_anchors[(l_idx, s_idx)][0] if (l_idx, s_idx) in active_anchors else ORIGINAL_REPO_TO_APPROVED.get(orig_repo, REPLACEMENT_SOURCE_ORDER[(l_idx * 9 + s_idx) % 3]))
             )
+            preferred_repo = target_repo
             target_rev = APPROVED_SOURCES[target_repo]
             sid = make_slot_id(l_idx, s_idx, target_repo)
             targets = slot_targets(l_idx, s_idx, parent_shapes)
@@ -1434,7 +1862,7 @@ def run_migration(
                     slot_receipts.append(prev)
                     continue
 
-            if max_slots is not None and processed_this_run >= max_slots:
+            if budget_exhausted or (max_slots is not None and processed_this_run >= max_slots):
                 slot_receipts.append({
                     "slot_id": sid, "layer": l_idx, "slot": s_idx, "action": "REPLACE",
                     "original_repo": orig_repo, "target_repo": target_repo, "target_revision": target_rev,
@@ -1454,57 +1882,63 @@ def run_migration(
             slot_errs: list[str] = []
             pending_reservations: list[tuple[str, str, int | None, int | None, int, int | None]] = []
 
-            for t_idx, t in enumerate(targets):
+            try:
+                target_repo, target_rev, allocator, planned = _plan_verified_slot(
+                    extractor, remote_indices, allocator, targets, target_repo, anchor_map, l_idx*11+s_idx*3)
+                sid = make_slot_id(l_idx, s_idx, target_repo)
+            except DownloadBudgetExceeded:
+                budget_exhausted = True
+                planned = []
+            except Exception as exc:
+                slot_errs.append(f"Metadata-only slot plan: {type(exc).__name__}: {exc}")
+                planned = []
+
+            slot_resume = _resume_dir(resume_root / f"L{l_idx}_P{s_idx}") if planned else None
+            for t, allocation in zip(targets, planned):
                 try:
                     tkey, tsk, mname, tshape, tdt = t["key"], t["scale_key"], t["member"], t["shape"], t["dtype"]
-                    skey: str | None = None
-                    rs: int | None = None
-                    rc: int | None = None
-                    cs = 0
-                    cc: int | None = None
-                    is_anchor = False
-
-                    if mname in anchor_map:
-                        skey, rs, rc = anchor_map[mname]
-                        allocator.reserve(target_repo, skey, row_start=rs, row_count=rc)
-                        pending_reservations.append((target_repo, skey, rs, rc, 0, None))
-                        is_anchor = True
-                    else:
-                        wm = remote_indices[target_repo]
-                        is_1d = len(tshape) == 1
-                        for cand in _candidate_keys(wm, is_1d_norm=is_1d, prefer_layer=l_idx * 11 + s_idx * 3 + t_idx)[:64]:
-                            try:
-                                rsh, rdt = extractor.resolve_remote_shape_dtype(target_repo, target_rev, cand)
-                            except Exception:
-                                continue
-                            if is_1d:
-                                if rsh == tshape and rdt in ("BF16", "F16", "F32"):
-                                    try:
-                                        allocator.reserve(target_repo, cand, row_start=None, row_count=None)
-                                    except ValueError:
-                                        continue
-                                    skey = cand
-                                    pending_reservations.append((target_repo, cand, None, None, 0, None))
-                                    break
-                            else:
-                                if len(rsh) != 2 or rdt not in ("BF16", "F16", "F32", "F8_E4M3", "F8_E4M3FN", "U8"):
-                                    continue
-                                logical_full = [rsh[0], rsh[1] * 2] if (rdt == "U8" and cand.endswith((".weight_packed", ".weight"))) else list(rsh)
-                                found = allocator.try_find_2d(target_repo, cand, logical_full, tshape[0], tshape[1])
-                                if found is None:
-                                    continue
-                                frs, frc, fcs, fcc = found
-                                allocator.reserve(target_repo, cand, row_start=frs, row_count=frc, col_start=fcs, col_count=fcc)
-                                skey, rs, rc, cs = cand, frs, frc, fcs
-                                cc = None if (fcs == 0 and fcc == logical_full[1]) else fcc
-                                pending_reservations.append((target_repo, cand, frs, frc, fcs, fcc))
-                                break
-                    if skey is None:
-                        raise ValueError(f"No compatible disjoint slice found in {target_repo} for {tkey} {tshape}")
-
+                    skey, rs, rc, cs, cc, is_anchor = allocation[:6]
+                    adapted = len(allocation) == 8
+                    # Bind reuse to the immutable parent, exact source plan and target schema.
+                    identity = _resume_identity([expected_parent_sha, t, target_repo, target_rev, list(allocation)])
+                    tensor_dir = _resume_dir(slot_resume / identity)
+                    expected = {tkey: (tshape, tdt)}
+                    if tdt == "I8" and tsk is not None:
+                        expected[tsk] = parent_shapes[tsk]
+                    cached = _load_completed_tensor(tensor_dir, identity, expected,
+                        lambda k: read_local_tensor(parent_dir / parent_idx[k], k, lcache))
+                    if cached is not None:
+                        values, records = cached
+                        tr = records[tkey]
+                        if (tr.get("source_repo"), tr.get("source_revision"), tr.get("source_key"),
+                            tr.get("row_start"), tr.get("row_count"), tr.get("col_start"), tr.get("col_count"),
+                            tr.get("is_anchor")) != (target_repo, target_rev, skey, rs, rc, cs, cc, is_anchor):
+                            raise ValueError("Cached tensor source mapping mismatch")
+                        if adapted:
+                            _verify_norm_initializer(tkey, tr, values[tkey][2], values[tsk][2])
+                        elif tr.get("mapping_method") is not None:
+                            raise ValueError("Unexpected cached mapping transform")
+                        overlay_tensors.update(values)
+                        trecords.update(records)
+                        extractor.tensor_resume_hits += 1
+                        continue
+                    extractor.resume_dir = tensor_dir
                     vals, lshape, src_dt, raw_hashes, scale_used = extractor.extract_slice(
                         target_repo, target_rev, skey, row_start=rs, row_count=rc, col_start=cs, col_count=cc
                     )
+                    norm_evidence = {}
+                    if adapted:
+                        if (allocation[6] != _NORM_MAPPING or tuple(lshape) != allocation[7]
+                                or not _norm_initializer_allowed(mname, tshape, tdt) or tsk is None
+                                or scale_used is not None or src_dt not in ("F32", "F16", "BF16")):
+                            raise ValueError("Derived normalization plan drift")
+                        source_raw = encode_float_tensor(vals, src_dt)
+                        if raw_hashes != [sha256_bytes(source_raw)]:
+                            raise ValueError("Source normalization raw digest mismatch")
+                        norm_evidence = {"mapping_method": _NORM_MAPPING, "source_shape": lshape,
+                                         "source_norm_raw_hex": source_raw.hex()}
+                        vals = _norm_gain_values(vals, tshape)
+                        lshape = tshape
                     if lshape != tshape:
                         raise ValueError(f"Decoded shape {lshape} != target {tshape} for {tkey}")
                     old_sh, old_dt, old_raw = read_local_tensor(parent_dir / parent_idx[tkey], tkey, lcache)
@@ -1516,7 +1950,7 @@ def run_migration(
                         old_ssh, old_sdt, old_sraw = read_local_tensor(parent_dir / parent_idx[tsk], tsk, lcache)
                         if old_ssh != s_shape or old_sdt != "F32":
                             raise ValueError(f"Scale schema drift on {tsk}")
-                        if sha256_bytes(old_raw) == sha256_bytes(q_raw):
+                        if sha256_bytes(old_raw) == sha256_bytes(q_raw) and (not adapted or old_sraw == s_raw):
                             raise ValueError(f"No physical weight replacement on {tkey}")
                         overlay_tensors[tkey] = (tshape, "I8", q_raw)
                         overlay_tensors[tsk] = (s_shape, "F32", s_raw)
@@ -1526,7 +1960,7 @@ def run_migration(
                             "source_revision": target_rev, "source_key": skey, "source_dtype": src_dt,
                             "scale_key": scale_used, "row_start": rs, "row_count": rc,
                             "col_start": cs, "col_count": cc, "source_raw_sha256": raw_hashes,
-                            "is_anchor": is_anchor,
+                            "is_anchor": is_anchor, **norm_evidence,
                         }
                         trecords[tsk] = {
                             "old_sha256": sha256_bytes(old_sraw), "new_sha256": sha256_bytes(s_raw),
@@ -1545,8 +1979,27 @@ def run_migration(
                             "col_start": cs, "col_count": cc, "source_raw_sha256": raw_hashes,
                             "is_anchor": is_anchor,
                         }
+                    _save_completed_tensor(tensor_dir, identity,
+                        {k: overlay_tensors[k] for k in expected},
+                        {k: trecords[k] for k in expected})
+                    extractor.tensor_resume_saved += 1
+                except DownloadBudgetExceeded:
+                    budget_exhausted = True
+                    break
                 except Exception as exc:
                     slot_errs.append(f"{t['key']}: {type(exc).__name__}: {exc}")
+                    break
+                finally:
+                    extractor.resume_dir = None
+
+            if budget_exhausted:
+                allocator = DisjointSliceAllocator.from_dict(reservation_snapshot)
+                slot_receipts.append({
+                    "slot_id": sid, "layer": l_idx, "slot": s_idx, "action": "REPLACE",
+                    "original_repo": orig_repo, "target_repo": target_repo, "target_revision": target_rev,
+                    "status": "PENDING_NEXT_JOB", "reason": "DOWNLOAD_BUDGET_EXHAUSTED",
+                })
+                continue
 
             if not targets or slot_errs:
                 allocator = DisjointSliceAllocator.from_dict(reservation_snapshot)
@@ -1566,12 +2019,15 @@ def run_migration(
                 "slot_id": sid, "layer": l_idx, "slot": s_idx, "action": "REPLACE",
                 "original_repo": orig_repo, "target_repo": target_repo, "target_revision": target_rev,
                 "parent_sha256": expected_parent_sha, "overlay_file": oname, "overlay_sha256": osha,
+                "preferred_repo": preferred_repo, "source_fallback": target_repo != preferred_repo,
                 "replaced_coefficients": rc_val, "expansion_blocks": len(old_exp.get(orig_repo, [])),
                 "tensor_records": trecords, "status": "STAGED_VERIFIED",
             }
             # Persist receipt and durable allocator state atomically after every completed slot.
             atomic_write_json(rp, rec)
             atomic_write_json(alloc_path, allocator.to_dict())
+            if slot_resume is not None:
+                shutil.rmtree(slot_resume)
             overlays[oname] = osha
             replaced_coeffs += rc_val
             slot_receipts.append(rec)
@@ -1581,6 +2037,9 @@ def run_migration(
 
     pending_count = sum(1 for r in slot_receipts if r.get("status") == "PENDING_NEXT_JOB")
     complete = (len(errors) == 0 and pending_count == 0)
+    if complete and strict_counts and {r["target_repo"] for r in slot_receipts} != set(APPROVED_SOURCES):
+        errors.append({"slot_id": "source_coverage", "errors": ["Not all four approved sources represented"]})
+        complete = False
     status = "STAGE_COMPLETE_READY_TO_PUBLISH" if complete else ("STAGE_IN_PROGRESS_RESUMABLE" if (len(errors) == 0 and pending_count > 0) else "STAGE_PARTIAL_OR_BLOCKED")
     stage_manifest = {
         "schema": MIGRATION_SCHEMA,
@@ -1592,11 +2051,18 @@ def run_migration(
         "pending_slots": pending_count,
         "overlays": overlays,
         "replaced_coefficients": replaced_coeffs,
+        "derived_norm_coefficients": _derived_norm_count(slot_receipts),
+        "direct_source_coefficients": replaced_coeffs - _derived_norm_count(slot_receipts),
         "preserved_coefficients": preserved_coeffs,
         "bytes_downloaded": extractor.used_bytes,
         "byte_budget": byte_budget,
+        "budget_exhausted": budget_exhausted,
         "http_requests": extractor.requests,
         "cache_hits": extractor.cache_hits,
+        "range_bytes_reused": extractor.range_bytes_reused,
+        "range_bytes_persisted": extractor.range_bytes_persisted,
+        "tensor_resume_hits": extractor.tensor_resume_hits,
+        "tensor_resume_saved": extractor.tensor_resume_saved,
         "per_repo_bytes": extractor.per_repo_bytes,
         "slot_receipts": slot_receipts,
         "errors": errors,
