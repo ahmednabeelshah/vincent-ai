@@ -1,0 +1,71 @@
+name: Vincent GitHub-only native intelligence v6
+
+on:
+  push:
+    branches:
+      - research/native-frontier-continuous-learning-20261226
+    paths:
+      - '.github/workflows/vincent-native-intelligence-v6.yml'
+      - 'scripts/run_github_native_intelligence_v6.py'
+      - 'vincent/optimization_engine/resident_native.py'
+      - 'vincent/optimization_engine/native_frontier.py'
+  workflow_dispatch:
+  schedule:
+    # Offset from the 5m controller (2-59/5) for permanent 15-minute zero-forgetting research.
+    - cron: '14-59/15 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vincent-native-intelligence-v6
+  cancel-in-progress: false
+
+jobs:
+  native-intelligence-v6:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.VINCENT_GITHUB_NATIVE_V6_ENABLED == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install CPU-only PyTorch and safetensors
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+          python3 -m pip install numpy safetensors
+
+      - name: Run V6 zero-forgetting sweep, unseen validation & 4-scope benchmarks
+        env:
+          DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+          DATABRICKS_CHECKPOINT_CLIENT_ID: ${{ vars.DATABRICKS_CHECKPOINT_CLIENT_ID }}
+          DATABRICKS_CHECKPOINT_CLIENT_SECRET: ${{ secrets.DATABRICKS_CHECKPOINT_CLIENT_SECRET }}
+          DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          OMP_NUM_THREADS: "4"
+          MKL_NUM_THREADS: "4"
+        run: |
+          python3 scripts/run_github_native_intelligence_v6.py \
+            --cpu-threads "$(nproc)" \
+            --run-id "${{ github.run_id }}" \
+            --receipt-out "/tmp/vincent_native_v6_receipt_${{ github.run_id }}.json"
+
+      - name: Upload sanitized v6 receipt only (never weights, DB, or secrets)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vincent-native-v6-receipt-${{ github.run_id }}
+          path: /tmp/vincent_native_v6_receipt_${{ github.run_id }}.json
+          if-no-files-found: warn
+          retention-days: 14
