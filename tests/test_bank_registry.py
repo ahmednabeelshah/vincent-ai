@@ -55,6 +55,7 @@ class _DummyLayer(nn.Module):
     def __init__(self, repos: list[str], d: int = 8):
         super().__init__()
         self.peers = nn.ModuleList([_DummyPeer(r) for r in repos])
+        self.peer_ids = tuple(repos)
         self.num_peers = len(repos)
         self.router = nn.Linear(d, len(repos), bias=False)
         self.moe_norm = nn.LayerNorm(d)
@@ -63,7 +64,7 @@ class _DummyLayer(nn.Module):
         h = self.moe_norm(x)
         weights = torch.softmax(self.router(h), dim=-1)
         out = torch.zeros_like(h)
-        for i, peer in enumerate(self.peers):
+        for i, (_repo, peer) in enumerate(zip(self.peer_ids, self.peers)):
             out = out + weights[..., i : i + 1] * peer(h)
         return out
 
@@ -98,6 +99,7 @@ class BankRegistryHardenedTests(unittest.TestCase):
         m1, m2 = _DummyModel(), _DummyModel()
         m2.load_state_dict(m1.state_dict())
         x = torch.randn(1, 4, 8)
+        original_layer_peer_ids = m1.layers[0].peer_ids
         with torch.no_grad():
             y_parent = m1(x).clone()
 
@@ -118,6 +120,10 @@ class BankRegistryHardenedTests(unittest.TestCase):
             self.assertEqual(m1.layers[0].router.out_features, 10)
             self.assertEqual(m1.layers[0].peers[6].repo, "deepseek-ai/DeepSeek-V4.1-Flash-1214")
             self.assertEqual(m1.layers[0].peers[9].repo, "Qwen/Qwen4-35B-A3B")
+            self.assertEqual(m1.layers[0].peer_ids[6], "deepseek-ai/DeepSeek-V4.1-Flash-1214")
+            self.assertEqual(m1.layers[0].peer_ids[9], "Qwen/Qwen4-35B-A3B")
+            self.assertEqual(len(m1.layers[0].peer_ids), len(m1.layers[0].peers))
+            self.assertIsInstance(m1.layers[0].peer_ids, tuple)
             self.assertIsInstance(m1.peer_ids, tuple)
             self.assertEqual(info2["replaced_count"], 1)
             self.assertEqual(info2["appended_count"], 1)
@@ -134,6 +140,8 @@ class BankRegistryHardenedTests(unittest.TestCase):
             self.assertEqual(m1.layers[0].num_peers, 9)
             self.assertEqual(m1.layers[0].router.out_features, 9)
             self.assertEqual(m1.layers[0].peers[6].repo, "deepseek-ai/DeepSeek-V4.1-Flash-1017")
+            self.assertEqual(m1.layers[0].peer_ids, original_layer_peer_ids)
+            self.assertEqual(len(m1.layers[0].peer_ids), len(m1.layers[0].peers))
             self.assertIsInstance(m1.peer_ids, tuple)
             self.assertFalse(hasattr(m1.layers[0], "training_exploration_peer_idx"))
             self.assertFalse(hasattr(m1.layers[0], "training_exploration_eps"))
