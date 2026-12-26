@@ -1,3 +1,16 @@
+## 2026-12-26: Accelerated 617.43M native CPU cycle (run 51984343479 SUCCESS: 10,434 genuine native experiments in 3m)
+
+Branch: `research/native-frontier-continuous-learning-20261226`, commit `332a4b7`, workflow `Vincent GitHub-only native autonomous research` run [51984343479](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51984343479) (**SUCCESS**, `4m25s` wall / `237.74s` script / `180.021s` exec). Prior intermediate run `51983143524` (`2e5100d`) hit PyTorch `inference_mode` autograd restriction (0 completed, `parity_max_abs_err: 0.0`, `head_eval_probe_ms: 0.402`), fixed by `.clone()` outside `inference_mode`.
+
+- **Exact parity & verification:** `actual_model: true`, `manifest_sha256: 55b00b1b17d6c2a81502cac80b7bd6e61b7c3a52328ad63b7a1ffc2bf641171c`, `617,426,443` semantic (`73,586,059` trainable + `543,840,384` frozen), `617,604,400` physical, **`parity_max_abs_err: 0.0`** (bit-for-bit match vs full 617M forward).
+- **Throughput (real native `head`-scope AdamW updates, NOT synthetic):**
+  - `completed_experiments: 10,434` (`8,836 PASS`, `1,598 REJECTED`, `0 HOLD`), `total_gradient_updates: 351,316`.
+  - `native_experiments_per_second_exec: 57.96`, **`52,164.1` projected/15m exec**, **`39,500.1` projected/15m end-to-end** (vs `18.98`/15m baseline in `51980237173`, `~2,081x` e2e speedup on `head`-scope cached trials; `meets_2000_native_target_e2e: true`).
+  - Phase timings: `download: 29.22s`, `model_load: 0.9936s`, `frozen_feature_extract: 22.626s`, `nullspace_basis: 0.0019s`, `baseline_eval: 0.0011s`, `head_eval_probe_ms: 0.241` (`head_threads: 2`).
+- **Method breakdown (ms/trial, max nullspace leak):** `baseline: 9,361 (17.464ms, 0.0)`, `null_bypass: 519 (4.03ms)`, `symmetry_ssl: 406 (4.233ms)`, `nullspace: 54 (4.685ms, 8.25e-7)`, `combo: 34 (4.513ms, 5.88e-7)`, `nullspace_bypass: 30 (4.344ms, 6.46e-7)`, `nullspace_ssl: 30 (4.477ms, 8.84e-7)`.
+- **Headroom & custody:** `4` CPUs, `14,036.6 / 15,983.9 MB` RAM free, `82.94 GB` disk free, peak RSS `1,326.0 MB`. Private persistence: `native_frontier_v3.db` and `_native_frontier_candidates/gh_run_51984343479` (original untouched; `databricks_compute_used: false`, `gpu_used: false`, `cost_inr: 0`, `promotion_allowed: false`).
+- **Scientific caveats & next:** Results are on the **diagnostic tokenizer panel** with `scope="head"` (NOT held-out public benchmarks or full-model `all_trainable` sweeps). Best-CE-drop trial `7a6b5f1e797251e6` (`+0.253521` acc delta, `dev_ce: 6.4353 -> 3.2132`) had `forgetting_count: 1` and was rejected by the zero-forgetting gate (`8,836` `PASS` trials had `forgetting_count: 0`). Next: plug in rights-cleared held-out eval JSONL, prioritize `PASS` trials with `forgetting_count: 0` for `independent` validation, and merge workflow to `main` (owner-approved) to activate the 15-minute `schedule` cron.
+
 ## 2026-12-26: First live GitHub-only native CPU research cycle (run 51980237173 SUCCESS)
 
 Branch: `research/native-frontier-continuous-learning-20261226`, commit `39a18eb`, workflow `Vincent GitHub-only native autonomous research` run [51980237173](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51980237173) (**SUCCESS**, `83s` wall, `47.429s` script). Databricks used strictly as **storage only** (`databricks_compute_used: false`, `gpu_used: false`, `cost_inr: 0`, `promotion_allowed: false`).
