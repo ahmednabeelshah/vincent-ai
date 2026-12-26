@@ -1025,7 +1025,63 @@ def _verified_source_geometry(extractor, repo, rev, key, target=None):
     return sh, dt
 
 
-def _plan_verified_slot(extractor, indices, allocator, targets, preferred, anchor_map, prefer_layer):
+_NORM_MAPPING = "source_rms_gain_initializer_v1"
+
+
+def _residual_norm_key(key):
+    return bool(re.search(r"(?:^|\.)(?:input_layernorm|post_attention_layernorm|pre_feedforward_layernorm|post_feedforward_layernorm|attn_norm|ffn_norm)\.weight$", key.lower())
+                and re.search(r"(?:layers|blocks)\.\d+\.", key.lower())
+                and not any(x in key.lower() for x in ("vision", "visual", "audio", "mtp", "projector", "router")))
+
+
+def _norm_initializer_allowed(member, shape, dtype):
+    # Only the observed mismatched native norm_spectral geometry. No matrix,
+    # bridge, router, anchor or arbitrary 1D vector may use this fallback.
+    return (shape == [12288] and dtype == "I8" and
+            bool(re.fullmatch(r"(?:base|blocks\.\d+)\.norm_weight", member)))
+
+
+def _norm_gain_values(values, target_shape):
+    if not 0 < len(values) <= 65536 or any(not math.isfinite(v) for v in values):
+        raise ValueError("Invalid source normalization values")
+    gain = math.sqrt(math.fsum(v*v for v in values) / len(values))
+    if not math.isfinite(gain) or gain < 1e-8:
+        raise ValueError("Invalid or degenerate source RMS gain")
+    return [gain] * target_shape[0]
+
+
+def _verify_norm_initializer(key, tr, raw, scale_raw):
+    if (tr.get("mapping_method") != _NORM_MAPPING or
+            not re.fullmatch(r"layers\.\d+\.peers\.\d+\.(?:base|blocks\.\d+)\.norm_weight_q", key) or
+            tr.get("shape") != [12288] or tr.get("dtype") != "I8" or tr.get("is_anchor") or
+            not _residual_norm_key(tr.get("source_key", "")) or
+            tr.get("row_start") is not None or tr.get("row_count") is not None or
+            tr.get("col_start") != 0 or tr.get("col_count") is not None or tr.get("scale_key") is not None):
+        raise ValueError("Invalid derived normalization mapping")
+    source_shape, dtype = tr.get("source_shape"), tr.get("source_dtype")
+    if (not isinstance(source_shape, list) or len(source_shape) != 1 or
+            not isinstance(source_shape[0], int) or not 0 < source_shape[0] <= 65536 or
+            source_shape == tr["shape"] or dtype not in ("F32", "F16", "BF16")):
+        raise ValueError("Invalid derived normalization source geometry")
+    encoded = tr.get("source_norm_raw_hex")
+    if not isinstance(encoded, str) or len(encoded) != 2 * source_shape[0] * DTYPE_BYTES[dtype]:
+        raise ValueError("Invalid derived normalization source evidence")
+    source_raw = bytes.fromhex(encoded)
+    if tr.get("source_raw_sha256") != [sha256_bytes(source_raw)]:
+        raise ValueError("Derived normalization source digest mismatch")
+    vals = _norm_gain_values(decode_tensor(source_raw, dtype), tr["shape"])
+    q, scale, _ = quantize_int8_per_channel(vals, tr["shape"])
+    if raw != q or scale_raw != scale:
+        raise ValueError("Derived normalization reconstruction mismatch")
+
+
+def _derived_norm_count(receipts):
+    return sum(math.prod(tr["shape"]) for rec in receipts
+               for tr in rec.get("tensor_records", {}).values()
+               if tr.get("mapping_method") == _NORM_MAPPING)
+
+
+def _plan_verified_slot(extractor, indices, allocator, targets, preferred, anchor_map, prefer_layer, *, allow_norm_initializer=True):
     """Metadata-only, transactional plan. No weight payload before all targets fit."""
     base = allocator.to_dict()
     # Anchored slots retain the independently verified source; other slots may
@@ -1040,12 +1096,30 @@ def _plan_verified_slot(extractor, indices, allocator, targets, preferred, ancho
             shape = t["shape"]
             anchor = anchor_map.get(t["member"])
             candidates = [anchor[0]] if anchor else _candidate_keys(indices[repo], is_1d_norm=len(shape)==1, prefer_layer=prefer_layer+i)[:64]
+            if (allow_norm_initializer == "fallback" and not anchor and
+                    _norm_initializer_allowed(t["member"], shape, t.get("dtype"))):
+                # Expand the bounded residual-stream norm probe only for this
+                # fallback; avoid head-local q/k normalization statistics.
+                nearby = sorted((k for k in indices[repo] if _residual_norm_key(k)),
+                    key=lambda k: (abs(int(re.search(r"(?:layers|blocks)\.(\d+)\.", k.lower()).group(1))-prefer_layer-i), k))
+                candidates = list(dict.fromkeys(candidates + nearby[:128]))
             found = None
             for key in candidates:
                 try:
-                    logical, dt = _verified_source_geometry(extractor, repo, rev, key, shape)
+                    adapt = False
+                    try:
+                        logical, dt = _verified_source_geometry(extractor, repo, rev, key, shape)
+                    except ValueError:
+                        if not (allow_norm_initializer == "fallback" and not anchor and
+                                _norm_initializer_allowed(t["member"], shape, t.get("dtype")) and _residual_norm_key(key)):
+                            continue
+                        logical, dt = _verified_source_geometry(extractor, repo, rev, key)
+                        if (len(logical) != 1 or logical == shape or logical[0] > 65536 or
+                                dt not in ("BF16","F16","F32")):
+                            continue
+                        adapt = True
                     if len(shape) == 1:
-                        if logical != shape or dt not in ("BF16","F16","F32"):
+                        if (logical != shape and not adapt) or dt not in ("BF16","F16","F32"):
                             continue
                         rs=rc=None; cs=0; cc=None
                     elif len(shape)==2:
@@ -1065,6 +1139,8 @@ def _plan_verified_slot(extractor, indices, allocator, targets, preferred, ancho
                         continue
                     trial.reserve(repo,key,row_start=rs,row_count=rc,col_start=cs,col_count=cc)
                     found=(key,rs,rc,cs,cc,bool(anchor))
+                    if adapt:
+                        found += (_NORM_MAPPING, tuple(logical))
                     break
                 except DownloadBudgetExceeded:
                     raise
@@ -1076,6 +1152,10 @@ def _plan_verified_slot(extractor, indices, allocator, targets, preferred, ancho
             allocations.append(found)
         if len(allocations)==len(targets) and targets:
             return repo,rev,trial,allocations
+    if allow_norm_initializer is True and any(_norm_initializer_allowed(t["member"], t["shape"], t.get("dtype"))
+                                              and t["member"] not in anchor_map for t in targets):
+        return _plan_verified_slot(extractor, indices, allocator, targets, preferred, anchor_map,
+                                   prefer_layer, allow_norm_initializer="fallback")
     raise ValueError("No fully compatible slot plan: " + "; ".join(failures))
 
 
@@ -1184,7 +1264,16 @@ def validate_stage_coverage(config, shapes, stage, overlays, read_parent, *, str
             if tr.get("old_sha256") != old_sha or tr.get("new_sha256") != new_sha:
                 raise ValueError("Replacement digest mismatch")
             if k in source_keys:
-                if old_sha == new_sha or tr.get("source_repo") != repo or tr.get("source_revision") != rev:
+                method = tr.get("mapping_method")
+                if method is not None:
+                    sk = k[:-2] + "_scale"
+                    if sk not in required:
+                        raise ValueError("Derived normalization missing quantization pair")
+                    _verify_norm_initializer(k, tr, raw, overlays[sk][2])
+                    changed = old_sha != new_sha or read_parent(sk)[2] != overlays[sk][2]
+                else:
+                    changed = old_sha != new_sha
+                if not changed or tr.get("source_repo") != repo or tr.get("source_revision") != rev:
                     raise ValueError("Replacement missing physical change or pinned source")
                 hashes = tr.get("source_raw_sha256")
                 if not tr.get("source_key") or not isinstance(hashes, list) or not hashes or any(not isinstance(h, str) or not re.fullmatch(r"[a-f0-9]{64}", h) for h in hashes):
@@ -1206,6 +1295,8 @@ def validate_stage_coverage(config, shapes, stage, overlays, read_parent, *, str
         raise ValueError("Unexpected overlay tensor or file")
     if stage.get("replaced_coefficients") != replaced_count or stage.get("preserved_coefficients") != preserved_count:
         raise ValueError("Stage coefficient accounting mismatch")
+    if stage.get("derived_norm_coefficients", 0) != _derived_norm_count(recs):
+        raise ValueError("Derived normalization accounting mismatch")
     return allocator
 
 
@@ -1323,6 +1414,8 @@ def repair_config(parent_cfg: dict[str, Any], slot_receipts: list[dict[str, Any]
         "license_notices": copy.deepcopy(SOURCE_LICENSE_NOTICES),
         "identity_key": "slot_id",
         "excluded_sources_removed": True,
+        "derived_norm_coefficients": _derived_norm_count(slot_receipts),
+        "derived_norm_mapping": _NORM_MAPPING,
         "expected_counts": dict(EXPECTED_COUNTS),
         "expected_physical_elements": EXPECTED_PHYSICAL_ELEMENTS,
     }
@@ -1387,11 +1480,19 @@ def verify_candidate(cand_dir: Path, expected_parent_sha: str, *, strict_counts:
     sm = json.loads(stage_receipt.read_text(encoding="utf-8"))
     if sm.get("parent_sha256") != expected_parent_sha:
         raise ValueError("Receipt parent mismatch")
+    derived_count = _derived_norm_count(sm["slot_receipts"])
+    if (sm.get("derived_norm_coefficients", 0) != derived_count or
+            cfg.get("four_source_migration", {}).get("derived_norm_coefficients", 0) != derived_count):
+        raise ValueError("Candidate derived normalization accounting mismatch")
     cache = {}
     for rec in sm["slot_receipts"]:
         for k, tr in rec.get("tensor_records", {}).items():
             if k not in idx or sha256_bytes(read_local_tensor(root / idx[k], k, cache)[2]) != tr["new_sha256"]:
                 raise ValueError("Published replacement digest mismatch")
+            if tr.get("mapping_method") is not None:
+                sk = k[:-2] + "_scale"
+                _verify_norm_initializer(k, tr, read_local_tensor(root / idx[k], k, cache)[2],
+                                         read_local_tensor(root / idx[sk], sk, cache)[2])
     sem_counts, scale_meta, physical = compute_semantic_counts(shapes)
     router_checks = 0
     for l_idx, lspecs in enumerate(cfg["layer_peer_specs"]):
@@ -1426,6 +1527,7 @@ def verify_candidate(cand_dir: Path, expected_parent_sha: str, *, strict_counts:
         "expected_semantic_counts": dict(EXPECTED_COUNTS),
         "router_layers_verified": router_checks,
         "approved_sources_only": True,
+        "derived_norm_coefficients": derived_count,
         "promoted": False,
     }
 
@@ -1627,6 +1729,8 @@ def run_migration(
                 "extra_provenance": {
                     "replaced_tensor_count": replaced_keys,
                     "replaced_coefficients": sm.get("replaced_coefficients", 0),
+                    "derived_norm_coefficients": sm.get("derived_norm_coefficients", 0),
+                    "direct_source_coefficients": sm.get("replaced_coefficients", 0) - sm.get("derived_norm_coefficients", 0),
                     "preserved_coefficients": sm.get("preserved_coefficients", 0),
                     "bytes_downloaded": sm.get("bytes_downloaded", 0),
                     "promoted": False,
@@ -1793,7 +1897,8 @@ def run_migration(
             for t, allocation in zip(targets, planned):
                 try:
                     tkey, tsk, mname, tshape, tdt = t["key"], t["scale_key"], t["member"], t["shape"], t["dtype"]
-                    skey, rs, rc, cs, cc, is_anchor = allocation
+                    skey, rs, rc, cs, cc, is_anchor = allocation[:6]
+                    adapted = len(allocation) == 8
                     # Bind reuse to the immutable parent, exact source plan and target schema.
                     identity = _resume_identity([expected_parent_sha, t, target_repo, target_rev, list(allocation)])
                     tensor_dir = _resume_dir(slot_resume / identity)
@@ -1809,6 +1914,10 @@ def run_migration(
                             tr.get("row_start"), tr.get("row_count"), tr.get("col_start"), tr.get("col_count"),
                             tr.get("is_anchor")) != (target_repo, target_rev, skey, rs, rc, cs, cc, is_anchor):
                             raise ValueError("Cached tensor source mapping mismatch")
+                        if adapted:
+                            _verify_norm_initializer(tkey, tr, values[tkey][2], values[tsk][2])
+                        elif tr.get("mapping_method") is not None:
+                            raise ValueError("Unexpected cached mapping transform")
                         overlay_tensors.update(values)
                         trecords.update(records)
                         extractor.tensor_resume_hits += 1
@@ -1817,6 +1926,19 @@ def run_migration(
                     vals, lshape, src_dt, raw_hashes, scale_used = extractor.extract_slice(
                         target_repo, target_rev, skey, row_start=rs, row_count=rc, col_start=cs, col_count=cc
                     )
+                    norm_evidence = {}
+                    if adapted:
+                        if (allocation[6] != _NORM_MAPPING or tuple(lshape) != allocation[7]
+                                or not _norm_initializer_allowed(mname, tshape, tdt) or tsk is None
+                                or scale_used is not None or src_dt not in ("F32", "F16", "BF16")):
+                            raise ValueError("Derived normalization plan drift")
+                        source_raw = encode_float_tensor(vals, src_dt)
+                        if raw_hashes != [sha256_bytes(source_raw)]:
+                            raise ValueError("Source normalization raw digest mismatch")
+                        norm_evidence = {"mapping_method": _NORM_MAPPING, "source_shape": lshape,
+                                         "source_norm_raw_hex": source_raw.hex()}
+                        vals = _norm_gain_values(vals, tshape)
+                        lshape = tshape
                     if lshape != tshape:
                         raise ValueError(f"Decoded shape {lshape} != target {tshape} for {tkey}")
                     old_sh, old_dt, old_raw = read_local_tensor(parent_dir / parent_idx[tkey], tkey, lcache)
@@ -1828,7 +1950,7 @@ def run_migration(
                         old_ssh, old_sdt, old_sraw = read_local_tensor(parent_dir / parent_idx[tsk], tsk, lcache)
                         if old_ssh != s_shape or old_sdt != "F32":
                             raise ValueError(f"Scale schema drift on {tsk}")
-                        if sha256_bytes(old_raw) == sha256_bytes(q_raw):
+                        if sha256_bytes(old_raw) == sha256_bytes(q_raw) and (not adapted or old_sraw == s_raw):
                             raise ValueError(f"No physical weight replacement on {tkey}")
                         overlay_tensors[tkey] = (tshape, "I8", q_raw)
                         overlay_tensors[tsk] = (s_shape, "F32", s_raw)
@@ -1838,7 +1960,7 @@ def run_migration(
                             "source_revision": target_rev, "source_key": skey, "source_dtype": src_dt,
                             "scale_key": scale_used, "row_start": rs, "row_count": rc,
                             "col_start": cs, "col_count": cc, "source_raw_sha256": raw_hashes,
-                            "is_anchor": is_anchor,
+                            "is_anchor": is_anchor, **norm_evidence,
                         }
                         trecords[tsk] = {
                             "old_sha256": sha256_bytes(old_sraw), "new_sha256": sha256_bytes(s_raw),
@@ -1929,6 +2051,8 @@ def run_migration(
         "pending_slots": pending_count,
         "overlays": overlays,
         "replaced_coefficients": replaced_coeffs,
+        "derived_norm_coefficients": _derived_norm_count(slot_receipts),
+        "direct_source_coefficients": replaced_coeffs - _derived_norm_count(slot_receipts),
         "preserved_coefficients": preserved_coeffs,
         "bytes_downloaded": extractor.used_bytes,
         "byte_budget": byte_budget,
@@ -2046,7 +2170,8 @@ def _main() -> None:
                    "range_bytes_reused": result.get("range_bytes_reused"),
                    "range_bytes_persisted": result.get("range_bytes_persisted"),
                    "tensor_resume_hits": result.get("tensor_resume_hits"),
-                   "tensor_resume_saved": result.get("tensor_resume_saved")}
+                   "tensor_resume_saved": result.get("tensor_resume_saved"),
+                   "derived_norm_coefficients": result.get("derived_norm_coefficients")}
         payload = {"status": status, "verdict": "PASS" if complete else "HOLD", "stopped_reason": reason,
                "quality_gate": {"status": "PASS" if complete else "HOLD", "failed": [] if complete else [status],
                                 "metrics": metrics}, "diagnostic_metrics": metrics,

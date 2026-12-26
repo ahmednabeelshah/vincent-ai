@@ -198,6 +198,30 @@ def run_benchmark(
                 or branch_scales != EXPECTED_BRANCH_SCALES):
             raise ValueError("Locked V9B count/topology invariant mismatch")
 
+    # Report derived normalization separately from literal source-weight transfer.
+    receipt_path = candidate_dir / "stage_receipt.json"
+    if (receipt_path.is_symlink() or not receipt_path.is_file() or
+            _sha256_file(receipt_path) != c_manifest.get("stage_receipt_sha256")):
+        raise ValueError("Invalid migration stage receipt")
+    stage_receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    derived = {}
+    for rec in stage_receipt["slot_receipts"]:
+        for key, tr in rec.get("tensor_records", {}).items():
+            method = tr.get("mapping_method")
+            if method is None:
+                continue
+            if (method != "source_rms_gain_initializer_v1" or key in derived or
+                    not re.fullmatch(r"layers\.\d+\.peers\.\d+\.(?:base|blocks\.\d+)\.norm_weight_q", key) or
+                    tr.get("shape") != [12288] or tr.get("dtype") != "I8" or
+                    tr.get("source_repo") != rec["target_repo"] or
+                    APPROVED_SOURCES.get(tr["source_repo"]) != tr.get("source_revision")):
+                raise ValueError("Invalid derived normalization evidence")
+            derived[key] = tr
+    derived_count = 12288 * len(derived)
+    if (stage_receipt.get("derived_norm_coefficients", 0) != derived_count or
+            c_cfg.get("four_source_migration", {}).get("derived_norm_coefficients", 0) != derived_count):
+        raise ValueError("Derived normalization accounting mismatch")
+
     # Verify slot-level physical replacement deltas against immutable parent
     p_cache: dict[Path, tuple[int, dict[str, Any]]] = {}
     c_cache: dict[Path, tuple[int, dict[str, Any]]] = {}
@@ -215,8 +239,7 @@ def run_benchmark(
             for k in q_keys:
                 _, _, praw = _read_tensor(parent_dir / p_idx[k], k, p_cache)
                 csh, cdt, craw = _read_tensor(candidate_dir / c_idx[k], k, c_cache)
-                if _sha256_bytes(praw) != _sha256_bytes(craw):
-                    changed_in_slot += 1
+                changed = _sha256_bytes(praw) != _sha256_bytes(craw)
                 sk = k[:-2] + "_scale"
                 if sk in c_shapes and cdt == "I8":
                     _, _, sraw = _read_tensor(candidate_dir / c_idx[sk], sk, c_cache)
@@ -224,6 +247,30 @@ def run_benchmark(
                     if any(not math.isfinite(v) or v <= 0.0 for v in s_vals):
                         raise ValueError(f"Invalid quantization scale values in {sk}")
                     quant_finiteness_checked += 1
+                    _, _, psraw = _read_tensor(parent_dir / p_idx[sk], sk, p_cache)
+                    if k in derived:
+                        tr = derived[k]
+                        dtype = tr.get("source_dtype")
+                        shape = tr.get("source_shape")
+                        raw_hex = tr.get("source_norm_raw_hex")
+                        width = {"BF16": 2, "F16": 2, "F32": 4}.get(dtype)
+                        if (is_pres or not width or not isinstance(shape, list) or len(shape) != 1 or
+                                not isinstance(shape[0], int) or not 0 < shape[0] <= 65536 or shape == [12288] or
+                                not isinstance(raw_hex, str) or len(raw_hex) != shape[0]*width*2):
+                            raise ValueError("Invalid derived normalization geometry")
+                        raw = bytes.fromhex(raw_hex)
+                        if tr.get("source_raw_sha256") != [_sha256_bytes(raw)]:
+                            raise ValueError("Derived normalization source hash mismatch")
+                        vals = ([struct.unpack("<f", b"\x00\x00"+raw[i:i+2])[0] for i in range(0,len(raw),2)]
+                                if dtype == "BF16" else [v[0] for v in struct.iter_unpack("<e" if dtype == "F16" else "<f",raw)])
+                        if any(not math.isfinite(v) for v in vals):
+                            raise ValueError("Nonfinite derived norm source")
+                        gain = math.sqrt(math.fsum(v*v for v in vals)/len(vals))
+                        if not math.isfinite(gain) or gain < 1e-8 or craw != bytes([127])*12288 or sraw != struct.pack("<f",gain/127):
+                            raise ValueError("Derived normalization reconstruction mismatch")
+                    changed = changed or psraw != sraw
+                if changed:
+                    changed_in_slot += 1
             if is_pres:
                 if changed_in_slot != 0:
                     raise ValueError(f"Preserved GLM-5.3 slot ({l_idx},{s_idx}) was unexpectedly mutated")
@@ -249,6 +296,8 @@ def run_benchmark(
         "branch_scale_scalars": branch_scales,
         "physical_elements": physical,
         "approved_sources_only": True,
+        "derived_norm_coefficients": derived_count,
+        "derived_norm_is_exact_weight_transfer": False if derived_count else None,
         "original_checkpoint_writes": 0,
         "promoted": False,
         "intelligence_improvement_claimed": False,
