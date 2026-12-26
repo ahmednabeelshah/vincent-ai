@@ -1,3 +1,7 @@
+## 2026-12-26 — PR #145 follow-up
+
+9cfb3e8ab16469b3d59e98b459f64c1a2868942f passed both CI checks 51909275185 and 51909275206. Databricks dedicated sync principal already has READ/WRITE VOLUME; remaining run-as/parent access unverified. Migration notebook prepared READY but not submitted because default attempts publication. New read-only inventory preflight and tenth synthetic test added; no checkpoint writes. See repair report.
+
 ## 2026-12-26 — Isolated PR #143 coverage and native loader repair
 
 See `docs/research_intelligence/FOUR_SOURCE_MIGRATION_REPAIR_20261226.md`. Nine local synthetic migration tests passed; native restoration remains unverified. No Databricks execution, deployment, private writes or promotion. Standing execution policy invalid and dedicated writer permission unverified. Preserve main, parent checkpoints and DeepSeek's branch.

@@ -659,6 +659,25 @@ class TestPublicationCoverage(unittest.TestCase):
             self.assertFalse(candidate.exists())
             self.assertEqual(sha256_file(parent / "provenance_manifest.json"), digest)
 
+    def test_native_inventory_preflight_is_read_only_and_rejects_metadata_only_expansions(self):
+        import importlib.util
+        path = Path(__file__).resolve().parent.parent / "notebooks/research/cpu_four_source_inventory_preflight.py"
+        spec = importlib.util.spec_from_file_location("migration_preflight", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        with tempfile.TemporaryDirectory() as td:
+            parent = Path(td) / "parent"
+            digest, _ = TestStandaloneNotebookRegression()._build_27_slot_56_exp_synthetic_parent(parent)
+            before = {p.name: sha256_file(p) for p in parent.iterdir()}
+            report = mod.inspect_inventory(parent, digest)
+            self.assertEqual(report["status"], "VINCENT_FOUR_SOURCE_INVENTORY_HOLD")
+            self.assertEqual(report["slots"], 27)
+            self.assertEqual(report["expansions"], 56)
+            self.assertTrue(any(x.startswith("physical-coverage:") for x in report["issues"]))
+            self.assertEqual(before, {p.name: sha256_file(p) for p in parent.iterdir()})
+            with self.assertRaises(ValueError):
+                mod.inspect_inventory(parent, "0" * 64)
+
 
 if __name__ == "__main__":
     unittest.main()
