@@ -1,3 +1,17 @@
+## 2026-12-26: V5 full 73.59M trainability, 3-tier progressive unfreezing & PCGrad sweep (run 51999968568 SUCCESS)
+
+Branch: `research/native-frontier-continuous-learning-20261226`, commit `740888b`, PR #149 (open, no auto-merge). All 4 workflows **SUCCESS**: [51999968568](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51999968568) (V5, `4m18s`), `51999968618` (V4), `51999968461` (cycle), `51999968447` (reviewed CI). Databricks storage only (`databricks_compute_used: false`, `gpu_used: false`, `cost_inr: 0`, `promotion_allowed: false`).
+
+- **Trainability bug fixed & verified:** Root cause of V4 `99,456` Tier 2/3 count was `run_head_trial(..., candidate_out_dir=...)` freezing non-head params without restoring `requires_grad`. Now `model_trainable_at_load == 73,586,059`, `model_trainable_after_save == 73,586,059`, `trainable_manifest_match: true`, `manifest_frozen_expected: 543,840,384`, **`parity_max_abs_err: 0.0`**.
+- **Verified 3-tier progressive unfreezing, gradient flow & parameter deltas (`peak_rss: 7,065.9 MB`):**
+  - Tier 1 (`head`, cached, 64 steps): `99,456` params, `l2_delta: 5.5009`, `0.875s` (**`1,028.6`/15m exec**), `dev_ce: 6.9785 -> 5.7036`.
+  - Tier 2 (`fusion_blocks`, 2 steps): **`73,313,363` params** (`337/337` nonzero grad, `337/337` changed, `l2_delta: 6.5849`), `40.453s` (`22.2`/15m exec, `dev_ce: 6.9785 -> 5.8018`).
+  - Tier 3 (`all_trainable`, 2 steps): **`73,586,059` params** (`395/395` nonzero grad, `395/395` changed, `l2_delta: 6.6412`), `37.275s` (`24.1`/15m exec, `dev_ce: 6.9785 -> 5.8200`).
+- **5-seed PCGrad & replay sweep (MIT 8-domain disjoint panels, 60 native trials, `steps=64`):**
+  - `pcgrad_replay` beat `baseline` and `replay_l2` at every lr (`1e-4`, `2e-4`, `5e-4`): at `5e-4`, **`+0.041339`** dev acc (`CI95 [+0.0393,+0.0434]`, `d=24.77`), dev CE drop `1.2915`, ret CE drop `1.4296`, unseen `independent` **`+0.038270` acc / `-1.1140` nats CE** (`7.1585 -> 6.0445`).
+  - Lowest forgetting: `replay_nullspace` at `1e-4`/`2e-4` (`10` across 5 seeds vs `36` baseline `5e-4`, `49` `pcgrad_replay` `5e-4`). All remain `HOLD` under strict zero-forgetting gate.
+- **Diagnostic finding & next:** `avg_conflicts_resolved: 0.0` shows aggregate `g_task` and `g_ret` already aligned on MIT panels while individual retention tokens still flipped; next step is per-token margin/KL retention penalty on previously-correct retention tokens plus owner-approved merge of PR #149 to activate the 15m `schedule` cron.
+
 ## 2026-12-26: Native intelligence v4 (run 51990532034 SUCCESS: MIT 8-domain 5-seed replication, unseen validation, 3-tier benchmarks)
 
 Branch: `research/native-frontier-continuous-learning-20261226`, commit `635ea13`. All 3 workflows **SUCCESS**: [51990532034](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51990532034) (v4 intelligence, `7m1s`), `51990531815` (continuous cycle), `51990531984` (reviewed research CI). Databricks storage only (`databricks_compute_used: false`, `gpu_used: false`, `cost_inr: 0`, `promotion_allowed: false`).
