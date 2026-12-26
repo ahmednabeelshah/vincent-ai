@@ -102,3 +102,14 @@ Registry schema `1.0.0`, total deduplicated methods: **`62`**.
   - `ret`: acc `0.169585 -> 0.211106` (`+4.15pp`), CE `5.519161 -> 5.161933` (`-0.3572` nats), `forgetting_count: 40` (shows V6 head-only zero forgetting does not transfer automatically to full-network 1.02B updates at `lr=2e-4`; trust-region LR tuning next).
 - **Checkpoint recovery**: `v7_local-v7-verify-20261226_step2`, `manifest_sha256: ada823eccbccdd23959ddcbccff502f08939988e4d1a23b4740205b374961c2c`, `restore_verified: true`.
 - **Total elapsed**: `254.478s` (`model_load: 9.0624s`, `v7_build: 41.5537s`).
+
+## Live GitHub V7 (`52010023201`) & V8 Autonomous Self-Improving Receipts (`local-v8-verify-20261226`)
+
+- **GitHub V7 Run [`52010023201`](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/52010023201) SUCCESS**: `156.946s` (AVX-512), `590/590` tensors / `1,020,640,923` params updated on Step 2 (`13.86s`, `9.16 tok/s`, `peak_rss: 9,406.5 MB`), manifest uploaded to `_native_frontier_v7_1b/versions/v7_52010023201_step2/v7_checkpoint_manifest.json`.
+- **V8 2-Cycle Autonomous Loop (`local-v8-verify-20261226`, `449.986s`, `external_ai_used: false`)**:
+  - Native 1.02B hypothesis scoring + 16-token autoregressive generation (`H-0eee45021595`, `lr=5e-6, kl=2, margin=2, clip=0.25, micro=2`).
+  - Steps 2–4: `590/590` tensors / `1,020,640,923` params (100%) nonzero grad & changed; `6.57 tok/s` peak; `6.45 MB` Adafactor state.
+  - Forgetting reduced 4x vs V7: `40 -> 10` (`retention_penalty_loss: 5.3333 -> 0.0333`), **0 new flips in Cycle 2**.
+  - Cycle 2 hypothesis quality delta (with Cycle 1 outcome in context & mixed into training): `lp_before: -6.536469 -> lp_after: -6.498209` (`+0.03826`).
+  - Dev acc `0.147638 -> 0.152067` (`+0.44pp`), CE `5.490972 -> 5.308029` (`-0.1829` nats).
+- **Schedule activation**: Repo variable `VINCENT_GITHUB_NATIVE_V7_ENABLED=true` set (`2026-12-26T21:33:21Z`). Permanent 15m `schedule` cron (`7-59/15`) requires PR stack `#146 -> #148 -> #149 -> #150` merged into `main`.
