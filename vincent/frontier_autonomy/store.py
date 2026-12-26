@@ -69,6 +69,25 @@ class GitHubStateStore:
         with urllib.request.urlopen(req, timeout=25) as resp:
             return json.loads(resp.read(4_000_000))
 
+    def _req_raw(self, path: str) -> bytes:
+        """Fetch raw file bytes through GitHub's documented raw Contents media type."""
+        url = f"https://api.github.com/repos/{self.repo}{path}"
+        req = urllib.request.Request(
+            url,
+            method="GET",
+            headers={
+                "Authorization": f"Bearer {self.token}",
+                "Accept": "application/vnd.github.raw+json",
+                "User-Agent": "vincent-frontier-autonomy/1.0",
+            },
+        )
+        max_bytes = 16 * 1024 * 1024
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            raw = resp.read(max_bytes + 1)
+        if len(raw) > max_bytes:
+            raise ValueError("Frontier state JSON exceeds the 16 MiB read limit")
+        return raw
+
     def read_json(self, rel_path: str) -> Optional[Dict[str, Any]]:
         full = f"{STATE_PREFIX}/{rel_path}"
         try:
@@ -77,9 +96,25 @@ class GitHubStateStore:
             if exc.code == 404:
                 return None
             raise
-        raw = base64.b64decode("".join(obj["content"].split()), validate=True)
-        self._shas[full] = obj["sha"]
-        return json.loads(raw.decode("utf-8"))
+        blob_sha = obj.get("sha")
+        if not isinstance(blob_sha, str) or len(blob_sha) != 40:
+            raise ValueError(f"GitHub returned an invalid blob SHA for {full}")
+        encoded = obj.get("content")
+        if isinstance(encoded, str) and encoded.strip():
+            raw = base64.b64decode("".join(encoded.split()), validate=True)
+        elif obj.get("encoding") == "none" or not encoded:
+            # GitHub's object media response omits content for repository files
+            # larger than 1 MiB. Re-fetch using its documented raw media type.
+            raw = self._req_raw(f"/contents/{full}?ref={self.branch}")
+        else:
+            raise ValueError(f"GitHub returned an unsupported content encoding for {full}")
+        if _blob_sha1(raw) != blob_sha:
+            raise ValueError(f"GitHub state blob SHA mismatch for {full}")
+        value = json.loads(raw.decode("utf-8"))
+        if not isinstance(value, dict):
+            raise ValueError(f"GitHub state JSON must be an object for {full}")
+        self._shas[full] = blob_sha
+        return value
 
     def write_bytes(self, rel_path: str, raw: bytes, message: str = "Update frontier autonomy state") -> str:
         full = f"{STATE_PREFIX}/{rel_path}"

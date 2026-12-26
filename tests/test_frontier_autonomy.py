@@ -6,12 +6,13 @@ import os
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from vincent.frontier_autonomy import dedup, hypotheses, literature, runner, safety, self_repair
 from vincent.frontier_autonomy import benchmarks as B
 from vincent.frontier_autonomy import dashboard as D
-from vincent.frontier_autonomy.store import LocalStateStore
+from vincent.frontier_autonomy.store import GitHubStateStore, LocalStateStore, _blob_sha1
 
 
 class FrontierAutonomyContractsTest(unittest.TestCase):
@@ -59,6 +60,66 @@ class FrontierAutonomyContractsTest(unittest.TestCase):
         safety.assert_no_private_references({"note": "databricks: 0"})
         with self.assertRaises(safety.SafetyViolation):
             safety.assert_no_private_references({"path": "/Volumes/private/model"})
+
+    def test_github_store_reads_raw_json_when_contents_api_omits_large_file(self) -> None:
+        raw = (json.dumps({"payload": "x" * (1024 * 1024 + 32)})).encode("utf-8")
+        blob_sha = _blob_sha1(raw)
+        store = GitHubStateStore("test-token", repo="owner/repo", branch="state")
+
+        class RawResponse:
+            def __init__(self, data: bytes):
+                self.data = data
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self, limit: int = -1) -> bytes:
+                return self.data if limit < 0 else self.data[:limit]
+
+        with patch.object(
+            store,
+            "_req",
+            return_value={"content": "", "encoding": "none", "sha": blob_sha},
+        ), patch(
+            "vincent.frontier_autonomy.store.urllib.request.urlopen",
+            return_value=RawResponse(raw),
+        ) as urlopen:
+            result = store.read_json("memory.json")
+
+        self.assertEqual(len(result["payload"]), 1024 * 1024 + 32)
+        self.assertEqual(store._shas["frontier_state/memory.json"], blob_sha)
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.get_header("Accept"), "application/vnd.github.raw+json")
+        self.assertIn("/contents/frontier_state/memory.json?ref=state", request.full_url)
+
+    def test_github_store_rejects_raw_state_blob_hash_mismatch(self) -> None:
+        store = GitHubStateStore("test-token", repo="owner/repo", branch="state")
+
+        class RawResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self, _limit: int = -1) -> bytes:
+                return b'{"safe": true}'
+
+        with patch.object(
+            store,
+            "_req",
+            return_value={"content": "", "encoding": "none", "sha": "0" * 40},
+        ), patch(
+            "vincent.frontier_autonomy.store.urllib.request.urlopen",
+            return_value=RawResponse(),
+        ):
+            with self.assertRaisesRegex(ValueError, "blob SHA mismatch"):
+                store.read_json("memory.json")
+
+        self.assertNotIn("frontier_state/memory.json", store._shas)
 
     def test_dedup_history_exact_semantic_and_leases(self) -> None:
         reg = dedup.new_registry()
