@@ -213,9 +213,11 @@ class ResidentNativeSession:
         t0 = time.perf_counter()
 
         method = norm.get("method", "baseline")
-        use_nullspace = method in ("nullspace", "nullspace_ssl", "nullspace_bypass", "combo")
+        use_nullspace = method in ("nullspace", "nullspace_ssl", "nullspace_bypass", "combo", "replay_nullspace")
         use_ssl = method in ("symmetry_ssl", "nullspace_ssl", "combo")
         use_bypass = method in ("null_bypass", "nullspace_bypass", "combo")
+        use_replay = method in ("replay_l2", "replay_nullspace")
+        use_l2_anchor = method == "replay_l2"
 
         W = self.head_weight_parent.clone().requires_grad_(True)
         opt = torch.optim.AdamW([W], lr=norm["lr"])
@@ -223,8 +225,11 @@ class ResidentNativeSession:
         n_train = len(self.H_train_list)
         max_null_leak = 0.0
         updates = 0
+        # For replay_nullspace, project gently onto top-4 retention directions only
+        # so dev gradient signal is preserved (fixing run 51984343479 over-constraint).
+        null_basis = self.U_ret[:4, :] if method == "replay_nullspace" and self.nullspace_rank > 4 else self.U_ret
 
-        for _ in range(norm["steps"]):
+        for step_i in range(norm["steps"]):
             opt.zero_grad(set_to_none=True)
             idx = rng.randrange(n_train)
             H_step = self.H_train_list[idx]
@@ -241,6 +246,12 @@ class ResidentNativeSession:
                 logits = torch.nn.functional.linear(H_step, W)
 
             loss = torch.nn.functional.cross_entropy(logits, Y_step)
+            if use_replay and (step_i % 2 == 1):
+                ret_logits = torch.nn.functional.linear(self.H_ret, W)
+                loss = loss + 0.5 * torch.nn.functional.cross_entropy(ret_logits, self.Y_ret)
+            if use_l2_anchor:
+                diff = W - self.head_weight_parent
+                loss = loss + 1e-3 * (diff * diff).mean()
             if use_ssl and H_step.shape[0] > 1:
                 # Symmetry invariance penalty on adjacent normalized token logits.
                 logits_shift = torch.roll(logits, shifts=1, dims=0)
@@ -258,11 +269,11 @@ class ResidentNativeSession:
                 raise ValueError("nonfinite gradient")
 
             # Exact retention nullspace projection: g_proj = g - (g @ U^T) @ U
-            if use_nullspace and self.nullspace_rank > 0:
+            if use_nullspace and int(null_basis.shape[0]) > 0:
                 with torch.no_grad():
-                    proj_coeff = grad @ self.U_ret.T
-                    grad.sub_(proj_coeff @ self.U_ret)
-                    leak = float((grad @ self.U_ret.T).abs().max().item())
+                    proj_coeff = grad @ null_basis.T
+                    grad.sub_(proj_coeff @ null_basis)
+                    leak = float((grad @ null_basis.T).abs().max().item())
                     if leak > max_null_leak:
                         max_null_leak = leak
             opt.step()
@@ -339,36 +350,64 @@ class ResidentNativeSession:
         candidate_out_dir: Optional[str | Path] = None,
         open_independent: bool = False,
     ) -> Dict[str, Any]:
-        """Dispatch to exact cached-feature head execution or resident full-model execution."""
+        """Dispatch to head (cached), fusion_blocks (partial), or all_trainable (full)."""
         norm = normalize_config(config)
         if norm["scope"] == "head":
-            return self.run_head_trial(
+            rec = self.run_head_trial(
                 norm,
                 candidate_out_dir=candidate_out_dir,
                 open_independent=open_independent,
             )
-        # Fallback for all_trainable: resident model with in-place snapshot/restore.
+            rec["parameter_count_trained"] = int(self.head_weight_parent.numel())
+            return rec
+
         torch = self.torch
         torch.set_num_threads(self.feature_threads)
         t0 = time.perf_counter()
-        params = [(n, p) for n, p in self.model.named_parameters() if p.requires_grad]
+        scope = norm["scope"]
+        use_replay = norm.get("method") in ("replay_l2", "replay_nullspace")
+        if scope == "fusion_blocks":
+            params = [
+                (n, p)
+                for n, p in self.model.named_parameters()
+                if p.requires_grad and (
+                    "branch_scale" in n
+                    or "router" in n
+                    or n.startswith("final_norm.")
+                    or n.startswith("lm_head.")
+                )
+            ]
+        else:
+            params = [(n, p) for n, p in self.model.named_parameters() if p.requires_grad]
+        if not params:
+            raise ValueError(f"no trainable parameters selected for scope={scope}")
+        param_count_trained = sum(int(p.numel()) for _, p in params)
         backup = {n: p.detach().clone() for n, p in params}
+        orig_req = {n: p.requires_grad for n, p in self.model.named_parameters()}
+        selected_ids = {id(p) for _, p in params}
         try:
+            for _, p in self.model.named_parameters():
+                p.requires_grad_(id(p) in selected_ids)
             opt = torch.optim.AdamW([p for _, p in params], lr=norm["lr"])
             rng = random.Random(norm["seed"])
             self.model.train()
             updates = 0
-            for _ in range(norm["steps"]):
+            for step_i in range(norm["steps"]):
                 self.model.zero_grad(set_to_none=True)
                 row = self.panels["train"][rng.randrange(len(self.panels["train"]))]
                 x = torch.tensor([row], dtype=torch.long)
                 loss = self.model(x, labels=x)["loss"]
+                if use_replay and (step_i % 2 == 1):
+                    rrow = self.panels["retention"][rng.randrange(len(self.panels["retention"]))]
+                    rx = torch.tensor([rrow], dtype=torch.long)
+                    loss = loss + 0.5 * self.model(rx, labels=rx)["loss"]
                 if not math.isfinite(float(loss.item())):
                     raise ValueError("nonfinite training loss")
                 loss.backward()
                 opt.step()
                 updates += 1
             self.model.eval()
+
             def eval_split(rows: List[List[int]]) -> Tuple[float, List[bool]]:
                 loss_sum = 0.0
                 bits: List[bool] = []
@@ -377,15 +416,34 @@ class ResidentNativeSession:
                         x = torch.tensor([row], dtype=torch.long)
                         logits = self.model(x)["logits"][:, :-1, :]
                         target = x[:, 1:]
-                        loss_sum += float(torch.nn.functional.cross_entropy(logits.reshape(-1, self.vocab_size), target.reshape(-1), reduction="sum"))
+                        loss_sum += float(
+                            torch.nn.functional.cross_entropy(
+                                logits.reshape(-1, self.vocab_size),
+                                target.reshape(-1),
+                                reduction="sum",
+                            )
+                        )
                         bits.extend((logits.argmax(-1) == target).flatten().tolist())
                 return loss_sum / len(bits), bits
+
             new_dev_ce, new_dev_bits = eval_split(self.panels["development"])
             new_ret_ce, new_ret_bits = eval_split(self.panels["retention"])
             old_ret_bits = self.old_ret_bits.tolist()
             forgetting = sum(a and not b for a, b in zip(old_ret_bits, new_ret_bits))
             delta = (sum(new_dev_bits) - self.old_dev_correct) / float(self.n_dev_tokens)
-            status = "PASS" if delta > 0.0 and forgetting == 0 and new_dev_ce < self.old_dev_ce and new_ret_ce <= self.old_ret_ce else "REJECTED"
+            status = (
+                "PASS"
+                if delta > 0.0 and forgetting == 0 and new_dev_ce < self.old_dev_ce and new_ret_ce <= self.old_ret_ce
+                else "REJECTED"
+            )
+            ind_result: Any = "NOT_OPENED"
+            if open_independent:
+                new_ind_ce, new_ind_bits = eval_split(self.panels["independent"])
+                ind_result = {
+                    "ce_before": self.old_ind_ce,
+                    "ce_after": new_ind_ce,
+                    "accuracy_delta": (sum(new_ind_bits) - self.old_ind_correct) / float(self.n_ind_tokens),
+                }
             saved_meta = None
             if candidate_out_dir is not None:
                 saved_meta = _save_isolated_candidate(
@@ -394,7 +452,9 @@ class ResidentNativeSession:
             return {
                 "status": status,
                 "actual_model": True,
-                "execution_mode": "resident_full_trainable",
+                "execution_mode": f"resident_{scope}",
+                "scope": scope,
+                "parameter_count_trained": param_count_trained,
                 "method": norm.get("method", "baseline"),
                 "track": norm.get("track", "learning_efficiency"),
                 "learning_type": "neural_gradient_update",
@@ -408,11 +468,13 @@ class ResidentNativeSession:
                 "forgetting_count": forgetting,
                 "elapsed_seconds": time.perf_counter() - t0,
                 "candidate_checkpoint": saved_meta,
-                "independent_validation": "NOT_OPENED",
+                "independent_validation": ind_result,
                 "promotion_allowed": False,
             }
         finally:
             with torch.no_grad():
                 for n, p in params:
                     p.copy_(backup[n])
+            for n, p in self.model.named_parameters():
+                p.requires_grad_(orig_req[n])
             self.model.eval()

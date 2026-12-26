@@ -32,7 +32,7 @@ FOUR_SOURCE_CANDIDATE_VOLUME_PATH = (
 )
 AUTHORIZED_WRITER_UUID = "18be4dba-8724-4a92-aae1-461d83bb3e1b"
 
-VALID_SCOPES = ("head", "all_trainable")
+VALID_SCOPES = ("head", "fusion_blocks", "all_trainable")
 VALID_METHODS = (
     "baseline",
     "nullspace",
@@ -41,6 +41,8 @@ VALID_METHODS = (
     "nullspace_ssl",
     "nullspace_bypass",
     "combo",
+    "replay_l2",
+    "replay_nullspace",
 )
 VALID_TRACKS = (
     "reasoning",
@@ -52,7 +54,7 @@ VALID_TRACKS = (
 )
 
 # Mixed-radix million-scale hypothesis space dimensions:
-#   61 lr values * 16 step counts * 2 scopes * 7 methods * 6 tracks * 100 seeds = 8,198,400
+#   61 lr values * 16 step counts * 3 scopes * 9 methods * 6 tracks * 100 seeds = 15,811,200
 LR_GRID_LEN = 61
 STEP_GRID_LEN = 16
 SEED_GRID_LEN = 100
@@ -123,7 +125,7 @@ def normalize_config(config: Dict[str, Any]) -> Dict[str, Any]:
     if track not in VALID_TRACKS:
         raise ValueError("invalid research track")
     out: Dict[str, Any] = {
-        "lr": float(lr),
+        "lr": float(f"{float(lr):.10g}"),
         "steps": steps,
         "scope": scope,
         "seed": seed,
