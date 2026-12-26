@@ -152,6 +152,9 @@ class TestEndToEndSyntheticMigration(unittest.TestCase):
                 tensors[prefix + "_scale"] = (ss, "F32", s)
                 weight_map[prefix + "_q"] = "model-00001.safetensors"
                 weight_map[prefix + "_scale"] = "model-00001.safetensors"
+                branch_scale = prefix.rsplit(".", 1)[0] + ".branch_scale"
+                tensors[branch_scale] = ([], "F32", struct.pack("<f", 0.25))
+                weight_map[branch_scale] = "model-00001.safetensors"
         # Tiny native embed/lm_head so optional torch sanity test can check gradients
         emb = encode_float_tensor([0.1 * ((i % 7) - 3) for i in range(16 * 8)], "F32")
         tensors["embed.weight"] = ([16, 8], "F32", emb)
@@ -300,17 +303,13 @@ class TestEndToEndSyntheticMigration(unittest.TestCase):
 
             # Verify torch validation gracefully handles missing torch
             t_res = run_native_torch_validation(publish)
-            self.assertIn(t_res["status"], ("TORCH_UNAVAILABLE", "TORCH_SANITY_CHECK_COMPLETE"))
+            self.assertIn(t_res["status"], ("TORCH_UNAVAILABLE", "NATIVE_DEPENDENCY_UNAVAILABLE", "NATIVE_RESTORE_FAILED"))
 
             # Verify rollback removes candidate and leaves parent intact
             rb = rollback_candidate(publish, parent, expected_parent_sha=parent_sha)
             self.assertEqual(rb["status"], "ROLLBACK_COMPLETE")
             self.assertTrue(rb["parent_intact"])
             self.assertFalse(publish.exists())
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 def _load_standalone_notebook_module():
@@ -389,6 +388,9 @@ class TestStandaloneNotebookRegression(unittest.TestCase):
                 tensors[prefix + "_scale"] = (ss, "F32", s)
                 weight_map[prefix + "_q"] = "model-00001.safetensors"
                 weight_map[prefix + "_scale"] = "model-00001.safetensors"
+                branch_scale = prefix.rsplit(".", 1)[0] + ".branch_scale"
+                tensors[branch_scale] = ([], "F32", struct.pack("<f", 0.25))
+                weight_map[branch_scale] = "model-00001.safetensors"
             layer_peer_specs.append(lspecs)
         assert exp_assigned == 56
 
@@ -494,6 +496,8 @@ class TestStandaloneNotebookRegression(unittest.TestCase):
             self.assertEqual(j1["pending_slots"], 24)
             self.assertTrue((stage / "allocator_state.json").is_file())
 
+            # Simulate a crash after the slot receipt but before allocator persistence.
+            (stage / "allocator_state.json").unlink()
             # Job 2: resume from durable stage and complete remaining 24 slots
             j2 = nb.run_migration(
                 mode="extract_only", parent_dir=parent, stage_dir=stage, publish_dir=publish,
@@ -594,3 +598,159 @@ class TestStandaloneNotebookRegression(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             pkg_ext._fetch_range(repo, rev, "model-00001-of-00001.safetensors", 0, 8)
+
+class TestPublicationCoverage(unittest.TestCase):
+    def test_missing_extra_and_forged_replacements_rejected_before_publish(self):
+        fixture = TestEndToEndSyntheticMigration()
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            parent, stage, candidate = (base / n for n in ("parent", "stage", "candidate"))
+            digest, _ = fixture._create_synthetic_parent(parent)
+            ext = PinnedHFExtractor(budget_bytes=10 * 1024 * 1024,
+                                    fetcher=_build_mock_fetcher(fixture._create_mock_hf_repos()))
+            sm = extract_to_stage(parent, stage, ext, expected_parent_sha=digest)
+            sm_path = stage / "stage_manifest.json"
+            original = json.dumps(sm)
+            for mutation in ("missing_tensor_record", "missing_overlay", "wrong_digest", "duplicate_slot", "fake_source", "preserved_tensor"):
+                bad = json.loads(original)
+                r = next(r for r in bad["slot_receipts"] if r["action"] == "REPLACE")
+                k = next(k for k in r["tensor_records"] if k.endswith("_q"))
+                if mutation == "missing_tensor_record":
+                    del r["tensor_records"][k]
+                elif mutation == "missing_overlay":
+                    del bad["overlays"][r["overlay_file"]]
+                elif mutation == "wrong_digest":
+                    r["tensor_records"][k]["new_sha256"] = "0" * 64
+                elif mutation == "duplicate_slot":
+                    bad["slot_receipts"].append(r)
+                elif mutation == "fake_source":
+                    r["tensor_records"][k]["source_repo"] = "unapproved/model"
+                else:
+                    r["tensor_records"][k]["old_sha256"] = r["tensor_records"][k]["new_sha256"]
+                sm_path.write_text(json.dumps(bad))
+                with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                    assemble_and_publish(parent, stage, candidate, expected_parent_sha=digest, strict_v9b_counts=False)
+                self.assertFalse(candidate.exists())
+            sm_path.write_text(original)
+            with self.assertRaises(ValueError):
+                assemble_and_publish(parent, stage, candidate, expected_parent_sha=digest,
+                                     strict_v9b_counts=False, allow_partial=True)
+            self.assertEqual(sha256_file(parent / "provenance_manifest.json"), digest)
+            unrelated = base / "unrelated"
+            unrelated.mkdir()
+            (unrelated / "keep").write_text("retain")
+            with self.assertRaises(ValueError):
+                rollback_candidate(unrelated, parent, expected_parent_sha=digest)
+            self.assertTrue((unrelated / "keep").is_file())
+            with self.assertRaises(ValueError):
+                assemble_and_publish(parent, stage, parent / "nested", expected_parent_sha=digest, strict_v9b_counts=False)
+
+    def test_standalone_does_not_publish_missing_tensor_or_bad_router(self):
+        fixture = TestStandaloneNotebookRegression()
+        nb = _load_standalone_notebook_module()
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            parent, stage, candidate = (base / n for n in ("parent", "stage", "candidate"))
+            digest, _ = fixture._build_27_slot_56_exp_synthetic_parent(parent)
+            args = dict(parent_dir=parent, stage_dir=stage, publish_dir=candidate,
+                        expected_parent_sha=digest, strict_counts=False)
+            sm = nb.run_migration(mode="extract_only", **args,
+                                  fetcher=_build_mock_fetcher(fixture._build_large_mock_hf_repos()))
+            sm_path = stage / "stage_manifest.json"
+            record = next(r for r in sm["slot_receipts"] if r["action"] == "REPLACE")
+            record["tensor_records"].pop(next(iter(record["tensor_records"])))
+            sm_path.write_text(json.dumps(sm))
+            with self.assertRaises(ValueError):
+                nb.run_migration(mode="publish_only", **args)
+            self.assertFalse(candidate.exists())
+            self.assertEqual(sha256_file(parent / "provenance_manifest.json"), digest)
+
+    def test_native_inventory_preflight_is_read_only_and_rejects_metadata_only_expansions(self):
+        import importlib.util
+        path = Path(__file__).resolve().parent.parent / "notebooks/research/cpu_four_source_inventory_preflight.py"
+        spec = importlib.util.spec_from_file_location("migration_preflight", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        with tempfile.TemporaryDirectory() as td:
+            parent = Path(td) / "parent"
+            digest, _ = TestStandaloneNotebookRegression()._build_27_slot_56_exp_synthetic_parent(parent)
+            before = {p.name: sha256_file(p) for p in parent.iterdir()}
+            report = mod.inspect_inventory(parent, digest)
+            self.assertEqual(report["status"], "VINCENT_FOUR_SOURCE_INVENTORY_HOLD")
+            self.assertEqual(report["slots"], 27)
+            self.assertEqual(report["expansions"], 56)
+            self.assertTrue(any(x.startswith("physical-coverage:") for x in report["issues"]))
+            self.assertEqual(before, {p.name: sha256_file(p) for p in parent.iterdir()})
+            with self.assertRaises(ValueError):
+                mod.inspect_inventory(parent, "0" * 64)
+
+    def test_inventory_diagnostic_reports_failures_in_bounded_standard_fields(self):
+        import importlib.util
+        path = Path(__file__).resolve().parent.parent / "notebooks/research/cpu_four_source_inventory_diagnostic.py"
+        spec = importlib.util.spec_from_file_location("inventory_diagnostics", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        with tempfile.TemporaryDirectory() as td:
+            parent = Path(td) / "parent"
+            digest, _ = TestStandaloneNotebookRegression()._build_27_slot_56_exp_synthetic_parent(parent)
+            result = mod.inspect_inventory(parent, digest)
+            self.assertEqual(result["verdict"], "HOLD")
+            self.assertIn("physical-coverage", result["quality_gate"]["failed"])
+            self.assertEqual(result["quality_gate"]["metrics"]["slots"], 27)
+            self.assertFalse(result["promotion_allowed"])
+            self.assertEqual(result["checkpoint_writes"], 0)
+
+
+class TestNativeParameterAccounting(unittest.TestCase):
+    def _counters(self):
+        import importlib.util
+        from vincent.four_source_migration.inventory import compute_semantic_counts
+        yield compute_semantic_counts
+        root = Path(__file__).resolve().parent.parent / "notebooks/research"
+        for file in ("cpu_four_source_migration_complete.py", "cpu_four_source_inventory_preflight.py",
+                     "cpu_four_source_inventory_diagnostic.py", "cpu_four_source_inventory_count_repair.py"):
+            spec = importlib.util.spec_from_file_location(file[:-3], root / file)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            yield mod.compute_semantic_counts
+
+    def test_exact_83_trainable_branch_scales_not_quantization_metadata(self):
+        shapes = {"layers.0.peers.0.base.weight_q": ([4, 32], "I8"),
+                  "layers.0.peers.0.base.weight_scale": ([4], "F32"),
+                  "layers.0.peers.1.base.norm_weight_q": ([16], "I8"),
+                  "layers.0.peers.1.base.norm_weight_scale": ([1], "F32"),
+                  "embed.weight": ([8, 8], "F32")}
+        for l in range(3):
+            for i in range(9):
+                shapes[f"layers.{l}.peers.{i}.base.branch_scale"] = ([], "F32")
+        for i in range(56):
+            shapes[f"layers.0.peers.0.blocks.{i}.branch_scale"] = ([], "F32")
+        locked = {"total": 144 + 64 + 83, "trainable": 64 + 83, "frozen": 144}
+        for counter in self._counters():
+            with self.subTest(counter=counter.__module__):
+                counts, scales, physical = counter(shapes)
+                self.assertEqual(counts, locked)
+                self.assertEqual(scales, 5)
+                self.assertEqual(physical, 296)
+                self.assertEqual(physical, sum(math.prod(sh) for sh, _ in shapes.values()))
+
+    def test_invalid_quantization_pairs_and_invalid_branch_scale_fail_closed(self):
+        good = {"layers.0.peers.0.base.weight_q": ([4, 32], "I8"),
+                "layers.0.peers.0.base.weight_scale": ([4], "F32"),
+                "layers.0.peers.0.base.branch_scale": ([], "F32")}
+        for counter in self._counters():
+            for bad in (
+                {"x_scale": ([3], "F32")},
+                {"x_q": ([4, 32], "I8")},
+                {**good, "layers.0.peers.0.base.weight_q": ([4, 32], "F32")},
+                {**good, "layers.0.peers.0.base.weight_scale": ([3], "F32")},
+                {**good, "layers.0.peers.0.base.weight_scale": ([4], "BF16")},
+                {**good, "layers.0.peers.0.base.branch_scale": ([1], "F32")},
+            ):
+                with self.subTest(counter=counter.__module__, bad=bad), self.assertRaises(ValueError):
+                    counter(bad)
+
+
+
+if __name__ == "__main__":
+    unittest.main()

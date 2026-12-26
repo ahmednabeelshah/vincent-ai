@@ -18,6 +18,7 @@ class PeerBlockBank(nn.Module):
         self.blocks = nn.ModuleList(blocks)
         self.gains = nn.Parameter(torch.zeros(len(blocks)))
         self.repo = base.repo
+        self.slot_id = getattr(base, "slot_id", base.repo)
         self.revision = base.revision
 
     def forward(self, x):
@@ -40,7 +41,7 @@ class PeerBlockBank(nn.Module):
 
 
 def _locations(model):
-    return {p.repo: (layer, i, p) for layer in model.layers
+    return {layer.peer_ids[i]: (layer, i, p) for layer in model.layers
             for i, p in enumerate(layer.peers)}
 
 
@@ -59,7 +60,7 @@ def install_blocks(model, specs, factory, *, tensors=None):
             raise ValueError('Unknown peer or empty block list')
         seen = set()
         for spec in blocks:
-            if spec['repo'] != repo or spec['revision'] != loc[repo][2].revision:
+            if spec['repo'] != loc[repo][2].repo or spec['revision'] != loc[repo][2].revision or spec.get('slot_id', spec['repo']) != repo:
                 raise ValueError('Peer/revision mismatch')
             key = spec['block_id']
             if key in seen or spec['kind'] not in ('swiglu_expert', 'kimi_situ_expert', 'linear_projection_slice', 'clamped_swiglu_expert', 'mamba2_ssm_block', 'mla_latent_block'):
@@ -205,24 +206,51 @@ def restore_expanded_checkpoint(root, *, max_bytes=1024**3):
     config = json.loads((root / 'config.json').read_text())
     specs = config.pop('peer_expansion')
     from .kimi_situ_expansion import branch_factory
-    if any(s['kind'] in ('clamped_swiglu_expert','mamba2_ssm_block','mla_latent_block') for ss in specs.values() for s in ss):
+    if config.get('four_source_migration') or any(s['kind'] in ('clamped_swiglu_expert','mamba2_ssm_block','mla_latent_block') for ss in specs.values() for s in ss):
         from ..fusion_research.quant_adapters import unified_branch_factory
         factory = unified_branch_factory
     else:
         factory = branch_factory
-    model = install_blocks(VincentNativeLM(config), specs, factory)
+    # Fresh graph, so no expensive deep copy of newly allocated tensors is necessary.
+    model = VincentNativeLM(config)
+    locations = _locations(model)
+    if not specs or set(specs) - set(locations):
+        raise ValueError("Invalid expansion inventory")
+    supported = {"swiglu_expert", "kimi_situ_expert", "linear_projection_slice",
+                 "clamped_swiglu_expert", "mamba2_ssm_block", "mla_latent_block"}
+    for owner, blocks in specs.items():
+        layer, i, base = locations[owner]
+        if not blocks or len({b["block_id"] for b in blocks}) != len(blocks):
+            raise ValueError("Empty or duplicate expansion")
+        for b in blocks:
+            if (b["repo"] != base.repo or b["revision"] != base.revision
+                    or b.get("slot_id", b["repo"]) != owner or b["kind"] not in supported):
+                raise ValueError("Expansion source/slot mismatch")
+        ref = next(base.parameters())
+        new_blocks = [factory(b, model.d_model, use_int8=model.use_int8).to(device=ref.device, dtype=ref.dtype) for b in blocks]
+        layer.peers[i] = PeerBlockBank(base, new_blocks)
+    model.config["peer_expansion"] = copy.deepcopy(specs)
     if list(model.peer_ids) != manifest['peer_ids'] or len(model.peer_ids) != manifest['peer_count']:
         raise ValueError('Checkpoint peer inventory mismatch')
     index = json.loads((root / 'model.safetensors.index.json').read_text())['weight_map']
-    state = {}
-    for name in manifest['shard_sha256']:
-        for k, v in load_file(str(root / name), device='cpu').items():
-            if k in state or index.get(k) != name:
-                raise ValueError('Shard/index mismatch')
-            state[k] = v
-    if set(state) != set(index) or len(state) != manifest['tensor_count']:
-        raise ValueError('Incomplete checkpoint')
-    model.load_state_dict(state, strict=True)
+    from safetensors import safe_open
+    target = model.state_dict()
+    if set(target) != set(index) or len(index) != manifest["tensor_count"]:
+        raise ValueError("Checkpoint graph inventory mismatch")
+    seen = set()
+    with torch.no_grad():
+        for name in manifest["shard_sha256"]:
+            with safe_open(str(root / name), framework="pt", device="cpu") as shard:
+                for k in shard.keys():
+                    if k in seen or index.get(k) != name:
+                        raise ValueError("Shard/index mismatch")
+                    v = shard.get_tensor(k)
+                    if v.shape != target[k].shape or v.dtype != target[k].dtype:
+                        raise ValueError("Checkpoint tensor schema mismatch")
+                    target[k].copy_(v)
+                    seen.add(k)
+    if seen != set(index):
+        raise ValueError("Incomplete checkpoint")
     return model, VincentNeutralTokenizer.load(root / 'tokenizer.json'), manifest
 
 

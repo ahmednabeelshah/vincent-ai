@@ -1,3 +1,19 @@
+## 2026-12-26 — Native scalar accounting repair
+
+Owner provided raw diagnostic for reconciled run 364515955485240: sole HOLD reason locked-inventory-count-mismatch; 83 trainable branch_scale scalars were misclassified by suffix-only metadata counter (27 base + 56 expansions). Corrected package and standalone counters, strict paired I8/F32 scale invariant, locked constants unchanged, 13 local synthetic tests pass. Distinct read-only count-repair preflight ready for exact CI and CPU admission. See four-source migration repair report. No parent writes, checkpoint promotion, main change, deployment or paid resource.
+
+## 2026-12-26 — Native inventory HOLD
+
+Preflight 570737f13a219b2fab50ac43c9de75ef657ad94f passed 51909551797 and 51909551800. Free CPU run 257389433005093 provider SUCCESS, scientific HOLD, terminal reconciled. Connector filtered actual issue list; distinct read-only reporting diagnostic added, 11 local tests pass. No publication, checkpoint modification, main change, GPU or paid resource.
+
+## 2026-12-26 — PR #145 follow-up
+
+9cfb3e8ab16469b3d59e98b459f64c1a2868942f passed both CI checks 51909275185 and 51909275206. Databricks dedicated sync principal already has READ/WRITE VOLUME; remaining run-as/parent access unverified. Migration notebook prepared READY but not submitted because default attempts publication. New read-only inventory preflight and tenth synthetic test added; no checkpoint writes. See repair report.
+
+## 2026-12-26 — Isolated PR #143 coverage and native loader repair
+
+See `docs/research_intelligence/FOUR_SOURCE_MIGRATION_REPAIR_20261226.md`. Nine local synthetic migration tests passed; native restoration remains unverified. No Databricks execution, deployment, private writes or promotion. Standing execution policy invalid and dedicated writer permission unverified. Preserve main, parent checkpoints and DeepSeek's branch.
+
 ## 2026-12-16 — Adaptive functional fusion local CPU screening (HOLD)
 
 Branch research/adaptive-functional-fusion-20261216. Native run 1079540832992874 independently read, provider SUCCESS and scientific V9B_FROZEN_DIAGNOSTIC_COMPLETE, CPU, zero steps, 12/176 historical and 1/36 development, checkpoint readback/restoration verified. Conditional peer omission effects do not authorize exclusion. No new remote job or paid resource. [Report and native follow-up protocol](experiments/adaptive_fusion_proxy/REPORT.md) · [Measured seed-level evidence](experiments/adaptive_fusion_proxy/evidence.json).

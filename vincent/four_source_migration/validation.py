@@ -128,78 +128,38 @@ def run_native_torch_validation(
             "note": "PyTorch is not installed in this executor; run in a PyTorch CPU environment.",
         }
 
-    from safetensors import safe_open
+    try:
+        from vincent.neural_fusion.vincent_native.architecture import load_vincent_checkpoint
+        model, tokenizer, manifest = load_vincent_checkpoint(Path(candidate_dir))
+    except ImportError as exc:
+        return {"status": "NATIVE_DEPENDENCY_UNAVAILABLE", "full_model_restore_verified": False,
+                "error_class": type(exc).__name__}
+    except (ValueError, KeyError, RuntimeError, OSError, TypeError) as exc:
+        return {"status": "NATIVE_RESTORE_FAILED", "full_model_restore_verified": False,
+                "error_class": type(exc).__name__}
 
-    root = Path(candidate_dir)
-    manifest = json.loads((root / "provenance_manifest.json").read_text(encoding="utf-8"))
-    cfg = json.loads((root / "config.json").read_text(encoding="utf-8"))
-    idx = json.loads((root / "model.safetensors.index.json").read_text(encoding="utf-8"))["weight_map"]
-    vs = vocab_size or int(cfg["vocab_size"])
-
-    # Compute exact semantic counts from safetensors metadata without loading all weights.
-    trainable_est = 0
-    frozen_est = 0
-    scale_meta = 0
-    for shard_name in sorted(manifest["shard_sha256"]):
-        with safe_open(str(root / shard_name), framework="pt", device="cpu") as f:
-            for k in f.keys():
-                sl = f.get_slice(k)
-                n = math.prod(sl.get_shape())
-                if k.endswith("_scale"):
-                    scale_meta += n
-                elif k.endswith("_q"):
-                    frozen_est += n
-                else:
-                    trainable_est += n
-    total_semantic = trainable_est + frozen_est
     expected = expected_counts or EXPECTED_COUNTS
-    counts_match = (
-        total_semantic == expected["total"]
-        and trainable_est == expected["trainable"]
-        and frozen_est == expected["frozen"]
-    )
-
-    # Lightweight forward/backward sanity using candidate lm_head if present.
-    gen = torch.Generator().manual_seed(20261226)
-    ids = torch.randint(0, vs, (1, seq_len), generator=gen)
-    emb_key = "embed.weight"
-    head_key = "lm_head.weight"
-    forward_ok = False
-    grad_ok = False
-    loss_before = None
-    loss_after = None
-
-    if emb_key in idx and head_key in idx:
-        with safe_open(str(root / idx[emb_key]), framework="pt", device="cpu") as fe:
-            emb = fe.get_tensor(emb_key).float()
-        with safe_open(str(root / idx[head_key]), framework="pt", device="cpu") as fh:
-            head = fh.get_tensor(head_key).float().clone().requires_grad_(True)
-        h = F.embedding(ids, emb)
-        logits = h @ head.T
-        forward_ok = bool(torch.isfinite(logits).all().item())
-        loss = F.cross_entropy(logits[:, :-1, :].reshape(-1, vs), ids[:, 1:].reshape(-1))
-        loss_before = float(loss.item())
-        loss.backward()
-        grad_ok = bool(head.grad is not None and torch.isfinite(head.grad).all().item() and head.grad.abs().sum().item() > 0)
-        with torch.no_grad():
-            head -= 1e-2 * head.grad
-            logits2 = h @ head.T
-            loss_after = float(F.cross_entropy(logits2[:, :-1, :].reshape(-1, vs), ids[:, 1:].reshape(-1)).item())
-
-    return {
-        "status": "TORCH_SANITY_CHECK_COMPLETE",
-        "counts_estimated_from_tensors": {
-            "total": total_semantic,
-            "trainable": trainable_est,
-            "frozen": frozen_est,
-            "quant_scale_metadata": scale_meta,
-            "physical_total": total_semantic + scale_meta,
-        },
-        "counts_match_expected": counts_match,
-        "forward_logits_finite": forward_ok,
-        "gradient_flow_verified": grad_ok,
-        "loss_before_step": loss_before,
-        "loss_after_step": loss_after,
-        "full_model_restore_verified": False,
-        "intelligence_regression_verified": False,
-    }
+    model.cpu().eval()
+    vs = int(model.vocab_size)
+    if vocab_size is not None and vocab_size != vs:
+        raise ValueError("Vocab override differs from actual model")
+    if not 2 <= seq_len <= model.max_seq_len:
+        raise ValueError("Invalid native validation sequence length")
+    ids = torch.randint(0, vs, (1, seq_len), generator=torch.Generator().manual_seed(20261226))
+    model.zero_grad(set_to_none=True)
+    out = model(ids, labels=ids)
+    logits = out["logits"]
+    loss = F.cross_entropy(logits[:, :-1].reshape(-1, vs), ids[:, 1:].reshape(-1))
+    if not torch.isfinite(logits).all() or not torch.isfinite(loss):
+        raise ValueError("Nonfinite native forward")
+    loss.backward()
+    grads = [p.grad for p in model.parameters() if p.requires_grad and p.grad is not None]
+    gradient_ok = bool(grads) and all(bool(torch.isfinite(g).all()) for g in grads) and any(bool(g.abs().sum() > 0) for g in grads)
+    semantic = {"trainable": sum(p.numel() for p in model.parameters() if p.requires_grad),
+                "frozen": sum(b.numel() for n, b in model.named_buffers() if n.endswith("_q"))}
+    semantic["total"] = semantic["trainable"] + semantic["frozen"]
+    return {"status": "NATIVE_GRAPH_SMOKE_COMPLETE" if gradient_ok and semantic == expected else "NATIVE_GRAPH_SMOKE_HOLD",
+            "full_model_restore_verified": True, "forward_logits_finite": True,
+            "gradient_flow_verified": gradient_ok, "counts_match_expected": semantic == expected,
+            "counts": semantic, "loss": float(loss.detach()), "peer_count": len(model.peer_ids),
+            "intelligence_regression_verified": False, "promoted": False}
