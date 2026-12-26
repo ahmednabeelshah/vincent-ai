@@ -1,3 +1,7 @@
+## 2026-12-26 — Isolated PR #143 coverage and native loader repair
+
+See `docs/research_intelligence/FOUR_SOURCE_MIGRATION_REPAIR_20261226.md`. Nine local synthetic migration tests passed; native restoration remains unverified. No Databricks execution, deployment, private writes or promotion. Standing execution policy invalid and dedicated writer permission unverified. Preserve main, parent checkpoints and DeepSeek's branch.
+
 ## 2026-12-16 — Adaptive functional fusion local CPU screening (HOLD)
 
 Branch research/adaptive-functional-fusion-20261216. Native run 1079540832992874 independently read, provider SUCCESS and scientific V9B_FROZEN_DIAGNOSTIC_COMPLETE, CPU, zero steps, 12/176 historical and 1/36 development, checkpoint readback/restoration verified. Conditional peer omission effects do not authorize exclusion. No new remote job or paid resource. [Report and native follow-up protocol](experiments/adaptive_fusion_proxy/REPORT.md) · [Measured seed-level evidence](experiments/adaptive_fusion_proxy/evidence.json).

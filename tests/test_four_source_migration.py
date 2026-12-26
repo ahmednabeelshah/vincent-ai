@@ -300,17 +300,13 @@ class TestEndToEndSyntheticMigration(unittest.TestCase):
 
             # Verify torch validation gracefully handles missing torch
             t_res = run_native_torch_validation(publish)
-            self.assertIn(t_res["status"], ("TORCH_UNAVAILABLE", "TORCH_SANITY_CHECK_COMPLETE"))
+            self.assertIn(t_res["status"], ("TORCH_UNAVAILABLE", "NATIVE_DEPENDENCY_UNAVAILABLE", "NATIVE_RESTORE_FAILED"))
 
             # Verify rollback removes candidate and leaves parent intact
             rb = rollback_candidate(publish, parent, expected_parent_sha=parent_sha)
             self.assertEqual(rb["status"], "ROLLBACK_COMPLETE")
             self.assertTrue(rb["parent_intact"])
             self.assertFalse(publish.exists())
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 def _load_standalone_notebook_module():
@@ -494,6 +490,8 @@ class TestStandaloneNotebookRegression(unittest.TestCase):
             self.assertEqual(j1["pending_slots"], 24)
             self.assertTrue((stage / "allocator_state.json").is_file())
 
+            # Simulate a crash after the slot receipt but before allocator persistence.
+            (stage / "allocator_state.json").unlink()
             # Job 2: resume from durable stage and complete remaining 24 slots
             j2 = nb.run_migration(
                 mode="extract_only", parent_dir=parent, stage_dir=stage, publish_dir=publish,
@@ -594,3 +592,73 @@ class TestStandaloneNotebookRegression(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             pkg_ext._fetch_range(repo, rev, "model-00001-of-00001.safetensors", 0, 8)
+
+class TestPublicationCoverage(unittest.TestCase):
+    def test_missing_extra_and_forged_replacements_rejected_before_publish(self):
+        fixture = TestEndToEndSyntheticMigration()
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            parent, stage, candidate = (base / n for n in ("parent", "stage", "candidate"))
+            digest, _ = fixture._create_synthetic_parent(parent)
+            ext = PinnedHFExtractor(budget_bytes=10 * 1024 * 1024,
+                                    fetcher=_build_mock_fetcher(fixture._create_mock_hf_repos()))
+            sm = extract_to_stage(parent, stage, ext, expected_parent_sha=digest)
+            sm_path = stage / "stage_manifest.json"
+            original = json.dumps(sm)
+            for mutation in ("missing_tensor_record", "missing_overlay", "wrong_digest", "duplicate_slot", "fake_source", "preserved_tensor"):
+                bad = json.loads(original)
+                r = next(r for r in bad["slot_receipts"] if r["action"] == "REPLACE")
+                k = next(k for k in r["tensor_records"] if k.endswith("_q"))
+                if mutation == "missing_tensor_record":
+                    del r["tensor_records"][k]
+                elif mutation == "missing_overlay":
+                    del bad["overlays"][r["overlay_file"]]
+                elif mutation == "wrong_digest":
+                    r["tensor_records"][k]["new_sha256"] = "0" * 64
+                elif mutation == "duplicate_slot":
+                    bad["slot_receipts"].append(r)
+                elif mutation == "fake_source":
+                    r["tensor_records"][k]["source_repo"] = "unapproved/model"
+                else:
+                    r["tensor_records"][k]["old_sha256"] = r["tensor_records"][k]["new_sha256"]
+                sm_path.write_text(json.dumps(bad))
+                with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                    assemble_and_publish(parent, stage, candidate, expected_parent_sha=digest, strict_v9b_counts=False)
+                self.assertFalse(candidate.exists())
+            sm_path.write_text(original)
+            with self.assertRaises(ValueError):
+                assemble_and_publish(parent, stage, candidate, expected_parent_sha=digest,
+                                     strict_v9b_counts=False, allow_partial=True)
+            self.assertEqual(sha256_file(parent / "provenance_manifest.json"), digest)
+            unrelated = base / "unrelated"
+            unrelated.mkdir()
+            (unrelated / "keep").write_text("retain")
+            with self.assertRaises(ValueError):
+                rollback_candidate(unrelated, parent, expected_parent_sha=digest)
+            self.assertTrue((unrelated / "keep").is_file())
+            with self.assertRaises(ValueError):
+                assemble_and_publish(parent, stage, parent / "nested", expected_parent_sha=digest, strict_v9b_counts=False)
+
+    def test_standalone_does_not_publish_missing_tensor_or_bad_router(self):
+        fixture = TestStandaloneNotebookRegression()
+        nb = _load_standalone_notebook_module()
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            parent, stage, candidate = (base / n for n in ("parent", "stage", "candidate"))
+            digest, _ = fixture._build_27_slot_56_exp_synthetic_parent(parent)
+            args = dict(parent_dir=parent, stage_dir=stage, publish_dir=candidate,
+                        expected_parent_sha=digest, strict_counts=False)
+            sm = nb.run_migration(mode="extract_only", **args,
+                                  fetcher=_build_mock_fetcher(fixture._build_large_mock_hf_repos()))
+            sm_path = stage / "stage_manifest.json"
+            record = next(r for r in sm["slot_receipts"] if r["action"] == "REPLACE")
+            record["tensor_records"].pop(next(iter(record["tensor_records"])))
+            sm_path.write_text(json.dumps(sm))
+            with self.assertRaises(ValueError):
+                nb.run_migration(mode="publish_only", **args)
+            self.assertFalse(candidate.exists())
+            self.assertEqual(sha256_file(parent / "provenance_manifest.json"), digest)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -816,6 +816,131 @@ def _candidate_keys(wm: dict[str, str], *, is_1d_norm: bool, prefer_layer: int) 
 # ---------------------------------------------------------------------------
 # Parent / Candidate verification, provenance repair, and count checks
 # ---------------------------------------------------------------------------
+def require_disjoint_paths(*paths):
+    resolved = [Path(p).resolve() for p in paths]
+    for i, a in enumerate(resolved):
+        for b in resolved[i + 1:]:
+            if a == b or a in b.parents or b in a.parents:
+                raise ValueError("Parent, stage and candidate paths must be disjoint")
+
+
+def validate_stage_coverage(config, shapes, stage, overlays, read_parent, *, strict):
+    """Derive expected physical replacement independently from the immutable parent.
+    
+    Receipts are claims, not authority: check coordinates, exact key sets, shape,
+    dtype, actual old/new digests, source provenance and disjoint regions.
+    """
+    if stage.get("errors") or stage.get("pending_slots", 0) or stage.get("status") != "STAGE_COMPLETE_READY_TO_PUBLISH":
+        raise ValueError("Stage incomplete")
+    expected_coords = {(l, s): spec for l, specs in enumerate(config["layer_peer_specs"])
+                       for s, spec in enumerate(specs)}
+    recs = stage.get("slot_receipts", [])
+    coords = [(r["layer"], r["slot"]) for r in recs]
+    if len(coords) != len(set(coords)) or set(coords) != set(expected_coords):
+        raise ValueError("Stage slot coverage mismatch")
+    allocator = DisjointSliceAllocator()
+    expected_keys = set()
+    expected_overlay_files = set()
+    replaced_count = preserved_count = 0
+    for rec in recs:
+        l, s = rec["layer"], rec["slot"]
+        spec = expected_coords[l, s]
+        repo, rev = rec["target_repo"], rec["target_revision"]
+        if rec["original_repo"] != spec["repo"] or APPROVED_SOURCES.get(repo) != rev:
+            raise ValueError("Slot source mismatch")
+        if rec["slot_id"] != make_slot_id(l, s, repo):
+            raise ValueError("Slot identity mismatch")
+        prefix = f"layers.{l}.peers.{s}."
+        keys = {k for k in shapes if k.startswith(prefix)}
+        source_keys = {k for k in keys if k.endswith("_q")}
+        scale_keys = {k[:-2] + "_scale" for k in source_keys}
+        if not scale_keys <= keys:
+            raise ValueError("Missing quantized peer weight/scale coverage")
+        native_names = {"in_bridge.weight", "out_bridge.weight", "branch_norm.weight", "branch_scale", "gains"}
+        for k in keys - source_keys - scale_keys:
+            name = k[len(prefix):]
+            if name.startswith("base."):
+                name = name[5:]
+            elif re.match(r"blocks\.\d+\.", name):
+                name = name.split(".", 2)[2]
+            if name in native_names:
+                continue
+            # SSM buffers might be genuinely source-derived. Only exact native
+            # default values are safe to retain without a pinned mapping.
+            if name in {"decay_logits", "skip_d"}:
+                import struct
+                sh, dt, raw = read_parent(k)
+                default = -1.5 if name == "decay_logits" else 1.0
+                if dt == "F32" and raw == struct.pack("<f", default) * math.prod(sh):
+                    continue
+                raise ValueError(f"Unmapped non-default source state: {k}")
+            if name in {"weight", "norm_weight", "gate", "up", "down", "in_proj", "out_proj", "kv_a", "kv_b"}:
+                source_keys.add(k)
+            else:
+                raise ValueError(f"Unclassified peer tensor: {k}")
+        if not source_keys:
+            raise ValueError("No source weight tensors in peer slot")
+        if strict:
+            blocks = config.get("peer_expansion", {}).get(spec["repo"], [])
+            expected_blocks = set(range(len(blocks)))
+            actual_blocks = {int(m.group(1)) for k in source_keys
+                             if (m := re.match(r"blocks\.(\d+)\.", k[len(prefix):]))}
+            if expected_blocks != actual_blocks or (expected_blocks and not any(k.startswith(prefix + "base.") for k in source_keys)):
+                raise ValueError("Expansion/base physical inventory mismatch")
+        required = source_keys | scale_keys
+        preserve = spec["repo"] == PRESERVED_SOURCE_REPO and spec.get("revision") == APPROVED_SOURCES[PRESERVED_SOURCE_REPO]
+        if preserve:
+            if rec["action"] != "PRESERVE" or repo != spec["repo"] or rev != spec["revision"] or rec.get("status") != "PRESERVED_COMPATIBLE":
+                raise ValueError("Preserved slot modified")
+            if rec.get("tensor_records") or rec.get("overlay_file"):
+                raise ValueError("Preserved slot has replacement")
+            preserved_count += sum(math.prod(shapes[k][0]) for k in source_keys)
+            continue
+        if rec["action"] != "REPLACE" or rec.get("status") != "STAGED_VERIFIED":
+            raise ValueError("Replacement slot incomplete")
+        oname = f"overlay_L{l}_P{s}.safetensors"
+        if rec.get("overlay_file") != oname or stage["overlays"].get(oname) != rec.get("overlay_sha256"):
+            raise ValueError("Overlay/receipt mismatch")
+        expected_overlay_files.add(oname)
+        records = rec.get("tensor_records", {})
+        if set(records) != required or not required <= overlays.keys():
+            raise ValueError("Replacement tensor coverage mismatch")
+        expected_keys.update(required)
+        for k in required:
+            tr = records[k]
+            old_shape, old_dtype, old_raw = read_parent(k)
+            sh, dt, raw = overlays[k]
+            if (sh, dt) != (old_shape, old_dtype) or list(tr.get("shape", [])) != sh or tr.get("dtype") != dt:
+                raise ValueError("Replacement tensor schema mismatch")
+            old_sha, new_sha = sha256_bytes(old_raw), sha256_bytes(raw)
+            if tr.get("old_sha256") != old_sha or tr.get("new_sha256") != new_sha:
+                raise ValueError("Replacement digest mismatch")
+            if k in source_keys:
+                if old_sha == new_sha or tr.get("source_repo") != repo or tr.get("source_revision") != rev:
+                    raise ValueError("Replacement missing physical change or pinned source")
+                hashes = tr.get("source_raw_sha256")
+                if not tr.get("source_key") or not isinstance(hashes, list) or not hashes or any(not isinstance(h, str) or not re.fullmatch(r"[a-f0-9]{64}", h) for h in hashes):
+                    raise ValueError("Missing raw source evidence")
+                rs, rc, cs, cc = (tr.get(x) for x in ("row_start", "row_count", "col_start", "col_count"))
+                if (rs is None) != (rc is None) or (rs is None and (cs not in (0, None) or cc is not None)):
+                    raise ValueError("Invalid source slice bounds")
+                if rs is not None and (rs < 0 or rc <= 0 or cs is None or cs < 0 or (cc is not None and cc <= 0)):
+                    raise ValueError("Invalid source slice bounds")
+                if rs is not None and (len(sh) != 2 or rc != sh[0] or (cc is not None and cc != sh[1])):
+                    raise ValueError("Source slice shape mismatch")
+                allocator.reserve(repo, tr["source_key"], row_start=rs, row_count=rc,
+                                  col_start=cs or 0, col_count=cc)
+        n = sum(math.prod(shapes[k][0]) for k in source_keys)
+        if rec.get("replaced_coefficients") != n:
+            raise ValueError("Replacement coefficient count mismatch")
+        replaced_count += n
+    if set(overlays) != expected_keys or set(stage["overlays"]) != expected_overlay_files:
+        raise ValueError("Unexpected overlay tensor or file")
+    if stage.get("replaced_coefficients") != replaced_count or stage.get("preserved_coefficients") != preserved_count:
+        raise ValueError("Stage coefficient accounting mismatch")
+    return allocator
+
+
 def verify_parent(parent_dir: Path, expected_parent_sha: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, str], dict[str, tuple[list[int], str]]]:
     root = Path(parent_dir)
     mp = root / "provenance_manifest.json"
@@ -934,7 +1059,7 @@ def verify_candidate(cand_dir: Path, expected_parent_sha: str, *, strict_counts:
         "tokenizer.json": manifest["tokenizer_file_sha256"],
     }.items():
         fp = root / fname
-        if fp.is_symlink() or not fp.is_file() or sha256_file(fp) != dig:
+        if Path(fname).name != fname or fp.is_symlink() or not fp.is_file() or sha256_file(fp) != dig:
             raise ValueError(f"Candidate integrity failure: {fname}")
 
     cfg = json.loads((root / "config.json").read_text(encoding="utf-8"))
@@ -971,13 +1096,26 @@ def verify_candidate(cand_dir: Path, expected_parent_sha: str, *, strict_counts:
     if set(shapes) != set(idx):
         raise ValueError("Candidate tensor inventory mismatch")
 
+    stage_receipt = root / "stage_receipt.json"
+    if stage_receipt.is_symlink() or not stage_receipt.is_file() or sha256_file(stage_receipt) != manifest.get("stage_receipt_sha256"):
+        raise ValueError("Missing or changed physical migration receipt")
+    sm = json.loads(stage_receipt.read_text(encoding="utf-8"))
+    if sm.get("parent_sha256") != expected_parent_sha:
+        raise ValueError("Receipt parent mismatch")
+    cache = {}
+    for rec in sm["slot_receipts"]:
+        for k, tr in rec.get("tensor_records", {}).items():
+            if k not in idx or sha256_bytes(read_local_tensor(root / idx[k], k, cache)[2]) != tr["new_sha256"]:
+                raise ValueError("Published replacement digest mismatch")
     sem_counts, scale_meta, physical = compute_semantic_counts(shapes)
     router_checks = 0
     for l_idx, lspecs in enumerate(cfg["layer_peer_specs"]):
         rkey = f"layers.{l_idx}.router.weight"
+        if strict_counts and rkey not in shapes:
+            raise ValueError(f"Missing router tensor: {rkey}")
         if rkey in shapes:
             rsh = shapes[rkey][0]
-            if len(rsh) != 2 or rsh[0] != len(lspecs):
+            if len(rsh) != 2 or rsh[0] != len(lspecs) or rsh[1] != cfg["d_model"]:
                 raise ValueError(f"Router shape mismatch on {rkey}: {rsh} vs {len(lspecs)}")
             router_checks += 1
 
@@ -1022,6 +1160,7 @@ def run_migration(
     strict_counts: bool = True,
     fetcher: Callable[[str, dict[str, str], int], tuple[int, dict[str, str], bytes]] | None = None,
 ) -> dict[str, Any]:
+    require_disjoint_paths(parent_dir, stage_dir, publish_dir)
     # Always verify stdlib codec invariants before any work.
     assert decode_tensor(bytes.fromhex("803f"), "BF16") == [1.0]
     assert decode_tensor(bytes([0x38, 0xB8, 0x01]), "F8_E4M3") == [1.0, -1.0, 2.0 ** -9]
@@ -1038,8 +1177,12 @@ def run_migration(
             raise ValueError("Refusing rollback: candidate overlaps immutable parent")
         if cand.exists():
             rp = cand / "migration_receipt.json"
-            if rp.is_file() and json.loads(rp.read_text(encoding="utf-8")).get("promoted") is True:
-                raise RuntimeError("Refusing rollback of promoted checkpoint")
+            if not rp.is_file() or rp.is_symlink():
+                raise ValueError("Rollback requires a verified candidate receipt")
+            receipt = json.loads(rp.read_text(encoding="utf-8"))
+            if receipt.get("promoted") is not False or receipt.get("parent_sha256") != expected_parent_sha or receipt.get("candidate_manifest_sha256") != sha256_file(cand / "provenance_manifest.json"):
+                raise ValueError("Rollback receipt mismatch or promoted candidate")
+            verify_parent(parent, expected_parent_sha)
             shutil.rmtree(cand)
         psha = sha256_file(parent / "provenance_manifest.json")
         if psha != expected_parent_sha:
@@ -1087,7 +1230,7 @@ def run_migration(
             if Path(oname).name != oname:
                 raise ValueError(f"Unsafe overlay name: {oname}")
             op = stage_dir / oname
-            if sha256_file(op) != osha:
+            if op.is_symlink() or not op.is_file() or sha256_file(op) != osha:
                 raise ValueError(f"Overlay checksum mismatch: {oname}")
             _, ometa = parse_safetensors_header(op)
             for k in ometa:
@@ -1097,6 +1240,10 @@ def run_migration(
                     raise ValueError(f"Duplicate tensor across overlays: {k}")
                 overlay_map[k] = read_local_tensor(op, k, ov_cache)
 
+        pcache = {}
+        validate_stage_coverage(parent_cfg, parent_shapes, sm, overlay_map,
+                                lambda k: read_local_tensor(parent_dir / parent_idx[k], k, pcache),
+                                strict=strict_counts)
         repaired_cfg, slot_ids = repair_config(parent_cfg, sm["slot_receipts"])
         tmp_dir = Path(tempfile.mkdtemp(prefix=f".candidate-{uuid.uuid4().hex[:8]}-", dir=publish_dir.parent))
         try:
@@ -1156,8 +1303,12 @@ def run_migration(
                     "promoted": False,
                 },
             }
+            cand_manifest["stage_receipt_sha256"] = atomic_write_json(tmp_dir / "stage_receipt.json", sm)
             m_sha = atomic_write_json(tmp_dir / "provenance_manifest.json", cand_manifest)
             atomic_write_json(tmp_dir / "migration_receipt.json", {"status": "CANDIDATE_PUBLISHED_UNPROMOTED", "candidate_manifest_sha256": m_sha, "parent_sha256": expected_parent_sha, "promoted": False})
+            verify_candidate(tmp_dir, expected_parent_sha, strict_counts=strict_counts)
+            if publish_dir.exists() or publish_dir.is_symlink():
+                raise FileExistsError("Candidate destination appeared during publication")
             os.replace(tmp_dir, publish_dir)
             return verify_candidate(publish_dir, expected_parent_sha, strict_counts=strict_counts)
         finally:
@@ -1173,10 +1324,27 @@ def run_migration(
 
     stage_dir.mkdir(parents=True, exist_ok=True)
     alloc_path = stage_dir / "allocator_state.json"
-    if alloc_path.is_file():
-        allocator = DisjointSliceAllocator.from_dict(json.loads(alloc_path.read_text(encoding="utf-8")))
-    else:
-        allocator = DisjointSliceAllocator()
+    # Rebuild reservations from individually committed, hash-bound receipts.
+    # allocator_state is diagnostic only: a crash between receipt and allocator
+    # writes must not permit allocation of already-used source ranges.
+    allocator = DisjointSliceAllocator()
+    for rp in sorted(stage_dir.glob("overlay_L*_P*.receipt.json")):
+        if rp.is_symlink():
+            raise ValueError("Unsafe stage receipt")
+        prev = json.loads(rp.read_text(encoding="utf-8"))
+        op = stage_dir / str(prev.get("overlay_file", ""))
+        if (prev.get("parent_sha256") != expected_parent_sha or prev.get("status") != "STAGED_VERIFIED"
+                or op.name != f"overlay_L{prev.get('layer')}_P{prev.get('slot')}.safetensors"
+                or op.parent != stage_dir or op.is_symlink() or not op.is_file()
+                or sha256_file(op) != prev.get("overlay_sha256")):
+            raise ValueError("Invalid resumable stage receipt; quarantine separately")
+        for record in prev.get("tensor_records", {}).values():
+            if "source_repo" in record:
+                if APPROVED_SOURCES.get(record["source_repo"]) != record.get("source_revision"):
+                    raise ValueError("Unapproved resume provenance")
+                allocator.reserve(record["source_repo"], record["source_key"],
+                                  row_start=record["row_start"], row_count=record["row_count"],
+                                  col_start=record.get("col_start", 0) or 0, col_count=record.get("col_count"))
 
     # Determine which live-verified anchors match this parent's exact shapes.
     active_anchors: dict[tuple[int, int], tuple[str, list[tuple[str, str, int | None, int | None]]]] = {}
@@ -1257,6 +1425,7 @@ def run_migration(
                 })
                 continue
             processed_this_run += 1
+            reservation_snapshot = allocator.to_dict()
 
             anchor_map = (
                 {m: (sk, rs, rc) for m, sk, rs, rc in active_anchors[(l_idx, s_idx)][1]}
@@ -1362,7 +1531,10 @@ def run_migration(
                 except Exception as exc:
                     slot_errs.append(f"{t['key']}: {type(exc).__name__}: {exc}")
 
-            if slot_errs:
+            if not targets or slot_errs:
+                allocator = DisjointSliceAllocator.from_dict(reservation_snapshot)
+                if not targets:
+                    slot_errs.append("No physical source targets")
                 errors.append({"slot_id": sid, "errors": slot_errs})
                 slot_receipts.append({
                     "slot_id": sid, "layer": l_idx, "slot": s_idx, "action": "REPLACE",

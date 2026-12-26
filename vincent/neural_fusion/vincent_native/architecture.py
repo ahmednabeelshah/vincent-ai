@@ -116,6 +116,7 @@ class HeterogeneousPeerBranch(nn.Module):
     def __init__(self, spec: Dict[str, Any], d_model: int, *, use_int8: bool = True) -> None:
         super().__init__()
         self.repo: str = spec["repo"]
+        self.slot_id: str = spec.get("slot_id", self.repo)
         self.revision: str = spec["revision"]
         self.kind: str = spec["kind"]
         self.use_int8: bool = bool(use_int8)
@@ -254,7 +255,7 @@ class HeterogeneousPeerMoELayer(nn.Module):
             max_seq_len=max_seq_len,
         )
         self.moe_norm = RMSNorm(d_model)
-        self.peer_ids: Tuple[str, ...] = tuple(s["repo"] for s in peer_specs)
+        self.peer_ids: Tuple[str, ...] = tuple(s.get("slot_id", s["repo"]) for s in peer_specs)
         self.peers = nn.ModuleList(
             HeterogeneousPeerBranch(s, d_model, use_int8=use_int8) for s in peer_specs
         )
@@ -341,8 +342,12 @@ class VincentNativeLM(nn.Module):
         self.peer_ids: Tuple[str, ...] = tuple(
             repo for layer in self.layers for repo in layer.peer_ids
         )
-        if len(set(self.peer_ids)) != len(self.peer_ids):
-            raise ValueError("Duplicate peer across VincentNativeLM layers")
+        if len(set(self.peer_ids)) != len(self.peer_ids) or any(not isinstance(x, str) or not x for x in self.peer_ids):
+            raise ValueError("Duplicate or invalid peer identity across VincentNativeLM layers")
+        if "peer_ids" in config and list(self.peer_ids) != config["peer_ids"]:
+            raise ValueError("Peer identity order does not match config")
+        if config.get("four_source_migration") and any("slot_id" not in spec for specs in config["layer_peer_specs"] for spec in specs):
+            raise ValueError("Migrated model requires explicit slot identities")
 
     def iter_peers(self):
         for layer_idx, layer in enumerate(self.layers):
@@ -632,6 +637,9 @@ def load_vincent_checkpoint(ckpt_dir: Path) -> Tuple[VincentNativeLM, VincentNeu
         raise ValueError("Checkpoint tokenizer checksum mismatch")
 
     config = json.loads((root / "config.json").read_text(encoding="utf-8"))
+    if config.get("peer_expansion"):
+        from ..expanded_fusion import restore_expanded_checkpoint
+        return restore_expanded_checkpoint(root)
     tokenizer = VincentNeutralTokenizer.load(root / "tokenizer.json")
     index = json.loads((root / "model.safetensors.index.json").read_text(encoding="utf-8"))["weight_map"]
 
@@ -650,5 +658,10 @@ def load_vincent_checkpoint(ckpt_dir: Path) -> Tuple[VincentNativeLM, VincentNeu
         raise ValueError("Restored tensor keys do not match checkpoint index")
 
     model = VincentNativeLM(config)
+    if manifest.get("peer_ids") != list(model.peer_ids) or manifest.get("peer_count") != len(model.peer_ids):
+        raise ValueError("Checkpoint peer identity mismatch")
+    target = model.state_dict()
+    if set(target) != set(state) or any(target[k].shape != v.shape or target[k].dtype != v.dtype for k, v in state.items()):
+        raise ValueError("Checkpoint tensor schema mismatch")
     model.load_state_dict(state, strict=True)
     return model, tokenizer, manifest

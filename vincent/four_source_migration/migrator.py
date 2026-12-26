@@ -37,6 +37,7 @@ from .constants import (
 )
 from .hf_extractor import PinnedHFExtractor
 from .mapping import SlotMigrationPlan, build_migration_plan
+from .coverage import require_disjoint_paths, validate_stage_coverage
 from .provenance import build_provenance_manifest, repair_config_for_four_sources
 
 
@@ -99,6 +100,7 @@ def extract_to_stage(
     """
     parent_dir = Path(parent_dir)
     stage_dir = Path(stage_dir)
+    require_disjoint_paths(parent_dir, stage_dir)
     stage_dir.mkdir(parents=True, exist_ok=True)
 
     manifest, config, index, tensor_shapes = verify_parent_checkpoint(
@@ -334,6 +336,9 @@ def assemble_and_publish(
     parent_dir = Path(parent_dir)
     stage_dir = Path(stage_dir)
     publish_dir = Path(publish_dir)
+    require_disjoint_paths(parent_dir, stage_dir, publish_dir)
+    if allow_partial:
+        raise ValueError("Partial candidate publication is forbidden")
     if publish_dir.exists() or publish_dir.is_symlink():
         raise FileExistsError(f"Publish destination already exists (immutable candidate rule): {publish_dir}")
 
@@ -352,7 +357,7 @@ def assemble_and_publish(
         if Path(overlay_name).name != overlay_name:
             raise ValueError(f"Unsafe overlay filename: {overlay_name}")
         opath = stage_dir / overlay_name
-        if sha256_file(opath) != expected_sha:
+        if opath.is_symlink() or not opath.is_file() or sha256_file(opath) != expected_sha:
             raise ValueError(f"Staged overlay checksum mismatch: {overlay_name}")
         _, meta = parse_safetensors_header(opath)
         cache: dict[Path, tuple[int, dict[str, Any]]] = {}
@@ -362,6 +367,11 @@ def assemble_and_publish(
             if k in overlay_map:
                 raise ValueError(f"Duplicate tensor key across staged overlays: {k}")
             overlay_map[k] = read_local_tensor(opath, k, header_cache=cache)
+
+    pcache = {}
+    validate_stage_coverage(parent_config, tensor_shapes, stage_manifest, overlay_map,
+                            lambda k: read_local_tensor(parent_dir / parent_index[k], k, header_cache=pcache),
+                            strict=strict_v9b_counts)
 
     # Reconstruct SlotMigrationPlan list for provenance repair.
     plans: list[SlotMigrationPlan] = []
@@ -466,6 +476,9 @@ def assemble_and_publish(
             migration_summary=summary,
             parent_sha256=expected_parent_sha,
         )
+        stage_receipt = tmp_dir / "stage_receipt.json"
+        stage_receipt.write_text(json.dumps(stage_manifest, sort_keys=True, indent=2), encoding="utf-8")
+        cand_manifest["stage_receipt_sha256"] = sha256_file(stage_receipt)
         mp = tmp_dir / "provenance_manifest.json"
         mp.write_text(json.dumps(cand_manifest, sort_keys=True, indent=2), encoding="utf-8")
         (tmp_dir / "migration_receipt.json").write_text(
@@ -483,7 +496,11 @@ def assemble_and_publish(
             encoding="utf-8",
         )
 
-        # Final atomic commit into immutable candidate directory.
+        # Verify the complete candidate before making it externally visible.
+        verify_candidate_checkpoint(tmp_dir, expected_parent_sha=expected_parent_sha,
+                                    strict_v9b_counts=strict_v9b_counts)
+        if publish_dir.exists() or publish_dir.is_symlink():
+            raise FileExistsError("Candidate destination appeared during publication")
         os.replace(tmp_dir, publish_dir)
         receipt = verify_candidate_checkpoint(
             publish_dir,
@@ -518,7 +535,7 @@ def verify_candidate_checkpoint(
     }
     for name, digest in expected_files.items():
         fpath = root / name
-        if not fpath.is_file() or fpath.is_symlink() or sha256_file(fpath) != digest:
+        if Path(name).name != name or not fpath.is_file() or fpath.is_symlink() or sha256_file(fpath) != digest:
             raise ValueError(f"Candidate integrity failure on {name}")
 
     cfg = json.loads((root / "config.json").read_text(encoding="utf-8"))
@@ -532,7 +549,7 @@ def verify_candidate_checkpoint(
             seen_slot_ids.append(spec["slot_id"])
     if len(seen_slot_ids) != len(set(seen_slot_ids)):
         raise ValueError("Duplicate slot_id in candidate config")
-    if list(manifest["peer_ids"]) != seen_slot_ids:
+    if list(manifest["peer_ids"]) != seen_slot_ids or cfg.get("peer_ids") != seen_slot_ids:
         raise ValueError("Candidate manifest peer_ids mismatch config slot_ids")
 
     exp_count = 0
@@ -572,6 +589,17 @@ def verify_candidate_checkpoint(
     if actual_keys != set(index):
         raise ValueError("Candidate tensor inventory mismatch")
 
+    stage_receipt = root / "stage_receipt.json"
+    if stage_receipt.is_symlink() or not stage_receipt.is_file() or sha256_file(stage_receipt) != manifest.get("stage_receipt_sha256"):
+        raise ValueError("Missing or changed physical migration receipt")
+    sm = json.loads(stage_receipt.read_text(encoding="utf-8"))
+    if sm.get("parent_sha256") != expected_parent_sha:
+        raise ValueError("Receipt parent mismatch")
+    cache = {}
+    for rec in sm["slot_receipts"]:
+        for k, tr in rec.get("tensor_records", {}).items():
+            if k not in index or sha256_bytes(read_local_tensor(root / index[k], k, header_cache=cache)[2]) != tr["new_sha256"]:
+                raise ValueError("Published replacement digest mismatch")
     semantic_counts = {
         "total": trainable_elements + frozen_elements,
         "trainable": trainable_elements,
@@ -581,9 +609,11 @@ def verify_candidate_checkpoint(
     router_checks = 0
     for layer_idx, layer_specs in enumerate(cfg["layer_peer_specs"]):
         rkey = f"layers.{layer_idx}.router.weight"
+        if strict_v9b_counts and rkey not in tensor_shapes:
+            raise ValueError(f"Missing router tensor: {rkey}")
         if rkey in tensor_shapes:
             rshape = tensor_shapes[rkey]
-            if len(rshape) != 2 or rshape[0] != len(layer_specs):
+            if len(rshape) != 2 or rshape[0] != len(layer_specs) or rshape[1] != cfg["d_model"]:
                 raise ValueError(
                     f"Router shape mismatch on {rkey}: {rshape} vs expected [{len(layer_specs)}, d_model]"
                 )
@@ -627,10 +657,12 @@ def rollback_candidate(candidate_dir: Path, parent_dir: Path, *, expected_parent
         raise ValueError("Refusing rollback: candidate path overlaps immutable parent")
     if cand.exists():
         receipt_path = cand / "migration_receipt.json"
-        if receipt_path.is_file():
-            rec = json.loads(receipt_path.read_text(encoding="utf-8"))
-            if rec.get("promoted") is True:
-                raise RuntimeError("Refusing rollback of a promoted checkpoint via candidate cleanup")
+        if not receipt_path.is_file() or receipt_path.is_symlink():
+            raise ValueError("Rollback requires a verified candidate receipt")
+        rec = json.loads(receipt_path.read_text(encoding="utf-8"))
+        if rec.get("promoted") is not False or rec.get("parent_sha256") != expected_parent_sha or rec.get("candidate_manifest_sha256") != sha256_file(cand / "provenance_manifest.json"):
+            raise ValueError("Rollback receipt mismatch or promoted candidate")
+        verify_parent_checkpoint(parent, expected_parent_sha=expected_parent_sha)
         shutil.rmtree(cand)
     parent_sha = sha256_file(parent / "provenance_manifest.json")
     if parent_sha != expected_parent_sha:
