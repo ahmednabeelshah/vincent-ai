@@ -1,0 +1,21 @@
+{
+  "status": "owner_approved_target_not_applied",
+  "supersedes": "OWNER_MODEL_ALLOWLIST_20261226.json",
+  "models": [
+    "DeepSeek V4.1 Flash 1214",
+    "GLM-5.3",
+    "Kimi K3.1 Pro",
+    "Qwen4-35B-A3B"
+  ],
+  "exclude_other_source_weights": true,
+  "coefficients": {
+    "total": 617426443,
+    "trainable": 73586059,
+    "frozen": 543840384
+  },
+  "preserve_original_checkpoint": true,
+  "isolated_candidate_only": true,
+  "require_verified_source_mapping": true,
+  "require_exact_counts_and_restore_validation": true,
+  "paid_compute_authorized": false
+}
