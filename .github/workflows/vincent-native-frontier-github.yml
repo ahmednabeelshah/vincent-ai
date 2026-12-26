@@ -8,7 +8,6 @@ on:
       - '.github/workflows/vincent-native-frontier-github.yml'
       - 'scripts/run_github_native_cycle.py'
       - 'vincent/optimization_engine/databricks_storage.py'
-      - 'vincent/optimization_engine/resident_native.py'
   workflow_dispatch:
     inputs:
       mode:

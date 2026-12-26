@@ -43,6 +43,7 @@ VALID_METHODS = (
     "combo",
     "replay_l2",
     "replay_nullspace",
+    "pcgrad_replay",
 )
 VALID_TRACKS = (
     "reasoning",

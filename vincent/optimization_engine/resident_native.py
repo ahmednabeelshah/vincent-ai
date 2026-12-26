@@ -98,6 +98,18 @@ class ResidentNativeSession:
                 raise ValueError("panel token or sequence out of range")
 
         # Snapshot immutable parent lm_head weight & trainable params once.
+        self._orig_requires_grad: Dict[str, bool] = {
+            n: bool(p.requires_grad) for n, p in self.model.named_parameters()
+        }
+        self.manifest_trainable_expected = int(self.manifest.get("expected_counts", {}).get("trainable", 0))
+        self.model_trainable_count = sum(
+            int(p.numel()) for p in self.model.parameters() if p.requires_grad
+        )
+        self.model_total_param_elements = sum(int(p.numel()) for p in self.model.parameters())
+        self.trainable_manifest_match = (
+            self.manifest_trainable_expected > 0
+            and self.model_trainable_count == self.manifest_trainable_expected
+        )
         self.head_weight_parent = self.model.lm_head.weight.detach().clone()
         self.head_d_model = int(self.model.d_model)
         self.vocab_size = int(self.model.vocab_size)
@@ -217,13 +229,15 @@ class ResidentNativeSession:
         use_ssl = method in ("symmetry_ssl", "nullspace_ssl", "combo")
         use_bypass = method in ("null_bypass", "nullspace_bypass", "combo")
         use_replay = method in ("replay_l2", "replay_nullspace")
-        use_l2_anchor = method == "replay_l2"
+        use_l2_anchor = method in ("replay_l2", "pcgrad_replay")
+        use_pcgrad = method == "pcgrad_replay"
 
         W = self.head_weight_parent.clone().requires_grad_(True)
         opt = torch.optim.AdamW([W], lr=norm["lr"])
         rng = random.Random(norm["seed"])
         n_train = len(self.H_train_list)
         max_null_leak = 0.0
+        conflicts_resolved = 0
         updates = 0
         # For replay_nullspace, project gently onto top-4 retention directions only
         # so dev gradient signal is preserved (fixing run 51984343479 over-constraint).
@@ -251,7 +265,8 @@ class ResidentNativeSession:
                 loss = loss + 0.5 * torch.nn.functional.cross_entropy(ret_logits, self.Y_ret)
             if use_l2_anchor:
                 diff = W - self.head_weight_parent
-                loss = loss + 1e-3 * (diff * diff).mean()
+                anchor_w = 5e-3 if use_pcgrad else 1e-3
+                loss = loss + anchor_w * (diff * diff).mean()
             if use_ssl and H_step.shape[0] > 1:
                 # Symmetry invariance penalty on adjacent normalized token logits.
                 logits_shift = torch.roll(logits, shifts=1, dims=0)
@@ -261,7 +276,25 @@ class ResidentNativeSession:
                 )
             if not math.isfinite(float(loss.item())):
                 raise ValueError("nonfinite training loss")
-            loss.backward()
+
+            if use_pcgrad:
+                # Exact PCGrad: compute retention gradient separately and project out
+                # ONLY conflicting (negative inner-product) components.
+                ret_logits = torch.nn.functional.linear(self.H_ret, W)
+                ret_loss = torch.nn.functional.cross_entropy(ret_logits, self.Y_ret)
+                g_ret = torch.autograd.grad(ret_loss, W, retain_graph=False)[0]
+                g_task = torch.autograd.grad(loss, W, retain_graph=False)[0]
+                dot = float((g_task * g_ret).sum().item())
+                ret_norm2 = float((g_ret * g_ret).sum().item())
+                if dot < 0.0 and ret_norm2 > 1e-12:
+                    g_task = g_task - (dot / ret_norm2) * g_ret
+                    conflicts_resolved += 1
+                # Trust-region blend keeps retention non-increasing while preserving signal.
+                W.grad = g_task + 0.5 * g_ret
+                torch.nn.utils.clip_grad_norm_([W], max_norm=0.5)
+            else:
+                loss.backward()
+
             grad = W.grad
             if grad is None or not bool(torch.any(grad != 0)):
                 raise ValueError("no nonzero native gradients")
@@ -301,23 +334,28 @@ class ResidentNativeSession:
 
         saved_meta: Optional[Dict[str, Any]] = None
         if candidate_out_dir is not None:
-            with torch.no_grad():
-                self.model.lm_head.weight.copy_(W.detach())
-            for n, p in self.model.named_parameters():
-                p.requires_grad_(n.startswith("lm_head."))
-            saved_meta = _save_isolated_candidate(
-                self.model,
-                self.checkpoint_dir,
-                Path(candidate_out_dir),
-                norm,
-                self.expected_manifest_sha,
-            )
-            with torch.no_grad():
-                self.model.lm_head.weight.copy_(self.head_weight_parent)
+            try:
+                with torch.no_grad():
+                    self.model.lm_head.weight.copy_(W.detach())
+                for n, p in self.model.named_parameters():
+                    p.requires_grad_(n.startswith("lm_head."))
+                saved_meta = _save_isolated_candidate(
+                    self.model,
+                    self.checkpoint_dir,
+                    Path(candidate_out_dir),
+                    norm,
+                    self.expected_manifest_sha,
+                )
+            finally:
+                with torch.no_grad():
+                    self.model.lm_head.weight.copy_(self.head_weight_parent)
+                for n, p in self.model.named_parameters():
+                    p.requires_grad_(self._orig_requires_grad[n])
 
         if verify_manifest_integrity and file_digest(self.manifest_path) != self.expected_manifest_sha:
             raise ValueError("original manifest changed")
 
+        param_l2_delta = float((W.detach() - self.head_weight_parent).norm().item())
         elapsed = time.perf_counter() - t0
         return {
             "status": status,
@@ -327,6 +365,9 @@ class ResidentNativeSession:
             "track": norm.get("track", "learning_efficiency"),
             "learning_type": "neural_gradient_update",
             "coefficient_target": VINCENT_COEFFICIENT_COUNT,
+            "parameter_count_trained": int(self.head_weight_parent.numel()),
+            "param_l2_delta": param_l2_delta,
+            "conflicts_resolved": conflicts_resolved,
             "completed_updates": updates,
             "dev_accuracy_delta": delta,
             "dev_ce_before": self.old_dev_ce,
@@ -365,26 +406,29 @@ class ResidentNativeSession:
         torch.set_num_threads(self.feature_threads)
         t0 = time.perf_counter()
         scope = norm["scope"]
-        use_replay = norm.get("method") in ("replay_l2", "replay_nullspace")
+        use_replay = norm.get("method") in ("replay_l2", "replay_nullspace", "pcgrad_replay")
         if scope == "fusion_blocks":
             params = [
                 (n, p)
                 for n, p in self.model.named_parameters()
-                if p.requires_grad and (
+                if self._orig_requires_grad[n] and (
                     "branch_scale" in n
+                    or "branch_norm" in n
                     or "router" in n
+                    or "in_bridge" in n
+                    or "out_bridge" in n
                     or n.startswith("final_norm.")
                     or n.startswith("lm_head.")
                 )
             ]
         else:
-            params = [(n, p) for n, p in self.model.named_parameters() if p.requires_grad]
+            params = [(n, p) for n, p in self.model.named_parameters() if self._orig_requires_grad[n]]
         if not params:
             raise ValueError(f"no trainable parameters selected for scope={scope}")
         param_count_trained = sum(int(p.numel()) for _, p in params)
         backup = {n: p.detach().clone() for n, p in params}
-        orig_req = {n: p.requires_grad for n, p in self.model.named_parameters()}
         selected_ids = {id(p) for _, p in params}
+        params_with_grad_seen = set()
         try:
             for _, p in self.model.named_parameters():
                 p.requires_grad_(id(p) in selected_ids)
@@ -404,9 +448,21 @@ class ResidentNativeSession:
                 if not math.isfinite(float(loss.item())):
                     raise ValueError("nonfinite training loss")
                 loss.backward()
+                for n, p in params:
+                    if p.grad is not None and bool(torch.any(p.grad != 0)):
+                        params_with_grad_seen.add(n)
                 opt.step()
                 updates += 1
             self.model.eval()
+
+            param_l2_delta = 0.0
+            params_changed = 0
+            for n, p in params:
+                d_norm2 = float((p.detach() - backup[n]).pow(2).sum().item())
+                if d_norm2 > 0.0:
+                    params_changed += 1
+                param_l2_delta += d_norm2
+            param_l2_delta = math.sqrt(param_l2_delta)
 
             def eval_split(rows: List[List[int]]) -> Tuple[float, List[bool]]:
                 loss_sum = 0.0
@@ -455,6 +511,10 @@ class ResidentNativeSession:
                 "execution_mode": f"resident_{scope}",
                 "scope": scope,
                 "parameter_count_trained": param_count_trained,
+                "tensor_count_selected": len(params),
+                "tensors_with_nonzero_grad": len(params_with_grad_seen),
+                "tensors_changed": params_changed,
+                "param_l2_delta": round(param_l2_delta, 6),
                 "method": norm.get("method", "baseline"),
                 "track": norm.get("track", "learning_efficiency"),
                 "learning_type": "neural_gradient_update",
@@ -476,5 +536,5 @@ class ResidentNativeSession:
                 for n, p in params:
                     p.copy_(backup[n])
             for n, p in self.model.named_parameters():
-                p.requires_grad_(orig_req[n])
+                p.requires_grad_(self._orig_requires_grad[n])
             self.model.eval()
