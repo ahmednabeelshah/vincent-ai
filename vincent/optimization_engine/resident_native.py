@@ -173,6 +173,36 @@ class ResidentNativeSession:
         self.n_dev_tokens = int(self.Y_dev.numel())
         self.n_ret_tokens = int(self.Y_ret.numel())
         self.n_ind_tokens = int(self.Y_ind.numel())
+
+        # Precompute immutable retention reference logits, probabilities, protected mask & margins.
+        with torch.inference_mode():
+            ref_logits = torch.nn.functional.linear(self.H_ret, self.head_weight_parent)
+            ref_probs = torch.nn.functional.softmax(ref_logits, dim=-1)
+            mask = self.old_ret_bits.clone()
+        self.ref_ret_logits = ref_logits.clone().contiguous()
+        self.ref_ret_probs = ref_probs.clone().contiguous()
+        self.ret_correct_mask = mask.clone().contiguous()
+        self.ret_correct_count = int(mask.sum().item())
+        if self.ret_correct_count > 0:
+            self.H_ret_prot = self.H_ret[mask].clone().contiguous()
+            self.Y_ret_prot = self.Y_ret[mask].clone().contiguous()
+            self.ref_probs_prot = self.ref_ret_probs[mask].clone().contiguous()
+            # Compute initial target margin for each previously-correct retention token.
+            rl_p = self.ref_ret_logits[mask]
+            idx_p = torch.arange(self.ret_correct_count, dtype=torch.long)
+            target_l = rl_p[idx_p, self.Y_ret_prot]
+            masked_rl = rl_p.clone()
+            masked_rl[idx_p, self.Y_ret_prot] = -1e9
+            other_max = masked_rl.max(dim=-1).values
+            self.ref_margins_prot = (target_l - other_max).detach().clone()
+            self.min_ref_margin_prot = float(self.ref_margins_prot.min().item())
+        else:
+            self.H_ret_prot = self.H_ret[:0]
+            self.Y_ret_prot = self.Y_ret[:0]
+            self.ref_probs_prot = self.ref_ret_probs[:0]
+            self.ref_margins_prot = self.H_ret.new_zeros((0,))
+            self.min_ref_margin_prot = 0.0
+
         self.timings["baseline_eval_seconds"] = round(time.perf_counter() - t3, 4)
 
         # Adaptive thread selection for small head-only GEMMs.
@@ -229,8 +259,10 @@ class ResidentNativeSession:
         use_ssl = method in ("symmetry_ssl", "nullspace_ssl", "combo")
         use_bypass = method in ("null_bypass", "nullspace_bypass", "combo")
         use_replay = method in ("replay_l2", "replay_nullspace")
-        use_l2_anchor = method in ("replay_l2", "pcgrad_replay")
-        use_pcgrad = method == "pcgrad_replay"
+        use_l2_anchor = method in ("replay_l2", "pcgrad_replay", "token_margin_kl", "trust_region_zero_forget")
+        use_pcgrad = method in ("pcgrad_replay", "token_margin_kl", "trust_region_zero_forget")
+        use_token_protect = method in ("token_margin_kl", "trust_region_zero_forget")
+        use_trust_rollback = method == "trust_region_zero_forget"
 
         W = self.head_weight_parent.clone().requires_grad_(True)
         opt = torch.optim.AdamW([W], lr=norm["lr"])
@@ -238,12 +270,36 @@ class ResidentNativeSession:
         n_train = len(self.H_train_list)
         max_null_leak = 0.0
         conflicts_resolved = 0
+        rollbacks = 0
+        kl_weight = 2.0
+        margin_weight = 2.0
+        current_lr = float(norm["lr"])
         updates = 0
-        # For replay_nullspace, project gently onto top-4 retention directions only
-        # so dev gradient signal is preserved (fixing run 51984343479 over-constraint).
+        # For replay_nullspace, project gently onto top-4 retention directions only.
         null_basis = self.U_ret[:4, :] if method == "replay_nullspace" and self.nullspace_rank > 4 else self.U_ret
+        prot_idx = torch.arange(self.ret_correct_count, dtype=torch.long) if self.ret_correct_count > 0 else None
+
+        def _protected_loss(w_mat: Any) -> Any:
+            if self.ret_correct_count == 0 or prot_idx is None:
+                return torch.nn.functional.cross_entropy(
+                    torch.nn.functional.linear(self.H_ret, w_mat), self.Y_ret
+                )
+            p_logits = torch.nn.functional.linear(self.H_ret_prot, w_mat)
+            # Adaptive KL divergence against immutable reference logits.
+            log_p = torch.nn.functional.log_softmax(p_logits, dim=-1)
+            kl = torch.nn.functional.kl_div(log_p, self.ref_probs_prot, reduction="batchmean")
+            # Per-token margin preservation hinge on previously-correct retention tokens.
+            target_l = p_logits[prot_idx, self.Y_ret_prot]
+            masked_p = p_logits.clone()
+            masked_p[prot_idx, self.Y_ret_prot] = -1e9
+            other_max = masked_p.max(dim=-1).values
+            cur_margin = target_l - other_max
+            margin_floor = torch.clamp(self.ref_margins_prot * 0.85, min=0.05)
+            margin_pen = torch.nn.functional.relu(margin_floor - cur_margin).mean()
+            return kl_weight * kl + margin_weight * margin_pen
 
         for step_i in range(norm["steps"]):
+            w_safe = W.detach().clone() if use_trust_rollback else None
             opt.zero_grad(set_to_none=True)
             idx = rng.randrange(n_train)
             H_step = self.H_train_list[idx]
@@ -268,7 +324,6 @@ class ResidentNativeSession:
                 anchor_w = 5e-3 if use_pcgrad else 1e-3
                 loss = loss + anchor_w * (diff * diff).mean()
             if use_ssl and H_step.shape[0] > 1:
-                # Symmetry invariance penalty on adjacent normalized token logits.
                 logits_shift = torch.roll(logits, shifts=1, dims=0)
                 loss = loss + 0.01 * torch.nn.functional.mse_loss(
                     torch.nn.functional.softmax(logits, dim=-1),
@@ -278,25 +333,29 @@ class ResidentNativeSession:
                 raise ValueError("nonfinite training loss")
 
             if use_pcgrad:
-                # Exact PCGrad: compute retention gradient separately and project out
-                # ONLY conflicting (negative inner-product) components.
-                ret_logits = torch.nn.functional.linear(self.H_ret, W)
-                ret_loss = torch.nn.functional.cross_entropy(ret_logits, self.Y_ret)
-                g_ret = torch.autograd.grad(ret_loss, W, retain_graph=False)[0]
+                # Token-level protection gradient for token_margin_kl / trust_region_zero_forget,
+                # vs aggregate retention CE for legacy pcgrad_replay.
+                if use_token_protect:
+                    prot_loss = _protected_loss(W)
+                else:
+                    ret_logits = torch.nn.functional.linear(self.H_ret, W)
+                    prot_loss = torch.nn.functional.cross_entropy(ret_logits, self.Y_ret)
+                g_ret = torch.autograd.grad(prot_loss, W, retain_graph=False)[0]
                 g_task = torch.autograd.grad(loss, W, retain_graph=False)[0]
                 dot = float((g_task * g_ret).sum().item())
                 ret_norm2 = float((g_ret * g_ret).sum().item())
                 if dot < 0.0 and ret_norm2 > 1e-12:
                     g_task = g_task - (dot / ret_norm2) * g_ret
                     conflicts_resolved += 1
-                # Trust-region blend keeps retention non-increasing while preserving signal.
-                W.grad = g_task + 0.5 * g_ret
+                W.grad = g_task + (1.0 if use_token_protect else 0.5) * g_ret
                 torch.nn.utils.clip_grad_norm_([W], max_norm=0.5)
             else:
                 loss.backward()
 
             grad = W.grad
             if grad is None or not bool(torch.any(grad != 0)):
+                if use_trust_rollback:
+                    continue
                 raise ValueError("no nonzero native gradients")
             if not bool(torch.isfinite(grad).all()):
                 raise ValueError("nonfinite gradient")
@@ -310,12 +369,44 @@ class ResidentNativeSession:
                     if leak > max_null_leak:
                         max_null_leak = leak
             opt.step()
+
+            if use_trust_rollback and w_safe is not None and self.ret_correct_count > 0:
+                with torch.inference_mode():
+                    chk_logits = torch.nn.functional.linear(self.H_ret_prot, W)
+                    flipped = int((chk_logits.argmax(dim=-1) != self.Y_ret_prot).sum().item())
+                if flipped > 0:
+                    # Reject & rollback immediately; shrink trust region and strengthen protection.
+                    with torch.no_grad():
+                        W.copy_(w_safe)
+                    current_lr = max(1e-6, current_lr * 0.5)
+                    kl_weight = min(64.0, kl_weight * 2.0)
+                    margin_weight = min(64.0, margin_weight * 2.0)
+                    for pg in opt.param_groups:
+                        pg["lr"] = current_lr
+                    rollbacks += 1
+                    continue
             updates += 1
 
         new_dev_ce, new_dev_bits = self._eval_head_matrix(W, self.H_dev, self.Y_dev)
         new_ret_ce, new_ret_bits = self._eval_head_matrix(W, self.H_ret, self.Y_ret)
         forgetting = int((self.old_ret_bits & (~new_ret_bits)).sum().item())
         delta = (int(new_dev_bits.sum().item()) - self.old_dev_correct) / float(self.n_dev_tokens)
+
+        # Measure protected-token KL divergence and margin preservation.
+        token_kl_after = 0.0
+        min_margin_after = 0.0
+        margins_preserved_ratio = 1.0
+        if self.ret_correct_count > 0 and prot_idx is not None:
+            with torch.inference_mode():
+                pl = torch.nn.functional.linear(self.H_ret_prot, W)
+                lp = torch.nn.functional.log_softmax(pl, dim=-1)
+                token_kl_after = float(torch.nn.functional.kl_div(lp, self.ref_probs_prot, reduction="batchmean").item())
+                tl = pl[prot_idx, self.Y_ret_prot]
+                mp = pl.clone()
+                mp[prot_idx, self.Y_ret_prot] = -1e9
+                cm = tl - mp.max(dim=-1).values
+                min_margin_after = float(cm.min().item())
+                margins_preserved_ratio = float((cm > 0.0).float().mean().item())
 
         status = (
             "PASS"
@@ -368,6 +459,10 @@ class ResidentNativeSession:
             "parameter_count_trained": int(self.head_weight_parent.numel()),
             "param_l2_delta": param_l2_delta,
             "conflicts_resolved": conflicts_resolved,
+            "rollbacks": rollbacks,
+            "token_kl_after": round(token_kl_after, 6),
+            "min_margin_after": round(min_margin_after, 6),
+            "margins_preserved_ratio": round(margins_preserved_ratio, 6),
             "completed_updates": updates,
             "dev_accuracy_delta": delta,
             "dev_ce_before": self.old_dev_ce,
@@ -407,7 +502,18 @@ class ResidentNativeSession:
         t0 = time.perf_counter()
         scope = norm["scope"]
         use_replay = norm.get("method") in ("replay_l2", "replay_nullspace", "pcgrad_replay")
-        if scope == "fusion_blocks":
+        if scope == "routing_scales":
+            params = [
+                (n, p)
+                for n, p in self.model.named_parameters()
+                if self._orig_requires_grad[n] and (
+                    "branch_scale" in n
+                    or "router" in n
+                    or n.startswith("final_norm.")
+                    or n.startswith("lm_head.")
+                )
+            ]
+        elif scope == "fusion_blocks":
             params = [
                 (n, p)
                 for n, p in self.model.named_parameters()

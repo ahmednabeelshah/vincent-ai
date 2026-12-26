@@ -7,8 +7,6 @@ on:
     paths:
       - '.github/workflows/vincent-native-intelligence-v5.yml'
       - 'scripts/run_github_native_intelligence_v5.py'
-      - 'vincent/optimization_engine/resident_native.py'
-      - 'vincent/optimization_engine/native_frontier.py'
   workflow_dispatch:
   schedule:
     # Offset from the 5m controller (2-59/5) for permanent 15-minute native research.
