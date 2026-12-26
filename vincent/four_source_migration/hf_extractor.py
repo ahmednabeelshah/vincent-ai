@@ -97,16 +97,37 @@ class PinnedHFExtractor:
             raise PermissionError(f"Revision mismatch for {repo}: got {revision}, expected {expected}")
         return f"https://huggingface.co/{repo}/resolve/{revision}/"
 
-    def _http_get(self, url: str, headers: dict[str, str]) -> tuple[int, dict[str, str], bytes]:
+    def _http_get(
+        self,
+        url: str,
+        headers: dict[str, str],
+        *,
+        max_bytes: int,
+    ) -> tuple[int, dict[str, str], bytes]:
+        if max_bytes <= 0:
+            raise ValueError(f"Invalid max_bytes bound: {max_bytes}")
         if self._fetcher is not None:
-            return self._fetcher(url, headers, self.timeout)
+            status, hdrs, raw = self._fetcher(url, headers, self.timeout)
+            norm = {k.lower(): v for k, v in hdrs.items()}
+            enc = norm.get("content-encoding", "identity").lower().strip()
+            if enc not in ("", "identity"):
+                raise ValueError(f"Disallowed Content-Encoding '{enc}' for {url}")
+            if len(raw) > max_bytes:
+                raise ValueError(f"Response exceeds bounded limit ({len(raw)} > {max_bytes}) for {url}")
+            return status, norm, raw
         last_err: Exception | None = None
         for attempt in range(self.max_retries):
             try:
                 req = Request(url, headers=headers)
                 with urlopen(req, timeout=self.timeout) as resp:
                     hdrs = {k.lower(): v for k, v in resp.headers.items()}
-                    return resp.status, hdrs, resp.read()
+                    enc = hdrs.get("content-encoding", "identity").lower().strip()
+                    if enc not in ("", "identity"):
+                        raise ValueError(f"Disallowed Content-Encoding '{enc}' for {url}")
+                    raw = resp.read(max_bytes + 1)
+                    if len(raw) > max_bytes:
+                        raise ValueError(f"Response exceeds bounded limit (>{max_bytes}) for {url}")
+                    return resp.status, hdrs, raw
             except HTTPError as exc:
                 if exc.code in (429, 500, 502, 503, 504) and attempt + 1 < self.max_retries:
                     last_err = exc
@@ -138,6 +159,7 @@ class PinnedHFExtractor:
         status, _, raw = self._http_get(
             base + "model.safetensors.index.json",
             {"Accept-Encoding": "identity"},
+            max_bytes=_MAX_INDEX_BYTES,
         )
         if status != 200:
             raise ValueError(f"Unexpected index status {status} for {repo}@{revision}")
@@ -158,6 +180,7 @@ class PinnedHFExtractor:
         status, hdrs, raw = self._http_get(
             base + shard,
             {"Range": f"bytes={start}-{end}", "Accept-Encoding": "identity"},
+            max_bytes=size,
         )
         if status != 206:
             raise ValueError(f"Strict HTTP 206 range rejected ({status}) for {repo}/{shard}")

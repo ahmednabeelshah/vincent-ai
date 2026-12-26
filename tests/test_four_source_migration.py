@@ -311,3 +311,286 @@ class TestEndToEndSyntheticMigration(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _load_standalone_notebook_module():
+    """Load the Databricks notebook as a standalone module without importing vincent."""
+    import importlib.util
+
+    nb_path = Path(__file__).resolve().parent.parent / "notebooks" / "research" / "cpu_four_source_migration_complete.py"
+    spec = importlib.util.spec_from_file_location("standalone_four_source_nb", nb_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class TestStandaloneNotebookRegression(unittest.TestCase):
+    def _build_27_slot_56_exp_synthetic_parent(self, root: Path) -> tuple[str, dict]:
+        """Synthetic V9B-topology parent with 27 slots (3x9), 56 expansions, and router weights."""
+        orig_repos = [
+            PRESERVED_SOURCE_REPO,
+            "zai-org/GLM-5",
+            "zai-org/GLM-4.7",
+            "zai-org/GLM-4.6",
+            "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+            "deepseek-ai/DeepSeek-V3.2",
+            "deepseek-ai/DeepSeek-V3.1",
+            "moonshotai/Kimi-K3",
+            "moonshotai/Kimi-K2.5",
+            "moonshotai/Kimi-K2-Thinking",
+            "Qwen/Qwen3-VL-235B-A22B-Instruct",
+            "Qwen/Qwen3-235B-A22B-Instruct-2507",
+            "Qwen/Qwen3-Coder-480B-A35B-Instruct",
+            "MiniMaxAI/MiniMax-M2",
+            "MiniMaxAI/MiniMax-M2.1",
+            "MiniMaxAI/MiniMax-M2.5",
+            "MiniMaxAI/MiniMax-M3",
+            "MiniMaxAI/MiniMax-M3.1-Flash",
+            "openai/gpt-oss-120b",
+            "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16",
+            "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16",
+            "mistralai/Devstral-2-123B-Instruct-2512",
+            "mistralai/Mistral-Large-3-675B-Instruct-2512",
+            "mistralai/Mistral-Large-4-1T-A52B",
+            "reflection/Beam-1.0-501B-A23B",
+            "Amazon-FMR/Ergo-bf16",
+            "meta-models/Muse-Spark-Open-816B-A42B",
+        ]
+        assert len(orig_repos) == 27
+        layer_peer_specs = []
+        peer_expansion = {}
+        tensors: dict[str, tuple[list[int], str, bytes]] = {}
+        weight_map: dict[str, str] = {}
+        exp_assigned = 0
+        for l_idx in range(3):
+            lspecs = []
+            # Router weight matches exact peer count per layer (9 x d_model=8)
+            rkey = f"layers.{l_idx}.router.weight"
+            tensors[rkey] = ([9, 8], "F32", encode_float_tensor([0.1] * (9 * 8), "F32"))
+            weight_map[rkey] = "model-00001.safetensors"
+            for s_idx in range(9):
+                repo = orig_repos[l_idx * 9 + s_idx]
+                rev = APPROVED_SOURCES[PRESERVED_SOURCE_REPO] if repo == PRESERVED_SOURCE_REPO else "0000000000000000000000000000000000000001"
+                lspecs.append({"repo": repo, "revision": rev, "kind": "matrix_proj"})
+                n_exp = 3 if exp_assigned < 56 and s_idx < 2 else 2
+                if exp_assigned + n_exp > 56:
+                    n_exp = 56 - exp_assigned
+                if n_exp > 0:
+                    peer_expansion[repo] = [
+                        {"repo": repo, "revision": rev, "block_id": f"exp-{l_idx}-{s_idx}-{b}"}
+                        for b in range(n_exp)
+                    ]
+                    exp_assigned += n_exp
+                prefix = f"layers.{l_idx}.peers.{s_idx}.base.weight"
+                vals = [0.2 * ((i % 7) + 1) for i in range(2 * 32)]
+                q, s, ss = quantize_int8_per_channel(vals, [2, 32])
+                tensors[prefix + "_q"] = ([2, 32], "I8", q)
+                tensors[prefix + "_scale"] = (ss, "F32", s)
+                weight_map[prefix + "_q"] = "model-00001.safetensors"
+                weight_map[prefix + "_scale"] = "model-00001.safetensors"
+            layer_peer_specs.append(lspecs)
+        assert exp_assigned == 56
+
+        shard_sha = write_safetensors_file(root / "model-00001.safetensors", tensors, verify_readback=True)
+        cfg = {
+            "schema": "vincent-native-heterogeneous-lm-v1",
+            "source_backbone": None,
+            "vocab_size": 16,
+            "d_model": 8,
+            "layer_peer_specs": layer_peer_specs,
+            "peer_expansion": peer_expansion,
+        }
+        (root / "config.json").write_text(json.dumps(cfg, sort_keys=True), encoding="utf-8")
+        (root / "model.safetensors.index.json").write_text(json.dumps({"metadata": {}, "weight_map": weight_map}, sort_keys=True), encoding="utf-8")
+        (root / "tokenizer.json").write_text(json.dumps({"vocab": list(range(16))}), encoding="utf-8")
+        manifest = {
+            "schema": "vincent-native-heterogeneous-lm-v1",
+            "source_backbone": None,
+            "tensor_count": len(weight_map),
+            "shard_sha256": {"model-00001.safetensors": shard_sha},
+            "config_sha256": sha256_file(root / "config.json"),
+            "index_sha256": sha256_file(root / "model.safetensors.index.json"),
+            "tokenizer_file_sha256": sha256_file(root / "tokenizer.json"),
+        }
+        (root / "provenance_manifest.json").write_text(json.dumps(manifest, sort_keys=True), encoding="utf-8")
+        return sha256_file(root / "provenance_manifest.json"), cfg
+
+    def _build_large_mock_hf_repos(self) -> dict[tuple[str, str], dict[str, bytes]]:
+        files: dict[tuple[str, str], dict[str, bytes]] = {}
+        # Enough disjoint rows in each pinned repo for all 26 replaced slots (2 rows each = 52 max rows).
+        ds_repo = "deepseek-ai/DeepSeek-V4.1-Flash-1214"
+        ds_vals = [float((i % 17) - 8) * 0.25 for i in range(64 * 32)]
+        files[(ds_repo, APPROVED_SOURCES[ds_repo])] = {
+            "model.safetensors.index.json": json.dumps({"weight_map": {"layers.0.attn.q_proj.weight": "model-00001-of-00001.safetensors"}}).encode(),
+            "model-00001-of-00001.safetensors": _make_remote_safetensors(
+                {"layers.0.attn.q_proj.weight": ([64, 32], "F32", encode_float_tensor(ds_vals, "F32"))}
+            ),
+        }
+        qw_repo = "Qwen/Qwen4-35B-A3B"
+        qw_vals = [float((i % 13) - 6) * 0.5 for i in range(64 * 32)]
+        files[(qw_repo, APPROVED_SOURCES[qw_repo])] = {
+            "model.safetensors.index.json": json.dumps({"weight_map": {"model.language_model.layers.0.linear_attn.out_proj.weight": "model-00001-of-00001.safetensors"}}).encode(),
+            "model-00001-of-00001.safetensors": _make_remote_safetensors(
+                {"model.language_model.layers.0.linear_attn.out_proj.weight": ([64, 32], "BF16", encode_float_tensor(qw_vals, "BF16"))}
+            ),
+        }
+        km_repo = "moonshotai/Kimi-K3.1-Pro"
+        km_packed = bytes([0x42] * (64 * 16))
+        km_scale = bytes([127] * 64)
+        files[(km_repo, APPROVED_SOURCES[km_repo])] = {
+            "model.safetensors.index.json": json.dumps(
+                {
+                    "weight_map": {
+                        "layers.0.attn.o_proj.weight_packed": "model-00001-of-00001.safetensors",
+                        "layers.0.attn.o_proj.weight_scale": "model-00001-of-00001.safetensors",
+                    }
+                }
+            ).encode(),
+            "model-00001-of-00001.safetensors": _make_remote_safetensors(
+                {
+                    "layers.0.attn.o_proj.weight_packed": ([64, 16], "U8", km_packed),
+                    "layers.0.attn.o_proj.weight_scale": ([64, 1], "U8", km_scale),
+                }
+            ),
+        }
+        glm_repo = PRESERVED_SOURCE_REPO
+        glm_vals = [float((i % 19) - 9) * 0.125 for i in range(64 * 32)]
+        files[(glm_repo, APPROVED_SOURCES[glm_repo])] = {
+            "model.safetensors.index.json": json.dumps({"weight_map": {"model.layers.0.self_attn.q_proj.weight": "model-00001-of-00001.safetensors"}}).encode(),
+            "model-00001-of-00001.safetensors": _make_remote_safetensors(
+                {"model.layers.0.self_attn.q_proj.weight": ([64, 32], "BF16", encode_float_tensor(glm_vals, "BF16"))}
+            ),
+        }
+        return files
+
+    def test_standalone_full_27_slots_56_expansions_and_cross_job_resume(self) -> None:
+        nb = _load_standalone_notebook_module()
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            parent = base / "parent"
+            stage = base / "durable_stage"
+            publish = base / "published_candidate"
+            psha, _ = self._build_27_slot_56_exp_synthetic_parent(parent)
+            fetcher = _build_mock_fetcher(self._build_large_mock_hf_repos())
+
+            # Dry run
+            dry = nb.run_migration(
+                mode="dry_run_plan", parent_dir=parent, stage_dir=stage, publish_dir=publish,
+                expected_parent_sha=psha, strict_counts=False, fetcher=fetcher,
+            )
+            self.assertEqual(dry["status"], "DRY_RUN_PLAN_OK")
+            self.assertEqual(dry["total_slots"], 27)
+            self.assertEqual(dry["preserved_slots"], 1)
+            self.assertEqual(dry["replaced_slots"], 26)
+            self.assertEqual(dry["total_expansions"], 56)
+
+            # Job 1: stage first 2 replacement slots only (simulates bounded job slice)
+            j1 = nb.run_migration(
+                mode="extract_only", parent_dir=parent, stage_dir=stage, publish_dir=publish,
+                max_slots=2, expected_parent_sha=psha, strict_counts=False, fetcher=fetcher,
+            )
+            self.assertEqual(j1["status"], "STAGE_IN_PROGRESS_RESUMABLE")
+            self.assertEqual(j1["pending_slots"], 24)
+            self.assertTrue((stage / "allocator_state.json").is_file())
+
+            # Job 2: resume from durable stage and complete remaining 24 slots
+            j2 = nb.run_migration(
+                mode="extract_only", parent_dir=parent, stage_dir=stage, publish_dir=publish,
+                max_slots=None, expected_parent_sha=psha, strict_counts=False, fetcher=fetcher,
+            )
+            self.assertEqual(j2["status"], "STAGE_COMPLETE_READY_TO_PUBLISH")
+            self.assertEqual(j2["pending_slots"], 0)
+            self.assertEqual(j2["total_slots"], 27)
+            self.assertEqual(j2["total_expansion_blocks"], 56)
+            self.assertEqual(j2["errors"], [])
+            # Verify no duplicate source slices across all 26 replaced slots
+            seen = set()
+            for rec in j2["slot_receipts"]:
+                if rec["action"] == "REPLACE":
+                    for k, tr in rec["tensor_records"].items():
+                        if "source_repo" in tr:
+                            self.assertNotEqual(tr["old_sha256"], tr["new_sha256"])
+                            sig = (tr["source_repo"], tr["source_key"], tr["row_start"], tr["row_count"], tr["col_start"], tr["col_count"])
+                            self.assertNotIn(sig, seen)
+                            seen.add(sig)
+
+            # Job 3: decoupled publish_only
+            pub = nb.run_migration(
+                mode="publish_only", parent_dir=parent, stage_dir=stage, publish_dir=publish,
+                expected_parent_sha=psha, strict_counts=False,
+            )
+            self.assertEqual(pub["status"], "CANDIDATE_INTEGRITY_VERIFIED")
+            self.assertEqual(pub["slot_count"], 27)
+            self.assertEqual(pub["expansion_block_count"], 56)
+            self.assertEqual(pub["router_layers_verified"], 3)
+            self.assertTrue(pub["approved_sources_only"])
+            self.assertFalse(pub["promoted"])
+
+            # Job 4: verify_only
+            ver = nb.run_migration(
+                mode="verify_only", parent_dir=parent, stage_dir=stage, publish_dir=publish,
+                expected_parent_sha=psha, strict_counts=False,
+            )
+            self.assertEqual(ver["status"], "CANDIDATE_INTEGRITY_VERIFIED")
+
+            # Verify router mismatch is rejected fail-closed
+            bad_cfg_path = publish / "config.json"
+            bad_cfg = json.loads(bad_cfg_path.read_text())
+            bad_cfg["peer_ids"] = list(reversed(bad_cfg["peer_ids"]))
+            bad_cfg_path.write_text(json.dumps(bad_cfg))
+            with self.assertRaises(ValueError):
+                nb.verify_candidate(publish, psha, strict_counts=False)
+
+            # Job 5: rollback preserves immutable parent
+            rb = nb.run_migration(
+                mode="rollback", parent_dir=parent, stage_dir=stage, publish_dir=publish,
+                expected_parent_sha=psha, strict_counts=False,
+            )
+            self.assertEqual(rb["status"], "ROLLBACK_COMPLETE")
+            self.assertTrue(rb["parent_intact"])
+
+    def test_strict_content_range_and_budget_enforcement(self) -> None:
+        nb = _load_standalone_notebook_module()
+        repo = "deepseek-ai/DeepSeek-V4.1-Flash-1214"
+        rev = APPROVED_SOURCES[repo]
+
+        # Reject HTTP 200 when 206 Range required
+        ext_200 = nb.StrictHFExtractor(
+            budget_bytes=1024,
+            fetcher=lambda u, h, t: (200, {}, b"12345678"),
+        )
+        with self.assertRaises(ValueError):
+            ext_200.fetch_range(repo, rev, "model-00001-of-00001.safetensors", 0, 8)
+
+        # Reject mismatched Content-Range header
+        ext_bad_cr = nb.StrictHFExtractor(
+            budget_bytes=1024,
+            fetcher=lambda u, h, t: (206, {"content-range": "bytes 0-3/100"}, b"12345678"),
+        )
+        with self.assertRaises(ValueError):
+            ext_bad_cr.fetch_range(repo, rev, "model-00001-of-00001.safetensors", 0, 8)
+
+        # Reject disallowed Content-Encoding
+        ext_gzip = nb.StrictHFExtractor(
+            budget_bytes=1024,
+            fetcher=lambda u, h, t: (206, {"content-range": "bytes 0-7/100", "content-encoding": "gzip"}, b"12345678"),
+        )
+        with self.assertRaises(ValueError):
+            ext_gzip.fetch_range(repo, rev, "model-00001-of-00001.safetensors", 0, 8)
+
+        # Reject exceeding download byte budget
+        ext_budget = nb.StrictHFExtractor(
+            budget_bytes=4,
+            fetcher=lambda u, h, t: (206, {"content-range": "bytes 0-7/100"}, b"12345678"),
+        )
+        with self.assertRaises(RuntimeError):
+            ext_budget.fetch_range(repo, rev, "model-00001-of-00001.safetensors", 0, 8)
+
+        # Also verify package-level PinnedHFExtractor enforces Content-Encoding identity
+        pkg_ext = PinnedHFExtractor(
+            budget_bytes=1024,
+            fetcher=lambda u, h, t: (206, {"content-range": "bytes 0-7/100", "content-encoding": "br"}, b"12345678"),
+        )
+        with self.assertRaises(ValueError):
+            pkg_ext._fetch_range(repo, rev, "model-00001-of-00001.safetensors", 0, 8)

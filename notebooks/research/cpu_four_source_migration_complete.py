@@ -1,9 +1,11 @@
 # Databricks notebook source
 """Standalone CPU-only Four-Source Neural Weight Migration Notebook for Vincent AI V9B.
 
-Pure Python 3 standard library (NO PyTorch/NumPy required in the Databricks executor).
-Separates read-only tensor extraction (STAGE_DIR) from checkpoint publication (PUBLISH_DIR)
-so the read-only executor never fails on EACCES against vincent_checkpoint_sync.
+Pure Python 3 standard library (NO PyTorch, NO NumPy, NO repository checkout required).
+Fully supports ALL 27 bank slots, ALL 56 expansion blocks, durable cross-job resumable
+staging, strict HTTP 206 Content-Range enforcement, bounded downloads, complete tensor
+provenance, routing compatibility checks, exact semantic/physical parameter count checks,
+transactional candidate assembly, independent verification, and rollback.
 
 Approved sources (pinned revisions):
 - deepseek-ai/DeepSeek-V4.1-Flash-1214 @ 8108c1f477ea07125394e8be834696f6f9b13cfe
@@ -11,9 +13,12 @@ Approved sources (pinned revisions):
 - moonshotai/Kimi-K3.1-Pro @ c51ef0766d2cef8b78c972f97710245f9866c939
 - Qwen/Qwen4-35B-A3B @ c93e56b88723044caa5fb44d752795e41f7a0cc8
 
-Invariants: total=617,426,443 | trainable=73,586,059 | frozen=543,840,384
-Physical elements=617,604,400 | tensors=645 | slots=27 | expansions=56
-Immutable parent writes: 0 | GPU: None | Additional spend: INR 0
+Locked V9B invariants:
+- Semantic: total=617,426,443 | trainable=73,586,059 | frozen=543,840,384
+- Metadata/Physical: quant_scale_metadata=177,957 | physical_elements=617,604,400
+- Topology: tensors=645 | slots=27 | expansions=56
+- Immutable parent manifest SHA-256: bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661
+- Immutable parent writes: 0 | GPU: None | Additional spend: INR 0
 """
 from __future__ import annotations
 
@@ -26,71 +31,78 @@ import os
 import re
 import shutil
 import struct
-import sys
 import tempfile
 import time
 import uuid
 from pathlib import Path
+from typing import Any, Callable
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-# Configuration (override via Databricks widgets or environment variables)
-PARENT_PATH = Path(os.environ.get("VINCENT_PARENT_PATH", "/Volumes/workspace/default/vincent_parent_readonly/native_sampled_recovery_v9b"))
-STAGE_DIR = Path(os.environ.get("VINCENT_STAGE_DIR", "/local_disk0/tmp/vincent_four_source_stage"))
-PUBLISH_BASE = Path(os.environ.get("VINCENT_PUBLISH_BASE", "/Volumes/workspace/default/vincent_checkpoint_sync"))
-PUBLISH_DIR = Path(os.environ.get("VINCENT_PUBLISH_DIR", str(PUBLISH_BASE / f"candidate-four-source-{uuid.uuid4().hex[:12]}")))
-MODE = os.environ.get("VINCENT_MIGRATION_MODE", "extract_and_try_publish")  # dry_run_plan | extract_only | extract_and_try_publish | publish_only | verify_only | rollback
-BYTE_BUDGET = int(os.environ.get("VINCENT_RANGE_BYTE_BUDGET", str(256 * 1024 * 1024)))
-MAX_SLOTS_RAW = os.environ.get("VINCENT_MAX_SLOTS", "").strip()
-MAX_SLOTS = int(MAX_SLOTS_RAW) if MAX_SLOTS_RAW else None
-
-# Optional Databricks widget overrides
-try:
-    for _k in ("mode", "parent_path", "stage_dir", "publish_dir", "byte_budget", "max_slots"):
-        try:
-            _v = dbutils.widgets.get(_k).strip()  # type: ignore[name-defined]
-        except Exception:
-            _v = ""
-        if not _v:
-            continue
-        if _k == "mode":
-            MODE = _v
-        elif _k == "parent_path":
-            PARENT_PATH = Path(_v)
-        elif _k == "stage_dir":
-            STAGE_DIR = Path(_v)
-        elif _k == "publish_dir":
-            PUBLISH_DIR = Path(_v)
-        elif _k == "byte_budget":
-            BYTE_BUDGET = int(_v)
-        elif _k == "max_slots":
-            MAX_SLOTS = int(_v)
-except NameError:
-    pass
-
+# ---------------------------------------------------------------------------
+# Locked constants
+# ---------------------------------------------------------------------------
 PARENT_SHA256 = "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661"
 CHECKPOINT_SCHEMA = "vincent-native-heterogeneous-lm-v1"
 MIGRATION_SCHEMA = "vincent-four-source-migration-v1"
-APPROVED = {
+
+APPROVED_SOURCES: dict[str, str] = {
     "deepseek-ai/DeepSeek-V4.1-Flash-1214": "8108c1f477ea07125394e8be834696f6f9b13cfe",
     "zai-org/GLM-5.3": "ba32f8c19c8738e2c57c71798c601d477a7bf844",
     "moonshotai/Kimi-K3.1-Pro": "c51ef0766d2cef8b78c972f97710245f9866c939",
     "Qwen/Qwen4-35B-A3B": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
 }
-EXPECTED_COUNTS = {"total": 617_426_443, "trainable": 73_586_059, "frozen": 543_840_384}
-EXPECTED_PHYSICAL = 617_604_400
-EXPECTED_TENSORS = 645
+PRESERVED_SOURCE_REPO = "zai-org/GLM-5.3"
+REPLACEMENT_SOURCE_ORDER: tuple[str, ...] = (
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+    "Qwen/Qwen4-35B-A3B",
+    "moonshotai/Kimi-K3.1-Pro",
+)
+SOURCE_LICENSE_NOTICES: dict[str, dict[str, str]] = {
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214": {"license": "mit", "commercial_review": "standard_notice"},
+    "Qwen/Qwen4-35B-A3B": {"license": "apache-2.0", "commercial_review": "standard_notice"},
+    "zai-org/GLM-5.3": {"license": "custom", "commercial_review": "retain_notice_review_thresholds"},
+    "moonshotai/Kimi-K3.1-Pro": {"license": "custom", "commercial_review": "retain_notice_review_thresholds"},
+}
+
+EXPECTED_COUNTS: dict[str, int] = {
+    "total": 617_426_443,
+    "trainable": 73_586_059,
+    "frozen": 543_840_384,
+}
+EXPECTED_QUANT_SCALE_METADATA = 177_957
+EXPECTED_PHYSICAL_ELEMENTS = 617_604_400
+EXPECTED_TENSOR_COUNT = 645
 EXPECTED_SLOTS = 27
 EXPECTED_EXPANSIONS = 56
-WIDTH = {"BF16": 2, "F16": 2, "F32": 4, "F64": 8, "F8_E4M3": 1, "F8_E4M3FN": 1, "F8_E8M0": 1, "F8_E8M0FNU": 1, "U8": 1, "I8": 1}
-MXFP4_LUT = (0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, -0.0, -0.5, -1.0, -1.5, -2.0, -3.0, -4.0, -6.0)
-LICENSE_NOTICES = {
-    "deepseek-ai/DeepSeek-V4.1-Flash-1214": "mit",
-    "Qwen/Qwen4-35B-A3B": "apache-2.0",
-    "zai-org/GLM-5.3": "custom_retain_notice",
-    "moonshotai/Kimi-K3.1-Pro": "custom_retain_notice",
+
+DTYPE_BYTES: dict[str, int] = {
+    "F64": 8,
+    "F32": 4,
+    "F16": 2,
+    "BF16": 2,
+    "I64": 8,
+    "I32": 4,
+    "I16": 2,
+    "I8": 1,
+    "U8": 1,
+    "F8_E4M3": 1,
+    "F8_E4M3FN": 1,
+    "F8_E8M0": 1,
+    "F8_E8M0FNU": 1,
+    "BOOL": 1,
 }
-ANCHORS = {
+_MXFP4_E2M1_LUT: tuple[float, ...] = (
+    0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0,
+    -0.0, -0.5, -1.0, -1.5, -2.0, -3.0, -4.0, -6.0,
+)
+_SHARD_RE = re.compile(r"^[A-Za-z0-9._-]+(?:-[0-9]{5}-of-[0-9]{5})?\.safetensors$")
+_MAX_INDEX_BYTES = 32 * 1024 * 1024
+_MAX_HEADER_BYTES = 16 * 1024 * 1024
+_MAX_SCALE_BYTES = 32 * 1024 * 1024
+
+# Live-verified exact-shape anchor mappings (Databricks CPU run 982547185716019).
+VERIFIED_ANCHORS: dict[tuple[int, int], tuple[str, list[tuple[str, str, int | None, int | None]]]] = {
     (0, 6): (
         "deepseek-ai/DeepSeek-V4.1-Flash-1214",
         [
@@ -108,7 +120,8 @@ ANCHORS = {
         ],
     ),
 }
-REPO_MAP = {
+
+ORIGINAL_REPO_TO_APPROVED: dict[str, str] = {
     "zai-org/GLM-5.3": "zai-org/GLM-5.3",
     "zai-org/GLM-5": "zai-org/GLM-5.3",
     "zai-org/GLM-4.7": "zai-org/GLM-5.3",
@@ -139,16 +152,1288 @@ REPO_MAP = {
 }
 
 
-def sha_bytes(b: bytes) -> str:
-    return hashlib.sha256(b).hexdigest()
+# ---------------------------------------------------------------------------
+# Pure-stdlib hashing, atomic I/O, and tensor codecs
+# ---------------------------------------------------------------------------
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
 
 
-def sha_file(p: Path) -> str:
-    with p.open("rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with Path(path).open("rb") as fh:
+        for chunk in iter(lambda: fh.read(4 * 1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
-def _emit(payload: dict) -> None:
+def atomic_write_json(path: Path, payload: dict[str, Any]) -> str:
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    data = json.dumps(payload, sort_keys=True, indent=2).encode("utf-8")
+    tmp = p.with_name(f".{p.name}.{uuid.uuid4().hex[:8]}.tmp")
+    with tmp.open("wb") as fh:
+        fh.write(data)
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, p)
+    return sha256_bytes(data)
+
+
+def _check_little_endian() -> None:
+    if struct.pack("=I", 1) != struct.pack("<I", 1):
+        raise ValueError("Unsupported big-endian host architecture")
+
+
+def decode_tensor(raw: bytes, dtype: str) -> list[float]:
+    if dtype == "BF16":
+        if len(raw) % 2:
+            raise ValueError("BF16 byte length must be even")
+        return [struct.unpack("<f", b"\x00\x00" + raw[i : i + 2])[0] for i in range(0, len(raw), 2)]
+    if dtype == "F16":
+        if len(raw) % 2:
+            raise ValueError("F16 byte length must be even")
+        return [v[0] for v in struct.iter_unpack("<e", raw)]
+    if dtype == "F32":
+        if len(raw) % 4:
+            raise ValueError("F32 byte length must be multiple of 4")
+        return [v[0] for v in struct.iter_unpack("<f", raw)]
+    if dtype == "F64":
+        if len(raw) % 8:
+            raise ValueError("F64 byte length must be multiple of 8")
+        return [v[0] for v in struct.iter_unpack("<d", raw)]
+    if dtype in ("F8_E4M3", "F8_E4M3FN"):
+        out: list[float] = []
+        for x in raw:
+            if (x & 0x7F) == 0x7F:
+                out.append(float("nan"))
+            else:
+                sign = -1.0 if (x & 0x80) else 1.0
+                exp = (x >> 3) & 0x0F
+                mant = x & 0x07
+                out.append(sign * math.ldexp(mant / 8.0, -6) if exp == 0 else sign * math.ldexp(1.0 + mant / 8.0, exp - 7))
+        return out
+    if dtype in ("F8_E8M0", "F8_E8M0FNU"):
+        return [float("nan") if x == 255 else math.ldexp(1.0, x - 127) for x in raw]
+    if dtype == "I8":
+        return [float(v[0]) for v in struct.iter_unpack("<b", raw)]
+    if dtype == "U8":
+        return [float(x) for x in raw]
+    raise ValueError(f"Unsupported tensor dtype for decode: {dtype}")
+
+
+def decode_fp8_block_scaled(
+    weight_raw: bytes,
+    weight_dtype: str,
+    full_shape: list[int],
+    slice_shape: list[int],
+    row_start: int,
+    scale_raw: bytes,
+    scale_dtype: str,
+    scale_shape: list[int],
+    col_start: int = 0,
+) -> list[float]:
+    if weight_dtype not in ("F8_E4M3", "F8_E4M3FN"):
+        raise ValueError(f"Expected FP8 weight dtype, got {weight_dtype}")
+    if scale_dtype not in ("F8_E8M0", "F8_E8M0FNU", "F32", "BF16", "F16"):
+        raise ValueError(f"Unsupported FP8 scale dtype: {scale_dtype}")
+    if len(full_shape) != 2 or len(slice_shape) != 2 or len(scale_shape) != 2:
+        raise ValueError("FP8 block scaling requires 2D tensors")
+    br = math.ceil(full_shape[0] / scale_shape[0])
+    bc = math.ceil(full_shape[1] / scale_shape[1])
+    if br not in (16, 32, 64, 128) or bc not in (16, 32, 64, 128):
+        raise ValueError(f"Unsupported FP8 scale block size ({br}, {bc})")
+    w = decode_tensor(weight_raw, weight_dtype)
+    s = decode_tensor(scale_raw, scale_dtype)
+    if any(not math.isfinite(x) for x in s):
+        raise ValueError("Non-finite FP8 block scale")
+    rows, cols = slice_shape
+    if len(w) != rows * cols:
+        raise ValueError("FP8 decoded element count mismatch")
+    scols = scale_shape[1]
+    out = [0.0] * (rows * cols)
+    for r in range(rows):
+        sr = (row_start + r) // br
+        roff = r * cols
+        soff = sr * scols
+        for c in range(cols):
+            out[roff + c] = w[roff + c] * s[soff + (col_start + c) // bc]
+    return out
+
+
+def decode_mxfp4_group32(
+    packed_raw: bytes,
+    packed_shape: list[int],
+    scale_raw: bytes,
+    scale_shape: list[int],
+) -> tuple[list[float], list[int]]:
+    if len(packed_shape) != 2 or len(scale_shape) != 2:
+        raise ValueError("MXFP4 requires 2D packed weight and scale tensors")
+    rows, pcols = packed_shape
+    if pcols % 16 != 0 or scale_shape != [rows, pcols // 16]:
+        raise ValueError(f"MXFP4 layout mismatch: packed={packed_shape}, scale={scale_shape}")
+    if len(packed_raw) != rows * pcols or len(scale_raw) != rows * (pcols // 16):
+        raise ValueError("MXFP4 raw byte length mismatch")
+    lcols = pcols * 2
+    out = [0.0] * (rows * lcols)
+    scols = scale_shape[1]
+    for r in range(rows):
+        poff = r * pcols
+        soff = r * scols
+        ooff = r * lcols
+        for c in range(pcols):
+            bval = packed_raw[poff + c]
+            e = scale_raw[soff + (c // 16)]
+            if e == 255:
+                raise ValueError("Non-finite E8M0 scale (255) in MXFP4 tensor")
+            sc = math.ldexp(1.0, e - 127)
+            out[ooff + 2 * c] = _MXFP4_E2M1_LUT[bval & 0x0F] * sc
+            out[ooff + 2 * c + 1] = _MXFP4_E2M1_LUT[bval >> 4] * sc
+    return out, [rows, lcols]
+
+
+def encode_float_tensor(values: list[float], dtype: str) -> bytes:
+    _check_little_endian()
+    if any(not math.isfinite(x) for x in values):
+        raise ValueError("Non-finite value in float encode")
+    if dtype == "F32":
+        return array.array("f", values).tobytes()
+    if dtype == "F16":
+        return b"".join(struct.pack("<e", x) for x in values)
+    if dtype == "BF16":
+        out = bytearray(len(values) * 2)
+        for i, x in enumerate(values):
+            out[2 * i : 2 * i + 2] = struct.pack("<f", x)[2:4]
+        return bytes(out)
+    raise ValueError(f"Unsupported float encode dtype: {dtype}")
+
+
+def quantize_int8_per_channel(values: list[float], shape: list[int]) -> tuple[bytes, bytes, list[int]]:
+    _check_little_endian()
+    if not values or len(values) != math.prod(shape):
+        raise ValueError("Quantization value count does not match shape")
+    if any(not math.isfinite(x) for x in values) or max(abs(x) for x in values) == 0.0:
+        raise ValueError("Non-finite or all-zero source tensor rejected")
+    if len(shape) == 2:
+        rows, cols = shape
+    elif len(shape) == 1:
+        rows, cols = 1, shape[0]
+    else:
+        raise ValueError(f"Unsupported quantization rank: {len(shape)}")
+    qa = array.array("b")
+    sa = array.array("f")
+    for r in range(rows):
+        row = values[r * cols : (r + 1) * cols]
+        scale = max(max(abs(x) for x in row), 1e-8) / 127.0
+        sa.append(scale)
+        inv = 1.0 / scale
+        for x in row:
+            qa.append(max(-127, min(127, round(x * inv))))
+    return qa.tobytes(), sa.tobytes(), [rows]
+
+
+def parse_safetensors_header(path: Path) -> tuple[int, dict[str, Any]]:
+    p = Path(path)
+    file_size = p.stat().st_size
+    with p.open("rb") as fh:
+        raw_len = fh.read(8)
+        if len(raw_len) != 8:
+            raise ValueError(f"Truncated safetensors header length: {p}")
+        hdr_len = struct.unpack("<Q", raw_len)[0]
+        if not (0 < hdr_len <= _MAX_HEADER_BYTES) or hdr_len + 8 > file_size:
+            raise ValueError(f"Invalid safetensors header length {hdr_len}: {p}")
+        raw_hdr = fh.read(hdr_len)
+        if len(raw_hdr) != hdr_len:
+            raise ValueError(f"Truncated safetensors header JSON: {p}")
+    meta = json.loads(raw_hdr)
+    if not isinstance(meta, dict):
+        raise ValueError(f"Invalid safetensors header JSON: {p}")
+    data_size = file_size - hdr_len - 8
+    for name, entry in meta.items():
+        if name == "__metadata__":
+            continue
+        a, b = entry["data_offsets"]
+        shape = entry["shape"]
+        dt = entry["dtype"]
+        if not (0 <= a <= b <= data_size) or any(type(d) is not int or d < 0 for d in shape):
+            raise ValueError(f"Invalid tensor entry {name} in {p}")
+        if dt in DTYPE_BYTES and (b - a) != math.prod(shape) * DTYPE_BYTES[dt]:
+            raise ValueError(f"Byte length mismatch for {name} in {p}")
+    return hdr_len + 8, meta
+
+
+def read_local_tensor(path: Path, key: str, cache: dict[Path, tuple[int, dict[str, Any]]] | None = None) -> tuple[list[int], str, bytes]:
+    p = Path(path)
+    if cache is not None and p in cache:
+        off, meta = cache[p]
+    else:
+        off, meta = parse_safetensors_header(p)
+        if cache is not None:
+            cache[p] = (off, meta)
+    e = meta[key]
+    a, b = e["data_offsets"]
+    with p.open("rb") as fh:
+        fh.seek(off + a)
+        raw = fh.read(b - a)
+    if len(raw) != b - a:
+        raise ValueError(f"Truncated tensor read for {key} in {p}")
+    return list(e["shape"]), str(e["dtype"]), raw
+
+
+def write_safetensors_file(
+    path: Path,
+    tensors: dict[str, tuple[list[int], str, bytes]],
+    *,
+    metadata: dict[str, str] | None = None,
+    verify_readback: bool = True,
+) -> str:
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    header: dict[str, Any] = {}
+    if metadata:
+        header["__metadata__"] = dict(metadata)
+    keys = sorted(tensors)
+    offset = 0
+    for k in keys:
+        sh, dt, raw = tensors[k]
+        if dt in DTYPE_BYTES and len(raw) != math.prod(sh) * DTYPE_BYTES[dt]:
+            raise ValueError(f"Tensor {k} byte length mismatch")
+        header[k] = {"dtype": dt, "shape": list(sh), "data_offsets": [offset, offset + len(raw)]}
+        offset += len(raw)
+    hb = json.dumps(header, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    hb += b" " * (-len(hb) % 8)
+    tmp = p.with_name(f".{p.name}.{uuid.uuid4().hex[:8]}.tmp")
+    with tmp.open("wb") as fh:
+        fh.write(struct.pack("<Q", len(hb)))
+        fh.write(hb)
+        for k in keys:
+            fh.write(tensors[k][2])
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, p)
+    if verify_readback:
+        cache: dict[Path, tuple[int, dict[str, Any]]] = {}
+        _, meta = parse_safetensors_header(p)
+        if {k for k in meta if k != "__metadata__"} != set(keys):
+            raise ValueError(f"Safetensors key mismatch on readback: {p}")
+        for k in keys:
+            if read_local_tensor(p, k, cache) != (list(tensors[k][0]), str(tensors[k][1]), tensors[k][2]):
+                raise ValueError(f"Safetensors payload mismatch on readback: {k}")
+    return sha256_file(p)
+
+
+# ---------------------------------------------------------------------------
+# Strict, bounded pinned-revision Hugging Face HTTP Range extractor
+# ---------------------------------------------------------------------------
+def _find_scale_key(weight_map: dict[str, str], weight_key: str) -> str | None:
+    base = weight_key
+    for suffix in (".weight_packed", ".weight"):
+        if base.endswith(suffix):
+            base = base[: -len(suffix)]
+            break
+    for cand in (
+        weight_key + "_scale_inv",
+        weight_key + "_scale",
+        base + ".weight_scale_inv",
+        base + ".weight_scale",
+        base + ".scale_inv",
+        base + ".scale",
+    ):
+        if cand in weight_map:
+            return cand
+    return None
+
+
+class StrictHFExtractor:
+    """Bounded, pinned-revision HTTP 206 Range client with durable index cache."""
+
+    def __init__(
+        self,
+        *,
+        budget_bytes: int,
+        cache_dir: Path | None = None,
+        timeout: int = 60,
+        max_retries: int = 3,
+        fetcher: Callable[[str, dict[str, str], int], tuple[int, dict[str, str], bytes]] | None = None,
+    ) -> None:
+        if budget_bytes <= 0:
+            raise ValueError("budget_bytes must be positive")
+        self.budget_bytes = budget_bytes
+        self.used_bytes = 0
+        self.requests = 0
+        self.cache_hits = 0
+        self.per_repo_bytes: dict[str, int] = {}
+        self.cache_dir = Path(cache_dir) if cache_dir else None
+        if self.cache_dir:
+            self.cache_dir.mkdir(parents=True, exist_ok=True)
+        self.timeout = timeout
+        self.max_retries = max_retries
+        self._fetcher = fetcher
+        self._index_cache: dict[tuple[str, str], dict[str, str]] = {}
+        self._header_cache: dict[tuple[str, str, str], tuple[int, dict[str, Any]]] = {}
+
+    def _base_url(self, repo: str, rev: str) -> str:
+        expected = APPROVED_SOURCES.get(repo)
+        if expected is None:
+            raise PermissionError(f"Unapproved source repo: {repo}")
+        if rev != expected:
+            raise PermissionError(f"Unpinned revision for {repo}: {rev} != {expected}")
+        return f"https://huggingface.co/{repo}/resolve/{rev}/"
+
+    def _reserve(self, repo: str, nbytes: int) -> None:
+        if nbytes <= 0:
+            raise ValueError(f"Invalid byte reservation: {nbytes}")
+        if self.used_bytes + nbytes > self.budget_bytes:
+            raise RuntimeError(f"Download byte budget exceeded: {self.used_bytes + nbytes} > {self.budget_bytes}")
+        self.used_bytes += nbytes
+        self.requests += 1
+        self.per_repo_bytes[repo] = self.per_repo_bytes.get(repo, 0) + nbytes
+
+    def _http_get(self, url: str, headers: dict[str, str], *, max_bytes: int) -> tuple[int, dict[str, str], bytes]:
+        if self._fetcher is not None:
+            status, hdrs, raw = self._fetcher(url, headers, self.timeout)
+            norm = {k.lower(): v for k, v in hdrs.items()}
+            enc = norm.get("content-encoding", "identity").lower().strip()
+            if enc not in ("", "identity"):
+                raise ValueError(f"Disallowed Content-Encoding '{enc}' for {url}")
+            if len(raw) > max_bytes:
+                raise ValueError(f"Response exceeds bounded limit ({len(raw)} > {max_bytes})")
+            return status, norm, raw
+        last_err: Exception | None = None
+        for attempt in range(self.max_retries):
+            try:
+                with urlopen(Request(url, headers=headers), timeout=self.timeout) as resp:
+                    norm = {k.lower(): v for k, v in resp.headers.items()}
+                    enc = norm.get("content-encoding", "identity").lower().strip()
+                    if enc not in ("", "identity"):
+                        raise ValueError(f"Disallowed Content-Encoding '{enc}' for {url}")
+                    raw = resp.read(max_bytes + 1)
+                    if len(raw) > max_bytes:
+                        raise ValueError(f"Response exceeds bounded limit (>{max_bytes})")
+                    return resp.status, norm, raw
+            except HTTPError as exc:
+                if exc.code in (429, 500, 502, 503, 504) and attempt + 1 < self.max_retries:
+                    last_err = exc
+                    time.sleep(min(2.0 ** attempt, 8.0))
+                    continue
+                raise
+            except (URLError, TimeoutError, OSError) as exc:
+                last_err = exc
+                if attempt + 1 < self.max_retries:
+                    time.sleep(min(2.0 ** attempt, 8.0))
+                    continue
+                raise
+        raise RuntimeError(f"Exhausted retries for {url}: {last_err}")
+
+    def fetch_index(self, repo: str, rev: str) -> dict[str, str]:
+        base = self._base_url(repo, rev)
+        ck = (repo, rev)
+        if ck in self._index_cache:
+            return self._index_cache[ck]
+        cfile = None
+        if self.cache_dir:
+            cfile = self.cache_dir / f"{repo.replace('/', '__')}_{rev[:12]}_index.json"
+            if cfile.is_file():
+                wm = json.loads(cfile.read_text(encoding="utf-8"))
+                self._index_cache[ck] = wm
+                self.cache_hits += 1
+                return wm
+        status, _, raw = self._http_get(
+            base + "model.safetensors.index.json",
+            {"Accept-Encoding": "identity"},
+            max_bytes=_MAX_INDEX_BYTES,
+        )
+        if status != 200:
+            raise ValueError(f"Unexpected index HTTP status {status} for {repo}@{rev}")
+        wm = json.loads(raw)["weight_map"]
+        self._index_cache[ck] = wm
+        if cfile:
+            atomic_write_json(cfile, wm)
+        return wm
+
+    def fetch_range(self, repo: str, rev: str, shard: str, start: int, size: int) -> bytes:
+        base = self._base_url(repo, rev)
+        if not _SHARD_RE.fullmatch(shard):
+            raise ValueError(f"Unsafe shard filename: {shard}")
+        self._reserve(repo, size)
+        end = start + size - 1
+        status, hdrs, raw = self._http_get(
+            base + shard,
+            {"Range": f"bytes={start}-{end}", "Accept-Encoding": "identity"},
+            max_bytes=size,
+        )
+        if status != 206:
+            raise ValueError(f"Strict HTTP 206 rejected ({status}) for {repo}/{shard}")
+        cr = hdrs.get("content-range", "")
+        if not re.fullmatch(rf"bytes {start}-{end}/\d+", cr):
+            raise ValueError(f"Strict Content-Range rejected '{cr}' for {repo}/{shard}")
+        if len(raw) != size:
+            raise ValueError(f"Range byte length mismatch: {len(raw)} != {size}")
+        return raw
+
+    def fetch_header(self, repo: str, rev: str, shard: str) -> tuple[int, dict[str, Any]]:
+        ck = (repo, rev, shard)
+        if ck in self._header_cache:
+            return self._header_cache[ck]
+        hdr_len = struct.unpack("<Q", self.fetch_range(repo, rev, shard, 0, 8))[0]
+        if not (0 < hdr_len <= _MAX_HEADER_BYTES):
+            raise ValueError(f"Invalid remote header length {hdr_len} for {repo}/{shard}")
+        meta = json.loads(self.fetch_range(repo, rev, shard, 8, hdr_len))
+        val = (hdr_len + 8, meta)
+        self._header_cache[ck] = val
+        return val
+
+    def resolve_remote_shape_dtype(self, repo: str, rev: str, skey: str) -> tuple[list[int], str]:
+        wm = self.fetch_index(repo, rev)
+        shard = wm[skey]
+        _, meta = self.fetch_header(repo, rev, shard)
+        e = meta[skey]
+        return list(e["shape"]), str(e["dtype"])
+
+    def extract_slice(
+        self,
+        repo: str,
+        rev: str,
+        source_key: str,
+        *,
+        row_start: int | None = None,
+        row_count: int | None = None,
+        col_start: int = 0,
+        col_count: int | None = None,
+    ) -> tuple[list[float], list[int], str, list[str], str | None]:
+        wm = self.fetch_index(repo, rev)
+        shard = wm[source_key]
+        off, meta = self.fetch_header(repo, rev, shard)
+        e = meta[source_key]
+        full_shape = list(e["shape"])
+        dt = str(e["dtype"])
+        a, b = e["data_offsets"]
+        width = DTYPE_BYTES.get(dt)
+        if width is None or (b - a) != math.prod(full_shape) * width:
+            raise ValueError(f"Unsupported dtype or byte size mismatch for {repo}/{source_key}")
+        if row_start is not None or row_count is not None:
+            if len(full_shape) != 2 or row_start is None or row_count is None:
+                raise ValueError(f"Invalid row slice request on {source_key}")
+            if not (0 <= row_start < row_start + row_count <= full_shape[0]):
+                raise ValueError(f"Row slice [{row_start}:{row_start + row_count}] out of bounds for {full_shape}")
+            stride = full_shape[1] * width
+            slice_a, slice_b = a + row_start * stride, a + (row_start + row_count) * stride
+            slice_shape = [row_count, full_shape[1]]
+            eff_row_start = row_start
+        else:
+            slice_a, slice_b = a, b
+            slice_shape = list(full_shape)
+            eff_row_start = 0
+
+        raw = self.fetch_range(repo, rev, shard, off + slice_a, slice_b - slice_a)
+        raw_hashes = [sha256_bytes(raw)]
+        scale_key: str | None = None
+
+        if dt in ("F8_E4M3", "F8_E4M3FN"):
+            scale_key = _find_scale_key(wm, source_key)
+            if scale_key is None:
+                raise ValueError(f"Missing FP8 scale tensor for {repo}/{source_key}")
+            s_shard = wm[scale_key]
+            s_off, s_meta = self.fetch_header(repo, rev, s_shard)
+            se = s_meta[scale_key]
+            sa, sb = se["data_offsets"]
+            if (sb - sa) > _MAX_SCALE_BYTES:
+                raise ValueError(f"FP8 scale tensor exceeds bound: {sb - sa}")
+            s_raw = self.fetch_range(repo, rev, s_shard, s_off + sa, sb - sa)
+            raw_hashes.append(sha256_bytes(s_raw))
+            vals = decode_fp8_block_scaled(
+                raw, dt, full_shape, slice_shape, eff_row_start, s_raw, str(se["dtype"]), list(se["shape"])
+            )
+            logical_shape = slice_shape
+        elif dt == "U8" and source_key.endswith((".weight_packed", ".weight")) and len(full_shape) == 2:
+            scale_key = _find_scale_key(wm, source_key)
+            if scale_key is None:
+                raise ValueError(f"Missing MXFP4 scale tensor for {repo}/{source_key}")
+            s_shard = wm[scale_key]
+            s_off, s_meta = self.fetch_header(repo, rev, s_shard)
+            se = s_meta[scale_key]
+            s_full = list(se["shape"])
+            sa, sb = se["data_offsets"]
+            if row_start is not None and row_count is not None:
+                s_stride = s_full[1] * DTYPE_BYTES[str(se["dtype"])]
+                s_raw = self.fetch_range(repo, rev, s_shard, s_off + sa + row_start * s_stride, row_count * s_stride)
+                s_slice_shape = [row_count, s_full[1]]
+            else:
+                if (sb - sa) > _MAX_SCALE_BYTES:
+                    raise ValueError(f"MXFP4 scale tensor exceeds bound: {sb - sa}")
+                s_raw = self.fetch_range(repo, rev, s_shard, s_off + sa, sb - sa)
+                s_slice_shape = s_full
+            raw_hashes.append(sha256_bytes(s_raw))
+            vals, logical_shape = decode_mxfp4_group32(raw, slice_shape, s_raw, s_slice_shape)
+        elif dt in ("BF16", "F16", "F32", "F64"):
+            vals = decode_tensor(raw, dt)
+            logical_shape = slice_shape
+        else:
+            raise ValueError(f"Unsupported remote dtype: {dt}")
+
+        if col_count is not None:
+            if len(logical_shape) != 2:
+                raise ValueError("Column slicing requires 2D tensor")
+            rows, cols = logical_shape
+            if not (0 <= col_start < col_start + col_count <= cols):
+                raise ValueError(f"Col slice [{col_start}:{col_start + col_count}] out of bounds for {logical_shape}")
+            sliced: list[float] = []
+            for r in range(rows):
+                off_r = r * cols + col_start
+                sliced.extend(vals[off_r : off_r + col_count])
+            vals = sliced
+            logical_shape = [rows, col_count]
+
+        return vals, logical_shape, dt, raw_hashes, scale_key
+
+
+# ---------------------------------------------------------------------------
+# Durable disjoint slice allocator and full 27-slot / 56-expansion resolver
+# ---------------------------------------------------------------------------
+class DisjointSliceAllocator:
+    def __init__(self) -> None:
+        self._used: dict[tuple[str, str], list[tuple[int, int, int, int]]] = {}
+        self._full_used: set[tuple[str, str]] = set()
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "full_used": sorted([list(k) for k in self._full_used]),
+            "used": {f"{r}||{k}": [list(x) for x in v] for (r, k), v in sorted(self._used.items())},
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "DisjointSliceAllocator":
+        obj = cls()
+        for item in data.get("full_used", []):
+            obj._full_used.add((item[0], item[1]))
+        for rk, ranges in data.get("used", {}).items():
+            repo, skey = rk.split("||", 1)
+            obj._used[(repo, skey)] = [(int(a), int(b), int(c), int(d)) for a, b, c, d in ranges]
+        return obj
+
+    def reserve(
+        self,
+        repo: str,
+        skey: str,
+        *,
+        row_start: int | None,
+        row_count: int | None,
+        col_start: int = 0,
+        col_count: int | None = None,
+    ) -> None:
+        k = (repo, skey)
+        if row_start is None or row_count is None:
+            if k in self._full_used or self._used.get(k):
+                raise ValueError(f"Duplicate/overlapping full allocation: {repo}:{skey}")
+            self._full_used.add(k)
+            return
+        if k in self._full_used:
+            raise ValueError(f"Tensor already reserved in full: {repo}:{skey}")
+        r0, r1 = row_start, row_start + row_count
+        c0 = col_start
+        c1 = col_start + col_count if col_count is not None else (1 << 30)
+        for er0, er1, ec0, ec1 in self._used.get(k, []):
+            if (r0 < er1 and er0 < r1) and (c0 < ec1 and ec0 < c1):
+                raise ValueError(f"Overlapping slice: {repo}:{skey} [{r0}:{r1},{c0}:{c1}]")
+        self._used.setdefault(k, []).append((r0, r1, c0, c1))
+
+    def try_find_2d(
+        self,
+        repo: str,
+        skey: str,
+        full_shape: list[int],
+        target_rows: int,
+        target_cols: int,
+    ) -> tuple[int, int, int, int] | None:
+        if len(full_shape) != 2 or target_rows > full_shape[0] or target_cols > full_shape[1]:
+            return None
+        k = (repo, skey)
+        if k in self._full_used:
+            return None
+        existing = self._used.get(k, [])
+        r = 0
+        while r + target_rows <= full_shape[0]:
+            conflict_end = -1
+            for er0, er1, ec0, ec1 in existing:
+                if (r < er1 and er0 < r + target_rows) and (0 < ec1 and ec0 < target_cols):
+                    conflict_end = max(conflict_end, er1)
+            if conflict_end == -1:
+                return r, target_rows, 0, target_cols
+            r = conflict_end
+        return None
+
+
+def make_slot_id(layer: int, slot: int, repo: str) -> str:
+    short = repo.split("/")[-1].lower().replace(".", "-").replace("_", "-")
+    return f"{short}::L{layer}P{slot}"
+
+
+def slot_targets(layer: int, slot: int, tensor_shapes: dict[str, tuple[list[int], str]]) -> list[dict[str, Any]]:
+    prefix = f"layers.{layer}.peers.{slot}."
+    skip_suffixes = ("_scale", ".in_bridge.weight", ".out_bridge.weight", ".branch_norm.weight", ".branch_scale", ".gains")
+    out: list[dict[str, Any]] = []
+    for k in sorted(k for k in tensor_shapes if k.startswith(prefix)):
+        rel = k[len(prefix) :]
+        if any(rel.endswith(s) for s in skip_suffixes):
+            continue
+        if rel.startswith(("base.in_bridge", "base.out_bridge", "base.branch_norm", "base.branch_scale")):
+            continue
+        if any(seg in rel for seg in (".in_bridge.", ".out_bridge.", ".branch_norm.")):
+            continue
+        sh, dt = tensor_shapes[k]
+        if rel.endswith("_q"):
+            sk = k[:-2] + "_scale"
+            out.append({"key": k, "scale_key": sk if sk in tensor_shapes else None, "member": rel[:-2], "shape": sh, "dtype": dt})
+        elif rel.endswith(("norm_weight", "weight", "gate", "up", "down", "w1", "w2", "w3")):
+            out.append({"key": k, "scale_key": None, "member": rel, "shape": sh, "dtype": dt})
+    return out
+
+
+def _candidate_keys(wm: dict[str, str], *, is_1d_norm: bool, prefer_layer: int) -> list[str]:
+    norm_re = re.compile(r"(?:^|\.)(?:input_layernorm|post_attention_layernorm|attn_norm|ffn_norm|q_norm|k_norm|norm)\.weight$")
+    proj_re = re.compile(
+        r"(?:^|\.)(?:q_proj|k_proj|v_proj|o_proj|q_a_proj|q_b_proj|wq_a|wq_b|wkv_a|wkv_b|"
+        r"kv_a_proj_with_mqa|kv_b_proj|gate_proj|up_proj|down_proj|in_proj|out_proj|w1|w2|w3)\.weight(?:_packed)?$"
+    )
+    excluded = ("vision", "visual", "audio", "mtp", "projector", "router", "scale", "embed", "lm_head")
+    scored: list[tuple[int, int, str]] = []
+    for k in wm:
+        kl = k.lower()
+        if any(tok in kl for tok in excluded):
+            continue
+        if is_1d_norm and not norm_re.search(kl):
+            continue
+        if not is_1d_norm and not proj_re.search(kl):
+            continue
+        m = re.search(r"(?:layers|blocks)\.(\d+)\.", kl)
+        lnum = int(m.group(1)) if m else 999
+        rank = 0 if ("attn" in kl or "linear_attn" in kl) else (2 if ".experts." in kl else 1)
+        scored.append((rank, abs(lnum - (prefer_layer % 32)), k))
+    scored.sort()
+    return [k for _, _, k in scored]
+
+
+# ---------------------------------------------------------------------------
+# Parent / Candidate verification, provenance repair, and count checks
+# ---------------------------------------------------------------------------
+def verify_parent(parent_dir: Path, expected_parent_sha: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, str], dict[str, tuple[list[int], str]]]:
+    root = Path(parent_dir)
+    mp = root / "provenance_manifest.json"
+    if sha256_file(mp) != expected_parent_sha:
+        raise ValueError(f"Wrong immutable parent SHA-256: {sha256_file(mp)} != {expected_parent_sha}")
+    manifest = json.loads(mp.read_text(encoding="utf-8"))
+    for fname, dig in {
+        **manifest["shard_sha256"],
+        "config.json": manifest["config_sha256"],
+        "model.safetensors.index.json": manifest["index_sha256"],
+        "tokenizer.json": manifest["tokenizer_file_sha256"],
+    }.items():
+        if Path(fname).name != fname or not re.fullmatch(r"[a-f0-9]{64}", dig):
+            raise ValueError(f"Unsafe manifest entry: {fname}")
+        fpath = root / fname
+        if fpath.is_symlink() or not fpath.is_file() or sha256_file(fpath) != dig:
+            raise ValueError(f"Parent integrity failed: {fname}")
+    cfg = json.loads((root / "config.json").read_text(encoding="utf-8"))
+    idx = json.loads((root / "model.safetensors.index.json").read_text(encoding="utf-8"))["weight_map"]
+    shapes: dict[str, tuple[list[int], str]] = {}
+    for shard in manifest["shard_sha256"]:
+        _, meta = parse_safetensors_header(root / shard)
+        for k, e in meta.items():
+            if k == "__metadata__":
+                continue
+            if k in shapes or idx.get(k) != shard:
+                raise ValueError(f"Parent index mismatch on {k}")
+            shapes[k] = (list(e["shape"]), str(e["dtype"]))
+    if set(shapes) != set(idx):
+        raise ValueError("Parent tensor set mismatch")
+    return manifest, cfg, idx, shapes
+
+
+def compute_semantic_counts(tensor_shapes: dict[str, tuple[list[int], str]]) -> tuple[dict[str, int], int, int]:
+    trainable = 0
+    frozen = 0
+    scale_meta = 0
+    for k, (sh, _) in tensor_shapes.items():
+        n = math.prod(sh)
+        if k.endswith("_scale"):
+            scale_meta += n
+        elif k.endswith("_q"):
+            frozen += n
+        else:
+            trainable += n
+    return {"total": trainable + frozen, "trainable": trainable, "frozen": frozen}, scale_meta, trainable + frozen + scale_meta
+
+
+def repair_config(parent_cfg: dict[str, Any], slot_receipts: list[dict[str, Any]]) -> tuple[dict[str, Any], list[str]]:
+    cfg = copy.deepcopy(parent_cfg)
+    by_coord = {(r["layer"], r["slot"]): r for r in slot_receipts}
+    old_exp = cfg.get("peer_expansion", {})
+    new_exp: dict[str, list[dict[str, Any]]] = {}
+    slot_ids: list[str] = []
+
+    for l_idx, specs in enumerate(cfg["layer_peer_specs"]):
+        for s_idx, spec in enumerate(specs):
+            rec = by_coord[(l_idx, s_idx)]
+            repo = rec["target_repo"]
+            rev = rec["target_revision"]
+            if APPROVED_SOURCES.get(repo) != rev:
+                raise ValueError(f"Unapproved/unpinned source in slot ({l_idx},{s_idx}): {repo}@{rev}")
+            orig_repo = spec["repo"]
+            sid = rec["slot_id"]
+            spec["slot_id"] = sid
+            spec["repo"] = repo
+            spec["revision"] = rev
+            spec["source_license"] = SOURCE_LICENSE_NOTICES[repo]["license"]
+            spec["migrated_from_repo"] = orig_repo
+            spec["migration_action"] = rec["action"]
+            slot_ids.append(sid)
+
+            blocks = old_exp.get(orig_repo, [])
+            if blocks:
+                rebound = []
+                for b in blocks:
+                    nb = copy.deepcopy(b)
+                    nb["slot_id"] = sid
+                    nb["repo"] = repo
+                    nb["revision"] = rev
+                    nb["migrated_from_repo"] = orig_repo
+                    nb["migration_action"] = rec["action"]
+                    rebound.append(nb)
+                new_exp[sid] = rebound
+
+    if len(slot_ids) != len(set(slot_ids)):
+        raise ValueError("Duplicate slot_id in repaired config")
+    cfg["schema"] = CHECKPOINT_SCHEMA
+    cfg["source_backbone"] = None
+    cfg["peer_ids"] = list(slot_ids)
+    cfg["peer_expansion"] = new_exp
+    cfg["four_source_migration"] = {
+        "schema": MIGRATION_SCHEMA,
+        "approved_sources": dict(APPROVED_SOURCES),
+        "license_notices": copy.deepcopy(SOURCE_LICENSE_NOTICES),
+        "identity_key": "slot_id",
+        "excluded_sources_removed": True,
+        "expected_counts": dict(EXPECTED_COUNTS),
+        "expected_physical_elements": EXPECTED_PHYSICAL_ELEMENTS,
+    }
+    return cfg, slot_ids
+
+
+def verify_candidate(cand_dir: Path, expected_parent_sha: str, *, strict_counts: bool = True) -> dict[str, Any]:
+    root = Path(cand_dir)
+    mp = root / "provenance_manifest.json"
+    manifest = json.loads(mp.read_text(encoding="utf-8"))
+    if manifest.get("source_backbone") is not None:
+        raise ValueError("Candidate must have source_backbone=None")
+    if manifest.get("parent_provenance_sha256") != expected_parent_sha:
+        raise ValueError("Candidate parent provenance mismatch")
+    for fname, dig in {
+        **manifest["shard_sha256"],
+        "config.json": manifest["config_sha256"],
+        "model.safetensors.index.json": manifest["index_sha256"],
+        "tokenizer.json": manifest["tokenizer_file_sha256"],
+    }.items():
+        fp = root / fname
+        if fp.is_symlink() or not fp.is_file() or sha256_file(fp) != dig:
+            raise ValueError(f"Candidate integrity failure: {fname}")
+
+    cfg = json.loads((root / "config.json").read_text(encoding="utf-8"))
+    slot_ids: list[str] = []
+    for lspecs in cfg["layer_peer_specs"]:
+        for spec in lspecs:
+            if APPROVED_SOURCES.get(spec["repo"]) != spec["revision"]:
+                raise ValueError(f"Excluded/unpinned slot source: {spec['repo']}@{spec['revision']}")
+            slot_ids.append(spec["slot_id"])
+    if len(slot_ids) != len(set(slot_ids)):
+        raise ValueError("Duplicate slot_id in candidate config")
+    if list(manifest["peer_ids"]) != slot_ids or list(cfg.get("peer_ids", [])) != slot_ids:
+        raise ValueError("Candidate peer_ids routing order mismatch")
+
+    exp_count = 0
+    for owner, blocks in cfg.get("peer_expansion", {}).items():
+        if owner not in slot_ids:
+            raise ValueError(f"Orphan expansion owner: {owner}")
+        for b in blocks:
+            if b.get("slot_id") != owner or APPROVED_SOURCES.get(b["repo"]) != b["revision"]:
+                raise ValueError(f"Invalid expansion provenance: {owner}")
+            exp_count += 1
+
+    idx = json.loads((root / "model.safetensors.index.json").read_text(encoding="utf-8"))["weight_map"]
+    shapes: dict[str, tuple[list[int], str]] = {}
+    for shard in manifest["shard_sha256"]:
+        _, meta = parse_safetensors_header(root / shard)
+        for k, e in meta.items():
+            if k == "__metadata__":
+                continue
+            if idx.get(k) != shard:
+                raise ValueError(f"Shard/index mismatch: {k}")
+            shapes[k] = (list(e["shape"]), str(e["dtype"]))
+    if set(shapes) != set(idx):
+        raise ValueError("Candidate tensor inventory mismatch")
+
+    sem_counts, scale_meta, physical = compute_semantic_counts(shapes)
+    router_checks = 0
+    for l_idx, lspecs in enumerate(cfg["layer_peer_specs"]):
+        rkey = f"layers.{l_idx}.router.weight"
+        if rkey in shapes:
+            rsh = shapes[rkey][0]
+            if len(rsh) != 2 or rsh[0] != len(lspecs):
+                raise ValueError(f"Router shape mismatch on {rkey}: {rsh} vs {len(lspecs)}")
+            router_checks += 1
+
+    if strict_counts:
+        if len(slot_ids) != EXPECTED_SLOTS or exp_count != EXPECTED_EXPANSIONS:
+            raise ValueError(f"Topology mismatch: slots={len(slot_ids)}, expansions={exp_count}")
+        if len(shapes) != EXPECTED_TENSOR_COUNT or physical != EXPECTED_PHYSICAL_ELEMENTS:
+            raise ValueError(f"Physical mismatch: tensors={len(shapes)}, elements={physical}")
+        if sem_counts != EXPECTED_COUNTS or scale_meta != EXPECTED_QUANT_SCALE_METADATA:
+            raise ValueError(f"Semantic count mismatch: {sem_counts}, scale_meta={scale_meta}")
+
+    return {
+        "status": "CANDIDATE_INTEGRITY_VERIFIED",
+        "candidate_path": str(root),
+        "candidate_manifest_sha256": sha256_file(mp),
+        "parent_sha256": expected_parent_sha,
+        "slot_count": len(slot_ids),
+        "expansion_block_count": exp_count,
+        "tensor_count": len(shapes),
+        "physical_elements": physical,
+        "quant_scale_metadata": scale_meta,
+        "semantic_counts": sem_counts,
+        "expected_semantic_counts": dict(EXPECTED_COUNTS),
+        "router_layers_verified": router_checks,
+        "approved_sources_only": True,
+        "promoted": False,
+    }
+
+
+# ---------------------------------------------------------------------------
+# End-to-end execution modes (standalone, zero repo checkout required)
+# ---------------------------------------------------------------------------
+def run_migration(
+    *,
+    mode: str,
+    parent_dir: Path,
+    stage_dir: Path,
+    publish_dir: Path,
+    byte_budget: int = 256 * 1024 * 1024,
+    max_slots: int | None = None,
+    expected_parent_sha: str = PARENT_SHA256,
+    strict_counts: bool = True,
+    fetcher: Callable[[str, dict[str, str], int], tuple[int, dict[str, str], bytes]] | None = None,
+) -> dict[str, Any]:
+    # Always verify stdlib codec invariants before any work.
+    assert decode_tensor(bytes.fromhex("803f"), "BF16") == [1.0]
+    assert decode_tensor(bytes([0x38, 0xB8, 0x01]), "F8_E4M3") == [1.0, -1.0, 2.0 ** -9]
+    assert decode_tensor(bytes([127, 128]), "F8_E8M0") == [1.0, 2.0]
+    assert quantize_int8_per_channel([1.0, -1.0], [2])[0] == bytes([127, 129])
+
+    if mode == "verify_only":
+        return verify_candidate(publish_dir, expected_parent_sha, strict_counts=strict_counts)
+
+    if mode == "rollback":
+        cand = Path(publish_dir).resolve()
+        parent = Path(parent_dir).resolve()
+        if cand == parent or parent in cand.parents or cand in parent.parents:
+            raise ValueError("Refusing rollback: candidate overlaps immutable parent")
+        if cand.exists():
+            rp = cand / "migration_receipt.json"
+            if rp.is_file() and json.loads(rp.read_text(encoding="utf-8")).get("promoted") is True:
+                raise RuntimeError("Refusing rollback of promoted checkpoint")
+            shutil.rmtree(cand)
+        psha = sha256_file(parent / "provenance_manifest.json")
+        if psha != expected_parent_sha:
+            raise RuntimeError("Immutable parent digest changed after rollback")
+        return {"status": "ROLLBACK_COMPLETE", "removed_candidate": str(cand), "parent_sha256": psha, "parent_intact": True}
+
+    parent_manifest, parent_cfg, parent_idx, parent_shapes = verify_parent(parent_dir, expected_parent_sha)
+    sem_counts, scale_meta, physical = compute_semantic_counts(parent_shapes)
+
+    if mode == "dry_run_plan":
+        total_slots = sum(len(ls) for ls in parent_cfg["layer_peer_specs"])
+        preserved = sum(
+            1
+            for ls in parent_cfg["layer_peer_specs"]
+            for s in ls
+            if s["repo"] == PRESERVED_SOURCE_REPO and s.get("revision") == APPROVED_SOURCES[PRESERVED_SOURCE_REPO]
+        )
+        return {
+            "status": "DRY_RUN_PLAN_OK",
+            "parent_sha256": expected_parent_sha,
+            "total_slots": total_slots,
+            "preserved_slots": preserved,
+            "replaced_slots": total_slots - preserved,
+            "total_expansions": sum(len(v) for v in parent_cfg.get("peer_expansion", {}).values()),
+            "tensor_count": len(parent_shapes),
+            "physical_elements": physical,
+            "quant_scale_metadata": scale_meta,
+            "semantic_counts": sem_counts,
+            "promoted": False,
+        }
+
+    def _publish_from_stage() -> dict[str, Any]:
+        publish_dir.parent.mkdir(parents=True, exist_ok=True)
+        if publish_dir.exists() or publish_dir.is_symlink():
+            raise FileExistsError(f"Immutable publish destination exists: {publish_dir}")
+        sm = json.loads((stage_dir / "stage_manifest.json").read_text(encoding="utf-8"))
+        if sm.get("parent_sha256") != expected_parent_sha:
+            raise ValueError("Stage manifest parent_sha256 mismatch")
+        if sm.get("status") != "STAGE_COMPLETE_READY_TO_PUBLISH":
+            raise ValueError(f"Stage not complete for publish: {sm.get('status')}")
+
+        overlay_map: dict[str, tuple[list[int], str, bytes]] = {}
+        ov_cache: dict[Path, tuple[int, dict[str, Any]]] = {}
+        for oname, osha in sm["overlays"].items():
+            if Path(oname).name != oname:
+                raise ValueError(f"Unsafe overlay name: {oname}")
+            op = stage_dir / oname
+            if sha256_file(op) != osha:
+                raise ValueError(f"Overlay checksum mismatch: {oname}")
+            _, ometa = parse_safetensors_header(op)
+            for k in ometa:
+                if k == "__metadata__":
+                    continue
+                if k in overlay_map:
+                    raise ValueError(f"Duplicate tensor across overlays: {k}")
+                overlay_map[k] = read_local_tensor(op, k, ov_cache)
+
+        repaired_cfg, slot_ids = repair_config(parent_cfg, sm["slot_receipts"])
+        tmp_dir = Path(tempfile.mkdtemp(prefix=f".candidate-{uuid.uuid4().hex[:8]}-", dir=publish_dir.parent))
+        try:
+            pcache: dict[Path, tuple[int, dict[str, Any]]] = {}
+            new_shards: dict[str, str] = {}
+            new_wmap: dict[str, str] = {}
+            total_bytes = 0
+            replaced_keys = 0
+            for sname in sorted(parent_manifest["shard_sha256"]):
+                src = parent_dir / sname
+                _, meta = parse_safetensors_header(src)
+                st_out: dict[str, tuple[list[int], str, bytes]] = {}
+                for k in sorted(meta):
+                    if k == "__metadata__":
+                        continue
+                    if k in overlay_map:
+                        sh, dt, raw = overlay_map[k]
+                        replaced_keys += 1
+                    else:
+                        sh, dt, raw = read_local_tensor(src, k, pcache)
+                    st_out[k] = (sh, dt, raw)
+                    total_bytes += len(raw)
+                    new_wmap[k] = sname
+                new_shards[sname] = write_safetensors_file(tmp_dir / sname, st_out, metadata={"format": "pt", "schema": MIGRATION_SCHEMA}, verify_readback=True)
+
+            if set(new_wmap) != set(parent_idx):
+                raise ValueError("Candidate tensor set diverged from parent")
+            idx_sha = atomic_write_json(tmp_dir / "model.safetensors.index.json", {"metadata": {"total_size": total_bytes, "migration_schema": MIGRATION_SCHEMA}, "weight_map": new_wmap})
+            cfg_sha = atomic_write_json(tmp_dir / "config.json", repaired_cfg)
+            shutil.copy2(parent_dir / "tokenizer.json", tmp_dir / "tokenizer.json")
+            tok_sha = sha256_file(tmp_dir / "tokenizer.json")
+            if tok_sha != parent_manifest["tokenizer_file_sha256"]:
+                raise ValueError("Tokenizer checksum changed during publish")
+
+            cand_manifest = {
+                "schema": CHECKPOINT_SCHEMA,
+                "migration_schema": MIGRATION_SCHEMA,
+                "source_backbone": None,
+                "parent_provenance_sha256": expected_parent_sha,
+                "peer_count": len(slot_ids),
+                "peer_ids": list(slot_ids),
+                "approved_sources": dict(APPROVED_SOURCES),
+                "license_notices": copy.deepcopy(SOURCE_LICENSE_NOTICES),
+                "tensor_count": len(new_wmap),
+                "payload_bytes": total_bytes,
+                "shard_sha256": new_shards,
+                "index_sha256": idx_sha,
+                "config_sha256": cfg_sha,
+                "tokenizer_file_sha256": tok_sha,
+                "expected_counts": dict(EXPECTED_COUNTS),
+                "expected_physical_elements": EXPECTED_PHYSICAL_ELEMENTS,
+                "extra_provenance": {
+                    "replaced_tensor_count": replaced_keys,
+                    "replaced_coefficients": sm.get("replaced_coefficients", 0),
+                    "preserved_coefficients": sm.get("preserved_coefficients", 0),
+                    "bytes_downloaded": sm.get("bytes_downloaded", 0),
+                    "promoted": False,
+                },
+            }
+            m_sha = atomic_write_json(tmp_dir / "provenance_manifest.json", cand_manifest)
+            atomic_write_json(tmp_dir / "migration_receipt.json", {"status": "CANDIDATE_PUBLISHED_UNPROMOTED", "candidate_manifest_sha256": m_sha, "parent_sha256": expected_parent_sha, "promoted": False})
+            os.replace(tmp_dir, publish_dir)
+            return verify_candidate(publish_dir, expected_parent_sha, strict_counts=strict_counts)
+        finally:
+            if tmp_dir.exists():
+                shutil.rmtree(tmp_dir)
+
+    if mode == "publish_only":
+        return _publish_from_stage()
+
+    # Phase A: durable, resumable extraction for ALL 27 slots and ALL 56 expansion blocks.
+    if mode not in ("extract_only", "extract_and_try_publish"):
+        raise ValueError(f"Unsupported mode: {mode}")
+
+    stage_dir.mkdir(parents=True, exist_ok=True)
+    alloc_path = stage_dir / "allocator_state.json"
+    if alloc_path.is_file():
+        allocator = DisjointSliceAllocator.from_dict(json.loads(alloc_path.read_text(encoding="utf-8")))
+    else:
+        allocator = DisjointSliceAllocator()
+
+    # Determine which live-verified anchors match this parent's exact shapes.
+    active_anchors: dict[tuple[int, int], tuple[str, list[tuple[str, str, int | None, int | None]]]] = {}
+    for (al, asl), (arepo, items) in VERIFIED_ANCHORS.items():
+        if al >= len(parent_cfg["layer_peer_specs"]) or asl >= len(parent_cfg["layer_peer_specs"][al]):
+            continue
+        tmap = {t["member"]: t for t in slot_targets(al, asl, parent_shapes)}
+        if all(
+            (m in tmap) and (rc is None or (len(tmap[m]["shape"]) == 2 and tmap[m]["shape"][0] == rc))
+            for m, _, _, rc in items
+        ):
+            active_anchors[(al, asl)] = (arepo, items)
+
+    extractor = StrictHFExtractor(
+        budget_bytes=byte_budget,
+        cache_dir=stage_dir / "_hf_cache",
+        fetcher=fetcher,
+    )
+    remote_indices = {r: extractor.fetch_index(r, rev) for r, rev in APPROVED_SOURCES.items()}
+    lcache: dict[Path, tuple[int, dict[str, Any]]] = {}
+
+    slot_receipts: list[dict[str, Any]] = []
+    overlays: dict[str, str] = {}
+    errors: list[dict[str, Any]] = []
+    replaced_coeffs = 0
+    preserved_coeffs = 0
+    total_slots = 0
+    processed_this_run = 0
+    total_expansions = 0
+    old_exp = parent_cfg.get("peer_expansion", {})
+
+    for l_idx, lspecs in enumerate(parent_cfg["layer_peer_specs"]):
+        for s_idx, spec in enumerate(lspecs):
+            total_slots += 1
+            orig_repo = spec["repo"]
+            orig_rev = str(spec.get("revision", ""))
+            total_expansions += len(old_exp.get(orig_repo, []))
+            is_preserved = orig_repo == PRESERVED_SOURCE_REPO and orig_rev == APPROVED_SOURCES[PRESERVED_SOURCE_REPO]
+            target_repo = (
+                PRESERVED_SOURCE_REPO
+                if is_preserved
+                else (active_anchors[(l_idx, s_idx)][0] if (l_idx, s_idx) in active_anchors else ORIGINAL_REPO_TO_APPROVED.get(orig_repo, REPLACEMENT_SOURCE_ORDER[(l_idx * 9 + s_idx) % 3]))
+            )
+            target_rev = APPROVED_SOURCES[target_repo]
+            sid = make_slot_id(l_idx, s_idx, target_repo)
+            targets = slot_targets(l_idx, s_idx, parent_shapes)
+
+            if is_preserved:
+                c = sum(math.prod(t["shape"]) for t in targets)
+                preserved_coeffs += c
+                slot_receipts.append({
+                    "slot_id": sid, "layer": l_idx, "slot": s_idx, "action": "PRESERVE",
+                    "original_repo": orig_repo, "target_repo": target_repo, "target_revision": target_rev,
+                    "coefficients": c, "expansion_blocks": len(old_exp.get(orig_repo, [])),
+                    "status": "PRESERVED_COMPATIBLE",
+                })
+                continue
+
+            oname = f"overlay_L{l_idx}_P{s_idx}.safetensors"
+            rname = f"overlay_L{l_idx}_P{s_idx}.receipt.json"
+            op = stage_dir / oname
+            rp = stage_dir / rname
+
+            # Durable cross-job resume check
+            if op.is_file() and rp.is_file():
+                prev = json.loads(rp.read_text(encoding="utf-8"))
+                if prev.get("parent_sha256") == expected_parent_sha and prev.get("status") == "STAGED_VERIFIED" and sha256_file(op) == prev.get("overlay_sha256"):
+                    overlays[oname] = prev["overlay_sha256"]
+                    replaced_coeffs += int(prev.get("replaced_coefficients", 0))
+                    slot_receipts.append(prev)
+                    continue
+
+            if max_slots is not None and processed_this_run >= max_slots:
+                slot_receipts.append({
+                    "slot_id": sid, "layer": l_idx, "slot": s_idx, "action": "REPLACE",
+                    "original_repo": orig_repo, "target_repo": target_repo, "target_revision": target_rev,
+                    "status": "PENDING_NEXT_JOB",
+                })
+                continue
+            processed_this_run += 1
+
+            anchor_map = (
+                {m: (sk, rs, rc) for m, sk, rs, rc in active_anchors[(l_idx, s_idx)][1]}
+                if (l_idx, s_idx) in active_anchors
+                else {}
+            )
+            overlay_tensors: dict[str, tuple[list[int], str, bytes]] = {}
+            trecords: dict[str, dict[str, Any]] = {}
+            slot_errs: list[str] = []
+            pending_reservations: list[tuple[str, str, int | None, int | None, int, int | None]] = []
+
+            for t_idx, t in enumerate(targets):
+                try:
+                    tkey, tsk, mname, tshape, tdt = t["key"], t["scale_key"], t["member"], t["shape"], t["dtype"]
+                    skey: str | None = None
+                    rs: int | None = None
+                    rc: int | None = None
+                    cs = 0
+                    cc: int | None = None
+                    is_anchor = False
+
+                    if mname in anchor_map:
+                        skey, rs, rc = anchor_map[mname]
+                        allocator.reserve(target_repo, skey, row_start=rs, row_count=rc)
+                        pending_reservations.append((target_repo, skey, rs, rc, 0, None))
+                        is_anchor = True
+                    else:
+                        wm = remote_indices[target_repo]
+                        is_1d = len(tshape) == 1
+                        for cand in _candidate_keys(wm, is_1d_norm=is_1d, prefer_layer=l_idx * 11 + s_idx * 3 + t_idx)[:64]:
+                            try:
+                                rsh, rdt = extractor.resolve_remote_shape_dtype(target_repo, target_rev, cand)
+                            except Exception:
+                                continue
+                            if is_1d:
+                                if rsh == tshape and rdt in ("BF16", "F16", "F32"):
+                                    try:
+                                        allocator.reserve(target_repo, cand, row_start=None, row_count=None)
+                                    except ValueError:
+                                        continue
+                                    skey = cand
+                                    pending_reservations.append((target_repo, cand, None, None, 0, None))
+                                    break
+                            else:
+                                if len(rsh) != 2 or rdt not in ("BF16", "F16", "F32", "F8_E4M3", "F8_E4M3FN", "U8"):
+                                    continue
+                                logical_full = [rsh[0], rsh[1] * 2] if (rdt == "U8" and cand.endswith((".weight_packed", ".weight"))) else list(rsh)
+                                found = allocator.try_find_2d(target_repo, cand, logical_full, tshape[0], tshape[1])
+                                if found is None:
+                                    continue
+                                frs, frc, fcs, fcc = found
+                                allocator.reserve(target_repo, cand, row_start=frs, row_count=frc, col_start=fcs, col_count=fcc)
+                                skey, rs, rc, cs = cand, frs, frc, fcs
+                                cc = None if (fcs == 0 and fcc == logical_full[1]) else fcc
+                                pending_reservations.append((target_repo, cand, frs, frc, fcs, fcc))
+                                break
+                    if skey is None:
+                        raise ValueError(f"No compatible disjoint slice found in {target_repo} for {tkey} {tshape}")
+
+                    vals, lshape, src_dt, raw_hashes, scale_used = extractor.extract_slice(
+                        target_repo, target_rev, skey, row_start=rs, row_count=rc, col_start=cs, col_count=cc
+                    )
+                    if lshape != tshape:
+                        raise ValueError(f"Decoded shape {lshape} != target {tshape} for {tkey}")
+                    old_sh, old_dt, old_raw = read_local_tensor(parent_dir / parent_idx[tkey], tkey, lcache)
+                    if old_sh != tshape or old_dt != tdt:
+                        raise ValueError(f"Parent tensor schema drift on {tkey}")
+
+                    if tdt == "I8" and tsk is not None:
+                        q_raw, s_raw, s_shape = quantize_int8_per_channel(vals, tshape)
+                        old_ssh, old_sdt, old_sraw = read_local_tensor(parent_dir / parent_idx[tsk], tsk, lcache)
+                        if old_ssh != s_shape or old_sdt != "F32":
+                            raise ValueError(f"Scale schema drift on {tsk}")
+                        if sha256_bytes(old_raw) == sha256_bytes(q_raw):
+                            raise ValueError(f"No physical weight replacement on {tkey}")
+                        overlay_tensors[tkey] = (tshape, "I8", q_raw)
+                        overlay_tensors[tsk] = (s_shape, "F32", s_raw)
+                        trecords[tkey] = {
+                            "old_sha256": sha256_bytes(old_raw), "new_sha256": sha256_bytes(q_raw),
+                            "shape": tshape, "dtype": "I8", "source_repo": target_repo,
+                            "source_revision": target_rev, "source_key": skey, "source_dtype": src_dt,
+                            "scale_key": scale_used, "row_start": rs, "row_count": rc,
+                            "col_start": cs, "col_count": cc, "source_raw_sha256": raw_hashes,
+                            "is_anchor": is_anchor,
+                        }
+                        trecords[tsk] = {
+                            "old_sha256": sha256_bytes(old_sraw), "new_sha256": sha256_bytes(s_raw),
+                            "shape": s_shape, "dtype": "F32",
+                        }
+                    else:
+                        enc_raw = encode_float_tensor(vals, tdt)
+                        if sha256_bytes(old_raw) == sha256_bytes(enc_raw):
+                            raise ValueError(f"No physical weight replacement on {tkey}")
+                        overlay_tensors[tkey] = (tshape, tdt, enc_raw)
+                        trecords[tkey] = {
+                            "old_sha256": sha256_bytes(old_raw), "new_sha256": sha256_bytes(enc_raw),
+                            "shape": tshape, "dtype": tdt, "source_repo": target_repo,
+                            "source_revision": target_rev, "source_key": skey, "source_dtype": src_dt,
+                            "scale_key": scale_used, "row_start": rs, "row_count": rc,
+                            "col_start": cs, "col_count": cc, "source_raw_sha256": raw_hashes,
+                            "is_anchor": is_anchor,
+                        }
+                except Exception as exc:
+                    slot_errs.append(f"{t['key']}: {type(exc).__name__}: {exc}")
+
+            if slot_errs:
+                errors.append({"slot_id": sid, "errors": slot_errs})
+                slot_receipts.append({
+                    "slot_id": sid, "layer": l_idx, "slot": s_idx, "action": "REPLACE",
+                    "original_repo": orig_repo, "target_repo": target_repo, "target_revision": target_rev,
+                    "status": "FAILED", "errors": slot_errs,
+                })
+                continue
+
+            osha = write_safetensors_file(op, overlay_tensors, verify_readback=True)
+            rc_val = sum(math.prod(t["shape"]) for t in targets)
+            rec = {
+                "slot_id": sid, "layer": l_idx, "slot": s_idx, "action": "REPLACE",
+                "original_repo": orig_repo, "target_repo": target_repo, "target_revision": target_rev,
+                "parent_sha256": expected_parent_sha, "overlay_file": oname, "overlay_sha256": osha,
+                "replaced_coefficients": rc_val, "expansion_blocks": len(old_exp.get(orig_repo, [])),
+                "tensor_records": trecords, "status": "STAGED_VERIFIED",
+            }
+            # Persist receipt and durable allocator state atomically after every completed slot.
+            atomic_write_json(rp, rec)
+            atomic_write_json(alloc_path, allocator.to_dict())
+            overlays[oname] = osha
+            replaced_coeffs += rc_val
+            slot_receipts.append(rec)
+
+    if sha256_file(parent_dir / "provenance_manifest.json") != expected_parent_sha:
+        raise RuntimeError("Immutable parent manifest changed during extraction")
+
+    pending_count = sum(1 for r in slot_receipts if r.get("status") == "PENDING_NEXT_JOB")
+    complete = (len(errors) == 0 and pending_count == 0)
+    status = "STAGE_COMPLETE_READY_TO_PUBLISH" if complete else ("STAGE_IN_PROGRESS_RESUMABLE" if (len(errors) == 0 and pending_count > 0) else "STAGE_PARTIAL_OR_BLOCKED")
+    stage_manifest = {
+        "schema": MIGRATION_SCHEMA,
+        "status": status,
+        "parent_sha256": expected_parent_sha,
+        "stage_dir": str(stage_dir),
+        "total_slots": total_slots,
+        "total_expansion_blocks": total_expansions,
+        "pending_slots": pending_count,
+        "overlays": overlays,
+        "replaced_coefficients": replaced_coeffs,
+        "preserved_coefficients": preserved_coeffs,
+        "bytes_downloaded": extractor.used_bytes,
+        "byte_budget": byte_budget,
+        "http_requests": extractor.requests,
+        "cache_hits": extractor.cache_hits,
+        "per_repo_bytes": extractor.per_repo_bytes,
+        "slot_receipts": slot_receipts,
+        "errors": errors,
+        "original_checkpoint_writes": 0,
+        "promoted": False,
+    }
+    atomic_write_json(stage_dir / "stage_manifest.json", stage_manifest)
+
+    if mode == "extract_only" or not complete:
+        return stage_manifest
+    try:
+        pub = _publish_from_stage()
+        return {"status": "EXTRACTED_AND_PUBLISHED", "stage_status": status, "publish": pub, "promoted": False}
+    except PermissionError as exc:
+        return {
+            "status": "STAGE_COMPLETE_PUBLISH_BLOCKED_EACCES",
+            "stage_dir": str(stage_dir),
+            "stage_manifest": str(stage_dir / "stage_manifest.json"),
+            "publish_dir": str(publish_dir),
+            "error": str(exc),
+            "next_step": "Run mode=publish_only using the dedicated checkpoint-sync writer identity.",
+            "promoted": False,
+        }
+
+
+def _emit(payload: dict[str, Any]) -> None:
     text = json.dumps(payload, separators=(",", ":"), sort_keys=True)
     try:
         dbutils.notebook.exit(text)  # type: ignore[name-defined]
@@ -156,313 +1441,53 @@ def _emit(payload: dict) -> None:
         print(text)
 
 
-# Prefer importing the repository package when running from a checkout;
-# otherwise fall back to the embedded stdlib implementation below.
-def _try_import_package():
-    for cand in (Path.cwd(), Path(__file__).resolve().parents[2] if "__file__" in globals() else Path.cwd()):
-        if (cand / "vincent" / "four_source_migration" / "__init__.py").is_file():
-            if str(cand) not in sys.path:
-                sys.path.insert(0, str(cand))
-            import vincent.four_source_migration as fsm
-            return fsm
-    return None
+def _main() -> None:
+    parent_path = Path(os.environ.get("VINCENT_PARENT_PATH", "/Volumes/workspace/default/vincent_parent_readonly/native_sampled_recovery_v9b"))
+    stage_dir = Path(os.environ.get("VINCENT_STAGE_DIR", "/Volumes/workspace/default/vincent_checkpoint_sync/_staging/four_source_v1"))
+    publish_base = Path(os.environ.get("VINCENT_PUBLISH_BASE", "/Volumes/workspace/default/vincent_checkpoint_sync"))
+    publish_dir = Path(os.environ.get("VINCENT_PUBLISH_DIR", str(publish_base / f"candidate-four-source-{uuid.uuid4().hex[:12]}")))
+    mode = os.environ.get("VINCENT_MIGRATION_MODE", "extract_and_try_publish")
+    byte_budget = int(os.environ.get("VINCENT_RANGE_BYTE_BUDGET", str(256 * 1024 * 1024)))
+    max_slots_raw = os.environ.get("VINCENT_MAX_SLOTS", "").strip()
+    max_slots = int(max_slots_raw) if max_slots_raw else None
+    expected_parent_sha = os.environ.get("VINCENT_EXPECTED_PARENT_SHA", PARENT_SHA256)
+    strict_counts = os.environ.get("VINCENT_STRICT_V9B_COUNTS", "1") != "0"
 
-
-def _run_with_package(fsm) -> dict:
-    if MODE == "dry_run_plan":
-        manifest, cfg, idx, shapes = fsm.verify_parent_checkpoint(PARENT_PATH)
-        plans, summary = fsm.build_migration_plan(cfg, shapes)
-        return {"status": "DRY_RUN_PLAN_OK", "parent_sha256": PARENT_SHA256, "summary": summary, "promoted": False}
-    if MODE == "verify_only":
-        return fsm.verify_candidate_checkpoint(PUBLISH_DIR)
-    if MODE == "rollback":
-        return fsm.rollback_candidate(PUBLISH_DIR, PARENT_PATH)
-    if MODE == "publish_only":
-        return fsm.assemble_and_publish(PARENT_PATH, STAGE_DIR, PUBLISH_DIR)
-    ext = fsm.PinnedHFExtractor(budget_bytes=BYTE_BUDGET, cache_dir=STAGE_DIR / "_hf_cache")
-    stage = fsm.extract_to_stage(PARENT_PATH, STAGE_DIR, ext, max_slots=MAX_SLOTS, resume=True)
-    if MODE == "extract_only":
-        return stage
-    if stage["status"] != "STAGE_COMPLETE_READY_TO_PUBLISH":
-        return stage
     try:
-        pub = fsm.assemble_and_publish(PARENT_PATH, STAGE_DIR, PUBLISH_DIR)
-        return {"status": "EXTRACTED_AND_PUBLISHED", "stage": stage["status"], "publish": pub, "promoted": False}
-    except PermissionError as exc:
-        return {
-            "status": "STAGE_COMPLETE_PUBLISH_BLOCKED_EACCES",
-            "stage_dir": str(STAGE_DIR),
-            "stage_manifest": str(STAGE_DIR / "stage_manifest.json"),
-            "publish_dir": str(PUBLISH_DIR),
-            "error": str(exc),
-            "next_step": "Run publish_only using the dedicated checkpoint-sync writer identity.",
-            "promoted": False,
-        }
-
-
-# --- Embedded standalone pure-stdlib engine (for detached Databricks execution) ---
-def _decode(raw: bytes, dt: str) -> list[float]:
-    if dt == "BF16":
-        return [struct.unpack("<f", b"\x00\x00" + raw[i : i + 2])[0] for i in range(0, len(raw), 2)]
-    if dt == "F16":
-        return [v[0] for v in struct.iter_unpack("<e", raw)]
-    if dt == "F32":
-        return [v[0] for v in struct.iter_unpack("<f", raw)]
-    if dt in ("F8_E4M3", "F8_E4M3FN"):
-        return [float("nan") if (x & 127) == 127 else (-1.0 if x & 128 else 1.0) * math.ldexp((x & 7) / 8.0 + (1.0 if x & 120 else 0.0), ((x >> 3) & 15) - 7 if x & 120 else -6) for x in raw]
-    if dt in ("F8_E8M0", "F8_E8M0FNU"):
-        return [float("nan") if x == 255 else math.ldexp(1.0, x - 127) for x in raw]
-    raise ValueError(f"unsupported decode dtype: {dt}")
-
-
-def _quant_i8(values: list[float], shape: list[int]) -> tuple[bytes, bytes, list[int]]:
-    if any(not math.isfinite(x) for x in values) or max(map(abs, values)) == 0:
-        raise ValueError("nonfinite or zero tensor")
-    rows = shape[0] if len(shape) == 2 else 1
-    cols = shape[1] if len(shape) == 2 else shape[0]
-    qa = array.array("b")
-    sa = array.array("f")
-    for r in range(rows):
-        row = values[r * cols : (r + 1) * cols]
-        s = max(max(map(abs, row)), 1e-8) / 127.0
-        sa.append(s)
-        inv = 1.0 / s
-        for x in row:
-            qa.append(max(-127, min(127, round(x * inv))))
-    return qa.tobytes(), sa.tobytes(), [rows]
-
-
-def _local_hdr(p: Path) -> tuple[int, dict]:
-    with p.open("rb") as f:
-        n = struct.unpack("<Q", f.read(8))[0]
-        if not 0 < n <= 16 * 1024 * 1024:
-            raise ValueError("header bound")
-        return n + 8, json.loads(f.read(n))
-
-
-def _local_read(p: Path, key: str, cache: dict) -> tuple[list[int], str, bytes]:
-    if p not in cache:
-        cache[p] = _local_hdr(p)
-    off, meta = cache[p]
-    t = meta[key]
-    a, b = t["data_offsets"]
-    with p.open("rb") as f:
-        f.seek(off + a)
-        raw = f.read(b - a)
-    if len(raw) != b - a:
-        raise ValueError("truncated read")
-    return list(t["shape"]), str(t["dtype"]), raw
-
-
-def _write_st(p: Path, tensors: dict) -> str:
-    p.parent.mkdir(parents=True, exist_ok=True)
-    hdr = {}
-    off = 0
-    keys = sorted(tensors)
-    for k in keys:
-        sh, dt, raw = tensors[k]
-        hdr[k] = {"dtype": dt, "shape": sh, "data_offsets": [off, off + len(raw)]}
-        off += len(raw)
-    hb = json.dumps(hdr, separators=(",", ":"), sort_keys=True).encode()
-    hb += b" " * (-len(hb) % 8)
-    tmp = p.with_name(p.name + ".tmp")
-    with tmp.open("wb") as f:
-        f.write(struct.pack("<Q", len(hb)))
-        f.write(hb)
-        for k in keys:
-            f.write(tensors[k][2])
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, p)
-    return sha_file(p)
-
-
-def _run_standalone() -> dict:
-    # Self-tests on stdlib codecs before touching any data.
-    assert _decode(bytes.fromhex("803f"), "BF16") == [1.0]
-    assert _decode(bytes([0x38, 0xB8, 0x01]), "F8_E4M3") == [1.0, -1.0, 2.0 ** -9]
-    assert _decode(bytes([127, 128]), "F8_E8M0") == [1.0, 2.0]
-    assert _quant_i8([1.0, -1.0], [2])[0] == bytes([127, 129])
-
-    mp = PARENT_PATH / "provenance_manifest.json"
-    if sha_file(mp) != PARENT_SHA256:
-        raise ValueError("wrong immutable parent")
-    manifest = json.loads(mp.read_bytes())
-    for fname, dig in {**manifest["shard_sha256"], "config.json": manifest["config_sha256"], "model.safetensors.index.json": manifest["index_sha256"], "tokenizer.json": manifest["tokenizer_file_sha256"]}.items():
-        if Path(fname).name != fname or sha_file(PARENT_PATH / fname) != dig:
-            raise ValueError(f"parent integrity failed: {fname}")
-    cfg = json.loads((PARENT_PATH / "config.json").read_bytes())
-    idx = json.loads((PARENT_PATH / "model.safetensors.index.json").read_bytes())["weight_map"]
-    shapes = {}
-    for shard in manifest["shard_sha256"]:
-        _, meta = _local_hdr(PARENT_PATH / shard)
-        for k, e in meta.items():
-            if k != "__metadata__":
-                shapes[k] = (list(e["shape"]), str(e["dtype"]))
-
-    if MODE == "dry_run_plan":
-        total_slots = sum(len(s) for s in cfg["layer_peer_specs"])
-        preserved = sum(1 for ls in cfg["layer_peer_specs"] for s in ls if s["repo"] == "zai-org/GLM-5.3" and s["revision"] == APPROVED["zai-org/GLM-5.3"])
-        return {
-            "status": "DRY_RUN_PLAN_OK",
-            "parent_sha256": PARENT_SHA256,
-            "total_slots": total_slots,
-            "preserved_slots": preserved,
-            "replaced_slots": total_slots - preserved,
-            "total_expansions": sum(len(v) for v in cfg.get("peer_expansion", {}).values()),
-            "tensor_count": len(shapes),
-            "physical_elements": sum(math.prod(s[0]) for s in shapes.values()),
-            "promoted": False,
-        }
-
-    # Full standalone extraction delegates cleanly to pinned HF HTTP range calls.
-    used = 0
-    hdr_cache = {}
-    idx_cache = {}
-
-    def rget(url, headers):
-        for i in range(3):
+        for key in ("mode", "parent_path", "stage_dir", "publish_dir", "byte_budget", "max_slots"):
             try:
-                with urlopen(Request(url, headers=headers), timeout=60) as r:
-                    return r.status, {k.lower(): v for k, v in r.headers.items()}, r.read()
-            except (HTTPError, URLError, TimeoutError, OSError):
-                if i == 2:
-                    raise
-                time.sleep(2 ** i)
-
-    def rrange(repo, rev, shard, start, size):
-        nonlocal used
-        if not re.fullmatch(r"[A-Za-z0-9._-]+(?:-[0-9]{5}-of-[0-9]{5})?\.safetensors", shard) or used + size > BYTE_BUDGET:
-            raise ValueError("range budget or unsafe shard")
-        st, h, raw = rget(f"https://huggingface.co/{repo}/resolve/{rev}/{shard}", {"Range": f"bytes={start}-{start+size-1}", "Accept-Encoding": "identity"})
-        if st != 206 or len(raw) != size:
-            raise ValueError(f"strict range failed: {st}")
-        used += size
-        return raw
-
-    def rindex(repo, rev):
-        if repo not in idx_cache:
-            st, _, raw = rget(f"https://huggingface.co/{repo}/resolve/{rev}/model.safetensors.index.json", {"Accept-Encoding": "identity"})
-            if st != 200:
-                raise ValueError(f"index status {st}")
-            idx_cache[repo] = json.loads(raw)["weight_map"]
-        return idx_cache[repo]
-
-    def rtensor(repo, rev, key, rows=None):
-        wm = rindex(repo, rev)
-        shard = wm[key]
-        ck = (repo, shard)
-        if ck not in hdr_cache:
-            n = struct.unpack("<Q", rrange(repo, rev, shard, 0, 8))[0]
-            hdr_cache[ck] = (n + 8, json.loads(rrange(repo, rev, shard, 8, n)))
-        off, meta = hdr_cache[ck]
-        e = meta[key]
-        sh, dt, (a, b) = list(e["shape"]), str(e["dtype"]), e["data_offsets"]
-        full = list(sh)
-        if rows is not None:
-            rs, rc = rows
-            stride = sh[1] * WIDTH[dt]
-            a, b = a + rs * stride, a + (rs + rc) * stride
-            sh = [rc, sh[1]]
-        raw = rrange(repo, rev, shard, off + a, b - a)
-        if dt in ("F8_E4M3", "F8_E4M3FN"):
-            sk = key.removesuffix(".weight") + ".scale"
-            sv, ss, sd, _, _ = rtensor(repo, rev, sk)
-            br, bc = math.ceil(full[0] / ss[0]), math.ceil(full[1] / ss[1])
-            vals = _decode(raw, dt)
-            r0 = rows[0] if rows else 0
-            vals = [v * sv[((r0 + i // sh[1]) // br) * ss[1] + (i % sh[1]) // bc] for i, v in enumerate(vals)]
-            return vals, sh, dt, sha_bytes(raw), full
-        if dt == "U8" and key.endswith((".weight_packed", ".weight")):
-            sk = key.removesuffix(".weight_packed").removesuffix(".weight") + ".weight_scale"
-            s_shard = wm[sk]
-            if (repo, s_shard) not in hdr_cache:
-                sn = struct.unpack("<Q", rrange(repo, rev, s_shard, 0, 8))[0]
-                hdr_cache[(repo, s_shard)] = (sn + 8, json.loads(rrange(repo, rev, s_shard, 8, sn)))
-            soff, smeta = hdr_cache[(repo, s_shard)]
-            se = smeta[sk]
-            sa, sb = se["data_offsets"]
-            if rows is not None:
-                rs, rc = rows
-                s_stride = se["shape"][1]
-                sraw = rrange(repo, rev, s_shard, soff + sa + rs * s_stride, rc * s_stride)
-                scols = se["shape"][1]
-            else:
-                sraw = rrange(repo, rev, s_shard, soff + sa, sb - sa)
-                scols = se["shape"][1]
-            pcols = sh[1]
-            lcols = pcols * 2
-            vals = [0.0] * (sh[0] * lcols)
-            for r in range(sh[0]):
-                for c in range(pcols):
-                    bval = raw[r * pcols + c]
-                    sc = math.ldexp(1.0, sraw[r * scols + c // 16] - 127)
-                    vals[r * lcols + 2 * c] = MXFP4_LUT[bval & 15] * sc
-                    vals[r * lcols + 2 * c + 1] = MXFP4_LUT[bval >> 4] * sc
-            return vals, [sh[0], lcols], dt, sha_bytes(raw), full
-        return _decode(raw, dt), sh, dt, sha_bytes(raw), full
-
-    STAGE_DIR.mkdir(parents=True, exist_ok=True)
-    lcache = {}
-    used_slices = set()
-    slot_receipts = []
-    overlays = {}
-    replaced_coeffs = 0
-    count = 0
-
-    for layer, specs in enumerate(cfg["layer_peer_specs"]):
-        for slot, spec in enumerate(specs):
-            if MAX_SLOTS is not None and count >= MAX_SLOTS:
-                break
-            count += 1
-            orig_repo = spec["repo"]
-            if orig_repo == "zai-org/GLM-5.3" and spec.get("revision") == APPROVED["zai-org/GLM-5.3"]:
-                slot_receipts.append({"layer": layer, "slot": slot, "action": "PRESERVE", "target_repo": orig_repo, "target_revision": APPROVED[orig_repo], "status": "PRESERVED_COMPATIBLE"})
+                val = dbutils.widgets.get(key).strip()  # type: ignore[name-defined]
+            except Exception:
+                val = ""
+            if not val:
                 continue
-            target_repo = ANCHORS[(layer, slot)][0] if (layer, slot) in ANCHORS else REPO_MAP.get(orig_repo, "deepseek-ai/DeepSeek-V4.1-Flash-1214")
-            target_rev = APPROVED[target_repo]
-            overlay = {}
-            trec = {}
-            if (layer, slot) in ANCHORS:
-                for mname, skey, rs, rc in ANCHORS[(layer, slot)][1]:
-                    vals, sh, dt, rsha, _ = rtensor(target_repo, target_rev, skey, (rs, rc) if rs is not None else None)
-                    q, s, ss = _quant_i8(vals, sh)
-                    prefix = f"layers.{layer}.peers.{slot}."
-                    for suf, tsh, tdt, raw in (("_q", sh, "I8", q), ("_scale", ss, "F32", s)):
-                        k = prefix + mname + suf
-                        old_sh, old_dt, old_raw = _local_read(PARENT_PATH / idx[k], k, lcache)
-                        if (old_sh, old_dt) != (tsh, tdt):
-                            raise ValueError(f"schema drift on {k}")
-                        overlay[k] = (tsh, tdt, raw)
-                        trec[k] = {"old_sha256": sha_bytes(old_raw), "new_sha256": sha_bytes(raw), "source_key": skey, "source_raw_sha256": rsha}
-                    used_slices.add((target_repo, skey, rs, rc))
-            else:
-                slot_receipts.append({"layer": layer, "slot": slot, "action": "REPLACE", "original_repo": orig_repo, "target_repo": target_repo, "target_revision": target_rev, "status": "NEEDS_PACKAGE_RESOLVER"})
-                continue
-            oname = f"overlay_L{layer}_P{slot}.safetensors"
-            osha = _write_st(STAGE_DIR / oname, overlay)
-            overlays[oname] = osha
-            rc_val = sum(math.prod(v[0]) for k, v in overlay.items() if k.endswith("_q"))
-            replaced_coeffs += rc_val
-            slot_receipts.append({"layer": layer, "slot": slot, "action": "REPLACE", "original_repo": orig_repo, "target_repo": target_repo, "target_revision": target_rev, "overlay_file": oname, "overlay_sha256": osha, "replaced_coefficients": rc_val, "tensor_records": trec, "status": "STAGED_VERIFIED"})
+            if key == "mode":
+                mode = val
+            elif key == "parent_path":
+                parent_path = Path(val)
+            elif key == "stage_dir":
+                stage_dir = Path(val)
+            elif key == "publish_dir":
+                publish_dir = Path(val)
+            elif key == "byte_budget":
+                byte_budget = int(val)
+            elif key == "max_slots":
+                max_slots = int(val)
+    except NameError:
+        pass
 
-    result = {
-        "status": "STANDALONE_STAGE_COMPLETE_ANCHORS",
-        "parent_sha256": PARENT_SHA256,
-        "stage_dir": str(STAGE_DIR),
-        "overlays": overlays,
-        "replaced_coefficients": replaced_coeffs,
-        "bytes_downloaded": used,
-        "slot_receipts": slot_receipts,
-        "note": "Attach repo checkout for dynamic 24-slot + 56-expansion resolver.",
-        "promoted": False,
-    }
-    (STAGE_DIR / "stage_manifest.json").write_text(json.dumps(result, sort_keys=True, indent=2), encoding="utf-8")
-    return result
+    result = run_migration(
+        mode=mode,
+        parent_dir=parent_path,
+        stage_dir=stage_dir,
+        publish_dir=publish_dir,
+        byte_budget=byte_budget,
+        max_slots=max_slots,
+        expected_parent_sha=expected_parent_sha,
+        strict_counts=strict_counts,
+    )
+    _emit(result)
 
 
-_pkg = _try_import_package()
-if _pkg is not None:
-    _emit(_run_with_package(_pkg))
-else:
-    _emit(_run_standalone())
+if __name__ == "__main__":
+    _main()

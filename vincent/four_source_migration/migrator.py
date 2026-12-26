@@ -546,7 +546,11 @@ def verify_candidate_checkpoint(
 
     index = json.loads((root / "model.safetensors.index.json").read_text(encoding="utf-8"))["weight_map"]
     physical_elements = 0
+    trainable_elements = 0
+    frozen_elements = 0
+    scale_metadata_elements = 0
     actual_keys: set[str] = set()
+    tensor_shapes: dict[str, list[int]] = {}
     for shard_name in manifest["shard_sha256"]:
         _, meta = parse_safetensors_header(root / shard_name)
         for k, entry in meta.items():
@@ -555,9 +559,35 @@ def verify_candidate_checkpoint(
             if index.get(k) != shard_name:
                 raise ValueError(f"Candidate shard/index mismatch on {k}")
             actual_keys.add(k)
-            physical_elements += math.prod(entry["shape"])
+            sh = list(entry["shape"])
+            tensor_shapes[k] = sh
+            numel = math.prod(sh)
+            physical_elements += numel
+            if k.endswith("_scale"):
+                scale_metadata_elements += numel
+            elif k.endswith("_q"):
+                frozen_elements += numel
+            else:
+                trainable_elements += numel
     if actual_keys != set(index):
         raise ValueError("Candidate tensor inventory mismatch")
+
+    semantic_counts = {
+        "total": trainable_elements + frozen_elements,
+        "trainable": trainable_elements,
+        "frozen": frozen_elements,
+    }
+    # Verify runtime routing compatibility: router output dim matches peer count per layer.
+    router_checks = 0
+    for layer_idx, layer_specs in enumerate(cfg["layer_peer_specs"]):
+        rkey = f"layers.{layer_idx}.router.weight"
+        if rkey in tensor_shapes:
+            rshape = tensor_shapes[rkey]
+            if len(rshape) != 2 or rshape[0] != len(layer_specs):
+                raise ValueError(
+                    f"Router shape mismatch on {rkey}: {rshape} vs expected [{len(layer_specs)}, d_model]"
+                )
+            router_checks += 1
 
     if strict_v9b_counts:
         if len(seen_slot_ids) != EXPECTED_SLOTS:
@@ -568,6 +598,8 @@ def verify_candidate_checkpoint(
             raise ValueError(f"Expected {EXPECTED_TENSOR_COUNT} tensors, got {len(actual_keys)}")
         if physical_elements != EXPECTED_PHYSICAL_ELEMENTS:
             raise ValueError(f"Expected {EXPECTED_PHYSICAL_ELEMENTS} physical elements, got {physical_elements}")
+        if semantic_counts != EXPECTED_COUNTS:
+            raise ValueError(f"Semantic count mismatch: {semantic_counts} != {EXPECTED_COUNTS}")
 
     return {
         "status": "CANDIDATE_INTEGRITY_VERIFIED",
@@ -578,7 +610,10 @@ def verify_candidate_checkpoint(
         "expansion_block_count": exp_count,
         "tensor_count": len(actual_keys),
         "physical_elements": physical_elements,
+        "quant_scale_metadata": scale_metadata_elements,
+        "semantic_counts": semantic_counts,
         "expected_semantic_counts": dict(EXPECTED_COUNTS),
+        "router_layers_verified": router_checks,
         "approved_sources_only": True,
         "promoted": False,
     }
