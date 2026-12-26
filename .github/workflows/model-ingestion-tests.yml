@@ -1,0 +1,60 @@
+name: Selective model ingestion CPU contracts
+on:
+  pull_request:
+    branches: [main, research/model-ingestion-selective-adapters-20261225, feat/permanent-bank-integration-20261225]
+    paths:
+      - 'vincent/model_ingestion/**'
+      - 'vincent/neural_fusion/vincent_native/architecture.py'
+      - 'vincent/neural_fusion/kimi_situ_expansion.py'
+      - 'bridge/native_recovery.py'
+      - 'tests/test_native_ingestion.py'
+      - 'tests/test_bank_registry.py'
+      - 'scripts/verify_public_model_ingestion.py'
+      - '.github/workflows/model-ingestion-tests.yml'
+  push:
+    branches: [research/model-ingestion-selective-adapters-20261225]
+    paths:
+      - 'vincent/model_ingestion/**'
+      - 'vincent/neural_fusion/vincent_native/architecture.py'
+      - 'vincent/neural_fusion/kimi_situ_expansion.py'
+      - 'bridge/native_recovery.py'
+      - 'tests/test_native_ingestion.py'
+      - 'scripts/verify_public_model_ingestion.py'
+      - '.github/workflows/model-ingestion-tests.yml'
+permissions:
+  contents: read
+concurrency:
+  group: model-ingestion-cpu-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  CUDA_VISIBLE_DEVICES: ''
+  PYTHONPATH: .
+  OMP_NUM_THREADS: '2'
+  OPENBLAS_NUM_THREADS: '2'
+jobs:
+  synthetic-cpu-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Install pinned CPU-only PyTorch
+        run: |
+          python3.12 -m venv "$RUNNER_TEMP/model-ingestion"
+          "$RUNNER_TEMP/model-ingestion/bin/pip" install --disable-pip-version-check --no-cache-dir \
+            --index-url https://download.pytorch.org/whl/cpu \
+            --extra-index-url https://pypi.org/simple \
+            'torch==2.11.0+cpu' 'numpy==2.2.6' 'tiktoken==0.12.0' 'tokenizers==0.22.1' 'safetensors==0.7.0'
+      - name: Run selective ingestion tests
+        run: |
+          "$RUNNER_TEMP/model-ingestion/bin/python" -m unittest discover -s tests -p 'test_native_ingestion.py' -v
+          if [ -f tests/test_bank_registry.py ]; then
+            "$RUNNER_TEMP/model-ingestion/bin/python" -m unittest discover -s tests -p 'test_bank_registry.py' -v
+          fi
+          "$RUNNER_TEMP/model-ingestion/bin/python" -m compileall -q vincent/model_ingestion vincent/neural_fusion/vincent_native/architecture.py vincent/neural_fusion/kimi_situ_expansion.py bridge/native_recovery.py scripts/verify_public_model_ingestion.py tests/test_native_ingestion.py tests/test_bank_registry.py
+      - name: Extract pinned public model expert ranges (no full weight downloads)
+        run: |
+          "$RUNNER_TEMP/model-ingestion/bin/python" scripts/verify_public_model_ingestion.py

@@ -152,7 +152,7 @@ def restore_streamed(root, *, max_bytes=LIMIT, phase_hook=None):
         new_blocks = []
         for spec in blocks:
             if (spec['repo'] != repo or spec['revision'] != peer.revision
-                    or spec['kind'] not in ('swiglu_expert', 'kimi_situ_expert',
+                    or spec['kind'] not in ('swiglu_expert', 'swiglu_expert_paired', 'kimi_situ_expert',
                         'linear_projection_slice', 'clamped_swiglu_expert',
                         'mamba2_ssm_block', 'mla_latent_block')
                     or spec['block_id'] in seen):

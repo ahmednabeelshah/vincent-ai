@@ -323,3 +323,138 @@ Hard gates before first native delta:
 - Do not use Files API 3.0 until its availability in this Free Edition workspace is explicitly verified. No Databricks CPU job may be submitted while Claude's Batch 2/shared lease is active or unresolved.
 
 This amendment does not authorize Databricks compute, GPU, paid services, a new scheduler, inference, or any extension of the temporary read-only V9B GitHub workflow exception beyond its 2027-01-01 00:00 IST expiry. The original checkpoint remains immutable and private.
+
+
+## Selective DeepSeek/Qwen model-ingestion implementation (owner-directed, 2026-12-25)
+
+- Cross-cutting implementation is isolated on `research/model-ingestion-selective-adapters-20261225`; see `docs/research_intelligence/SELECTIVE_MODEL_INGESTION_IMPLEMENTATION_20261225.md`.
+- The new `vincent.model_ingestion` package provides bounded HTTP 206 Safetensors range reads, strict header/offset checks, one-expert Qwen4 fused-projection extraction, DeepSeek E2M1 FP4 decoding with explicit scale formats, paired activation bridge fitting, isolated non-promotable candidate overlays and matched experiment gates.
+- The code does not access credentials, change existing runtime routing, write checkpoints, submit training, or enable promotion. Synthetic CPU tests are not evidence of real-model tensor import or intelligence improvement.
+- Keep 27-bank reference (617,426,443 semantic coefficients), Qwen480 protected assets, optimizer/RNG state, Batch 3 and all existing checkpoint bytes immutable. No source-derived bank may be counted until exact source bytes, tensor hashes, parent manifest and candidate checkpoint receipts are verified.
+- Exact V9B read authorization is limited to immutable release 484448688, read-only on free GitHub-hosted CPU runners, expiring 2027-01-01 00:00 IST. Do not read other releases or infer manifest contents from release metadata. Independent scientific acceptance and existing CAS promotion gates remain mandatory.
+
+
+### Cross-shard extraction correction and CI provenance (2026-12-25 UTC)
+
+- Qwen4 gate/up and down projections can reside in separate Safetensors shards; DeepSeek packed weights and scale tensors can also be independently mapped. The implementation now resolves each named tensor through the official `weight_map` and its own range source/index handle. The updated Qwen4 fixture verifies extraction across two shard sources.
+- Post-correction local synthetic CPU tests: 10/10 passed; compileall passed.
+- CI run 51748162999 succeeded at earlier head `6bdeac2df6b49bee78e1fb79b700609bd51eff9f`, before the cross-shard correction. Latest source head at this handoff: `91eb6fc31d9e5db5b1fd886f675c807505a45c05` plus report/handoff commits. No CI result is yet available for the cross-shard code. Do not conflate the earlier CI pass with latest-head validation.
+- Real source acquisition/import and candidate counts remain zero. The V9B parent bundle asset remains unreadable through the current connector, and no DeepSeek bank mapping is verified.
+
+
+### CI receipts (2026-12-25 UTC)
+
+- Selective ingestion workflow run [51748162999](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51748162999) completed SUCCESS at head `6bdeac2df6b49bee78e1fb79b700609bd51eff9f`; its CPU test job and compileall passed. This predates the cross-shard resolver correction, so it is not the CI receipt for the latest source.
+- Existing unified PR workflow [51748162989](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51748162989) completed SUCCESS. Contract/offline CPU-only jobs passed; live Inferaft verification, native continuation admission, live claim/cycle/propose/test/publish jobs were skipped. No native checkpoint access or paid inference was initiated by these jobs.
+- Latest cross-shard implementation was independently re-run locally: 10/10 synthetic CPU tests passed and compileall passed. Latest-head CI remains pending/unavailable and must not be claimed as green.
+
+
+### DeepSeek cross-shard test extension (2026-12-25 UTC)
+
+- Added a fixture verifying DeepSeek packed `w1.weight` and `weight_scale_inv` may resolve from separate Safetensors shard handles. Qwen gate/up and down split-shard extraction is also covered.
+- Latest local CPU verification: 11/11 synthetic tests passed; compileall passed. Latest CI is still the earlier successful run 51748162999 and does not include the cross-shard changes/new test. Do not claim current-head CI green.
+- No real source tensors or hashes imported; parent manifest and existing DeepSeek bank mapping remain unresolved.
+
+
+### Matched experiment metric contract extension (2026-12-25 UTC)
+
+The matched comparison now explicitly requires native-intelligence score, task accuracy, retention score, routing agreement, routing-load skew, interference score, CPU-hours, wall time and peak RSS. Missing metrics fail closed; all quality/retention/routing/interference gates must pass, CPU-hours must improve, and wall/RSS must not regress. Promotion remains disabled. Latest local synthetic suite remains 11/11 passed; this does not replace real paired evaluation.
+
+
+### CI failure and correction (2026-12-25 UTC)
+
+- Latest metric-contract CI run 51748923013 failed during Python import because the required-metric list was inserted with literal escaped newline characters. This was a source syntax error, not a numerical test failure.
+- Corrected the source line breaks in commit `9d1587a46cd9f5790208c12550cfa3c79f59f8c6`; added an assertion that the experiment spec includes routing metrics in `afc15b57d9250804a3132dd0e4eb87b8d3abbf77`.
+- After correction, local CPU suite: 11/11 synthetic tests passed; compileall passed. A latest-head CI run has not yet been observed. The failed run must remain recorded as failed; do not overwrite it with the earlier green run.
+
+
+### Latest-head CI recovery receipt (2026-12-25 UTC)
+
+- Corrected implementation head `90da2697b6c09a20c32fd3af3a1b231d0d222831` passed selective ingestion GitHub Actions run [51749155148](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51749155148): SUCCESS. The `synthetic-cpu-contracts` job completed successfully, including pinned CPU-only PyTorch/NumPy installation, all 11 synthetic unit tests and compileall.
+- The earlier failed run 51748923013 remains recorded as a syntax failure on the pre-fix head. The correction is covered by the later green run.
+- Unified PR workflow 51749155204 is still running at handoff; native-continuation admission and live Inferaft verification are skipped. No live model/checkpoint job was started.
+
+
+### Unified PR workflow completion (2026-12-25 UTC)
+
+- Unified PR workflow [51749155204](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51749155204) completed SUCCESS. Contract checks and all offline CPU-only external-coding isolation/admission/publication checks passed.
+- The workflow explicitly skipped `inferaft-live-verification`, `native-continuation-admission`, live cycle/claim/propose/test/publish jobs. Therefore it did not acquire checkpoint data, execute model inference, submit native continuation, or validate real DeepSeek/Qwen weights.
+
+
+### HTTP transport fixture extension (2026-12-25 UTC)
+
+- Added local HTTP-server tests proving exact HTTP 206/Content-Range byte reads work and HTTP 200 full-object fallback is rejected.
+- Latest local CPU suite: 13/13 synthetic/local-HTTP tests passed; compileall passed. These are not real model shard tests.
+- Latest green CI run 51749155148 covers the preceding 11-test version; a new latest-head CI run is required for the two added HTTP transport tests.
+
+
+### Latest 13-test CI receipt (2026-12-25 UTC)
+
+- The latest selective ingestion workflow [51749556190](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51749556190) completed SUCCESS at head `692cb641f1ec09014287473d6d2f37352cb19b5b`. It installed pinned CPU-only PyTorch/NumPy, passed all 13 tests (including local HTTP 206 success and HTTP 200 fallback rejection), and passed compileall.
+- This validates the ingestion primitives against synthetic Safetensors fixtures and a local HTTP server only. It does not validate actual Qwen/DeepSeek model shard payloads or checkpoint custody.
+
+
+### Actual public-model extraction and candidate staging receipt (owner task, 2026-12-25 UTC)
+
+- GitHub Actions run [51757199033](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51757199033) passed 20 CPU tests, compileall and real public-model range extraction at code head `e20e746bffbc66032df113f686e1241f93359d0b`.
+- DeepSeek V4.1 Flash 1214 pinned revision `8108c1f477ea07125394e8be834696f6f9b13cfe`; config SHA `8be45ce0476004a3f529fd896115a4a2e800a129ad2d3ec05b16050f52e21879`; index SHA `defec104573adef334cdd62afa003f4b939dbfdd5b027c1b429b040a6972e05e`. Actual layer-0/expert-0 w1/w2/w3 FP4 tensors and UE8M0 scales were range-extracted from shard 03: 19,059,760 bytes read, 3 decoded BF16 candidate tensors, 35,389,440 logical coefficients. Full raw/scale/decoded/candidate hashes are in `docs/research_intelligence/SELECTIVE_MODEL_INGESTION_IMPLEMENTATION_20261225.md`.
+- Qwen4-35B-A3B pinned revision `c93e56b88723044caa5fb44d752795e41f7a0cc8`; config SHA `14f1a7430d1af641c545ad54bff3c0541994dc5a8061cd58245ff6f484a0b1ba`; index SHA `0e83dee470bca51ebfd44394ac57cd7136e3ce497660af7c47c171348242e947`. Actual layer-0/expert-0 fused gate/up and down tensors were range-extracted from separate shards 11 and 12: 6,294,704 bytes read, split into 3 BF16 candidate tensors, 3,145,728 logical coefficients.
+- Combined: 6 real candidate tensors, 38,535,168 logical coefficients, 25,354,464 total shard bytes read. No complete shard/model download. Two in-memory `CandidateBank` objects were bound to pinned parent-manifest digest `bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661`, hard non-promotable and discarded at job end. No checkpoint persisted.
+- Corrected the DeepSeek official source naming: flat `layers.{L}.ffn.experts.{E}.{w1,w2,w3}.weight` plus `.scale`, not `model.layers...mlp...weight_scale_inv`.
+- Added paired-calibrated expert branch with source SwiGLU clamp and separate bridge offsets, tokenizer byte-span alignment for differing token boundaries, and dual ridge calibration to avoid a feature-dimension-squared solve when samples are fewer than features. These latest changes are on this branch; latest-head CI run 51757321711 was pending when this note was written.
+- Earlier run 51756935052 failed on an incorrect E8M0 test assertion shape; corrected. Run 51757199033 then passed. An earlier public extraction attempt failed on wrong DeepSeek key names; corrected against the official index and the subsequent run passed.
+- V9B ZIP parts and parent manifest content are still absent from current Library; Databricks checkpoint token has no file-read permission. Exact existing DeepSeek peer mapping remains unrecovered. Do not replace any existing peer or create/persist a 28th bank until the parent graph and real paired activations are recovered.
+- No existing 27-bank mutation, no Batch 3 mutation/submission, no checkpoint writes, no GPU, no paid compute, no promotion. 27-bank reference remains 617,426,443 semantic coefficients.
+- The separate `Vincent reviewed research` workflow currently fails because its broad `**/*.py` / `**/*.ipynb` path filters run a notebook-only trailer check for ordinary source-code changes. Root cause identified; scope correction and workflow self-check remain to be applied.
+
+
+### Latest native ingestion completion receipt (owner task, 2026-12-25 UTC)
+
+- Latest source-ingestion run [51758305854](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758305854) passed 23/23 CPU tests, compileall, real DeepSeek/Qwen Safetensors range extraction, and both official tokenizer byte-span checks at code head `0d1ae0e868c2ae0ec441317782ed77348179e5da`.
+- Source payloads: 8 extracted; candidate tensors: 6 staged in two ephemeral in-memory CandidateBank objects; logical coefficients: DeepSeek 35,389,440 + Qwen 3,145,728 = 38,535,168. Selected model-shard ranges read: 25,354,464 bytes. Full shard/model downloads: zero.
+- Exact source revisions, config/index/tokenizer hashes, packed/scale/decoded/candidate tensor SHA-256 values and byte-range receipts are recorded in `docs/research_intelligence/NATIVE_BANK_CANDIDATE_INVENTORY_20261225.json` and the detailed implementation report.
+- The official DeepSeek tokenizer JSON and Qwen4 tiktoken model both byte-align to Vincent's byte-level fallback on fixed samples. The actual checkpoint-owned Vincent merge table and special/control-token mapping are not available; do not claim full tokenizer integration.
+- Paired expert branch now uses explicit paired activation calibration and byte-overlap weights; dual ridge chooses the sample-space solve when sample count < feature dimension. DeepSeek source SwiGLU clamp is applied. Existing legacy peer state_dict keys remain unchanged.
+- Notebook review workflow repair verified by [run 51758233049](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758233049): self-check and authorization/executor regression passed. Private V9B archive integrity was skipped because the archive is absent from this repository checkout.
+- No parent manifest bytes or existing DeepSeek mapping recovered; Databricks token still lacks file permission. No candidate checkpoint was persisted, no 28th bank added to runtime, no existing peer replaced, no Batch 3 change, no checkpoint write, no GPU/paid compute. Promotion remains disabled. Existing reference remains 27 banks / 617,426,443 semantic coefficients.
+
+
+### Final workflow receipts (2026-12-25 UTC)
+
+- Unified workflow [51758313103](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758313103) SUCCESS: contracts and offline coding isolation/admission/output/publication/receipt passed. Native continuation admission, live Inferaft and live claim/cycle/propose/test/publish were skipped; no native checkpoint workflow ran.
+- Compiled artifact cache CPU workflow [51758312984](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758312984) SUCCESS.
+- Selective model ingestion [51758305854 push](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758305854) and [51758313033 PR](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758313033) SUCCESS at code head `0d1ae0e868c2ae0ec441317782ed77348179e5da`.
+- Candidate inventory manifest added at `docs/research_intelligence/NATIVE_BANK_CANDIDATE_INVENTORY_20261225.json`.
+- PRs #120, #121 and #123 remain draft/open; no merge or promotion.
+
+
+### Exact V9B custody asset manifest (2026-12-25 UTC)
+
+- Private release metadata: `ahmednabeelshah/vincent-checkpoints`, tag `v9b-bea9feceb327-4224272fc253c015191cfbe4`.
+- Parent manifest: `native_sampled_recovery_v9b/provenance_manifest.json`, SHA-256 `bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661`; original checkpoint file bytes 839,101,658.
+- Release assets and hashes are in `docs/research_intelligence/NATIVE_BANK_CANDIDATE_INVENTORY_20261225.json`: `v9b-bundle.json` (3,654 bytes), `v9b-part-000.bin` through `v9b-part-003.bin` (209,715,200 bytes each), and `v9b-part-004.bin` (33,385,262 bytes).
+- Current Library listing has eight items; only `Handoff.zip` is an archive and it is not the V9B checkpoint. All six expected bundle assets are absent. GitHub release metadata is accessible but binary bytes were not returned. Databricks connected token reports no checkpoint-file permission.
+- Minimum owner action: restore visibility of the six existing Library assets or reauthorize the existing Databricks MCP connector with read-only checkpoint-file access. Then run existing `bridge/private_v9b_bundle.py unpack` integrity verification. No manual reconstruction or permission bypass.
+
+
+### Actual-weight adapter smoke result (2026-12-25 UTC)
+
+- CI [51759073182](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51759073182) loaded both real extracted candidate tensor sets into `HeterogeneousPeerBranch(kind="swiglu_expert_paired")`, computed source expert outputs from the actual weights, calibrated deterministic synthetic bridges, and measured output against a zeroed-expert control.
+- DeepSeek output contribution L2: 0.51175636; Qwen4: 0.28994787. Both outputs finite. INT8 per-channel relative L2 error: DeepSeek gate/up/down 0.00915/0.00916/0.00824; Qwen4 0.01149/0.01056/0.00841. Output hashes and full receipts are in the candidate inventory JSON.
+- Calibration used a d_model=16 synthetic fixture, not parent checkpoint activations. Held-out output cosine was weak (DeepSeek 0.286; Qwen4 0.432), so this is a mechanical adapter smoke test only, not accepted calibration, full model integration, or intelligence evidence. No source router was loaded.
+- Candidate tensors remain ephemeral and non-promotable. Parent manifest bytes, actual Vincent merge table, source-control-token mapping and real paired activations remain blocked by checkpoint custody.
+
+
+### Latest CI closure (2026-12-25 UTC)
+
+- Selective model ingestion [push run 51759073182](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51759073182) and [PR run 51759078634](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51759078634): SUCCESS at code head `5655d43f47a15728ab86529c6d0c135decd7851e`; 23 CPU tests, compileall, real source range extraction, tokenizer byte alignment and real-weight adapter smoke all passed.
+- Compiled artifact cache [51759078667](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51759078667): SUCCESS.
+- Unified workflow [51759078633](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51759078633): SUCCESS for contracts/offline checks. Native continuation and live Inferaft/claim/cycle/propose/test/publish stages skipped.
+- Review gate [51758233049](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51758233049): SUCCESS; private archive absent and its integrity step was skipped.
+- Implementation code head `5655d43f47a15728ab86529c6d0c135decd7851e`; current documentation branch head `5bebfac0525c693f63300ae3572c700014257ae7`. PRs #120/#121/#123 remain draft/open.
+
+
+### Final branch head correction
+
+- Latest code/test head: `5655d43f47a15728ab86529c6d0c135decd7851e`.
+- Subsequent documentation-only commits are recorded in the same draft branch; use the live PR head for the current reference.

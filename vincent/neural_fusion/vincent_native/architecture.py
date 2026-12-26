@@ -123,13 +123,20 @@ class HeterogeneousPeerBranch(nn.Module):
         self.in_dim: int = int(spec["in_dim"])
         self.out_dim: int = int(spec["out_dim"])
         self.mid_dim: int = int(spec.get("mid_dim", self.out_dim))
+        self.activation_limit: float = float(spec.get("swiglu_limit", 0.0))
+        if self.activation_limit < 0:
+            raise ValueError("swiglu_limit must be non-negative")
 
         self.in_bridge = nn.Linear(d_model, self.in_dim, bias=False)
         self.out_bridge = nn.Linear(self.out_dim, d_model, bias=False)
         self.branch_norm = RMSNorm(d_model)
         self.branch_scale = nn.Parameter(torch.tensor(0.25, dtype=torch.float32))
+        if self.kind == "swiglu_expert_paired":
+            # New-only offsets: legacy peer state_dict schemas remain unchanged.
+            self.in_bridge_offset = nn.Parameter(torch.zeros(self.in_dim))
+            self.out_bridge_offset = nn.Parameter(torch.zeros(d_model))
 
-        if self.kind == "swiglu_expert":
+        if self.kind in ("swiglu_expert", "swiglu_expert_paired"):
             self._register_weight("gate", (self.mid_dim, self.in_dim))
             self._register_weight("up", (self.mid_dim, self.in_dim))
             self._register_weight("down", (self.out_dim, self.mid_dim))
@@ -160,20 +167,52 @@ class HeterogeneousPeerBranch(nn.Module):
         tensors: Dict[str, torch.Tensor],
         *,
         seed: int = 261213,
+        paired_activations: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        """Load real peer tensors and initialize bridges via spectral SVD alignment."""
+        """Load source weights; paired expert branches require held-out activation calibration."""
         quant_stats: Dict[str, Any] = {}
         spectral_stats: Dict[str, float] = {}
 
         with torch.no_grad():
-            if self.kind == "swiglu_expert":
+            if self.kind in ("swiglu_expert", "swiglu_expert_paired"):
                 gate = tensors["gate_proj.weight"]
                 up = tensors["up_proj.weight"]
                 down = tensors["down_proj.weight"]
+                if gate.shape != (self.mid_dim, self.in_dim) or up.shape != gate.shape or down.shape != (self.out_dim, self.mid_dim):
+                    raise ValueError("Peer SwiGLU tensor dimensions do not match branch spec")
                 self._assign_weight("gate", gate, quant_stats)
                 self._assign_weight("up", up, quant_stats)
                 self._assign_weight("down", down, quant_stats)
 
+                if self.kind == "swiglu_expert_paired":
+                    if paired_activations is None:
+                        raise ValueError("Paired activation calibration is mandatory for this peer kind")
+                    from vincent.model_ingestion.native_ingestion import fit_paired_bridge
+                    args = {k: paired_activations[k] for k in ("train_count", "train_ids", "heldout_ids")}
+                    input_args, output_args = dict(args), dict(args)
+                    if "input_sample_weights" in paired_activations:
+                        input_args["sample_weights"] = paired_activations["input_sample_weights"]
+                    if "output_sample_weights" in paired_activations:
+                        output_args["sample_weights"] = paired_activations["output_sample_weights"]
+                    input_fit = fit_paired_bridge(paired_activations["vincent_input"],
+                        paired_activations["source_input"], **input_args)
+                    output_fit = fit_paired_bridge(paired_activations["source_output"],
+                        paired_activations["vincent_output"], **output_args)
+                    if input_fit.weight.shape != self.in_bridge.weight.shape or output_fit.weight.shape != self.out_bridge.weight.shape:
+                        raise ValueError("Paired calibration dimensions do not match branch bridges")
+                    self.in_bridge.weight.copy_(input_fit.weight)
+                    self.in_bridge_offset.copy_(input_fit.bias)
+                    self.out_bridge.weight.copy_(output_fit.weight)
+                    self.out_bridge_offset.copy_(output_fit.bias)
+                    return {"quantization": quant_stats, "paired_alignment": {
+                        "input_train_mse": input_fit.train_mse, "input_heldout_mse": input_fit.heldout_mse,
+                        "input_heldout_cosine": input_fit.heldout_cosine, "input_solver": input_fit.solver,
+                        "output_train_mse": output_fit.train_mse, "output_heldout_mse": output_fit.heldout_mse,
+                        "output_heldout_cosine": output_fit.heldout_cosine, "output_solver": output_fit.solver,
+                        "train_ids": list(paired_activations["train_ids"]),
+                        "heldout_ids": list(paired_activations["heldout_ids"])}}
+                if paired_activations is not None:
+                    raise ValueError("Legacy spectral peer kind does not accept paired calibration")
                 in_basis, e_in = spectral_bridge_basis(gate, self.d_model, side="input", seed=seed)
                 out_basis, e_out = spectral_bridge_basis(down, self.d_model, side="output", seed=seed + 1)
                 self.in_bridge.weight.copy_(in_basis.T)
@@ -212,11 +251,17 @@ class HeterogeneousPeerBranch(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         v = self.in_bridge(x)
-        if self.kind == "swiglu_expert":
+        if self.kind == "swiglu_expert_paired":
+            v = v + self.in_bridge_offset.to(v.dtype)
+        if self.kind in ("swiglu_expert", "swiglu_expert_paired"):
             gate = self._get_weight("gate", x.dtype)
             up = self._get_weight("up", x.dtype)
             down = self._get_weight("down", x.dtype)
-            hidden = F.silu(F.linear(v, gate)) * F.linear(v, up)
+            gate_values, up_values = F.linear(v, gate), F.linear(v, up)
+            if self.activation_limit > 0:
+                gate_values = gate_values.clamp(max=self.activation_limit)
+                up_values = up_values.clamp(min=-self.activation_limit, max=self.activation_limit)
+            hidden = F.silu(gate_values) * up_values
             peer_out = F.linear(hidden, down)
         elif self.kind == "matrix_proj":
             w = self._get_weight("weight", x.dtype)
@@ -227,7 +272,44 @@ class HeterogeneousPeerBranch(nn.Module):
         else:
             raise ValueError(f"Unsupported peer kind: {self.kind}")
         projected = self.out_bridge(peer_out)
+        if self.kind == "swiglu_expert_paired":
+            projected = projected + self.out_bridge_offset.to(projected.dtype)
         return self.branch_scale * self.branch_norm(projected)
+
+
+def apply_training_exploration_floor(
+    gates: torch.Tensor,
+    probs: torch.Tensor,
+    target_idx: int,
+    epsilon: float,
+) -> torch.Tensor:
+    """Give one newly appended peer a differentiable minimum route during training.
+
+    Existing sparse gates are renormalized over non-target peers. The target's
+    route is epsilon + (1-epsilon)*softmax_probability, so the target always
+    receives a gradient-bearing path even when top-k initially excludes it.
+    """
+    if gates.shape != probs.shape or gates.ndim < 2:
+        raise ValueError("gates and probs must have the same [..., peers] shape")
+    if not 0 <= target_idx < gates.shape[-1]:
+        raise ValueError("target_idx is outside the peer dimension")
+    if not 0.0 <= epsilon < 1.0:
+        raise ValueError("epsilon must be in [0, 1)")
+    if epsilon == 0.0:
+        return gates
+
+    target_mask = F.one_hot(
+        torch.full(gates.shape[:-1], target_idx, device=gates.device, dtype=torch.long),
+        num_classes=gates.shape[-1],
+    ).to(dtype=gates.dtype)
+    other_gates = gates * (1.0 - target_mask)
+    other_mass = other_gates.sum(dim=-1, keepdim=True)
+    target_prob = probs[..., target_idx : target_idx + 1].clamp(0.0, 1.0)
+    target_gate = epsilon + (1.0 - epsilon) * target_prob
+    redistributed = other_gates / other_mass.clamp_min(1e-8) * (1.0 - target_gate)
+    explored = redistributed + target_mask * target_gate
+    # If top-k=1 already selected the target, preserve the original unit gate.
+    return torch.where(other_mass > 1e-8, explored, gates)
 
 
 class HeterogeneousPeerMoELayer(nn.Module):
@@ -261,6 +343,17 @@ class HeterogeneousPeerMoELayer(nn.Module):
         self.num_peers = len(self.peers)
         self.top_k = min(top_k, self.num_peers) if top_k is not None else self.num_peers
         self.router = nn.Linear(d_model, self.num_peers, bias=False)
+        self.training_exploration_peer_idx: Optional[int] = None
+        self.training_exploration_eps = 0.0
+
+    def set_training_exploration(self, peer_idx: Optional[int], epsilon: float = 0.0) -> None:
+        """Configure a route floor that is active only while this layer is training."""
+        if peer_idx is not None and not 0 <= peer_idx < self.num_peers:
+            raise ValueError("training exploration peer index is outside the layer")
+        if not 0.0 <= epsilon < 1.0:
+            raise ValueError("training exploration epsilon must be in [0, 1)")
+        self.training_exploration_peer_idx = peer_idx
+        self.training_exploration_eps = float(epsilon) if peer_idx is not None else 0.0
 
     def forward(
         self,
@@ -288,6 +381,17 @@ class HeterogeneousPeerMoELayer(nn.Module):
             mean_prob = probs.mean(dim=(0, 1))
             top1_frac = F.one_hot(probs.argmax(dim=-1), num_classes=self.num_peers).float().mean(dim=(0, 1))
             aux_loss = self.num_peers * torch.sum(mean_prob * top1_frac)
+
+        target_idx = self.training_exploration_peer_idx
+        if (
+            self.training
+            and target_idx is not None
+            and self.training_exploration_eps > 0.0
+            and (omit_peer is None or self.peer_ids[target_idx] != omit_peer)
+        ):
+            gates = apply_training_exploration_floor(
+                gates, probs, target_idx, self.training_exploration_eps
+            )
 
         mixed = torch.zeros_like(h)
         routing_weights: Dict[str, float] = {}
