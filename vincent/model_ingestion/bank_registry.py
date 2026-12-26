@@ -383,6 +383,10 @@ class PermanentBankRegistry:
         mutable_peer_ids = list(orig_peer_ids) if orig_peer_ids is not None else None
         orig_layer_counts = {li: len(layer.peers) for li, layer in enumerate(model.layers)}
         orig_num_peers = {li: getattr(layer, "num_peers", None) for li, layer in enumerate(model.layers)}
+        orig_layer_peer_ids = {
+            li: (hasattr(layer, "peer_ids"), getattr(layer, "peer_ids", None))
+            for li, layer in enumerate(model.layers)
+        }
         saved_replaced: list[tuple[int, int, nn.Module]] = []
         saved_appended: list[tuple[int, int]] = []
         saved_routers: dict[int, nn.Module] = {}
@@ -401,6 +405,7 @@ class PermanentBankRegistry:
             "orig_peer_ids": orig_peer_ids,
             "orig_layer_counts": orig_layer_counts,
             "orig_num_peers": orig_num_peers,
+            "orig_layer_peer_ids": orig_layer_peer_ids,
             "saved_replaced": saved_replaced,
             "saved_appended": saved_appended,
             "saved_routers": saved_routers,
@@ -418,6 +423,20 @@ class PermanentBankRegistry:
                         f"Expected {bank.spec.replaces_repo} at layer={bank.spec.layer} "
                         f"peer_idx={bank.spec.peer_idx}, found {getattr(orig, 'repo', None)}"
                     )
+                layer_peer_ids = getattr(layer, "peer_ids", None)
+                if layer_peer_ids is not None:
+                    ids = list(layer_peer_ids)
+                    if bank.spec.peer_idx >= len(ids):
+                        raise ValueError(
+                            f"Layer peer ID list is too short for replacement at layer={bank.spec.layer}"
+                        )
+                    if bank.spec.replaces_repo and ids[bank.spec.peer_idx] != bank.spec.replaces_repo:
+                        raise ValueError(
+                            f"Expected peer ID {bank.spec.replaces_repo} at layer={bank.spec.layer} "
+                            f"peer_idx={bank.spec.peer_idx}, found {ids[bank.spec.peer_idx]}"
+                        )
+                    ids[bank.spec.peer_idx] = bank.spec.source_model
+                    layer.peer_ids = tuple(ids) if isinstance(layer_peer_ids, tuple) else ids
                 saved_replaced.append((bank.spec.layer, bank.spec.peer_idx, orig))
                 layer.peers[bank.spec.peer_idx] = bank
                 if mutable_peer_ids is not None:
@@ -436,6 +455,15 @@ class PermanentBankRegistry:
                         f"Cannot append {bank.spec.bank_id} at peer_idx={bank.spec.peer_idx}; "
                         f"layer={bank.spec.layer} has {expected_idx} peers"
                     )
+                layer_peer_ids = getattr(layer, "peer_ids", None)
+                if layer_peer_ids is not None:
+                    ids = list(layer_peer_ids)
+                    if len(ids) != expected_idx:
+                        raise ValueError(
+                            f"Layer peer ID count {len(ids)} does not match peer module count {expected_idx}"
+                        )
+                    ids.append(bank.spec.source_model)
+                    layer.peer_ids = tuple(ids) if isinstance(layer_peer_ids, tuple) else ids
                 if bank.spec.layer not in saved_routers:
                     saved_routers[bank.spec.layer] = layer.router
                 old_router = layer.router
@@ -503,6 +531,12 @@ class PermanentBankRegistry:
         for li, old_num in st["orig_num_peers"].items():
             if old_num is not None:
                 model.layers[li].num_peers = old_num
+        for li, (had_peer_ids, old_peer_ids) in st["orig_layer_peer_ids"].items():
+            layer = model.layers[li]
+            if had_peer_ids:
+                layer.peer_ids = old_peer_ids
+            elif hasattr(layer, "peer_ids"):
+                delattr(layer, "peer_ids")
         for li, (had_idx, old_idx, had_eps, old_eps) in st["orig_training_exploration"].items():
             layer = model.layers[li]
             if had_idx:
