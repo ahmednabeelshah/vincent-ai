@@ -133,12 +133,17 @@ class ResidentNativeSession:
         if not math.isfinite(self.parity_max_abs_err) or self.parity_max_abs_err > 1e-4:
             raise ValueError(f"Frozen-feature parity check failed: max_abs_err={self.parity_max_abs_err}")
 
-        # Pack contiguous 2D matrices for vectorized single-GEMM evaluation.
-        self.H_train_list = [h[:-1, :].contiguous() for h in self.hidden_by_split["train"]]
-        self.Y_train_list = [t[1:].contiguous() for t in self.tokens_by_split["train"]]
+        # Pack contiguous 2D matrices outside inference_mode so autograd can save
+        # H_train_list tensors for backward passes (PyTorch 2.x forbids saving
+        # raw inference tensors in autograd).
+        self.H_train_list = [h[:-1, :].clone().contiguous() for h in self.hidden_by_split["train"]]
+        self.Y_train_list = [t[1:].clone().contiguous() for t in self.tokens_by_split["train"]]
         self.H_dev, self.Y_dev = _concat_panel_features(torch, self.hidden_by_split["development"], self.tokens_by_split["development"])
         self.H_ret, self.Y_ret = _concat_panel_features(torch, self.hidden_by_split["retention"], self.tokens_by_split["retention"])
         self.H_ind, self.Y_ind = _concat_panel_features(torch, self.hidden_by_split["independent"], self.tokens_by_split["independent"])
+        self.H_dev = self.H_dev.clone().contiguous()
+        self.H_ret = self.H_ret.clone().contiguous()
+        self.H_ind = self.H_ind.clone().contiguous()
 
         # Precompute orthonormal retention nullspace basis ONCE (exact projection).
         t2 = time.perf_counter()

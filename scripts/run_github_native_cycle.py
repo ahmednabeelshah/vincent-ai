@@ -231,9 +231,9 @@ def main() -> None:
         }
 
         if a.mode == "cycle":
-            remote_db = f"{STATE_VOLUME_DIR}/native_frontier.db"
+            remote_db = f"{STATE_VOLUME_DIR}/native_frontier_v3.db"
             existed = storage.download_file_if_exists(remote_db, state_db)
-            identity = digest(["github-native-frontier-v2-resident", a.manifest_sha])
+            identity = digest(["github-native-frontier-v3-resident", a.manifest_sha])
             q = NativeQueue(state_db, identity)
             recovered = q.recover_expired_leases()
             # Seed diverse method x track priority batch if queue is fresh.
@@ -268,6 +268,8 @@ def main() -> None:
             passed_count = 0
             rejected_count = 0
             held_count = 0
+            consecutive_holds = 0
+            first_hold_error = None
             total_updates = 0
             best_ce_drop = 0.0
             best_acc_delta = -1.0
@@ -281,7 +283,7 @@ def main() -> None:
             saved_remote_candidate = None
             independent_val_result: Any = "NOT_OPENED"
 
-            while completed < max_trials and time.monotonic() < deadline:
+            while completed < max_trials and consecutive_holds < 5 and time.monotonic() < deadline:
                 batch = q.claim_batch(32, worker_id=f"gh-{a.run_id}", lease_seconds=900.0)
                 if not batch:
                     # Automatically replenish the queue mid-cycle without external APIs!
@@ -292,7 +294,7 @@ def main() -> None:
                     continue
 
                 for key, cfg in batch:
-                    if completed >= max_trials or time.monotonic() >= deadline:
+                    if completed >= max_trials or consecutive_holds >= 5 or time.monotonic() >= deadline:
                         # Release unclaimed remainder of batch cleanly back to PENDING.
                         q.db.execute(
                             "UPDATE trials SET status='PENDING', worker_id=NULL, lease_expires_at=NULL WHERE id=?",
@@ -307,6 +309,7 @@ def main() -> None:
                         rec = session.run_head_trial(run_cfg)
                         q.finish(key, rec)
                         completed += 1
+                        consecutive_holds = 0
                         total_updates += int(rec["completed_updates"])
                         if rec["status"] == "PASS":
                             passed_count += 1
@@ -346,8 +349,12 @@ def main() -> None:
                                 "elapsed_ms": round(rec["elapsed_seconds"] * 1000.0, 3),
                             }
                     except Exception as exc:
-                        q.finish(key, {"status": "HOLD", "error": type(exc).__name__, "actual_model": False, "promotion_allowed": False})
+                        err_msg = f"{type(exc).__name__}: {str(exc)[:180]}"
+                        if first_hold_error is None:
+                            first_hold_error = err_msg
+                        q.finish(key, {"status": "HOLD", "error": err_msg, "actual_model": False, "promotion_allowed": False})
                         held_count += 1
+                        consecutive_holds += 1
                 q.db.commit()
 
             exec_elapsed = time.perf_counter() - t_exec0
@@ -398,6 +405,7 @@ def main() -> None:
                 "passed": passed_count,
                 "rejected": rejected_count,
                 "held": held_count,
+                "first_hold_error": first_hold_error,
                 "total_gradient_updates": total_updates,
                 "exec_elapsed_seconds": round(exec_elapsed, 3),
                 "native_experiments_per_second_exec": round(exec_rate, 2),
