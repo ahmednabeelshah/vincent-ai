@@ -1,3 +1,78 @@
+## 2026-12-26: V5 full 73.59M trainability, 3-tier progressive unfreezing & PCGrad sweep (run 51999968568 SUCCESS)
+
+Branch: `research/native-frontier-continuous-learning-20261226`, commit `740888b`, PR #149 (open, no auto-merge). All 4 workflows **SUCCESS**: [51999968568](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51999968568) (V5, `4m18s`), `51999968618` (V4), `51999968461` (cycle), `51999968447` (reviewed CI). Databricks storage only (`databricks_compute_used: false`, `gpu_used: false`, `cost_inr: 0`, `promotion_allowed: false`).
+
+- **Trainability bug fixed & verified:** Root cause of V4 `99,456` Tier 2/3 count was `run_head_trial(..., candidate_out_dir=...)` freezing non-head params without restoring `requires_grad`. Now `model_trainable_at_load == 73,586,059`, `model_trainable_after_save == 73,586,059`, `trainable_manifest_match: true`, `manifest_frozen_expected: 543,840,384`, **`parity_max_abs_err: 0.0`**.
+- **Verified 3-tier progressive unfreezing, gradient flow & parameter deltas (`peak_rss: 7,065.9 MB`):**
+  - Tier 1 (`head`, cached, 64 steps): `99,456` params, `l2_delta: 5.5009`, `0.875s` (**`1,028.6`/15m exec**), `dev_ce: 6.9785 -> 5.7036`.
+  - Tier 2 (`fusion_blocks`, 2 steps): **`73,313,363` params** (`337/337` nonzero grad, `337/337` changed, `l2_delta: 6.5849`), `40.453s` (`22.2`/15m exec, `dev_ce: 6.9785 -> 5.8018`).
+  - Tier 3 (`all_trainable`, 2 steps): **`73,586,059` params** (`395/395` nonzero grad, `395/395` changed, `l2_delta: 6.6412`), `37.275s` (`24.1`/15m exec, `dev_ce: 6.9785 -> 5.8200`).
+- **5-seed PCGrad & replay sweep (MIT 8-domain disjoint panels, 60 native trials, `steps=64`):**
+  - `pcgrad_replay` beat `baseline` and `replay_l2` at every lr (`1e-4`, `2e-4`, `5e-4`): at `5e-4`, **`+0.041339`** dev acc (`CI95 [+0.0393,+0.0434]`, `d=24.77`), dev CE drop `1.2915`, ret CE drop `1.4296`, unseen `independent` **`+0.038270` acc / `-1.1140` nats CE** (`7.1585 -> 6.0445`).
+  - Lowest forgetting: `replay_nullspace` at `1e-4`/`2e-4` (`10` across 5 seeds vs `36` baseline `5e-4`, `49` `pcgrad_replay` `5e-4`). All remain `HOLD` under strict zero-forgetting gate.
+- **Diagnostic finding & next:** `avg_conflicts_resolved: 0.0` shows aggregate `g_task` and `g_ret` already aligned on MIT panels while individual retention tokens still flipped; next step is per-token margin/KL retention penalty on previously-correct retention tokens plus owner-approved merge of PR #149 to activate the 15m `schedule` cron.
+
+## 2026-12-26: Native intelligence v4 (run 51990532034 SUCCESS: MIT 8-domain 5-seed replication, unseen validation, 3-tier benchmarks)
+
+Branch: `research/native-frontier-continuous-learning-20261226`, commit `635ea13`. All 3 workflows **SUCCESS**: [51990532034](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51990532034) (v4 intelligence, `7m1s`), `51990531815` (continuous cycle), `51990531984` (reviewed research CI). Databricks storage only (`databricks_compute_used: false`, `gpu_used: false`, `cost_inr: 0`, `promotion_allowed: false`).
+
+- **Root-cause analysis of `7a6b5f1e797251e6` (`native_frontier_v3.db`, 10,434 trials, 8,836 PASS, 1,598 REJECTED):**
+  - Rejection reasons: `1,577` `acc_delta <= 0`, `21` `forgetting > 0`. Same config `lr=0.001, steps=64, baseline` got `forgetting=0` on seed 0 (`4d0761527c7666d6`) and `forgetting=1` on seed 1 (`7a6b5f1e797251e6`) due to aggressive lr with no replay/anchor.
+  - Run `51984343479` full-rank `nullspace` (`rank=16`) over-constrained gradients (`25.9%` pass, mean CE drop `0.078` vs `0.814` baseline). Fixed by adding `replay_l2`, soft `replay_nullspace` (top-4 basis), and canonical 10-sig-fig `lr` rounding (`15,811,200` hypothesis space).
+- **Rights-cleared MIT 8-domain disjoint panels** (`data/samples/ws_data_sample.jsonl`, `panel_sha256: e284b16df81034a738d78a94d772b65236c7c44d99a093e958b01be05ad19d34`, domains: `agentic, code, instruction, logic, long_context, math, multilingual, science`, `parity_max_abs_err: 0.0`):
+  - **5-seed replication (`lr=0.001, steps=64`):**
+    - `replay_l2`: **`+0.062894`** dev acc (`CI95: [+0.0582, +0.0676]`, `d=16.68`), dev CE drop `1.8229`, ret CE drop `1.9714`, forgetting `78` (`HOLD`).
+    - `baseline`: `+0.056102` dev acc (`CI95: [+0.0512, +0.0610]`, `d=14.25`), dev CE drop `1.5917`, ret CE drop `1.5395`, forgetting `75` (`HOLD`).
+    - `replay_nullspace`: `+0.039567` dev acc (`CI95: [+0.0390, +0.0401]`, `d=89.89`), forgetting `41` (**-45%** vs baseline, `HOLD`).
+    - `nullspace`/`combo`: `+0.016339` dev acc, forgetting `30` (**-60%** vs baseline, `HOLD`).
+  - **Unseen `independent` validation (`replay_l2`):** **`+0.042744` (`+4.27pp`) accuracy delta**, **`ce: 7.1585 -> 5.5927` (`-1.5657` nats)**. Isolated delta saved privately to `_native_frontier_candidates/gh_v4_51990532034`.
+- **Separate 3-tier native throughput (617.43M model, `peak_rss_mb: 1,425.2`):**
+  - Tier 1 (`head`, cached, 64 steps): `99,456` params, `0.3484s` (**`2,583.1`/15m exec**).
+  - Tier 2 (`fusion_blocks`, 2 steps): `99,456` params, `81.5471s` (`11.0`/15m exec, `forgetting: 0`).
+  - Tier 3 (`all_trainable`, 2 steps): `99,456` params, `79.4189s` (`11.3`/15m exec, `forgetting: 0`).
+- **Key finding / remaining blockers:** After `load_vincent_checkpoint()`, only `lm_head.weight` (`99,456` params) had `requires_grad=True` by default, so Tier 2/3 did not yet unfreeze the remaining `73.49M` trainable parameters (explicit unfreeze needed next). All 5-seed methods remain `HOLD` under the strict zero-forgetting gate; lower `lr` / stronger replay needed. Recurring 15m `schedule` cron activates only after owner-approved merge to `main` and setting `VINCENT_GITHUB_NATIVE_V4_ENABLED=true`.
+
+## 2026-12-26: Accelerated 617.43M native CPU cycle (run 51984343479 SUCCESS: 10,434 genuine native experiments in 3m)
+
+Branch: `research/native-frontier-continuous-learning-20261226`, commit `332a4b7`, workflow `Vincent GitHub-only native autonomous research` run [51984343479](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51984343479) (**SUCCESS**, `4m25s` wall / `237.74s` script / `180.021s` exec). Prior intermediate run `51983143524` (`2e5100d`) hit PyTorch `inference_mode` autograd restriction (0 completed, `parity_max_abs_err: 0.0`, `head_eval_probe_ms: 0.402`), fixed by `.clone()` outside `inference_mode`.
+
+- **Exact parity & verification:** `actual_model: true`, `manifest_sha256: 55b00b1b17d6c2a81502cac80b7bd6e61b7c3a52328ad63b7a1ffc2bf641171c`, `617,426,443` semantic (`73,586,059` trainable + `543,840,384` frozen), `617,604,400` physical, **`parity_max_abs_err: 0.0`** (bit-for-bit match vs full 617M forward).
+- **Throughput (real native `head`-scope AdamW updates, NOT synthetic):**
+  - `completed_experiments: 10,434` (`8,836 PASS`, `1,598 REJECTED`, `0 HOLD`), `total_gradient_updates: 351,316`.
+  - `native_experiments_per_second_exec: 57.96`, **`52,164.1` projected/15m exec**, **`39,500.1` projected/15m end-to-end** (vs `18.98`/15m baseline in `51980237173`, `~2,081x` e2e speedup on `head`-scope cached trials; `meets_2000_native_target_e2e: true`).
+  - Phase timings: `download: 29.22s`, `model_load: 0.9936s`, `frozen_feature_extract: 22.626s`, `nullspace_basis: 0.0019s`, `baseline_eval: 0.0011s`, `head_eval_probe_ms: 0.241` (`head_threads: 2`).
+- **Method breakdown (ms/trial, max nullspace leak):** `baseline: 9,361 (17.464ms, 0.0)`, `null_bypass: 519 (4.03ms)`, `symmetry_ssl: 406 (4.233ms)`, `nullspace: 54 (4.685ms, 8.25e-7)`, `combo: 34 (4.513ms, 5.88e-7)`, `nullspace_bypass: 30 (4.344ms, 6.46e-7)`, `nullspace_ssl: 30 (4.477ms, 8.84e-7)`.
+- **Headroom & custody:** `4` CPUs, `14,036.6 / 15,983.9 MB` RAM free, `82.94 GB` disk free, peak RSS `1,326.0 MB`. Private persistence: `native_frontier_v3.db` and `_native_frontier_candidates/gh_run_51984343479` (original untouched; `databricks_compute_used: false`, `gpu_used: false`, `cost_inr: 0`, `promotion_allowed: false`).
+- **Scientific caveats & next:** Results are on the **diagnostic tokenizer panel** with `scope="head"` (NOT held-out public benchmarks or full-model `all_trainable` sweeps). Best-CE-drop trial `7a6b5f1e797251e6` (`+0.253521` acc delta, `dev_ce: 6.4353 -> 3.2132`) had `forgetting_count: 1` and was rejected by the zero-forgetting gate (`8,836` `PASS` trials had `forgetting_count: 0`). Next: plug in rights-cleared held-out eval JSONL, prioritize `PASS` trials with `forgetting_count: 0` for `independent` validation, and merge workflow to `main` (owner-approved) to activate the 15-minute `schedule` cron.
+
+## 2026-12-26: First live GitHub-only native CPU research cycle (run 51980237173 SUCCESS)
+
+Branch: `research/native-frontier-continuous-learning-20261226`, commit `39a18eb`, workflow `Vincent GitHub-only native autonomous research` run [51980237173](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51980237173) (**SUCCESS**, `83s` wall, `47.429s` script). Databricks used strictly as **storage only** (`databricks_compute_used: false`, `gpu_used: false`, `cost_inr: 0`, `promotion_allowed: false`).
+
+- **Auth & secret names (values never exposed):** `oauth_m2m_checkpoint` via `DATABRICKS_CHECKPOINT_CLIENT_ID` (`18be4dba-8724-4a92-aae1-461d83bb3e1b`) + secret `DATABRICKS_CHECKPOINT_CLIENT_SECRET` (fallbacks: `DATABRICKS_CLIENT_ID`/`DATABRICKS_CLIENT_SECRET`, `DATABRICKS_TOKEN`).
+- **Four-source candidate verified:** `/Volumes/workspace/default/vincent_checkpoint_sync/candidate-four-source-pr146-cbecca1`, `manifest_sha256: 55b00b1b17d6c2a81502cac80b7bd6e61b7c3a52328ad63b7a1ffc2bf641171c`, `11` files / `7` shards (`838,965,384` bytes), `645` tensors, `27` peers, **`617,426,443`** semantic (`73,586,059` trainable + `543,840,384` frozen), `617,604,400` physical elements, `load_seconds: 2.329`, `finite_forward_pass: true`, `torch 2.6.0+cpu`.
+- **Runner headroom:** `4` CPUs, `15,983.9 MB` RAM (`13,588.8 MB` free), `144.26 GB` disk (`82.96 GB` free), peak RSS `1,395.0 MB`.
+- **Actual native cycle receipt (`actual_model: true`, diagnostic tokenizer panel):**
+  - `completed_experiments: 1` (`bd099425b3c87c1a`), `total_gradient_updates: 2`, `elapsed_seconds: 14.116s` (`18.98` cycles/15m incl. download/load).
+  - `dev_ce`: `6.673655 -> 6.673422`, `retention_ce`: `6.977579 -> 6.977436`, `forgetting_count: 0`, `dev_acc_delta: 0.0`, verdict `REJECTED` (strict gate).
+  - Persistent SQLite state synced privately to `/Volumes/workspace/default/vincent_checkpoint_sync/_native_frontier_state/native_frontier.db` (`PENDING: 9`, `REJECTED: 1`, `separate_neural_training_runs: 1`, `is_neural_learning: false`).
+  - Isolated trained delta saved privately to `/Volumes/workspace/default/vincent_checkpoint_sync/_native_frontier_candidates/gh_run_51980237173` (original untouched; sanitized JSON receipt only in GitHub artifact).
+- **Next:** Keep model resident in memory across trials + vectorize/optimize native CPU backward passes to raise genuine native throughput from `18.98/15m` toward `2,000/15m`, and replace diagnostic panel with rights-cleared held-out eval JSONL. No `main` merge, deployment, or promotion.
+
+## 2026-12-26: Native frontier continuous learning continuation (from PR #148)
+
+Branch: `research/native-frontier-continuous-learning-20261226` (base: PR #148 `a1ce189`). Details: [NATIVE_FRONTIER_CONTINUATION_20261226.md](docs/research/NATIVE_FRONTIER_CONTINUATION_20261226.md).
+
+- Implemented C-resident screening kernels (`vincent/optimization_engine/c_kernels/frontier_eval.c`, `vincent/optimization_engine/c_eval.py`): nullspace projection (`leak <= 1e-10`), symmetry SSL loss/grad, exact/thresholded null bypass, contiguous-buffer paired evaluation, pure-Python parity references (`< 1e-12`), and `PersistentFrontierPool` multiprocessing worker pool.
+- Upgraded `vincent/optimization_engine/native_frontier.py`: `8,198,400` unique mixed-radix hypothesis space (`lr x steps x scope x method x track x seed`), WAL SQLite queue with `submit_bulk()`, lease recovery, feedback replenishment (`PASS`/`REJECTED`/`INCONCLUSIVE`), `research_memory` strictly separated from `training_runs` (`neural_gradient_update`), statistical `readiness()` gate (`>=5` replicates, Cohen's d, paired 95% Student-t CI, retention, free compute), optional isolated candidate delta saving, optional `open_independent` validation, and declarative `build_databricks_job_spec()` targeting `/Volumes/workspace/default/vincent_checkpoint_sync/candidate-four-source-pr146-cbecca1` (`executed_by_antigravity: false`).
+- Updated `scripts/run_native_frontier.py` (bulk submit, `--replenish`, `--emit-databricks-spec`) and added `scripts/bench_frontier_throughput.py`.
+- Verification: **23/23 tests PASS** (`test_native_frontier.py` 16/16, `test_four_source_publish_authorized_pr146.py` 3/3, `test_four_source_native_benchmark.py` 4/4 incl. migration regressions).
+- C-resident screening throughput (`actual_model: false`, 4-core Linux CPU VM, NOT native 617M throughput):
+  - `d=32, steps=16, workers=1`: `33,323.69 exp/s` (`29,991,319.8` projected/15m, `0.600174s` for 20,000).
+  - `d=32, steps=16, workers=4`: `73,254.71 exp/s` (`65,929,241.0` projected/15m, `0.273020s` for 20,000, `9,681 PASS / 10,319 REJECTED / 0 HOLD`).
+  - `d=64, steps=32, workers=4`: `40,909.77 exp/s` (`36,818,789.5` projected/15m, `0.097776s` for 4,000).
+- Blockers & next step: native 617,426,443-coefficient throughput is `UNMEASURED_NO_LOCAL_TORCH_CHECKPOINT` (no local PyTorch or private checkpoint). Emit declarative spec via `--emit-databricks-spec` and execute on Free Edition CPU via the authorized ChatGPT/MCP Databricks workflow (writer UUID `18be4dba-8724-4a92-aae1-461d83bb3e1b`). INR 0 spend, no `main` merge, no deployment, no promotion.
+
 ## 2026-12-26 — Consolidated four-source migration, PR #144 optimization engine & native benchmark
 
 Branched `research/four-source-migration-final-20261226` from PR #145 verified HEAD `4ddb189874f4f27f7e6408706a2cde5021eb9098` (actual Databricks inventory run `610363337106617` PASS: 83 scalar F32 `branch_scale` parameters, 617,426,443 semantic / 73,586,059 trainable / 543,840,384 frozen / 177,957 quant metadata / 617,604,400 physical / 645 tensors / 27 slots / 56 expansions).
