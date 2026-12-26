@@ -1,29 +1,29 @@
 # Vincent AI Autonomous Frontier Research Dashboard
 
-- **Updated (UTC):** `2026-12-26T06:32:14.318229+00:00`
+- **Updated (UTC):** `2026-12-26T06:46:45.798905+00:00`
 - **Status:** `COMPLETED_MEANINGFUL` | **Scope:** `PUBLIC_SYNTHETIC_CPU_ONLY` (`actual_model: false`)
-- **Workflow Run ID:** `51909473739` | **Commit:** `eaa7fc1689772693c72c20e34a2d9b66b623881d`
+- **Workflow Run ID:** `51911045369` | **Commit:** `eaa7fc1689772693c72c20e34a2d9b66b623881d`
 - **Cost:** INR 0 | **Databricks calls:** `0` | **GPU used:** `false` | **External AI dependency:** `none`
 
 ## Summary Metrics
 
 | Metric | Value |
 |---|---:|
-| Hypotheses generated | 306 |
-| Queued / Running / Completed | 2 / 0 / 300 |
-| Accepted / Inconclusive / Rejected | 16 / 141 / 143 |
-| Cycles completed (consecutive meaningful) | 328 (100) |
-| CPU hours consumed | 1.950509 |
+| Hypotheses generated | 307 |
+| Queued / Running / Completed | 0 / 0 / 303 |
+| Accepted / Inconclusive / Rejected | 16 / 143 / 144 |
+| Cycles completed (consecutive meaningful) | 329 (101) |
+| CPU hours consumed | 1.963758 |
 | Peak RAM (MiB) | 835.1 |
-| Throughput (seeds/CPU-min) | 12.78 |
-| Permanent fingerprints (historical imports) | 310 (10) |
+| Throughput (seeds/CPU-min) | 12.82 |
+| Permanent fingerprints (historical imports) | 313 (10) |
 | Duplicates prevented (exact / semantic) | 3 / 4639 |
 | Interrupted leases reclaimed | 0 |
 | Autonomous error corrections (deterministic rules) | 0 |
 
 ## Hardware Admission
-- CPU: `Intel(R) Xeon(R) 6973P-C` (4 vCPU), SIMD: `sse4_2,avx2,fma,avx512f,avx512_vnni,avx512_bf16`
-- Available RAM: `14865.1 MiB`, PyTorch: `2.11.0+cpu`
+- CPU: `AMD EPYC 9V45 96-Core Processor` (4 vCPU), SIMD: `sse4_2,avx2,fma,avx512f,avx512_vnni,avx512_bf16`
+- Available RAM: `14750.2 MiB`, PyTorch: `2.11.0+cpu`
 
 ## Completed Benchmark Results
 
@@ -79,6 +79,7 @@
 | `EXP-CONTIN-5A87B1` | `continual_retention` | `tier2_multistep_ood` | **INCONCLUSIVE** | +2.59 | [-1.19, +6.37] | 0.947 | 16.86 |
 | `EXP-CONTIN-5A87B1-CONF` | `continual_retention` | `tier2_multistep_ood` | **REJECTED** | -2.81 | [-7.10, +1.48] | 0.902 | 19.70 |
 | `EXP-CONTIN-5BA104` | `continual_retention` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.49 | [-5.22, +6.21] | 0.974 | 14.62 |
+| `EXP-CONTIN-5BA104-CONF` | `continual_retention` | `tier2_multistep_ood` | **REJECTED** | -1.61 | [-8.21, +5.00] | 0.945 | 20.25 |
 | `EXP-CONTIN-B519D8` | `continual_retention` | `tier2_multistep_ood` | **INCONCLUSIVE** | +1.07 | [-3.63, +5.77] | 0.958 | 19.95 |
 | `EXP-CONTIN-B519D8-CONF` | `continual_retention` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.40 | [-3.25, +4.05] | 0.939 | 27.92 |
 | `EXP-CONTIN-EE8CF4` | `continual_retention` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.49 | [-2.22, +3.20] | 0.971 | 29.57 |
@@ -232,6 +233,7 @@
 | `EXP-SCIENT-54FAAB` | `scientific_discovery` | `tier2_multistep_ood` | **REJECTED** | -0.85 | [-3.49, +1.79] | 1.105 | 29.89 |
 | `EXP-SCIENT-5A323B` | `scientific_discovery` | `tier2_multistep_ood` | **INCONCLUSIVE** | +1.88 | [-2.94, +6.69] | 0.907 | 16.79 |
 | `EXP-SCIENT-5A323B-CONF` | `scientific_discovery` | `tier2_multistep_ood` | **REJECTED** | -0.04 | [-2.59, +2.50] | 0.981 | 19.36 |
+| `EXP-SCIENT-5B04CE` | `scientific_discovery` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.67 | [-3.88, +5.21] | 1.041 | 23.02 |
 | `EXP-SCIENT-5F81F1` | `scientific_discovery` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.00 | [-4.39, +4.39] | 0.947 | 16.34 |
 | `EXP-SCIENT-5F81F1-CONF` | `scientific_discovery` | `tier2_multistep_ood` | **REJECTED** | -0.22 | [-2.73, +2.28] | 1.000 | 23.82 |
 | `EXP-SCIENT-6108AB` | `scientific_discovery` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.62 | [-3.16, +4.41] | 0.922 | 18.04 |
@@ -307,6 +309,7 @@
 | `REP-CONTIN-077ACC` | `continual_retention` | `tier2_multistep_ood` | **REJECTED** | -0.45 | [-2.72, +1.83] | 1.092 | 19.60 |
 | `REP-CONTIN-12288B` | `continual_retention` | `tier2_multistep_ood` | **REJECTED** | -0.36 | [-3.00, +2.29] | 0.994 | 24.02 |
 | `REP-CONTIN-34539E` | `continual_retention` | `tier2_multistep_ood` | **INCONCLUSIVE** | +1.21 | [-1.49, +3.90] | 1.004 | 31.03 |
+| `REP-CONTIN-93002D` | `continual_retention` | `tier2_multistep_ood` | **REJECTED** | -0.71 | [-2.92, +1.49] | 1.076 | 20.17 |
 | `REP-CONTIN-9BFA78` | `continual_retention` | `tier2_multistep_ood` | **REJECTED** | -2.19 | [-7.03, +2.66] | 0.950 | 22.23 |
 | `REP-CONTIN-C79800` | `continual_retention` | `tier2_multistep_ood` | **REJECTED** | -0.31 | [-4.95, +4.33] | 0.929 | 19.95 |
 | `REP-CONTIN-CD344A` | `continual_retention` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.18 | [-3.90, +4.26] | 0.990 | 20.58 |
@@ -326,14 +329,12 @@
 | `REP-SCIENT-A67DAE` | `scientific_discovery` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.58 | [-3.66, +4.82] | 1.070 | 12.50 |
 | `REP-SCIENT-EFFF64` | `scientific_discovery` | `tier2_multistep_ood` | **REJECTED** | -2.77 | [-5.74, +0.21] | 0.891 | 13.68 |
 | `REP-SCIENT-FD0C2D` | `scientific_discovery` | `tier2_multistep_ood` | **REJECTED** | -1.52 | [-8.06, +5.02] | 1.042 | 31.52 |
-| `EXP-CONTIN-5BA104-CONF` | `continual_retention` | `tier2_multistep_ood` | **REJECTED** | -1.61 | [-8.21, +5.00] | 0.945 | 20.25 |
-| `REP-CONTIN-93002D` | `continual_retention` | `tier2_multistep_ood` | **REJECTED** | -0.71 | [-2.92, +1.49] | 1.076 | 20.17 |
-| `EXP-SCIENT-5B04CE` | `scientific_discovery` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.67 | [-3.88, +5.21] | 1.041 | 23.02 |
+| `EXP-SCIENT-5B04CE-CONF` | `scientific_discovery` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.09 | [-3.11, +3.29] | 1.044 | 20.72 |
+| `EXP-EFFICI-B7E48D` | `efficiency_cpu` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.09 | [-1.69, +1.87] | 1.028 | 11.39 |
+| `EXP-EFFICI-B7E48D-CONF` | `efficiency_cpu` | `tier2_multistep_ood` | **REJECTED** | -0.22 | [-1.79, +1.34] | 1.031 | 15.58 |
 
 ## Next Queued Research Directions
 
-- `EXP-SCIENT-5B04CE-CONF` (`scientific_discovery` / `tier2_multistep_ood`, priority 0.81)
-- `EXP-EFFICI-B7E48D` (`efficiency_cpu` / `tier2_multistep_ood`, priority 0.71)
 
 ## Blockers & Separation
 
