@@ -678,6 +678,22 @@ class TestPublicationCoverage(unittest.TestCase):
             with self.assertRaises(ValueError):
                 mod.inspect_inventory(parent, "0" * 64)
 
+    def test_inventory_diagnostic_reports_failures_in_bounded_standard_fields(self):
+        import importlib.util
+        path = Path(__file__).resolve().parent.parent / "notebooks/research/cpu_four_source_inventory_diagnostic.py"
+        spec = importlib.util.spec_from_file_location("inventory_diagnostics", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        with tempfile.TemporaryDirectory() as td:
+            parent = Path(td) / "parent"
+            digest, _ = TestStandaloneNotebookRegression()._build_27_slot_56_exp_synthetic_parent(parent)
+            result = mod.inspect_inventory(parent, digest)
+            self.assertEqual(result["verdict"], "HOLD")
+            self.assertIn("physical-coverage", result["quality_gate"]["failed"])
+            self.assertEqual(result["quality_gate"]["metrics"]["slots"], 27)
+            self.assertFalse(result["promotion_allowed"])
+            self.assertEqual(result["checkpoint_writes"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

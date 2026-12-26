@@ -1,3 +1,7 @@
+## 2026-12-26 — Native inventory HOLD
+
+Preflight 570737f13a219b2fab50ac43c9de75ef657ad94f passed 51909551797 and 51909551800. Free CPU run 257389433005093 provider SUCCESS, scientific HOLD, terminal reconciled. Connector filtered actual issue list; distinct read-only reporting diagnostic added, 11 local tests pass. No publication, checkpoint modification, main change, GPU or paid resource.
+
 ## 2026-12-26 — PR #145 follow-up
 
 9cfb3e8ab16469b3d59e98b459f64c1a2868942f passed both CI checks 51909275185 and 51909275206. Databricks dedicated sync principal already has READ/WRITE VOLUME; remaining run-as/parent access unverified. Migration notebook prepared READY but not submitted because default attempts publication. New read-only inventory preflight and tenth synthetic test added; no checkpoint writes. See repair report.
