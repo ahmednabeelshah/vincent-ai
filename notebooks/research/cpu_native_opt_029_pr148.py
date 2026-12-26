@@ -36,10 +36,26 @@ def run():
     from pyspark.sql import SparkSession
     principal = verified_runtime_principal(SparkSession.getActiveSession())
     from experiments.v9b_r3.cpu_runtime import preflight, frozen_cache
+    # Four-thread registry contract; enforce before importing Torch.
+    os.environ["OMP_NUM_THREADS"] = "4"
+    os.environ["MKL_NUM_THREADS"] = "4"
+    os.environ["NUMBA_NUM_THREADS"] = "4"
+    os.environ["OPENBLAS_NUM_THREADS"] = "1"
+    if not hasattr(os, "sched_getaffinity") or not hasattr(os, "sched_setaffinity"):
+        raise RuntimeError("CPU affinity enforcement unavailable")
+    affinity = sorted(os.sched_getaffinity(0))
+    if len(affinity) > 4:
+        os.sched_setaffinity(0, set(affinity[:4]))
     threads = preflight()
+    if not 1 <= threads <= 4:
+        raise RuntimeError("CPU thread admission violated")
     import torch, numpy, numba, llvmlite, safetensors
     if torch.version.cuda is not None or (torch.__version__.split("+")[0], numpy.__version__, numba.__version__, llvmlite.__version__, safetensors.__version__) != ("2.11.0","2.2.6","0.61.2","0.44.0","0.7.0"):
         raise RuntimeError("Unexpected CPU dependencies")
+    # Serverless provider cgroup must bound native working memory before training.
+    limit = Path("/sys/fs/cgroup/memory.max").read_text().strip()
+    if limit == "max" or not 0 < int(limit) <= 16 * 1024**3:
+        raise RuntimeError("Unverified or excessive per-job memory limit")
     from torch.utils.checkpoint import checkpoint
     from vincent.neural_fusion.vincent_native.architecture import load_vincent_checkpoint
     from vincent.neural_fusion.vincent_native.training_and_datasets import (
