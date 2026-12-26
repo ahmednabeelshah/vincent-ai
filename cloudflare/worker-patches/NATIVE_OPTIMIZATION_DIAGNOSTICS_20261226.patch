@@ -1,0 +1,24 @@
+--- a/general-owner-monitor.mjs
++++ b/general-owner-monitor.mjs
+@@ -56,13 +56,19 @@
+  if(typeof raw!=='string'||raw.length>1000000)throw Error('Report unavailable or too large');
+  const r=JSON.parse(raw);if(!r||Array.isArray(r)||typeof r!=='object')throw Error('Invalid report');
+  const q=r.quality_gate||{},g=q.result||{},s=r.stages||{},sel=s.selection||{},data=s.data||{},p=r.params||{};
+- const reason=typeof r.stopped_reason==='string'&&/time budget/i.test(r.stopped_reason)?'TIME_BUDGET':r.stopped_reason?'OTHER_STOP':null;
++ const nativeHold=r.status==='NATIVE_OPTIMIZATION_HOLD'&&['OPT-012','OPT-016','OPT-018','OPT-029'].includes(r.method);
++ const classes=new Set(['ValueError','RuntimeError','PermissionError','FileNotFoundError','ModuleNotFoundError','ImportError','OSError','MemoryError','StopIteration','AssertionError','AttributeError','KeyError','TypeError','IndexError','OverflowError','NotImplementedError','TimeoutError']);
++ const stages=new Set(['STARTUP','RUNTIME_IDENTITY','SOURCE_ROOT','CPU_DEPENDENCIES','MEMORY_LIMIT','NATIVE_IMPORTS','CHECKPOINT_INTEGRITY','CORPUS_READ','VALIDATION_READ','PANEL_IDENTITY','DATA_SPLIT','MODEL_RESTORE','TOKENIZER_ROWS','TOKENIZER_BOUNDARY','TRAIN_ROW_SELECTION','VALIDATION_ROW_SELECTION','ROW_COUNTS','BASELINE_CE','OPTIMIZER_SETUP','BF16_HARDWARE','TRAINING','HELDOUT_CE','GENERATION_PARITY','CHECKPOINT_READBACK']);
++ const rawReason=typeof r.stopped_reason==='string'?r.stopped_reason:'';
++ const parts=rawReason.split(':');
++ const boundedNativeReason=nativeHold&&(classes.has(rawReason)||(parts.length===2&&stages.has(parts[0])&&classes.has(parts[1])))?rawReason:null;
++ const reason=boundedNativeReason??(typeof r.stopped_reason==='string'&&/time budget/i.test(r.stopped_reason)?'TIME_BUDGET':r.stopped_reason?'OTHER_STOP':null);
+  const cpu=cpuResearchReport(r);
+  return {...(cpu?{cpu_research:cpu}:{}),diagnostic_metrics:repairMetrics(r),verdict:knownStatus(r.verdict),report_status:code(r.status),stopped_reason:reason,elapsed_minutes:num(r.elapsed_minutes),config_hash:hash(r.config_hash),profile:code(r.profile),platform:code(r.platform),
+   quality_claim_allowed:bool(r.quality_claim_allowed),promotion_allowed:bool(r.promotion_allowed),
+   completed_candidates:Array.isArray(r.resume_plan?.completed)?r.resume_plan.completed.slice(0,16).map(Number).filter(Number.isFinite):[],
+   selection:{lr:num(sel.lr),step:num(sel.step),validation_loss:num(sel.validation_loss),validation_loss_step0:num(sel.validation_loss_step0),manifest_sha256:hash(sel.manifest_sha256),training_helped_on_validation:bool(sel.training_helped_on_validation)},
+-  quality_gate:{status:code(q.status),promotable:bool(g.promotable),failed:Array.isArray(g.failed)?g.failed.slice(0,40).map(code).filter(Boolean):[],metrics:metricTree(g),recorded_candidate_replies:num(q.candidate?.n),recorded_base_replies:num(q.base?.n)},
++  quality_gate:{status:code(q.status),promotable:bool(g.promotable),failed:boundedNativeReason?[boundedNativeReason]:Array.isArray(g.failed)?g.failed.slice(0,40).map(code).filter(Boolean):[],metrics:metricTree(g),recorded_candidate_replies:num(q.candidate?.n),recorded_base_replies:num(q.base?.n)},
+   data:{train_rows:num(data.sizes?.train),test_rows:num(data.sizes?.test),supervised_tokens:num(data.train_tokens?.assistant_tokens),trainable_params:num(data.small_data?.trainable_params)},
+   sequence_length:num(p.SEQ_LEN),generation_limit:num(p.GEN_MAX_NEW_TOKENS),source_integrity:bool(r.pinned_sources?.ok),dependency_lock_ok:bool(data.run_manifest?.lockfile?.ok)};
+ }
