@@ -9,3 +9,7 @@ runs/
 *.pt
 *.safetensors
 .claude/worktrees/
+
+# C-resident kernel build artifacts
+vincent/optimization_engine/c_kernels/.build/
+*.so

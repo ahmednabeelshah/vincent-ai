@@ -1,3 +1,17 @@
+## 2026-12-26: Native frontier continuous learning continuation (from PR #148)
+
+Branch: `research/native-frontier-continuous-learning-20261226` (base: PR #148 `a1ce189`). Details: [NATIVE_FRONTIER_CONTINUATION_20261226.md](docs/research/NATIVE_FRONTIER_CONTINUATION_20261226.md).
+
+- Implemented C-resident screening kernels (`vincent/optimization_engine/c_kernels/frontier_eval.c`, `vincent/optimization_engine/c_eval.py`): nullspace projection (`leak <= 1e-10`), symmetry SSL loss/grad, exact/thresholded null bypass, contiguous-buffer paired evaluation, pure-Python parity references (`< 1e-12`), and `PersistentFrontierPool` multiprocessing worker pool.
+- Upgraded `vincent/optimization_engine/native_frontier.py`: `8,198,400` unique mixed-radix hypothesis space (`lr x steps x scope x method x track x seed`), WAL SQLite queue with `submit_bulk()`, lease recovery, feedback replenishment (`PASS`/`REJECTED`/`INCONCLUSIVE`), `research_memory` strictly separated from `training_runs` (`neural_gradient_update`), statistical `readiness()` gate (`>=5` replicates, Cohen's d, paired 95% Student-t CI, retention, free compute), optional isolated candidate delta saving, optional `open_independent` validation, and declarative `build_databricks_job_spec()` targeting `/Volumes/workspace/default/vincent_checkpoint_sync/candidate-four-source-pr146-cbecca1` (`executed_by_antigravity: false`).
+- Updated `scripts/run_native_frontier.py` (bulk submit, `--replenish`, `--emit-databricks-spec`) and added `scripts/bench_frontier_throughput.py`.
+- Verification: **23/23 tests PASS** (`test_native_frontier.py` 16/16, `test_four_source_publish_authorized_pr146.py` 3/3, `test_four_source_native_benchmark.py` 4/4 incl. migration regressions).
+- C-resident screening throughput (`actual_model: false`, 4-core Linux CPU VM, NOT native 617M throughput):
+  - `d=32, steps=16, workers=1`: `33,323.69 exp/s` (`29,991,319.8` projected/15m, `0.600174s` for 20,000).
+  - `d=32, steps=16, workers=4`: `73,254.71 exp/s` (`65,929,241.0` projected/15m, `0.273020s` for 20,000, `9,681 PASS / 10,319 REJECTED / 0 HOLD`).
+  - `d=64, steps=32, workers=4`: `40,909.77 exp/s` (`36,818,789.5` projected/15m, `0.097776s` for 4,000).
+- Blockers & next step: native 617,426,443-coefficient throughput is `UNMEASURED_NO_LOCAL_TORCH_CHECKPOINT` (no local PyTorch or private checkpoint). Emit declarative spec via `--emit-databricks-spec` and execute on Free Edition CPU via the authorized ChatGPT/MCP Databricks workflow (writer UUID `18be4dba-8724-4a92-aae1-461d83bb3e1b`). INR 0 spend, no `main` merge, no deployment, no promotion.
+
 ## 2026-12-26 — Consolidated four-source migration, PR #144 optimization engine & native benchmark
 
 Branched `research/four-source-migration-final-20261226` from PR #145 verified HEAD `4ddb189874f4f27f7e6408706a2cde5021eb9098` (actual Databricks inventory run `610363337106617` PASS: 83 scalar F32 `branch_scale` parameters, 617,426,443 semantic / 73,586,059 trainable / 543,840,384 frozen / 177,957 quant metadata / 617,604,400 physical / 645 tensors / 27 slots / 56 expansions).
