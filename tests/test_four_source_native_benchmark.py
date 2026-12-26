@@ -5,6 +5,7 @@ import importlib.util
 import json
 import tempfile
 import unittest
+from unittest.mock import Mock
 from pathlib import Path
 
 from tests.test_four_source_migration import (
@@ -24,6 +25,22 @@ def _load_benchmark_module():
 
 
 class TestNativeBenchmarkNotebook(unittest.TestCase):
+    def test_runtime_identity_and_mcp_visible_failure(self):
+        bench = _load_benchmark_module()
+        session = Mock()
+        for principal in (bench.CPU_RUNNER_UUID, bench.DEDICATED_WRITER_UUID):
+            session.sql.return_value.collect.return_value = [{"principal": principal}]
+            self.assertEqual(bench.verified_runtime_principal(session), principal)
+        session.sql.return_value.collect.return_value = [{"principal": "unapproved"}]
+        with self.assertRaises(PermissionError):
+            bench.verified_runtime_principal(session)
+        receipt = bench.failure_receipt("CANDIDATE_MANIFEST_READ", PermissionError("private detail"), bench.CPU_RUNNER_UUID)
+        self.assertEqual(receipt["stopped_reason"], "CANDIDATE_MANIFEST_READ:PermissionError")
+        self.assertEqual(receipt["quality_gate"]["failed"], [receipt["stopped_reason"]])
+        self.assertEqual(receipt["original_checkpoint_writes"], 0)
+        self.assertFalse(receipt["promotion_allowed"])
+        self.assertNotIn("private detail", json.dumps(receipt))
+
     def test_benchmark_preflight_on_migrated_27_slot_56_exp_candidate(self) -> None:
         mig = _load_standalone_notebook_module()
         bench = _load_benchmark_module()
