@@ -19,6 +19,12 @@ from .compatibility import build_compatibility_matrix, evaluate_stack_compatibil
 from .cache import ResultCache
 from .engine import UnifiedOptimizationEngine, EngineConfig
 from .native_runner import check_native_dependencies, verify_checkpoint_inventory
+from .native_executors import (
+    NativeExecutionConfig,
+    build_default_native_runners,
+    build_native_method_runner,
+    build_native_stack_runner,
+)
 from .report import render_markdown_report
 
 __all__ = [
@@ -33,5 +39,9 @@ __all__ = [
     "EngineConfig",
     "check_native_dependencies",
     "verify_checkpoint_inventory",
+    "NativeExecutionConfig",
+    "build_default_native_runners",
+    "build_native_method_runner",
+    "build_native_stack_runner",
     "render_markdown_report",
 ]

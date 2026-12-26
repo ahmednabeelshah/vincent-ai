@@ -91,8 +91,10 @@ if str(REPO_ROOT) not in sys.path:
 
 from vincent.optimization_engine import (
     EngineConfig,
+    NativeExecutionConfig,
     UnifiedOptimizationEngine,
     build_compatibility_matrix,
+    build_default_native_runners,
     build_master_registry,
     build_source_coverage_audit,
     check_native_dependencies,
@@ -130,6 +132,19 @@ else:
     os.chmod(cache_path, 0o700)
 
 try:
+    native_exec_cfg = NativeExecutionConfig(
+        steps=int(_get_param("VINCENT_NATIVE_STEPS", "8")),
+        batch_size=int(_get_param("VINCENT_NATIVE_BATCH_SIZE", "2")),
+        seq_len=int(_get_param("VINCENT_NATIVE_SEQ_LEN", "64")),
+        eval_batches=int(_get_param("VINCENT_NATIVE_EVAL_BATCHES", "2")),
+        lr=float(_get_param("VINCENT_NATIVE_LR", "1e-4")),
+        retention_every=int(_get_param("VINCENT_RETENTION_EVERY", "3")),
+        retention_weight=float(_get_param("VINCENT_RETENTION_WEIGHT", "0.5")),
+        cpu_threads=4,
+        artifact_cache_dir=str(cache_path / "compiled_artifacts"),
+    )
+    method_runner, stack_runner = build_default_native_runners(native_exec_cfg)
+
     cfg = EngineConfig(
         cache_dir=str(cache_path),
         source_digest=SOURCE_DIGEST,
@@ -141,7 +156,7 @@ try:
         retention_eps=RETENTION_EPS,
         require_native_deps=True,
     )
-    engine = UnifiedOptimizationEngine(cfg)
+    engine = UnifiedOptimizationEngine(cfg, method_runner=method_runner, stack_runner=stack_runner)
     result = engine.run()
 
     post_verify = verify_checkpoint_inventory(ckpt_dir_arg) if ckpt_dir_arg else {"ok": False, "reason": "CHECKPOINT_DIR_MISSING"}

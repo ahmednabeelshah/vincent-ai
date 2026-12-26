@@ -227,7 +227,36 @@ class TestUnifiedOptimizationEngine(unittest.TestCase):
         self.assertIn("GITHUB_ACTIONS", text)
         self.assertIn("CUDA_VISIBLE_DEVICES", text)
         self.assertIn("verify_checkpoint_inventory", text)
+        self.assertIn("build_default_native_runners", text)
         self.assertIn("0o700", text)
+
+    def test_native_executor_flag_mapping_and_archive_integrity(self) -> None:
+        from vincent.optimization_engine.native_executors import _methods_to_flags, build_default_native_runners
+        from vincent.optimization_engine.native_runner import check_native_dependencies
+
+        flags = _methods_to_flags(["OPT-001", "OPT-009", "OPT-012", "OPT-016", "OPT-018", "OPT-029", "OPT-033"])
+        self.assertTrue(flags["fold_bridges"])
+        self.assertTrue(flags["artifact_cache"])
+        self.assertTrue(flags["use_bf16"])
+        self.assertTrue(flags["activation_checkpoint"])
+        self.assertEqual(flags["grad_accum_steps"], 2)
+        self.assertTrue(flags["int8_optimizer"])
+        self.assertTrue(flags["retention_kl"])
+
+        mr, sr = build_default_native_runners()
+        if not check_native_dependencies()["ok"]:
+            self.assertIsNone(mr)
+            self.assertIsNone(sr)
+        else:
+            self.assertIsNotNone(mr)
+            self.assertIsNotNone(sr)
+
+        archive = REPO_ROOT / "Vincent_V9B_R1.zip"
+        self.assertTrue(archive.is_file())
+        self.assertEqual(
+            hashlib.sha256(archive.read_bytes()).hexdigest(),
+            "22592c26b18602e723b6c2a32f3f16669115dc3a6e836572797ddecc33f9a368",
+        )
 
 
 if __name__ == "__main__":
