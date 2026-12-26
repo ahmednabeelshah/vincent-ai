@@ -1,6 +1,13 @@
 name: Vincent GitHub-only native autonomous research
 
 on:
+  push:
+    branches:
+      - research/native-frontier-continuous-learning-20261226
+    paths:
+      - '.github/workflows/vincent-native-frontier-github.yml'
+      - 'scripts/run_github_native_cycle.py'
+      - 'vincent/optimization_engine/databricks_storage.py'
   workflow_dispatch:
     inputs:
       mode:
@@ -32,7 +39,7 @@ concurrency:
 
 jobs:
   native-cpu:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.VINCENT_GITHUB_NATIVE_ENABLED == 'true')
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.VINCENT_GITHUB_NATIVE_ENABLED == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -73,7 +80,7 @@ jobs:
         run: |
           MODE="${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'cycle' }}"
           SECONDS_WIN="${{ github.event_name == 'workflow_dispatch' && inputs.seconds || '600' }}"
-          MAX_TRIALS="${{ github.event_name == 'workflow_dispatch' && inputs.max_trials || '2' }}"
+          MAX_TRIALS="${{ github.event_name == 'workflow_dispatch' && inputs.max_trials || '1' }}"
           python3 scripts/run_github_native_cycle.py \
             --mode "$MODE" \
             --seconds "$SECONDS_WIN" \
