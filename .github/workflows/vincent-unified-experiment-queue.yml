@@ -9,6 +9,8 @@ on:
       - 'scripts/vincent_autonomy.py'
       - 'scripts/vincent_native_v9b.py'
       - 'vincent/frontier_autonomy/**'
+      - 'tests/test_multi_ai_batch_queue.py'
+      - 'research/batch_examples/**'
       - 'tests/test_vincent_native_feedback.py'
       - 'tests/test_vincent_evolution.py'
       - 'tests/test_vincent_autonomy.py'
@@ -66,6 +68,7 @@ jobs:
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_feedback.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_autonomy.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_frontier_autonomy.py' -v
+          python3 -m unittest discover -s tests -p 'test_multi_ai_batch_queue.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_engine.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_workflow.py' -v
           /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_standing.py' -v
@@ -612,6 +615,14 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         id: legacy_gate
         run: python3 -m scripts.vincent_autonomy --legacy-proxy-gate
+      - name: Run public multi-AI batch screen on existing research cadence
+        if: github.event_name == 'workflow_dispatch' && steps.legacy_gate.outputs.state != 'OWNER_PAUSED' && steps.legacy_gate.outputs.state != 'EVIDENCE_HOLD' && vars.VINCENT_BATCH_FREE_ATTESTATION == 'VERIFIED_FREE_PUBLIC_CPU'
+        timeout-minutes: 2
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VINCENT_BATCH_FREE_ATTESTATION: ${{ vars.VINCENT_BATCH_FREE_ATTESTATION }}
+        run: python3 -m vincent.frontier_autonomy.batch_queue cycle
       - name: Prepare public CPU environment
         if: steps.legacy_gate.outputs.allowed == 'true'
         run: |

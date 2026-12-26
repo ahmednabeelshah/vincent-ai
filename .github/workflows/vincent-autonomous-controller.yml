@@ -84,6 +84,15 @@ jobs:
           submodules: false
       - name: Verify deployment isolation
         run: python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+      - name: Read-only multi-AI experiment queue status
+        if: vars.VINCENT_BATCH_FREE_ATTESTATION == 'VERIFIED_FREE_PUBLIC_CPU'
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VINCENT_BATCH_FREE_ATTESTATION: ${{ vars.VINCENT_BATCH_FREE_ATTESTATION }}
+          CUDA_VISIBLE_DEVICES: ''
+        run: python3 -m vincent.frontier_autonomy.batch_queue status
       - name: Inspect prior model coding receipt
         id: model_task
         env:
