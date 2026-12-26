@@ -325,7 +325,7 @@ def inspect_inventory(parent_dir: Path, expected_parent_sha: str = PARENT_SHA256
     if preserved != 1:
         issues.append("preserved-source-count-mismatch")
     # The scoped run-report connector only exposes its standard bounded fields.
-    # Include categories and exact finite counts there; never return tensor data.
+    # Include categories, exact finite counts, and branch-scale count there; never return tensor data.
     diagnostics = {"slots": slots, "expansions": expansions, "tensor_count": len(shapes),
                    "preserved_slots": preserved, "physical_elements": physical,
                    "quant_scale_metadata": scales, "native_branch_scale_parameters": native_branch_scales,
