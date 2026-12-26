@@ -211,6 +211,33 @@ def split_pinned_rows(corpus, validation, partition):
     return partition([*corpus, *validation])
 
 
+def paired_rows(tokenizer, train, dev, seed, select, max_context):
+    """Select untruncated examples with the same context bound for both arms.
+    Expand only when a pinned source has no encodable rows or counts are too low.
+    Never drop a registered source or change the number of optimizer steps.
+    """
+    bounds = sorted({n for n in (192, 256, 384, 512, min(512, max_context)) if n <= min(512, max_context)})
+    for cap in bounds:
+        stage("TRAIN_ROW_SELECTION")
+        try:
+            rows, _ = select(tokenizer, train, max_length=cap, per_kind=48, seed=seed)
+        except ValueError as exc:
+            if str(exc).startswith("No encodable examples for registered source kind: "):
+                continue
+            raise
+        stage("VALIDATION_ROW_SELECTION")
+        try:
+            validation, _ = select(tokenizer, dev, max_length=cap, per_kind=8, seed=seed+1)
+        except ValueError as exc:
+            if str(exc).startswith("No encodable examples for registered source kind: "):
+                continue
+            raise
+        if len(rows) >= STEPS*2 and len(validation) >= 4:
+            return rows, validation, cap
+    stage("ROW_COUNTS")
+    raise ValueError("Pinned source coverage or required row counts cannot fit native context")
+
+
 def run():
     if os.environ.get("GITHUB_ACTIONS") == "true":
         raise PermissionError("Native data cannot run on public CI")
@@ -291,12 +318,9 @@ def run():
         params = [p for p in model.parameters() if p.requires_grad]
         if sum(p.numel() for p in params) != 73586059 or any(p.device.type != "cpu" for p in params):
             raise ValueError("Unexpected trainable inventory")
-        stage("TOKENIZER_ROWS")
-        answer_span(tok, "Boundary check", "ANSWER: -1.25", 512)
-        rows, _ = select_pilot_rows(tok, train, max_length=192, per_kind=48, seed=seed)
-        validation, _ = select_pilot_rows(tok, dev, max_length=192, per_kind=8, seed=seed+1)
-        if len(rows) < STEPS*2 or len(validation)<4:
-            raise ValueError("Insufficient training or validation rows")
+        stage("TOKENIZER_BOUNDARY")
+        answer_span(tok, "Boundary check", "ANSWER: -1.25", min(512, model.max_seq_len))
+        rows, validation, context_bound = paired_rows(tok, train, dev, seed, select_pilot_rows, model.max_seq_len)
         def score():
             model.eval()
             ce=0.; tokens=0
@@ -380,7 +404,7 @@ def run():
                 outputs=batch_greedy(model,tok,prompts,max_new_tokens=64,batch_size=4,progress_check=guard)
             if len(outputs)!=len(panel): raise ValueError("Incomplete panel")
             outcomes[name]=[numeric_answer(o["generated_text"])==Decimal(str(r["expected"])) for o,r in zip(outputs,panel)]
-        result=dict(seed=seed,treated=treated,steps=STEPS,restore_seconds=restore,step_seconds=times,
+        result=dict(seed=seed,treated=treated,steps=STEPS,context_bound=context_bound,restore_seconds=restore,step_seconds=times,
                     cold_step_s=times[0],warm_step_s=sum(times[1:])/len(times[1:]),train_ce=losses,
                     before_ce=before,after_ce=after,optimizer_state_bytes=state_bytes,
                     process_peak_rss_bytes=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*1024,
