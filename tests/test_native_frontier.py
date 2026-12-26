@@ -44,3 +44,15 @@ class QueueTests(unittest.TestCase):
         with self.assertRaises(ValueError): n.load_panels(path,"wrong")
         path.write_text(json.dumps(dict(train=[[1,2]],development=[[1,2]],retention=[[3,4]],independent=[[4,5]])))
         with self.assertRaises(ValueError): n.load_panels(path,n.file_digest(path))
+    def test_readiness_requires_replicated_native_evidence(self):
+        for seed in range(5):
+            cfg=dict(self.c,seed=seed)
+            k=self.q.submit(cfg,"external")
+            self.assertEqual(self.q.claim()[0],k)
+            self.q.finish(k,{"status":"PASS","actual_model":True,"completed_updates":8,"forgetting_count":0})
+        self.assertEqual(self.q.readiness(self.c)["status"],"READY_FOR_INDEPENDENT_VALIDATION")
+        self.assertFalse(self.q.readiness(self.c)["promotion_allowed"])
+        k=self.q.submit(dict(self.c,seed=99),"external")
+        self.q.claim()
+        self.q.finish(k,{"status":"REJECTED","actual_model":True,"completed_updates":8,"forgetting_count":1})
+        self.assertEqual(self.q.readiness(self.c)["status"],"HOLD")

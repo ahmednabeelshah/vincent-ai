@@ -6,7 +6,6 @@ same candidate independently and updates trainable native parameters in RAM.
 """
 from __future__ import annotations
 import hashlib
-import itertools
 import json
 import math
 import sqlite3
@@ -42,6 +41,7 @@ class NativeQueue:
         self.identity = identity
         self.db = sqlite3.connect(path, timeout=30)
         self.db.execute("CREATE TABLE IF NOT EXISTS trials (id TEXT PRIMARY KEY, identity TEXT, config TEXT, source TEXT, status TEXT, result TEXT)")
+        self.db.execute("CREATE TABLE IF NOT EXISTS generation_cursor (identity TEXT PRIMARY KEY, cursor INTEGER NOT NULL)")
         self.db.commit()
     def submit(self, config, source):
         validate_config(config)
@@ -84,14 +84,39 @@ class NativeQueue:
         for c in winners:
             for mult in (.8,1.2):
                 candidates.append(dict(c,lr=min(.001,c["lr"]*mult)))
-        lattice = (dict(lr=10**(-6+i/20), steps=steps, scope=scope, seed=seed)
-                   for seed,steps,scope,i in itertools.product(range(10000),range(8,257,8),("head","all_trainable"),range(61)))
+        prior = self.db.execute("SELECT cursor FROM generation_cursor WHERE identity=?", (self.identity,)).fetchone()
+        cursor = prior[0] if prior else 0
         before = self.db.total_changes
-        for c in itertools.chain(candidates,lattice):
+        for c in candidates:
             self.submit(c,"internal-result-guided")
-            if self.db.total_changes-before >= limit:
-                break
-        return self.db.total_changes-before
+            if self.db.total_changes-before >= limit: return self.db.total_changes-before
+        # Mixed-radix generation permits incremental million-scale enumeration
+        # without materializing or revisiting the earlier lattice.
+        size = 10000*32*2*61
+        while cursor < size and self.db.total_changes-before < limit:
+            seed, rem=divmod(cursor,32*2*61)
+            step, rem=divmod(rem,2*61)
+            scope, i=divmod(rem,61)
+            self.submit(dict(lr=10**(-6+i/20),steps=8*(step+1),scope=("head","all_trainable")[scope],seed=seed),"internal-exploration")
+            cursor+=1
+        added=self.db.total_changes-before
+        with self.db:
+            self.db.execute("INSERT INTO generation_cursor VALUES (?,?) ON CONFLICT(identity) DO UPDATE SET cursor=MAX(cursor,excluded.cursor)",(self.identity,cursor))
+        return added
+    def readiness(self, config):
+        """Exploration gate only. No independent evidence or promotion claimed."""
+        validate_config(config)
+        comparable=[]
+        for raw, result in self.db.execute("SELECT config,result FROM trials WHERE identity=? AND result IS NOT NULL",(self.identity,)):
+            c=json.loads(raw)
+            if all(c[k]==config[k] for k in ("lr","steps","scope")):
+                comparable.append((c["seed"],json.loads(result)))
+        measured=[r for _,r in comparable if r.get("actual_model") is True and r.get("completed_updates")==config["steps"]]
+        # Conservative first gate: every measured replicate agrees, at least five
+        # independent seeded training trajectories. Formal held-out statistics
+        # and frozen-candidate validation are separate and still required.
+        ready=len(measured)>=5 and len(measured)==len(comparable) and all(r.get("status")=="PASS" and r.get("forgetting_count")==0 for r in measured)
+        return dict(status="READY_FOR_INDEPENDENT_VALIDATION" if ready else "HOLD",replicates=len(measured),promotion_allowed=False)
     def summary(self):
         return dict(self.db.execute("SELECT status,count(*) FROM trials WHERE identity=? GROUP BY status",(self.identity,)).fetchall())
 
@@ -147,6 +172,9 @@ def native_trial(checkpoint, expected_manifest_sha, panels, config, cpu_threads=
     old_ret, old_ret_bits=evaluate(panels["retention"])
     params=[p for n,p in model.named_parameters() if p.requires_grad and (config["scope"]=="all_trainable" or n.startswith("lm_head."))]
     if not params: raise ValueError("no trainable native parameters")
+    selected={id(p) for p in params}
+    for p in model.parameters():
+        if id(p) not in selected: p.requires_grad_(False)
     opt=torch.optim.AdamW(params,lr=config["lr"])
     rng=__import__("random").Random(config["seed"])
     model.train()
