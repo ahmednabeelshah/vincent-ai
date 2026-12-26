@@ -253,19 +253,34 @@ def verify_parent(parent_dir: Path, expected_parent_sha: str) -> tuple[dict[str,
 
 
 def compute_semantic_counts(tensor_shapes: dict[str, tuple[list[int], str]]) -> tuple[dict[str, int], int, int]:
-    trainable = 0
-    frozen = 0
-    scale_meta = 0
-    for k, (sh, _) in tensor_shapes.items():
+    """Count native coefficients and paired INT8 scales without changing locked totals.
+
+    The native graph declares branch_scale as a scalar F32 Parameter. Quantization
+    metadata is exclusively a validated F32 scale paired with an I8 weight_q
+    buffer of the same member. Unrecognized suffixes/pairs fail closed.
+    """
+    trainable = frozen = scale_meta = 0
+    for k, (sh, dt) in tensor_shapes.items():
         n = math.prod(sh)
-        if k.endswith("_scale"):
-            scale_meta += n
-        elif k.endswith("_q"):
+        if k.endswith("_q"):
+            pair = tensor_shapes.get(k[:-2] + "_scale")
+            expected_scale = [sh[0]] if len(sh) == 2 else [1]
+            if (dt != "I8" or len(sh) not in (1, 2) or any(d <= 0 for d in sh)
+                    or pair is None or list(pair[0]) != expected_scale or pair[1] != "F32"):
+                raise ValueError(f"Invalid or missing quantization pair: {k}")
             frozen += n
+        elif k.endswith(".branch_scale"):
+            if dt != "F32" or len(sh) != 0 or k[:-6] + "_q" in tensor_shapes:
+                raise ValueError(f"Invalid native branch scale parameter: {k}")
+            trainable += n
+        elif k.endswith("_scale"):
+            mate = tensor_shapes.get(k[:-6] + "_q")
+            if mate is None or mate[1] != "I8":
+                raise ValueError(f"Unpaired quantization scale: {k}")
+            scale_meta += n
         else:
             trainable += n
     return {"total": trainable + frozen, "trainable": trainable, "frozen": frozen}, scale_meta, trainable + frozen + scale_meta
-
 
 
 
@@ -273,6 +288,9 @@ def inspect_inventory(parent_dir: Path, expected_parent_sha: str = PARENT_SHA256
     manifest, cfg, idx, shapes = verify_parent(parent_dir, expected_parent_sha)
     semantic, scales, physical = compute_semantic_counts(shapes)
     issues = []
+    native_branch_scales = sum(math.prod(sh) for k, (sh, _) in shapes.items() if k.endswith(".branch_scale"))
+    if native_branch_scales != EXPECTED_SLOTS + EXPECTED_EXPANSIONS:
+        issues.append("native-branch-scale-inventory-mismatch")
     slots = 0
     expansions = 0
     preserved = 0
@@ -310,6 +328,7 @@ def inspect_inventory(parent_dir: Path, expected_parent_sha: str = PARENT_SHA256
             "parent_manifest_sha256": expected_parent_sha, "slots": slots, "expansions": expansions,
             "preserved_slots": preserved, "replacement_slots": slots - preserved, "tensors": len(shapes),
             "semantic_counts": semantic, "physical_elements": physical, "quant_scale_metadata": scales,
+            "native_branch_scale_parameters": native_branch_scales,
             "issues": issues, "download_bytes": 0, "checkpoint_writes": 0, "promoted": False,
             "native_graph_verified": False, "intelligence_verified": False}
 

@@ -30,12 +30,14 @@ from .constants import (
     EXPECTED_COUNTS,
     EXPECTED_EXPANSION_BLOCKS,
     EXPECTED_PHYSICAL_ELEMENTS,
+    EXPECTED_QUANT_SCALE_METADATA,
     EXPECTED_SLOTS,
     EXPECTED_TENSOR_COUNT,
     MIGRATION_SCHEMA,
     PARENT_SHA256,
 )
 from .hf_extractor import PinnedHFExtractor
+from .inventory import compute_semantic_counts
 from .mapping import SlotMigrationPlan, build_migration_plan
 from .coverage import require_disjoint_paths, validate_stage_coverage
 from .provenance import build_provenance_manifest, repair_config_for_four_sources
@@ -562,12 +564,8 @@ def verify_candidate_checkpoint(
             exp_count += 1
 
     index = json.loads((root / "model.safetensors.index.json").read_text(encoding="utf-8"))["weight_map"]
-    physical_elements = 0
-    trainable_elements = 0
-    frozen_elements = 0
-    scale_metadata_elements = 0
     actual_keys: set[str] = set()
-    tensor_shapes: dict[str, list[int]] = {}
+    tensor_shapes: dict[str, tuple[list[int], str]] = {}
     for shard_name in manifest["shard_sha256"]:
         _, meta = parse_safetensors_header(root / shard_name)
         for k, entry in meta.items():
@@ -575,17 +573,10 @@ def verify_candidate_checkpoint(
                 continue
             if index.get(k) != shard_name:
                 raise ValueError(f"Candidate shard/index mismatch on {k}")
+            if k in actual_keys:
+                raise ValueError(f"Duplicate candidate tensor: {k}")
             actual_keys.add(k)
-            sh = list(entry["shape"])
-            tensor_shapes[k] = sh
-            numel = math.prod(sh)
-            physical_elements += numel
-            if k.endswith("_scale"):
-                scale_metadata_elements += numel
-            elif k.endswith("_q"):
-                frozen_elements += numel
-            else:
-                trainable_elements += numel
+            tensor_shapes[k] = (list(entry["shape"]), str(entry["dtype"]))
     if actual_keys != set(index):
         raise ValueError("Candidate tensor inventory mismatch")
 
@@ -600,11 +591,7 @@ def verify_candidate_checkpoint(
         for k, tr in rec.get("tensor_records", {}).items():
             if k not in index or sha256_bytes(read_local_tensor(root / index[k], k, header_cache=cache)[2]) != tr["new_sha256"]:
                 raise ValueError("Published replacement digest mismatch")
-    semantic_counts = {
-        "total": trainable_elements + frozen_elements,
-        "trainable": trainable_elements,
-        "frozen": frozen_elements,
-    }
+    semantic_counts, scale_metadata_elements, physical_elements = compute_semantic_counts(tensor_shapes)
     # Verify runtime routing compatibility: router output dim matches peer count per layer.
     router_checks = 0
     for layer_idx, layer_specs in enumerate(cfg["layer_peer_specs"]):
@@ -612,7 +599,7 @@ def verify_candidate_checkpoint(
         if strict_v9b_counts and rkey not in tensor_shapes:
             raise ValueError(f"Missing router tensor: {rkey}")
         if rkey in tensor_shapes:
-            rshape = tensor_shapes[rkey]
+            rshape = tensor_shapes[rkey][0]
             if len(rshape) != 2 or rshape[0] != len(layer_specs) or rshape[1] != cfg["d_model"]:
                 raise ValueError(
                     f"Router shape mismatch on {rkey}: {rshape} vs expected [{len(layer_specs)}, d_model]"
@@ -628,8 +615,8 @@ def verify_candidate_checkpoint(
             raise ValueError(f"Expected {EXPECTED_TENSOR_COUNT} tensors, got {len(actual_keys)}")
         if physical_elements != EXPECTED_PHYSICAL_ELEMENTS:
             raise ValueError(f"Expected {EXPECTED_PHYSICAL_ELEMENTS} physical elements, got {physical_elements}")
-        if semantic_counts != EXPECTED_COUNTS:
-            raise ValueError(f"Semantic count mismatch: {semantic_counts} != {EXPECTED_COUNTS}")
+        if semantic_counts != EXPECTED_COUNTS or scale_metadata_elements != EXPECTED_QUANT_SCALE_METADATA:
+            raise ValueError(f"Semantic count mismatch: {semantic_counts}, scale_meta={scale_metadata_elements}")
 
     return {
         "status": "CANDIDATE_INTEGRITY_VERIFIED",

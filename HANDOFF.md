@@ -1,3 +1,7 @@
+## 2026-12-26 — Native scalar accounting repair
+
+Owner provided raw diagnostic for reconciled run 364515955485240: sole HOLD reason locked-inventory-count-mismatch; 83 trainable branch_scale scalars were misclassified by suffix-only metadata counter (27 base + 56 expansions). Corrected package and standalone counters, strict paired I8/F32 scale invariant, locked constants unchanged, 13 local synthetic tests pass. Distinct read-only count-repair preflight ready for exact CI and CPU admission. See four-source migration repair report. No parent writes, checkpoint promotion, main change, deployment or paid resource.
+
 ## 2026-12-26 — Native inventory HOLD
 
 Preflight 570737f13a219b2fab50ac43c9de75ef657ad94f passed 51909551797 and 51909551800. Free CPU run 257389433005093 provider SUCCESS, scientific HOLD, terminal reconciled. Connector filtered actual issue list; distinct read-only reporting diagnostic added, 11 local tests pass. No publication, checkpoint modification, main change, GPU or paid resource.

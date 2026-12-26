@@ -152,6 +152,9 @@ class TestEndToEndSyntheticMigration(unittest.TestCase):
                 tensors[prefix + "_scale"] = (ss, "F32", s)
                 weight_map[prefix + "_q"] = "model-00001.safetensors"
                 weight_map[prefix + "_scale"] = "model-00001.safetensors"
+                branch_scale = prefix.rsplit(".", 1)[0] + ".branch_scale"
+                tensors[branch_scale] = ([], "F32", struct.pack("<f", 0.25))
+                weight_map[branch_scale] = "model-00001.safetensors"
         # Tiny native embed/lm_head so optional torch sanity test can check gradients
         emb = encode_float_tensor([0.1 * ((i % 7) - 3) for i in range(16 * 8)], "F32")
         tensors["embed.weight"] = ([16, 8], "F32", emb)
@@ -385,6 +388,9 @@ class TestStandaloneNotebookRegression(unittest.TestCase):
                 tensors[prefix + "_scale"] = (ss, "F32", s)
                 weight_map[prefix + "_q"] = "model-00001.safetensors"
                 weight_map[prefix + "_scale"] = "model-00001.safetensors"
+                branch_scale = prefix.rsplit(".", 1)[0] + ".branch_scale"
+                tensors[branch_scale] = ([], "F32", struct.pack("<f", 0.25))
+                weight_map[branch_scale] = "model-00001.safetensors"
             layer_peer_specs.append(lspecs)
         assert exp_assigned == 56
 
@@ -693,6 +699,57 @@ class TestPublicationCoverage(unittest.TestCase):
             self.assertEqual(result["quality_gate"]["metrics"]["slots"], 27)
             self.assertFalse(result["promotion_allowed"])
             self.assertEqual(result["checkpoint_writes"], 0)
+
+
+class TestNativeParameterAccounting(unittest.TestCase):
+    def _counters(self):
+        import importlib.util
+        from vincent.four_source_migration.inventory import compute_semantic_counts
+        yield compute_semantic_counts
+        root = Path(__file__).resolve().parent.parent / "notebooks/research"
+        for file in ("cpu_four_source_migration_complete.py", "cpu_four_source_inventory_preflight.py",
+                     "cpu_four_source_inventory_diagnostic.py", "cpu_four_source_inventory_count_repair.py"):
+            spec = importlib.util.spec_from_file_location(file[:-3], root / file)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            yield mod.compute_semantic_counts
+
+    def test_exact_83_trainable_branch_scales_not_quantization_metadata(self):
+        shapes = {"layers.0.peers.0.base.weight_q": ([4, 32], "I8"),
+                  "layers.0.peers.0.base.weight_scale": ([4], "F32"),
+                  "layers.0.peers.1.base.norm_weight_q": ([16], "I8"),
+                  "layers.0.peers.1.base.norm_weight_scale": ([1], "F32"),
+                  "embed.weight": ([8, 8], "F32")}
+        for l in range(3):
+            for i in range(9):
+                shapes[f"layers.{l}.peers.{i}.base.branch_scale"] = ([], "F32")
+        for i in range(56):
+            shapes[f"layers.0.peers.0.blocks.{i}.branch_scale"] = ([], "F32")
+        locked = {"total": 144 + 64 + 83, "trainable": 64 + 83, "frozen": 144}
+        for counter in self._counters():
+            with self.subTest(counter=counter.__module__):
+                counts, scales, physical = counter(shapes)
+                self.assertEqual(counts, locked)
+                self.assertEqual(scales, 5)
+                self.assertEqual(physical, 296)
+                self.assertEqual(physical, sum(math.prod(sh) for sh, _ in shapes.values()))
+
+    def test_invalid_quantization_pairs_and_invalid_branch_scale_fail_closed(self):
+        good = {"layers.0.peers.0.base.weight_q": ([4, 32], "I8"),
+                "layers.0.peers.0.base.weight_scale": ([4], "F32"),
+                "layers.0.peers.0.base.branch_scale": ([], "F32")}
+        for counter in self._counters():
+            for bad in (
+                {"x_scale": ([3], "F32")},
+                {"x_q": ([4, 32], "I8")},
+                {**good, "layers.0.peers.0.base.weight_q": ([4, 32], "F32")},
+                {**good, "layers.0.peers.0.base.weight_scale": ([3], "F32")},
+                {**good, "layers.0.peers.0.base.weight_scale": ([4], "BF16")},
+                {**good, "layers.0.peers.0.base.branch_scale": ([1], "F32")},
+            ):
+                with self.subTest(counter=counter.__module__, bad=bad), self.assertRaises(ValueError):
+                    counter(bad)
+
 
 
 if __name__ == "__main__":
