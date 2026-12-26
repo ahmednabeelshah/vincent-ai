@@ -1,13 +1,14 @@
 name: Selective model ingestion CPU contracts
 on:
   pull_request:
-    branches: [main]
+    branches: [main, research/model-ingestion-selective-adapters-20261225, feat/permanent-bank-integration-20261225]
     paths:
       - 'vincent/model_ingestion/**'
       - 'vincent/neural_fusion/vincent_native/architecture.py'
       - 'vincent/neural_fusion/kimi_situ_expansion.py'
       - 'bridge/native_recovery.py'
       - 'tests/test_native_ingestion.py'
+      - 'tests/test_bank_registry.py'
       - 'scripts/verify_public_model_ingestion.py'
       - '.github/workflows/model-ingestion-tests.yml'
   push:
@@ -50,7 +51,10 @@ jobs:
       - name: Run selective ingestion tests
         run: |
           "$RUNNER_TEMP/model-ingestion/bin/python" -m unittest discover -s tests -p 'test_native_ingestion.py' -v
-          "$RUNNER_TEMP/model-ingestion/bin/python" -m compileall -q vincent/model_ingestion vincent/neural_fusion/vincent_native/architecture.py vincent/neural_fusion/kimi_situ_expansion.py bridge/native_recovery.py scripts/verify_public_model_ingestion.py tests/test_native_ingestion.py
+          if [ -f tests/test_bank_registry.py ]; then
+            "$RUNNER_TEMP/model-ingestion/bin/python" -m unittest discover -s tests -p 'test_bank_registry.py' -v
+          fi
+          "$RUNNER_TEMP/model-ingestion/bin/python" -m compileall -q vincent/model_ingestion vincent/neural_fusion/vincent_native/architecture.py vincent/neural_fusion/kimi_situ_expansion.py bridge/native_recovery.py scripts/verify_public_model_ingestion.py tests/test_native_ingestion.py tests/test_bank_registry.py
       - name: Extract pinned public model expert ranges (no full weight downloads)
         run: |
           "$RUNNER_TEMP/model-ingestion/bin/python" scripts/verify_public_model_ingestion.py
