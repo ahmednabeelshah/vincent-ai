@@ -1,3 +1,23 @@
+## 2026-12-26: Native intelligence v4 (run 51990532034 SUCCESS: MIT 8-domain 5-seed replication, unseen validation, 3-tier benchmarks)
+
+Branch: `research/native-frontier-continuous-learning-20261226`, commit `635ea13`. All 3 workflows **SUCCESS**: [51990532034](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51990532034) (v4 intelligence, `7m1s`), `51990531815` (continuous cycle), `51990531984` (reviewed research CI). Databricks storage only (`databricks_compute_used: false`, `gpu_used: false`, `cost_inr: 0`, `promotion_allowed: false`).
+
+- **Root-cause analysis of `7a6b5f1e797251e6` (`native_frontier_v3.db`, 10,434 trials, 8,836 PASS, 1,598 REJECTED):**
+  - Rejection reasons: `1,577` `acc_delta <= 0`, `21` `forgetting > 0`. Same config `lr=0.001, steps=64, baseline` got `forgetting=0` on seed 0 (`4d0761527c7666d6`) and `forgetting=1` on seed 1 (`7a6b5f1e797251e6`) due to aggressive lr with no replay/anchor.
+  - Run `51984343479` full-rank `nullspace` (`rank=16`) over-constrained gradients (`25.9%` pass, mean CE drop `0.078` vs `0.814` baseline). Fixed by adding `replay_l2`, soft `replay_nullspace` (top-4 basis), and canonical 10-sig-fig `lr` rounding (`15,811,200` hypothesis space).
+- **Rights-cleared MIT 8-domain disjoint panels** (`data/samples/ws_data_sample.jsonl`, `panel_sha256: e284b16df81034a738d78a94d772b65236c7c44d99a093e958b01be05ad19d34`, domains: `agentic, code, instruction, logic, long_context, math, multilingual, science`, `parity_max_abs_err: 0.0`):
+  - **5-seed replication (`lr=0.001, steps=64`):**
+    - `replay_l2`: **`+0.062894`** dev acc (`CI95: [+0.0582, +0.0676]`, `d=16.68`), dev CE drop `1.8229`, ret CE drop `1.9714`, forgetting `78` (`HOLD`).
+    - `baseline`: `+0.056102` dev acc (`CI95: [+0.0512, +0.0610]`, `d=14.25`), dev CE drop `1.5917`, ret CE drop `1.5395`, forgetting `75` (`HOLD`).
+    - `replay_nullspace`: `+0.039567` dev acc (`CI95: [+0.0390, +0.0401]`, `d=89.89`), forgetting `41` (**-45%** vs baseline, `HOLD`).
+    - `nullspace`/`combo`: `+0.016339` dev acc, forgetting `30` (**-60%** vs baseline, `HOLD`).
+  - **Unseen `independent` validation (`replay_l2`):** **`+0.042744` (`+4.27pp`) accuracy delta**, **`ce: 7.1585 -> 5.5927` (`-1.5657` nats)**. Isolated delta saved privately to `_native_frontier_candidates/gh_v4_51990532034`.
+- **Separate 3-tier native throughput (617.43M model, `peak_rss_mb: 1,425.2`):**
+  - Tier 1 (`head`, cached, 64 steps): `99,456` params, `0.3484s` (**`2,583.1`/15m exec**).
+  - Tier 2 (`fusion_blocks`, 2 steps): `99,456` params, `81.5471s` (`11.0`/15m exec, `forgetting: 0`).
+  - Tier 3 (`all_trainable`, 2 steps): `99,456` params, `79.4189s` (`11.3`/15m exec, `forgetting: 0`).
+- **Key finding / remaining blockers:** After `load_vincent_checkpoint()`, only `lm_head.weight` (`99,456` params) had `requires_grad=True` by default, so Tier 2/3 did not yet unfreeze the remaining `73.49M` trainable parameters (explicit unfreeze needed next). All 5-seed methods remain `HOLD` under the strict zero-forgetting gate; lower `lr` / stronger replay needed. Recurring 15m `schedule` cron activates only after owner-approved merge to `main` and setting `VINCENT_GITHUB_NATIVE_V4_ENABLED=true`.
+
 ## 2026-12-26: Accelerated 617.43M native CPU cycle (run 51984343479 SUCCESS: 10,434 genuine native experiments in 3m)
 
 Branch: `research/native-frontier-continuous-learning-20261226`, commit `332a4b7`, workflow `Vincent GitHub-only native autonomous research` run [51984343479](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51984343479) (**SUCCESS**, `4m25s` wall / `237.74s` script / `180.021s` exec). Prior intermediate run `51983143524` (`2e5100d`) hit PyTorch `inference_mode` autograd restriction (0 completed, `parity_max_abs_err: 0.0`, `head_eval_probe_ms: 0.402`), fixed by `.clone()` outside `inference_mode`.
