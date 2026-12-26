@@ -1,8 +1,8 @@
 # Vincent AI Autonomous Frontier Research Dashboard
 
-- **Updated (UTC):** `2026-12-26T15:02:19.380686+00:00`
+- **Updated (UTC):** `2026-12-26T15:16:40.034706+00:00`
 - **Status:** `COMPLETED_MEANINGFUL` | **Scope:** `PUBLIC_SYNTHETIC_CPU_ONLY` (`actual_model: false`)
-- **Workflow Run ID:** `51964886997` | **Commit:** `7b435b674033c42bb153c149abd13e089fad3462`
+- **Workflow Run ID:** `51966667290` | **Commit:** `7b435b674033c42bb153c149abd13e089fad3462`
 - **Cost:** INR 0 | **Databricks calls:** `0` | **GPU used:** `false` | **External AI dependency:** `none`
 
 ## Summary Metrics
@@ -10,20 +10,20 @@
 | Metric | Value |
 |---|---:|
 | Hypotheses generated | 414 |
-| Queued / Running / Completed | 2 / 0 / 408 |
-| Accepted / Inconclusive / Rejected | 20 / 188 / 200 |
-| Cycles completed (consecutive meaningful) | 364 (136) |
-| CPU hours consumed | 2.583578 |
+| Queued / Running / Completed | 0 / 0 / 410 |
+| Accepted / Inconclusive / Rejected | 20 / 188 / 202 |
+| Cycles completed (consecutive meaningful) | 365 (137) |
+| CPU hours consumed | 2.594397 |
 | Peak RAM (MiB) | 835.1 |
-| Throughput (seeds/CPU-min) | 13.13 |
-| Permanent fingerprints (historical imports) | 418 (10) |
-| Duplicates prevented (exact / semantic) | 3 / 4682 |
+| Throughput (seeds/CPU-min) | 13.14 |
+| Permanent fingerprints (historical imports) | 420 (10) |
+| Duplicates prevented (exact / semantic) | 3 / 4688 |
 | Interrupted leases reclaimed | 0 |
 | Autonomous error corrections (deterministic rules) | 0 |
 
 ## Hardware Admission
-- CPU: `AMD EPYC 9V74 80-Core Processor` (4 vCPU), SIMD: `sse4_2,avx2,fma,avx512f,avx512_vnni,avx512_bf16`
-- Available RAM: `14852.3 MiB`, PyTorch: `2.11.0+cpu`
+- CPU: `Intel(R) Xeon(R) 6975P-C` (4 vCPU), SIMD: `sse4_2,avx2,fma,avx512f,avx512_vnni,avx512_bf16`
+- Available RAM: `14650.0 MiB`, PyTorch: `2.11.0+cpu`
 
 ## Completed Benchmark Results
 
@@ -75,6 +75,7 @@
 | `EXP-ADAPTI-BDEA80` | `adaptive_fusion` | `tier2_multistep_ood` | **REJECTED** | +0.00 | [+0.00, +0.00] | 1.000 | 22.36 |
 | `EXP-ADAPTI-D34142` | `adaptive_fusion` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.27 | [-0.85, +1.38] | 0.997 | 19.71 |
 | `EXP-ADAPTI-D34142-CONF` | `adaptive_fusion` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.22 | [-0.43, +0.87] | 0.992 | 43.93 |
+| `EXP-ADAPTI-D3675C` | `adaptive_fusion` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.45 | [-0.85, +1.75] | 1.051 | 19.05 |
 | `EXP-ADAPTI-DBECB5` | `adaptive_fusion` | `tier2_multistep_ood` | **REJECTED** | -0.27 | [-1.01, +0.48] | 1.000 | 18.73 |
 | `EXP-ADAPTI-E7488E` | `adaptive_fusion` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.04 | [-1.70, +1.79] | 1.048 | 31.57 |
 | `EXP-ADAPTI-E7488E-CONF` | `adaptive_fusion` | `tier2_multistep_ood` | **REJECTED** | -0.71 | [-2.52, +1.10] | 0.875 | 30.46 |
@@ -141,6 +142,8 @@
 | `EXP-DYNAMI-A89428` | `dynamic_growth` | `tier2_multistep_ood` | **REJECTED** | -0.22 | [-4.93, +4.48] | 0.872 | 15.36 |
 | `EXP-DYNAMI-AB0AC5` | `dynamic_growth` | `tier2_multistep_ood` | **REJECTED** | -2.10 | [-5.63, +1.43] | 0.942 | 19.22 |
 | `EXP-DYNAMI-AC6F9F` | `dynamic_growth` | `tier2_multistep_ood` | **REJECTED** | -0.54 | [-2.40, +1.33] | 1.044 | 19.49 |
+| `EXP-DYNAMI-ADBCB2` | `dynamic_growth` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.09 | [-2.30, +2.48] | 1.024 | 17.27 |
+| `EXP-DYNAMI-ADBCB2-CONF` | `dynamic_growth` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.31 | [-2.91, +3.54] | 1.000 | 23.88 |
 | `EXP-DYNAMI-B95C6A` | `dynamic_growth` | `tier2_multistep_ood` | **REJECTED** | +1.96 | [+0.85, +3.08] | 0.944 | 14.58 |
 | `EXP-DYNAMI-BB791D` | `dynamic_growth` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.98 | [-0.71, +2.67] | 1.049 | 21.02 |
 | `EXP-DYNAMI-BB791D-CONF` | `dynamic_growth` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.22 | [-1.90, +2.34] | 1.029 | 26.77 |
@@ -434,14 +437,11 @@
 | `REP-SCIENT-A67DAE` | `scientific_discovery` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.58 | [-3.66, +4.82] | 1.070 | 12.50 |
 | `REP-SCIENT-EFFF64` | `scientific_discovery` | `tier2_multistep_ood` | **REJECTED** | -2.77 | [-5.74, +0.21] | 0.891 | 13.68 |
 | `REP-SCIENT-FD0C2D` | `scientific_discovery` | `tier2_multistep_ood` | **REJECTED** | -1.52 | [-8.06, +5.02] | 1.042 | 31.52 |
-| `EXP-DYNAMI-ADBCB2` | `dynamic_growth` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.09 | [-2.30, +2.48] | 1.024 | 17.27 |
-| `EXP-DYNAMI-ADBCB2-CONF` | `dynamic_growth` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.31 | [-2.91, +3.54] | 1.000 | 23.88 |
-| `EXP-ADAPTI-D3675C` | `adaptive_fusion` | `tier2_multistep_ood` | **INCONCLUSIVE** | +0.45 | [-0.85, +1.75] | 1.051 | 19.05 |
+| `EXP-ADAPTI-D3675C-CONF` | `adaptive_fusion` | `tier2_multistep_ood` | **REJECTED** | -0.00 | [-1.34, +1.34] | 1.027 | 23.38 |
+| `EXP-CONTIN-1A5807` | `continual_retention` | `tier2_multistep_ood` | **REJECTED** | -0.13 | [-4.94, +4.67] | 0.989 | 15.57 |
 
 ## Next Queued Research Directions
 
-- `EXP-ADAPTI-D3675C-CONF` (`adaptive_fusion` / `tier2_multistep_ood`, priority 0.81)
-- `EXP-CONTIN-1A5807` (`continual_retention` / `tier2_multistep_ood`, priority 0.68)
 
 ## Blockers & Separation
 
