@@ -1,0 +1,401 @@
+# Databricks notebook source
+"""Standalone Read-Only Native Intelligence & Parity Benchmark for Vincent AI Four-Source Migration.
+
+Pure Python 3 standard library preflight + optional PyTorch/safetensors native evaluation.
+Never mutates parent or candidate checkpoints. Never promotes. Never fabricates scores.
+
+Verifies:
+1. Immutable parent and candidate manifest/shard SHA-256 integrity.
+2. Exact V9B parameter accounting (including 83 trainable scalar F32 branch_scale params).
+3. Four-source allowlist exclusivity, pinned revisions, slot_id/peer_ids order, router shapes.
+4. Slot-level physical replacement deltas (preserved GLM-5.3 unchanged; replaced slots changed).
+5. Quantization finiteness and non-degeneracy across candidate I8/F32 tensors.
+6. When PyTorch + safetensors are available: slot-aware restore, forward finiteness,
+   TTFT/decode latency, peak RSS, 27-slot ablation sensitivity, gradient flow on
+   trainable params (frozen buffers untouched), and paired held-out eval when provided.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import re
+import resource
+import struct
+import time
+from pathlib import Path
+from typing import Any
+
+PARENT_SHA256 = "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661"
+APPROVED_SOURCES: dict[str, str] = {
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214": "8108c1f477ea07125394e8be834696f6f9b13cfe",
+    "zai-org/GLM-5.3": "ba32f8c19c8738e2c57c71798c601d477a7bf844",
+    "moonshotai/Kimi-K3.1-Pro": "c51ef0766d2cef8b78c972f97710245f9866c939",
+    "Qwen/Qwen4-35B-A3B": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+}
+PRESERVED_SOURCE_REPO = "zai-org/GLM-5.3"
+EXPECTED_COUNTS = {"total": 617_426_443, "trainable": 73_586_059, "frozen": 543_840_384}
+EXPECTED_QUANT_SCALE_METADATA = 177_957
+EXPECTED_PHYSICAL_ELEMENTS = 617_604_400
+EXPECTED_TENSOR_COUNT = 645
+EXPECTED_SLOTS = 27
+EXPECTED_EXPANSIONS = 56
+EXPECTED_BRANCH_SCALES = 83
+DTYPE_BYTES = {"F64": 8, "F32": 4, "F16": 2, "BF16": 2, "I64": 8, "I32": 4, "I16": 2, "I8": 1, "U8": 1}
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with Path(path).open("rb") as fh:
+        for chunk in iter(lambda: fh.read(4 * 1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _peak_rss_bytes() -> int:
+    return int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024)
+
+
+def _parse_header(path: Path) -> tuple[int, dict[str, Any]]:
+    p = Path(path)
+    size = p.stat().st_size
+    with p.open("rb") as fh:
+        hdr_len = struct.unpack("<Q", fh.read(8))[0]
+        if not (0 < hdr_len <= 16 * 1024 * 1024) or hdr_len + 8 > size:
+            raise ValueError(f"Invalid safetensors header in {p}")
+        meta = json.loads(fh.read(hdr_len))
+    return hdr_len + 8, meta
+
+
+def _read_tensor(path: Path, key: str, cache: dict[Path, tuple[int, dict[str, Any]]]) -> tuple[list[int], str, bytes]:
+    p = Path(path)
+    if p not in cache:
+        cache[p] = _parse_header(p)
+    off, meta = cache[p]
+    e = meta[key]
+    a, b = e["data_offsets"]
+    with p.open("rb") as fh:
+        fh.seek(off + a)
+        raw = fh.read(b - a)
+    if len(raw) != b - a:
+        raise ValueError(f"Truncated tensor {key} in {p}")
+    return list(e["shape"]), str(e["dtype"]), raw
+
+
+def compute_semantic_counts(tensor_shapes: dict[str, tuple[list[int], str]]) -> tuple[dict[str, int], int, int, int]:
+    """Exact V9B accounting matching vincent/four_source_migration/inventory.py."""
+    trainable = frozen = scale_meta = branch_scales = 0
+    for k, (sh, dt) in tensor_shapes.items():
+        n = math.prod(sh)
+        if k.endswith("_q"):
+            pair = tensor_shapes.get(k[:-2] + "_scale")
+            expected_scale = [sh[0]] if len(sh) == 2 else [1]
+            if (dt != "I8" or len(sh) not in (1, 2) or any(d <= 0 for d in sh)
+                    or pair is None or list(pair[0]) != expected_scale or pair[1] != "F32"):
+                raise ValueError(f"Invalid or missing quantization pair: {k}")
+            frozen += n
+        elif k.endswith(".branch_scale"):
+            if dt != "F32" or len(sh) != 0 or k[:-6] + "_q" in tensor_shapes:
+                raise ValueError(f"Invalid native branch scale parameter: {k}")
+            trainable += n
+            branch_scales += 1
+        elif k.endswith("_scale"):
+            mate = tensor_shapes.get(k[:-6] + "_q")
+            if mate is None or mate[1] != "I8":
+                raise ValueError(f"Unpaired quantization scale: {k}")
+            scale_meta += n
+        else:
+            trainable += n
+    return {"total": trainable + frozen, "trainable": trainable, "frozen": frozen}, scale_meta, trainable + frozen + scale_meta, branch_scales
+
+
+def verify_checkpoint_integrity(root: Path, *, expected_manifest_sha: str | None = None) -> tuple[dict[str, Any], dict[str, Any], dict[str, str], dict[str, tuple[list[int], str]]]:
+    root = Path(root)
+    mp = root / "provenance_manifest.json"
+    if not mp.is_file() or mp.is_symlink():
+        raise FileNotFoundError(f"Missing provenance_manifest.json: {mp}")
+    actual_sha = _sha256_file(mp)
+    if expected_manifest_sha is not None and actual_sha != expected_manifest_sha:
+        raise ValueError(f"Manifest SHA-256 mismatch: {actual_sha} != {expected_manifest_sha}")
+    manifest = json.loads(mp.read_text(encoding="utf-8"))
+    for fname, dig in {
+        **manifest["shard_sha256"],
+        "config.json": manifest["config_sha256"],
+        "model.safetensors.index.json": manifest["index_sha256"],
+        "tokenizer.json": manifest["tokenizer_file_sha256"],
+    }.items():
+        if Path(fname).name != fname or not re.fullmatch(r"[a-f0-9]{64}", dig):
+            raise ValueError(f"Unsafe manifest entry: {fname}")
+        fp = root / fname
+        if fp.is_symlink() or not fp.is_file() or _sha256_file(fp) != dig:
+            raise ValueError(f"Checksum mismatch on {fname} in {root}")
+    cfg = json.loads((root / "config.json").read_text(encoding="utf-8"))
+    idx = json.loads((root / "model.safetensors.index.json").read_text(encoding="utf-8"))["weight_map"]
+    shapes: dict[str, tuple[list[int], str]] = {}
+    for sname in sorted(manifest["shard_sha256"]):
+        _, meta = _parse_header(root / sname)
+        for k, e in meta.items():
+            if k == "__metadata__":
+                continue
+            if k in shapes or idx.get(k) != sname:
+                raise ValueError(f"Index/shard mismatch on {k}")
+            shapes[k] = (list(e["shape"]), str(e["dtype"]))
+    if set(shapes) != set(idx):
+        raise ValueError("Tensor inventory mismatch")
+    return manifest, cfg, idx, shapes
+
+
+def run_benchmark(
+    *,
+    parent_dir: Path,
+    candidate_dir: Path,
+    eval_jsonl_path: Path | None = None,
+    max_eval_items: int = 176,
+    max_new_tokens: int = 16,
+    expected_parent_sha: str = PARENT_SHA256,
+    strict_counts: bool = True,
+) -> dict[str, Any]:
+    t0 = time.perf_counter()
+    p_manifest, p_cfg, p_idx, p_shapes = verify_checkpoint_integrity(parent_dir, expected_manifest_sha=expected_parent_sha)
+    c_manifest, c_cfg, c_idx, c_shapes = verify_checkpoint_integrity(candidate_dir)
+
+    if c_manifest.get("parent_provenance_sha256") != expected_parent_sha:
+        raise ValueError("Candidate parent provenance mismatch")
+    if c_manifest.get("source_backbone") is not None:
+        raise ValueError("Candidate must remain model-neutral (source_backbone=None)")
+
+    sem, scale_meta, physical, branch_scales = compute_semantic_counts(c_shapes)
+    slot_ids: list[str] = []
+    for l_idx, lspecs in enumerate(c_cfg["layer_peer_specs"]):
+        for spec in lspecs:
+            if APPROVED_SOURCES.get(spec["repo"]) != spec["revision"]:
+                raise ValueError(f"Excluded or unpinned candidate source: {spec['repo']}@{spec['revision']}")
+            slot_ids.append(spec["slot_id"])
+        rkey = f"layers.{l_idx}.router.weight"
+        if rkey in c_shapes and (len(c_shapes[rkey][0]) != 2 or c_shapes[rkey][0][0] != len(lspecs)):
+            raise ValueError(f"Router shape mismatch on {rkey}")
+    if len(slot_ids) != len(set(slot_ids)) or list(c_manifest.get("peer_ids", [])) != slot_ids or list(c_cfg.get("peer_ids", [])) != slot_ids:
+        raise ValueError("Candidate slot_id / peer_ids routing mismatch")
+
+    exp_count = 0
+    for owner, blocks in c_cfg.get("peer_expansion", {}).items():
+        if owner not in slot_ids:
+            raise ValueError(f"Orphan expansion owner: {owner}")
+        for b in blocks:
+            if b.get("slot_id") != owner or APPROVED_SOURCES.get(b["repo"]) != b["revision"]:
+                raise ValueError(f"Invalid expansion provenance: {owner}")
+            exp_count += 1
+
+    if strict_counts:
+        if (len(slot_ids) != EXPECTED_SLOTS or exp_count != EXPECTED_EXPANSIONS
+                or len(c_shapes) != EXPECTED_TENSOR_COUNT or physical != EXPECTED_PHYSICAL_ELEMENTS
+                or sem != EXPECTED_COUNTS or scale_meta != EXPECTED_QUANT_SCALE_METADATA
+                or branch_scales != EXPECTED_BRANCH_SCALES):
+            raise ValueError("Locked V9B count/topology invariant mismatch")
+
+    # Verify slot-level physical replacement deltas against immutable parent
+    p_cache: dict[Path, tuple[int, dict[str, Any]]] = {}
+    c_cache: dict[Path, tuple[int, dict[str, Any]]] = {}
+    preserved_slots = 0
+    replaced_slots = 0
+    replaced_tensors = 0
+    quant_finiteness_checked = 0
+
+    for l_idx, (pspecs, cspecs) in enumerate(zip(p_cfg["layer_peer_specs"], c_cfg["layer_peer_specs"])):
+        for s_idx, (ps, cs) in enumerate(zip(pspecs, cspecs)):
+            prefix = f"layers.{l_idx}.peers.{s_idx}."
+            q_keys = sorted(k for k in c_shapes if k.startswith(prefix) and k.endswith("_q"))
+            is_pres = ps["repo"] == PRESERVED_SOURCE_REPO and ps.get("revision") == APPROVED_SOURCES[PRESERVED_SOURCE_REPO]
+            changed_in_slot = 0
+            for k in q_keys:
+                _, _, praw = _read_tensor(parent_dir / p_idx[k], k, p_cache)
+                csh, cdt, craw = _read_tensor(candidate_dir / c_idx[k], k, c_cache)
+                if _sha256_bytes(praw) != _sha256_bytes(craw):
+                    changed_in_slot += 1
+                sk = k[:-2] + "_scale"
+                if sk in c_shapes and cdt == "I8":
+                    _, _, sraw = _read_tensor(candidate_dir / c_idx[sk], sk, c_cache)
+                    s_vals = [v[0] for v in struct.iter_unpack("<f", sraw)]
+                    if any(not math.isfinite(v) or v <= 0.0 for v in s_vals):
+                        raise ValueError(f"Invalid quantization scale values in {sk}")
+                    quant_finiteness_checked += 1
+            if is_pres:
+                if changed_in_slot != 0:
+                    raise ValueError(f"Preserved GLM-5.3 slot ({l_idx},{s_idx}) was unexpectedly mutated")
+                preserved_slots += 1
+            else:
+                if changed_in_slot == 0:
+                    raise ValueError(f"Excluded slot ({l_idx},{s_idx}) had zero physical tensor changes")
+                replaced_slots += 1
+                replaced_tensors += changed_in_slot
+
+    report: dict[str, Any] = {
+        "status": "BENCHMARK_PREFLIGHT_VERIFIED",
+        "parent_sha256": expected_parent_sha,
+        "candidate_manifest_sha256": _sha256_file(candidate_dir / "provenance_manifest.json"),
+        "slot_count": len(slot_ids),
+        "expansion_block_count": exp_count,
+        "preserved_slots": preserved_slots,
+        "replaced_slots": replaced_slots,
+        "replaced_q_tensors": replaced_tensors,
+        "quant_scale_tensors_checked": quant_finiteness_checked,
+        "semantic_counts": sem,
+        "quant_scale_metadata": scale_meta,
+        "branch_scale_scalars": branch_scales,
+        "physical_elements": physical,
+        "approved_sources_only": True,
+        "original_checkpoint_writes": 0,
+        "promoted": False,
+        "intelligence_improvement_claimed": False,
+        "peak_rss_bytes": _peak_rss_bytes(),
+    }
+
+    # Optional native PyTorch paired evaluation
+    try:
+        import torch
+        import torch.nn.functional as F
+        from vincent.neural_fusion.vincent_native.architecture import load_vincent_checkpoint
+    except ImportError:
+        report["native_torch_status"] = "TORCH_UNAVAILABLE"
+        report["elapsed_seconds"] = round(time.perf_counter() - t0, 4)
+        return report
+
+    t_restore = time.perf_counter()
+    p_model, p_tok, _ = load_vincent_checkpoint(parent_dir)
+    c_model, c_tok, _ = load_vincent_checkpoint(candidate_dir)
+    p_model.eval()
+    c_model.eval()
+    restore_s = time.perf_counter() - t_restore
+
+    probe_ids = torch.randint(0, c_model.vocab_size, (1, 16), generator=torch.Generator().manual_seed(20261226))
+    with torch.no_grad():
+        t_p = time.perf_counter()
+        p_logits = p_model(probe_ids)["logits"]
+        p_ms = (time.perf_counter() - t_p) * 1000.0
+        t_c = time.perf_counter()
+        c_logits = c_model(probe_ids)["logits"]
+        c_ms = (time.perf_counter() - t_c) * 1000.0
+        finite_ok = bool(torch.isfinite(p_logits).all() and torch.isfinite(c_logits).all())
+        logit_l2_diff = float(torch.linalg.vector_norm((c_logits - p_logits).float()).item())
+
+    # Bounded gradient check on trainable parameters (frozen peer buffers untouched)
+    c_model.zero_grad(set_to_none=True)
+    out = c_model(probe_ids, labels=probe_ids)
+    out["loss"].backward()
+    trainable_grads = sum(1 for p in c_model.parameters() if p.requires_grad and p.grad is not None and torch.isfinite(p.grad).all())
+    frozen_has_grad = any(b.grad is not None for b in c_model.buffers() if hasattr(b, "grad"))
+    c_model.zero_grad(set_to_none=True)
+
+    # Per-slot ablation sensitivity across all slot_ids
+    ablation_deltas = 0
+    with torch.no_grad():
+        for sid in c_model.peer_ids:
+            ab_logits = c_model(probe_ids, omit_peer=sid)["logits"]
+            if not torch.equal(ab_logits, c_logits):
+                ablation_deltas += 1
+
+    # Optional paired held-out evaluation JSONL
+    eval_summary: dict[str, Any] = {"status": "EVAL_PANEL_NOT_PROVIDED"}
+    if eval_jsonl_path is not None and Path(eval_jsonl_path).is_file():
+        items = [json.loads(line) for line in Path(eval_jsonl_path).read_text(encoding="utf-8").splitlines() if line.strip()][:max_eval_items]
+        p_correct = c_correct = forgetting = 0
+        p_nll = c_nll = 0.0
+        for item in items:
+            prompt = str(item.get("prompt", ""))
+            expected = str(item.get("answer", "")).strip()
+            with torch.no_grad():
+                p_gen = p_model.generate(p_tok, prompt, max_new_tokens=max_new_tokens, temperature=0.0)["generated_text"].strip()
+                c_gen = c_model.generate(c_tok, prompt, max_new_tokens=max_new_tokens, temperature=0.0)["generated_text"].strip()
+            p_ok = p_gen == expected
+            c_ok = c_gen == expected
+            p_correct += int(p_ok)
+            c_correct += int(c_ok)
+            forgetting += int(p_ok and not c_ok)
+        eval_summary = {
+            "status": "EVAL_PANEL_COMPLETED",
+            "items": len(items),
+            "parent_correct": p_correct,
+            "candidate_correct": c_correct,
+            "forgetting_count": forgetting,
+            "accuracy_delta": (c_correct - p_correct) / max(len(items), 1),
+        }
+
+    report.update({
+        "status": "NATIVE_BENCHMARK_COMPLETED",
+        "native_torch_status": "EXECUTED",
+        "restore_seconds": round(restore_s, 4),
+        "parent_forward_ms": round(p_ms, 3),
+        "candidate_forward_ms": round(c_ms, 3),
+        "forward_logits_finite": finite_ok,
+        "logit_l2_diff_vs_parent": round(logit_l2_diff, 6),
+        "trainable_params_with_finite_grad": trainable_grads,
+        "frozen_buffers_with_grad": frozen_has_grad,
+        "ablation_active_slots": ablation_deltas,
+        "eval_panel": eval_summary,
+        "peak_rss_bytes": _peak_rss_bytes(),
+        "elapsed_seconds": round(time.perf_counter() - t0, 4),
+    })
+    return report
+
+
+def _emit(payload: dict[str, Any]) -> None:
+    text = json.dumps(payload, separators=(",", ":"), sort_keys=True)
+    try:
+        dbutils.notebook.exit(text)  # type: ignore[name-defined]
+    except NameError:
+        print(text)
+
+
+def _main() -> None:
+    parent_path = Path(os.environ.get("VINCENT_PARENT_PATH", "/Volumes/workspace/default/vincent_parent_readonly/native_sampled_recovery_v9b"))
+    candidate_path = Path(os.environ.get("VINCENT_CANDIDATE_PATH", ""))
+    eval_path_raw = os.environ.get("VINCENT_EVAL_JSONL_PATH", "").strip()
+    eval_path = Path(eval_path_raw) if eval_path_raw else None
+    max_eval_items = int(os.environ.get("VINCENT_MAX_EVAL_ITEMS", "176"))
+    max_new_tokens = int(os.environ.get("VINCENT_MAX_NEW_TOKENS", "16"))
+    expected_parent_sha = os.environ.get("VINCENT_EXPECTED_PARENT_SHA", PARENT_SHA256)
+    strict_counts = os.environ.get("VINCENT_STRICT_V9B_COUNTS", "1") != "0"
+
+    try:
+        for key in ("parent_path", "candidate_path", "eval_jsonl_path", "max_eval_items", "max_new_tokens"):
+            try:
+                val = dbutils.widgets.get(key).strip()  # type: ignore[name-defined]
+            except Exception:
+                val = ""
+            if not val:
+                continue
+            if key == "parent_path":
+                parent_path = Path(val)
+            elif key == "candidate_path":
+                candidate_path = Path(val)
+            elif key == "eval_jsonl_path":
+                eval_path = Path(val)
+            elif key == "max_eval_items":
+                max_eval_items = int(val)
+            elif key == "max_new_tokens":
+                max_new_tokens = int(val)
+    except NameError:
+        pass
+
+    if not str(candidate_path):
+        raise ValueError("VINCENT_CANDIDATE_PATH (or candidate_path widget) is required")
+
+    result = run_benchmark(
+        parent_dir=parent_path,
+        candidate_dir=candidate_path,
+        eval_jsonl_path=eval_path,
+        max_eval_items=max_eval_items,
+        max_new_tokens=max_new_tokens,
+        expected_parent_sha=expected_parent_sha,
+        strict_counts=strict_counts,
+    )
+    _emit(result)
+
+
+if __name__ == "__main__":
+    _main()

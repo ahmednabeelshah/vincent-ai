@@ -1,0 +1,2920 @@
+{
+  "checklist_to_methods": {
+    "1": [
+      "OPT-001",
+      "OPT-058"
+    ],
+    "10": [
+      "OPT-010"
+    ],
+    "11": [
+      "OPT-011",
+      "OPT-058"
+    ],
+    "12": [
+      "OPT-012",
+      "OPT-058"
+    ],
+    "13": [
+      "OPT-013"
+    ],
+    "14": [
+      "OPT-014"
+    ],
+    "15": [
+      "OPT-015"
+    ],
+    "16": [
+      "OPT-016",
+      "OPT-058"
+    ],
+    "17": [
+      "OPT-017"
+    ],
+    "18": [
+      "OPT-018"
+    ],
+    "19": [
+      "OPT-019"
+    ],
+    "2": [
+      "OPT-002"
+    ],
+    "20": [
+      "OPT-020"
+    ],
+    "21": [
+      "OPT-021",
+      "OPT-058"
+    ],
+    "22": [
+      "OPT-022"
+    ],
+    "23": [
+      "OPT-023"
+    ],
+    "24": [
+      "OPT-024",
+      "OPT-053"
+    ],
+    "25": [
+      "OPT-025"
+    ],
+    "26": [
+      "OPT-026"
+    ],
+    "27": [
+      "OPT-027"
+    ],
+    "28": [
+      "OPT-028"
+    ],
+    "29": [
+      "OPT-029",
+      "OPT-056",
+      "OPT-058"
+    ],
+    "3": [
+      "OPT-003"
+    ],
+    "30": [
+      "OPT-030"
+    ],
+    "31": [
+      "OPT-031"
+    ],
+    "32": [
+      "OPT-032",
+      "OPT-058"
+    ],
+    "33": [
+      "OPT-033",
+      "OPT-054",
+      "OPT-060"
+    ],
+    "34": [
+      "OPT-034"
+    ],
+    "35": [
+      "OPT-035",
+      "OPT-061"
+    ],
+    "36": [
+      "OPT-036"
+    ],
+    "37": [
+      "OPT-037",
+      "OPT-058"
+    ],
+    "38": [
+      "OPT-038",
+      "OPT-058"
+    ],
+    "39": [
+      "OPT-039",
+      "OPT-062"
+    ],
+    "4": [
+      "OPT-004"
+    ],
+    "40": [
+      "OPT-040",
+      "OPT-057",
+      "OPT-059"
+    ],
+    "41": [
+      "OPT-041",
+      "OPT-052"
+    ],
+    "42": [
+      "OPT-042",
+      "OPT-055",
+      "OPT-058"
+    ],
+    "43": [
+      "OPT-043"
+    ],
+    "44": [
+      "OPT-044"
+    ],
+    "45": [
+      "OPT-045"
+    ],
+    "46": [
+      "OPT-046",
+      "OPT-051"
+    ],
+    "47": [
+      "OPT-047"
+    ],
+    "48": [
+      "OPT-048"
+    ],
+    "49": [
+      "OPT-049",
+      "OPT-058"
+    ],
+    "5": [
+      "OPT-005"
+    ],
+    "50": [
+      "OPT-050"
+    ],
+    "6": [
+      "OPT-006"
+    ],
+    "7": [
+      "OPT-007"
+    ],
+    "8": [
+      "OPT-008"
+    ],
+    "9": [
+      "OPT-009"
+    ]
+  },
+  "classification_counts": {
+    "experimentally_demonstrated_elsewhere": 25,
+    "mathematically_exact": 11,
+    "previously_rejected": 5,
+    "speculative": 13,
+    "validated_on_vincent": 8
+  },
+  "deduplicated_method_count": 62,
+  "implementation_status_counts": {
+    "implemented": 19,
+    "prototype": 12,
+    "rejected": 2,
+    "spec_only": 29
+  },
+  "mandatory_checklist_count": 50,
+  "mandatory_checklist_covered": 50,
+  "mandatory_checklist_missing": [],
+  "methods": [
+    {
+      "acceptance_criteria": "Forward max_abs_diff <= 1e-4 FP32, grad parity within tolerance, matched 5-seed learning trajectory, >=1.5x wall speedup.",
+      "aliases": [
+        "BridgeFolder",
+        "structural re-parameterization",
+        "matrix associativity folding"
+      ],
+      "category": "A_math_compute",
+      "checklist_refs": [
+        1
+      ],
+      "classification": "mathematically_exact",
+      "compatibility_tags": [
+        "exact_fold",
+        "linear_reparam",
+        "cpu",
+        "gpu"
+      ],
+      "conflicts_with": [
+        "OPT-003"
+      ],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "large reduction",
+        "cpu_flops_delta": "5-20x reduction in bank matmuls",
+        "memory_delta": "+116 MB folded cache; avoids 2 GB decoded autograd buffer"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "implemented",
+      "independently_verified_evidence": "Verified parity on synthetic V9B-shaped model and real parent parity run.",
+      "mechanism": "Regroup G'=G W_in, U'=U W_in, D'=W_out D, M=W_out W W_in once per update; unfold grads via G^T dG', dD' D^T. Exact in real arithmetic.",
+      "method_id": "OPT-001",
+      "name": "Exact bridge folding",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Classical matrix associativity; RepVGG-style re-parameterization.",
+      "rejection_criteria": "Logit/gradient divergence above tolerance or sustained learning quality drop > noise floor.",
+      "screening_probe": "probe_exact_bridge_folding",
+      "sources": [
+        "vincent/neural_fusion/bridge_fold.py",
+        "Vincent CPU-native training research (2).docx#Proposal-1",
+        "HANDOFF.md"
+      ],
+      "vincent_previous_results": "3.029x (batch 4) and 7.307x (batch 16) short native parity; 2.88x 250-step segment missed trajectory tolerance; 9.278x synthetic FPOC inference (run 51438394449)."
+    },
+    {
+      "acceptance_criteria": "Exact linear parity (0 divergence) and net latency reduction including ROBDD/cache lookup.",
+      "aliases": [
+        "FPOC",
+        "Frozen Peer Operator Compilation",
+        "ASODD",
+        "Active-Set Operator Decision Diagram"
+      ],
+      "category": "A_math_compute",
+      "checklist_refs": [
+        2
+      ],
+      "classification": "mathematically_exact",
+      "compatibility_tags": [
+        "inference",
+        "exact_fold",
+        "active_set_cache"
+      ],
+      "conflicts_with": [],
+      "dependencies": [
+        "OPT-001"
+      ],
+      "expected_resources": {
+        "bandwidth_delta": "large reduction on repeated masks",
+        "cpu_flops_delta": "2-8x when linear active sets repeat",
+        "memory_delta": "O(L d^2); ~12.4 MB top-2 d=128 FP16"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "prototype",
+      "independently_verified_evidence": "FPOC synthetic run 51438394449: 32/32 greedy exact, 9.278x latency reduction vs unfolded baseline.",
+      "mechanism": "FPOC compiles frozen peer operators offline for inference. ASODD builds an ROBDD over binary active-bank masks m in {0,1}^27 with precomputed linear sum W(m)=W_0+sum m_i W_i; continuous gates require error bound ||Delta W||<=sum |Delta g_i| ||W_i||.",
+      "method_id": "OPT-002",
+      "name": "FPOC and active-set folding (ASODD)",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "ROBDD operator caching & offline operator folding (linear mixtures exact; nonlinear banks unsupported).",
+      "rejection_criteria": "Applied to nonlinear banks without fallback, or cache miss cost exceeds savings.",
+      "screening_probe": "probe_asodd_active_set",
+      "sources": [
+        "docs/research/cpu-optimization/original-chatgpt-research.md#Mechanism-2",
+        "docs/research/cpu-optimization/original-deepseek-research.md#Mechanism-1",
+        "research/cpu-inference-fpoc-20261224"
+      ],
+      "vincent_previous_results": "FPOC synthetic 120.413ms -> 12.978ms/tok (9.278x), max_abs=5.96e-7. ASODD not yet benchmarked on native 617M."
+    },
+    {
+      "acceptance_criteria": "Content accuracy within 0.01 of bridged baseline across >=2 seeds (beyond noise floor) and >=1.5x step speedup.",
+      "aliases": [
+        "Compiled bank algebra",
+        "H1 compiled training",
+        "direct G'/U'/D' training"
+      ],
+      "category": "A_math_compute",
+      "checklist_refs": [
+        3
+      ],
+      "classification": "speculative",
+      "compatibility_tags": [
+        "linear_reparam",
+        "training",
+        "memory_saving"
+      ],
+      "conflicts_with": [
+        "OPT-001"
+      ],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "large reduction",
+        "cpu_flops_delta": "up to ~14x fewer MACs vs unfolded at any batch size",
+        "memory_delta": "Adam state ~1.2 GB -> <0.5 GB"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None on Vincent native model.",
+      "mechanism": "Initialize G'=G W_in, U'=U W_in, D'=W_out D from frozen banks, then train compiled matrices directly and drop fold/unfold steps and inert directions.",
+      "method_id": "OPT-003",
+      "name": "Direct compiled-weight training",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "RepVGG-style re-parameterization; Adam trajectory differs from bridged parameterization.",
+      "rejection_criteria": "Held-out accuracy trails exact folding beyond seed noise, or breaks donor provenance without archive.",
+      "screening_probe": "probe_direct_compiled_weights",
+      "sources": [
+        "Vincent AI CPU-native intelligence research proposal (2).docx#H1",
+        "Vincent CPU-native training research (2).docx#Proposal-9-H1"
+      ],
+      "vincent_previous_results": "Not yet run on real checkpoint. Reduces ~71.8M bridge params to ~29M effective compiled values."
+    },
+    {
+      "acceptance_criteria": "Exact subspace equivalence within 1e-5 FP32 and reduced effective DOF.",
+      "aliases": [
+        "Kimi QR factorization",
+        "H=QR Y=RX",
+        "rank-reduced bridge"
+      ],
+      "category": "A_math_compute",
+      "checklist_refs": [
+        4
+      ],
+      "classification": "mathematically_exact",
+      "compatibility_tags": [
+        "exact_fold",
+        "linear_reparam",
+        "low_rank"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "moderate",
+        "cpu_flops_delta": "moderate reduction for rank-deficient blocks",
+        "memory_delta": "small reduction"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "Verified on small random matrices (8-40 dim) in proposal.",
+      "mechanism": "For rank-restricted banks (e.g. Kimi gated 6144>3584), factor H=Q R and train Y=R X so G',U' are rows of Q Y, preserving exact expressivity of wrapped bank.",
+      "method_id": "OPT-004",
+      "name": "QR/SVD-based effective parameterization",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Elementary linear algebra (QR/SVD decomposition).",
+      "rejection_criteria": "QR/SVD overhead exceeds step savings or introduces numerical instability.",
+      "screening_probe": "probe_qr_svd_parameterization",
+      "sources": [
+        "Vincent AI CPU-native intelligence research proposal (2).docx#Result-A-H1"
+      ],
+      "vincent_previous_results": "Not yet benchmarked on real Kimi blocks."
+    },
+    {
+      "acceptance_criteria": "||P_null(grad_X)|| <= 1e-6 and identical GD trajectory.",
+      "aliases": [
+        "Result B inert bridge elimination",
+        "row-space projection"
+      ],
+      "category": "A_math_compute",
+      "checklist_refs": [
+        5
+      ],
+      "classification": "mathematically_exact",
+      "compatibility_tags": [
+        "training",
+        "memory_saving",
+        "exact_fold"
+      ],
+      "conflicts_with": [],
+      "dependencies": [
+        "OPT-004"
+      ],
+      "expected_resources": {
+        "bandwidth_delta": "reduced optimizer traffic",
+        "cpu_flops_delta": "moderate reduction in optimizer update step",
+        "memory_delta": "up to ~63% reduction in bridge optimizer state"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "Confirmed mathematically; 26.2M effective DOF vs 71.8M raw on test shapes.",
+      "mechanism": "Grad on X is H^T dH', strictly inside row(H). Project out / omit inert null-space coordinates (45.6M of 71.8M bridge weights on V9B-shaped model).",
+      "method_id": "OPT-005",
+      "name": "Null-space and inert-gradient elimination",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Fundamental theorem of linear algebra (row space orthogonality).",
+      "rejection_criteria": "Real bank rank differs from synthetic shape assumptions.",
+      "screening_probe": "probe_null_space_elimination",
+      "sources": [
+        "Vincent AI CPU-native intelligence research proposal (2).docx#Result-B"
+      ],
+      "vincent_previous_results": "No native training run yet with null-space coordinates pruned."
+    },
+    {
+      "acceptance_criteria": "Exact logit parity (0 greedy diff) and measurable TTFT reduction.",
+      "aliases": [
+        "prefix KV cache",
+        "deterministic prefix reuse"
+      ],
+      "category": "A_math_compute",
+      "checklist_refs": [
+        6
+      ],
+      "classification": "mathematically_exact",
+      "compatibility_tags": [
+        "inference",
+        "caching",
+        "tenant_isolation_required"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "saves prefill reads",
+        "cpu_flops_delta": "eliminates repeated prefill FLOPs",
+        "memory_delta": "proportional to cached prefix length"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "Not yet benchmarked on Vincent 617M.",
+      "mechanism": "Cache KV/hidden states for fixed deterministic prompt prefixes across repeated evaluations or shared system prompts. Strictly tenant-isolated in commercial serving.",
+      "method_id": "OPT-006",
+      "name": "Frozen-prefix caching",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Standard LLM inference optimization (exact for deterministic prefixes).",
+      "rejection_criteria": "Cache hit rate too low or cross-tenant leakage risk.",
+      "screening_probe": null,
+      "sources": [
+        "docs/research/CPU_OPTIMIZATION_ROADMAP.md#P2-P4",
+        "docs/research/INDEPENDENT_AI_VERDICTS.md"
+      ],
+      "vincent_previous_results": "Recommended P2/P4 priority in roadmap; zero cross-tenant leakage required."
+    },
+    {
+      "acceptance_criteria": "Bitwise/FP32 exact match and net CPU-hour reduction within RAM budget.",
+      "aliases": [
+        "invariant activation caching",
+        "frozen-block activation reuse"
+      ],
+      "category": "A_math_compute",
+      "checklist_refs": [
+        7
+      ],
+      "classification": "mathematically_exact",
+      "compatibility_tags": [
+        "training",
+        "inference",
+        "caching"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "trade compute for RAM",
+        "cpu_flops_delta": "proportional to frozen upstream share",
+        "memory_delta": "increases activation RAM"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None on Vincent.",
+      "mechanism": "Reuse intermediate activations across steps/microbatches when upstream weights and inputs are strictly identical and frozen.",
+      "method_id": "OPT-007",
+      "name": "Valid activation reuse",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Standard computational graph CSE / memoization.",
+      "rejection_criteria": "RAM footprint exceeds ceiling or invalidation bug causes stale grads.",
+      "screening_probe": null,
+      "sources": [
+        "docs/research/CPU_OPTIMIZATION_ROADMAP.md",
+        "docs/research/INDEPENDENT_AI_VERDICTS.md"
+      ],
+      "vincent_previous_results": "Listed as isolated P2 hypothesis."
+    },
+    {
+      "acceptance_criteria": "Accuracy drop <= seed-to-seed noise floor with measured speedup >=1.3x.",
+      "aliases": [
+        "H2 sample hidden units",
+        "Monte Carlo SwiGLU subsampling"
+      ],
+      "category": "A_math_compute",
+      "checklist_refs": [
+        8
+      ],
+      "classification": "speculative",
+      "compatibility_tags": [
+        "training",
+        "inference",
+        "approximate",
+        "sparse"
+      ],
+      "conflicts_with": [],
+      "dependencies": [
+        "OPT-001"
+      ],
+      "expected_resources": {
+        "bandwidth_delta": "proportional",
+        "cpu_flops_delta": "up to 6x in large gated experts",
+        "memory_delta": "proportional if sample fixed"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None on Vincent.",
+      "mechanism": "Sample r of m hidden units in large folded experts (e.g. 512 of 3,072) and unbiasedly reweight by m/r.",
+      "method_id": "OPT-008",
+      "name": "Hidden-unit importance sampling",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "Unbiased importance sampling estimator; variance depends on weight/activation norm distribution.",
+      "rejection_criteria": "Accuracy degrades beyond noise floor or variance destabilizes training.",
+      "screening_probe": null,
+      "sources": [
+        "Vincent CPU-native training research (2).docx#Proposal-9-H2"
+      ],
+      "vincent_previous_results": "Untested speculative hypothesis."
+    },
+    {
+      "acceptance_criteria": "Warm-cache forward/grad/optimizer parity and exact invalidation on weight/metadata change.",
+      "aliases": [
+        "CompiledArtifactStore",
+        "PR #68 artifact cache"
+      ],
+      "category": "A_math_compute",
+      "checklist_refs": [
+        9
+      ],
+      "classification": "mathematically_exact",
+      "compatibility_tags": [
+        "inference",
+        "training",
+        "caching",
+        "storage"
+      ],
+      "conflicts_with": [],
+      "dependencies": [
+        "OPT-001"
+      ],
+      "expected_resources": {
+        "bandwidth_delta": "one-time read",
+        "cpu_flops_delta": "eliminates repeated fold compilation at startup",
+        "memory_delta": "disk only (~116 MB FP32)"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "implemented",
+      "independently_verified_evidence": "PR #68 passed 27 synthetic CPU tests (13 cache + 14 bridge-fold) in run 51512555442.",
+      "mechanism": "Content-addressed safetensors disk cache of folded matrices keyed by source tensor hashes and metadata, using atomic writes.",
+      "method_id": "OPT-009",
+      "name": "Persistent compiled-artifact caching",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Standard deterministic build/artifact caching.",
+      "rejection_criteria": "Hash mismatch, race condition on concurrent writes, or stale artifact load.",
+      "screening_probe": null,
+      "sources": [
+        "vincent/neural_fusion/compiled_artifact_store.py",
+        "HANDOFF.md"
+      ],
+      "vincent_previous_results": "Draft/opt-in only; concurrent-writer no-replace publication hardening note open."
+    },
+    {
+      "acceptance_criteria": "Held-out accuracy matches original banks on real prompts within preregistered tolerance.",
+      "aliases": [
+        "H3 replace banks with small network",
+        "donor-free functional KD",
+        "multi-teacher KD"
+      ],
+      "category": "A_math_compute",
+      "checklist_refs": [
+        10
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "distillation",
+        "compression",
+        "training"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "drastic reduction",
+        "cpu_flops_delta": ">10x smaller than folded banks if successful",
+        "memory_delta": "<1M params for 3 layers"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "prototype",
+      "independently_verified_evidence": "E5 tested on synthetic task only; not yet on 617M layer banks.",
+      "mechanism": "Fit a compact MLP (e.g. 128->1024->128, ~0.26M/layer) or student model to imitate combined layer bank output / teacher logits (E5 CE KD).",
+      "method_id": "OPT-010",
+      "name": "Small-network functional distillation",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "Knowledge distillation (Hinton et al.); E5 multi-teacher CE KD recovered 0.915/0.90 vs 0.92/0.865 gold SFT.",
+      "rejection_criteria": "OOD/real-prompt generalization fails away from fitting inputs.",
+      "screening_probe": null,
+      "sources": [
+        "Vincent CPU-native training research (2).docx#Proposal-9-H3",
+        "docs/results/cpu_experiments.json#E5_multi_teacher_kd"
+      ],
+      "vincent_previous_results": "E5 CE KD succeeded on toy arithmetic; H-002 KD+nullspace queued in frontier autonomy."
+    },
+    {
+      "acceptance_criteria": "Matched quality/retention on Vincent linear layers, divergence within Class B bound, >=1.5x speedup.",
+      "aliases": [
+        "Armint-style fused INT8 kernels",
+        "dequant-gemm fusion"
+      ],
+      "category": "B_hardware_numeric",
+      "checklist_refs": [
+        11
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "kernel",
+        "cpu",
+        "low_precision",
+        "memory_saving"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "up to 4x weight read reduction",
+        "cpu_flops_delta": "2-5x on memory-bound linear layers",
+        "memory_delta": "eliminates transient FP32 weight copy"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_specific_kernel",
+      "implementation_status": "prototype",
+      "independently_verified_evidence": "C prototype on synthetic 576 tokens: INT8 max_abs=0.005339, top-1=574/576 (0.99653).",
+      "mechanism": "Fuse INT8 weight dequantization with matmul inside registers, accumulating norms/residuals in FP32 to eliminate materializing FP32 weight buffers.",
+      "method_id": "OPT-011",
+      "name": "Fused INT8 dequantization and matrix kernels",
+      "notes": "",
+      "parity_class": "B_bounded_approx",
+      "published_evidence": "Armint reports 4.37-5.17x vs FP32 and 1.98-2.55x vs BF16 on Armv9 CPUs (unverified on Vincent x86).",
+      "rejection_criteria": "Unacceptable greedy flip rate or quality/retention regression.",
+      "screening_probe": "probe_int8_fused_quant",
+      "sources": [
+        "Owner 10-point proposal#1",
+        "docs/research/CPU_OPTIMIZATION_ROADMAP.md#P2"
+      ],
+      "vincent_previous_results": "INT8 C prototype changed 2/576 top tokens; not promoted for exact greedy."
+    },
+    {
+      "acceptance_criteria": "3-seed matched held-out accuracy & retention non-degradation with hardware BF16 support check.",
+      "aliases": [
+        "BF16 autocast",
+        "AVX-512 BF16"
+      ],
+      "category": "B_hardware_numeric",
+      "checklist_refs": [
+        12
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "low_precision",
+        "cpu",
+        "gpu",
+        "training",
+        "inference"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "~2x weight/activation read reduction",
+        "cpu_flops_delta": "2-3x on BF16-capable CPUs",
+        "memory_delta": "~2x smaller activations"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "prototype",
+      "independently_verified_evidence": "C prototype 576 synthetic tokens: BF16 max_abs=0.001226, top-1=1.000.",
+      "mechanism": "Execute linear GEMMs in native hardware BF16 (AMX/AVX-512 BF16 on CPU, Tensor Cores on GPU) with FP32 master weights and accumulation.",
+      "method_id": "OPT-012",
+      "name": "Hardware-supported BF16 training",
+      "notes": "",
+      "parity_class": "B_bounded_approx",
+      "published_evidence": "Standard mixed-precision training; preserves FP32 exponent range.",
+      "rejection_criteria": "Software-emulated BF16 slowdown or stability/loss divergence.",
+      "screening_probe": null,
+      "sources": [
+        "Vincent CPU-native training research (2).docx#Proposal-1",
+        "docs/research/CPU_OPTIMIZATION_ROADMAP.md#P2",
+        "HANDOFF.md"
+      ],
+      "vincent_previous_results": "Measured 2.7x forward, 1.9-2.5s vs 5.3-5.7s step on random weights (quality unvalidated)."
+    },
+    {
+      "acceptance_criteria": "Zero NaN/Inf events, matches FP32 quality within Class B tolerance.",
+      "aliases": [
+        "layerwise precision policy",
+        "FP32-sensitive op retention"
+      ],
+      "category": "B_hardware_numeric",
+      "checklist_refs": [
+        13
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "low_precision",
+        "cpu",
+        "gpu"
+      ],
+      "conflicts_with": [],
+      "dependencies": [
+        "OPT-012"
+      ],
+      "expected_resources": {
+        "bandwidth_delta": "moderate savings",
+        "cpu_flops_delta": "captures most BF16/INT8 gains",
+        "memory_delta": "moderate savings"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None on Vincent.",
+      "mechanism": "Dynamically retain FP32 for sensitive ops (norms, softmax, residuals, router logits, master weights) while running robust linear projections in BF16/INT8.",
+      "method_id": "OPT-013",
+      "name": "Adaptive mixed precision",
+      "notes": "",
+      "parity_class": "B_bounded_approx",
+      "published_evidence": "Standard best practice for low-precision training/inference stability.",
+      "rejection_criteria": "Excessive casting overhead negating precision speedup.",
+      "screening_probe": null,
+      "sources": [
+        "Owner 10-point proposal#1",
+        "docs/research/CPU_OPTIMIZATION_ROADMAP.md"
+      ],
+      "vincent_previous_results": "Proposed in Armint/10-point plan; pending native profiling."
+    },
+    {
+      "acceptance_criteria": "CPUID dispatch, AVX2/scalar fallback, bounds checks, and exact FP32 parity.",
+      "aliases": [
+        "AVX-512 C runtime",
+        "AVX2 fallback",
+        "CPUID dispatch",
+        "vfold-portable-kernels"
+      ],
+      "category": "B_hardware_numeric",
+      "checklist_refs": [
+        14
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "kernel",
+        "cpu",
+        "inference",
+        "training"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "near-roofline utilization",
+        "cpu_flops_delta": "2-5x over naive PyTorch eager",
+        "memory_delta": "static arena"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_specific_kernel",
+      "implementation_status": "prototype",
+      "independently_verified_evidence": "Standalone AVX-512 prototype audited in CPU_INFERENCE_PROGRAMME_20261224.md (missing CPUID dispatch & bounds checks).",
+      "mechanism": "Hand-tuned C/C++/Rust SIMD kernels (AVX-512 / AVX2 / NEON / scalar fallback) with runtime CPUID dispatch, eliminating Python/PyTorch dispatch overhead.",
+      "method_id": "OPT-014",
+      "name": "SIMD, AVX and optimized native kernels",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Standard CPU systems engineering (llama.cpp, oneDNN).",
+      "rejection_criteria": "Unconditional AVX-512 crash on non-AVX512 hosts or ABI safety defects.",
+      "screening_probe": null,
+      "sources": [
+        "research/cpu-inference-fpoc-20261224",
+        "research/vfold-portable-kernels-20261224",
+        "docs/research/INDEPENDENT_AI_VERDICTS.md"
+      ],
+      "vincent_previous_results": "Raw e1.json submitted: C FP32 2.568ms, BF16 1.502ms, INT8 1.107ms/tok (not independently reproduced)."
+    },
+    {
+      "acceptance_criteria": "Measured end-to-end throughput improvement with FP32 numerical parity.",
+      "aliases": [
+        "oneDNN/MKL/OpenBLAS tuning",
+        "contiguous memory layouts",
+        "operator fusion"
+      ],
+      "category": "B_hardware_numeric",
+      "checklist_refs": [
+        15
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "kernel",
+        "cpu",
+        "training",
+        "inference"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "improved L2/L3 cache hit rate",
+        "cpu_flops_delta": "1.2-3x vs misaligned/suboptimal backend",
+        "memory_delta": "neutral"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_specific_kernel",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None specifically tuned on Vincent Databricks CPU.",
+      "mechanism": "Use architecture-tuned BLAS (MKL/oneDNN/OpenBLAS), aligned contiguous buffers, and avoid small unbatched GEMMs.",
+      "method_id": "OPT-015",
+      "name": "Optimized BLAS and matrix operations",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Classical HPC linear algebra optimization.",
+      "rejection_criteria": "Backend thread contention degrades latency.",
+      "screening_probe": null,
+      "sources": [
+        "docs/research/INDEPENDENT_AI_VERDICTS.md",
+        "docs/research/CPU_OPTIMIZATION_ROADMAP.md#P1"
+      ],
+      "vincent_previous_results": "Recommended P1/P2 baseline by Claude verdict."
+    },
+    {
+      "acceptance_criteria": "Exact gradients (<=1e-5 diff) while meeting peak RSS target.",
+      "aliases": [
+        "gradient checkpointing",
+        "optimal recomputation set C"
+      ],
+      "category": "B_hardware_numeric",
+      "checklist_refs": [
+        16
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "training",
+        "memory_saving",
+        "cpu",
+        "gpu"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "lower peak memory pressure",
+        "cpu_flops_delta": "+15-33% recompute cost",
+        "memory_delta": "large activation RAM reduction"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "implemented",
+      "independently_verified_evidence": "Supported via activation_checkpoint=True flag in BridgeFolder.",
+      "mechanism": "Checkpoint subset C of layer activations to minimize recomputation subject to resident RAM budget.",
+      "method_id": "OPT-016",
+      "name": "Selective activation checkpointing",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Chen et al. 2016; selective checkpointing recomputes ~2/3 of Llama-488M components with exact grads.",
+      "rejection_criteria": "Recomputation overhead exceeds memory benefit when RAM is not bottleneck.",
+      "screening_probe": null,
+      "sources": [
+        "Owner 10-point proposal#1",
+        "vincent/neural_fusion/bridge_fold.py"
+      ],
+      "vincent_previous_results": "Available in bridge_fold.py; not yet swept against RAM budget on native 617M."
+    },
+    {
+      "acceptance_criteria": "Lower p50/p95 step or decode time than default thread pool.",
+      "aliases": [
+        "thread affinity",
+        "NUMA pinning",
+        "OMP_NUM_THREADS tuning"
+      ],
+      "category": "B_hardware_numeric",
+      "checklist_refs": [
+        17
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "cpu",
+        "training",
+        "inference",
+        "systems"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "higher sustained GB/s",
+        "cpu_flops_delta": "prevents oversubscription regressions",
+        "memory_delta": "neutral"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_specific_kernel",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "Early repo timing: 1,053 tokens 5.33s (2 threads) -> 3.03s (4 threads).",
+      "mechanism": "Pin worker threads to physical cores, eliminate OpenMP spin/oversubscription on small peers, keep bank buffers NUMA-local.",
+      "method_id": "OPT-017",
+      "name": "CPU thread, NUMA and cache-locality optimization",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Standard NUMA/bandwidth roofline engineering.",
+      "rejection_criteria": "Regresses latency beyond memory-bandwidth knee.",
+      "screening_probe": null,
+      "sources": [
+        "docs/research/CPU_OPTIMIZATION_ROADMAP.md#P1-P2",
+        "docs/research/INDEPENDENT_AI_VERDICTS.md",
+        "docs/research/COMMERCIAL_SCALE_ROADMAP.md"
+      ],
+      "vincent_previous_results": "Thread sweep not yet systematically executed on native 617M."
+    },
+    {
+      "acceptance_criteria": "Improved held-out quality per CPU-hour over small-batch baseline.",
+      "aliases": [
+        "microbatch accumulation",
+        "larger effective batch"
+      ],
+      "category": "B_hardware_numeric",
+      "checklist_refs": [
+        18
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "training",
+        "cpu",
+        "gpu",
+        "exact_fold"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "better arithmetic intensity",
+        "cpu_flops_delta": "amortizes fold/unfold toward 10-14x ceiling",
+        "memory_delta": "flat with microbatch accumulation"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "implemented",
+      "independently_verified_evidence": "Folding parity jumped 3.029x (batch 4) to 7.307x (batch 16).",
+      "mechanism": "Amortize fold/unfold cost across larger batches (e.g. 768 -> 3,072 tokens/update); fold cost is fixed per update while token cost scales linearly.",
+      "method_id": "OPT-018",
+      "name": "Dynamic batching and gradient accumulation",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Standard optimization; amortizes fixed per-update overheads.",
+      "rejection_criteria": "Fewer parameter updates per token degrades convergence.",
+      "screening_probe": null,
+      "sources": [
+        "Vincent CPU-native training research (2).docx#Proposal-1",
+        "Vincent AI CPU-native intelligence research proposal (2).docx#Section-8"
+      ],
+      "vincent_previous_results": "Stand-in model gained +0.076 with larger batch + higher LR at equal projected CPU time."
+    },
+    {
+      "acceptance_criteria": "Selects optimal verified backend per host without accuracy change.",
+      "aliases": [
+        "roofline-aware scheduler",
+        "CPU/GPU backend selector"
+      ],
+      "category": "B_hardware_numeric",
+      "checklist_refs": [
+        19
+      ],
+      "classification": "speculative",
+      "compatibility_tags": [
+        "systems",
+        "cpu",
+        "gpu"
+      ],
+      "conflicts_with": [],
+      "dependencies": [
+        "OPT-014",
+        "OPT-017"
+      ],
+      "expected_resources": {
+        "bandwidth_delta": "matches target hardware",
+        "cpu_flops_delta": "avoids suboptimal backend",
+        "memory_delta": "neutral"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "prototype",
+      "independently_verified_evidence": "None yet on Vincent native engine.",
+      "mechanism": "Detect hardware capabilities (CPUID, AVX2/512, BF16, RAM, GPU availability) and route compute between separately tuned CPU and GPU kernels based on measured roofline.",
+      "method_id": "OPT-019",
+      "name": "Hardware-adaptive execution scheduling",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Roofline-guided dispatch (Williams et al.).",
+      "rejection_criteria": "Mis-routes to slower or unsupported kernel.",
+      "screening_probe": null,
+      "sources": [
+        "AGENTS.md#Permanent-AIM",
+        "docs/research/CPU_OPTIMIZATION_ROADMAP.md#P1"
+      ],
+      "vincent_previous_results": "Permanent hardware-independent AIM established 2026-12-25."
+    },
+    {
+      "acceptance_criteria": "QAT-ternary beats PTQ control and preserves perplexity/reasoning retention.",
+      "aliases": [
+        "BitNet b1.58",
+        "ternary QAT",
+        "STE",
+        "PTQ-ternary control"
+      ],
+      "category": "B_hardware_numeric",
+      "checklist_refs": [
+        20
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "low_precision",
+        "compression",
+        "training",
+        "inference"
+      ],
+      "conflicts_with": [
+        "OPT-001"
+      ],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "huge reduction for inference",
+        "cpu_flops_delta": "requires custom LUT/ternary kernels for CPU speedup",
+        "memory_delta": "up to 7x weight storage reduction (1.58 bits)"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None on Vincent.",
+      "mechanism": "Quantize weights W_q = clamp(round(W/s), -1, 1); pass gradients via straight-through estimator (STE). Always compare 3 arms: FP32, PTQ-ternary, QAT-ternary.",
+      "method_id": "OPT-020",
+      "name": "Ternary/integer-native QAT, STE and PTQ controls",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "BitNet b1.58 matches FP16 at 2B with BF16 master weights; pure-Rust ternary showed 7.17x storage cut with 1.6% CE gap; PTQ can collapse.",
+      "rejection_criteria": "Accuracy collapse or no CPU speedup without custom kernel.",
+      "screening_probe": "probe_ternary_qat_ste",
+      "sources": [
+        "Owner 10-point proposal#2",
+        "Vincent CPU-native training research (2).docx#Proposal-3"
+      ],
+      "vincent_previous_results": "Not yet executed on Vincent bank; integer-only vision lagged FP32 by ~3 pts."
+    },
+    {
+      "acceptance_criteria": "Matches dense convergence & retention at matched FLOPs and beats random selection.",
+      "aliases": [
+        "SEBP",
+        "S2FT",
+        "meProp",
+        "top-k channel gradients"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        21
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "training",
+        "sparse",
+        "cpu",
+        "gpu"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "reduced grad traffic",
+        "cpu_flops_delta": "backward FLOPs proportional to sparsity",
+        "memory_delta": "lower if activations dropped"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None on Vincent.",
+      "mechanism": "Compute g_S = grad_{theta_S} L only for selected channels/experts/rows; compare top-k vs random vs dense at matched FLOPs.",
+      "method_id": "OPT-021",
+      "name": "Structured sparse gradients",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "SEBP reports near-identical convergence on LLaMA-3.2-3B; S2FT partial backprop; meProp top-k.",
+      "rejection_criteria": "Unstable sparse momentum, router collapse, or slower wall time due to scatter overhead.",
+      "screening_probe": "probe_structured_sparse_grad",
+      "sources": [
+        "Owner 10-point proposal#3",
+        "Vincent CPU-native training research (2).docx#Proposal-4"
+      ],
+      "vincent_previous_results": "Untested; sparse scatter on CPU can be slower than dense unless very sparse."
+    },
+    {
+      "acceptance_criteria": "Exact gradients on remaining trainable parameters.",
+      "aliases": [
+        "partial backprop",
+        "frozen-block backward skip"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        22
+      ],
+      "classification": "mathematically_exact",
+      "compatibility_tags": [
+        "training",
+        "sparse",
+        "memory_saving"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "large reduction",
+        "cpu_flops_delta": "skips ~2/3 of step FLOPs on skipped blocks",
+        "memory_delta": "no activation save for skipped blocks"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "implemented",
+      "independently_verified_evidence": "Standard PyTorch behavior verified in Vincent native training.",
+      "mechanism": "Skip backward graph construction and gradient matmuls for frozen or unselected modules/layers.",
+      "method_id": "OPT-022",
+      "name": "Selective backward computation",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Standard autograd requires_grad=False skipping (already applied to 543.84M frozen buffers).",
+      "rejection_criteria": "Breaks gradient flow to active trainable parameters.",
+      "screening_probe": null,
+      "sources": [
+        "Owner 10-point proposal#3",
+        "docs/research/CPU_OPTIMIZATION_ROADMAP.md"
+      ],
+      "vincent_previous_results": "Frozen banks already skip parameter grads; input-grad skip possible when upstream frozen."
+    },
+    {
+      "acceptance_criteria": "Higher held-out accuracy at equal wall-clock time without forgetting easy skills.",
+      "aliases": [
+        "easy-example backward skip",
+        "loss-threshold gating"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        23
+      ],
+      "classification": "speculative",
+      "compatibility_tags": [
+        "training",
+        "sparse",
+        "curriculum"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "proportional to skip rate",
+        "cpu_flops_delta": "1.3-2x step throughput",
+        "memory_delta": "unchanged peak"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None on Vincent.",
+      "mechanism": "Run cheap forward pass and skip backward pass on sequences whose loss/entropy falls below adaptive threshold.",
+      "method_id": "OPT-023",
+      "name": "Gradient-value scheduling and easy-sequence skipping",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "Curriculum / importance sampling literature; ~1.3-2x potential since backward is ~2/3 of step.",
+      "rejection_criteria": "Distribution shift toward hard/noisy examples degrades retention.",
+      "screening_probe": null,
+      "sources": [
+        "Vincent CPU-native training research (2).docx#Proposal-4",
+        "docs/research/INDEPENDENT_AI_VERDICTS.md"
+      ],
+      "vincent_previous_results": "Not yet tested on native Vincent."
+    },
+    {
+      "acceptance_criteria": "Matches or beats dense AdamW at equal steps/CPU-hours with zero retention collapse.",
+      "aliases": [
+        "PQ^T gradient compression",
+        "GaLore-style low-rank grad",
+        "Muon orthogonalized low-rank"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        24
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "training",
+        "low_rank",
+        "optimizer",
+        "memory_saving"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "reduced state traffic",
+        "cpu_flops_delta": "small SVD/NS overhead",
+        "memory_delta": "large optimizer/grad memory reduction"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "implemented",
+      "independently_verified_evidence": "H-004 Cycle 2 run 51329733896: +5.54pp [+2.06, +9.03] synthetic only.",
+      "mechanism": "Project/factorize gradients as grad_theta ~= P Q^T (or orthogonalize low-rank momentum via Newton-Schulz iterations as in H-004 Muon-lite).",
+      "method_id": "OPT-024",
+      "name": "Low-rank gradient updates",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "GaLore / Muon momentum orthogonalization; H-004 Muon accepted on synthetic frontier autonomy (+5.54pp).",
+      "rejection_criteria": "Approximation bias causes plateau or retention loss.",
+      "screening_probe": "probe_low_rank_grad",
+      "sources": [
+        "Owner 10-point proposal#9",
+        "vincent/frontier_autonomy/hypotheses.py#H-004"
+      ],
+      "vincent_previous_results": "Accepted on synthetic tier1; native 617M test queued."
+    },
+    {
+      "acceptance_criteria": "Beats matched BP control on equal steps without retention degradation.",
+      "aliases": [
+        "Delta theta = -eta (l - l*) grad l",
+        "baseline-centered gradient scaling"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        25
+      ],
+      "classification": "speculative",
+      "compatibility_tags": [
+        "training",
+        "approximate"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "neutral",
+        "cpu_flops_delta": "neutral to minor skip potential",
+        "memory_delta": "negligible baseline tracker"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None.",
+      "mechanism": "Scale update by centered loss residual: Delta theta = -eta (l - l*) grad_theta l using per-bank baseline loss l*.",
+      "method_id": "OPT-025",
+      "name": "Loss-residual learning",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "Residual policy-gradient tracking; limited large-scale transformer evidence.",
+      "rejection_criteria": "Biased gradients cause divergence or retention loss.",
+      "screening_probe": null,
+      "sources": [
+        "Owner 10-point proposal#9"
+      ],
+      "vincent_previous_results": "Untested speculative arm."
+    },
+    {
+      "acceptance_criteria": "Matches BP quality at equal wall-clock time.",
+      "aliases": [
+        "MeZO",
+        "SPSA",
+        "Forward-Forward",
+        "HFF",
+        "Mono-Forward"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        26
+      ],
+      "classification": "previously_rejected",
+      "compatibility_tags": [
+        "training",
+        "zeroth_order",
+        "memory_saving"
+      ],
+      "conflicts_with": [
+        "OPT-022"
+      ],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "low",
+        "cpu_flops_delta": "much higher compute to target quality",
+        "memory_delta": "forward-pass only (no activation graph)"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "prototype",
+      "independently_verified_evidence": "H-008 MeZO rejected on frontier autonomy synthetic run 51336913543.",
+      "mechanism": "Replace global backprop with forward-only directional derivatives (MeZO/SPSA) or layer-local contrastive goodness objectives (FF).",
+      "method_id": "OPT-026",
+      "name": "Forward-gradient and Forward-Forward alternatives",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "Variance grows with parameter count; HFF 25.70% ImageNet top-1; BP up to 31.1% more accurate in comparative studies.",
+      "rejection_criteria": "High variance / trails BP by >1pp at equal compute (default rejected for full model).",
+      "screening_probe": null,
+      "sources": [
+        "Vincent CPU-native training research (2).docx#Proposal-2",
+        "Owner 10-point proposal#4",
+        "vincent/frontier_autonomy/hypotheses.py#H-008"
+      ],
+      "vincent_previous_results": "Rejected outright for tens of millions of weights in intelligence proposal; H-008 REJECTED."
+    },
+    {
+      "acceptance_criteria": "Beats BP at equal wall-clock on small proxy before scaling.",
+      "aliases": [
+        "PC-ALM",
+        "layer-local objectives",
+        "predictive coding relaxation"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        27
+      ],
+      "classification": "speculative",
+      "compatibility_tags": [
+        "training",
+        "local_learning"
+      ],
+      "conflicts_with": [
+        "OPT-022"
+      ],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "high inner-loop traffic",
+        "cpu_flops_delta": "T x iterative relaxation overhead",
+        "memory_delta": "no global graph"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None on Vincent.",
+      "mechanism": "Minimize sum_l ||h_l - f_l(h_{l-1})||^2 via iterative T-step relaxation; PC-ALM can recover exact BP gradients in linear PC networks.",
+      "method_id": "OPT-027",
+      "name": "Predictive coding and local learning",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "Demonstrated on small MLPs/linear nets; iterative relaxation slower on large transformers.",
+      "rejection_criteria": "Relaxation depth T makes wall-clock slower than BP or accuracy gap persists.",
+      "screening_probe": null,
+      "sources": [
+        "Owner 10-point proposal#4"
+      ],
+      "vincent_previous_results": "Research arm only; not prioritized over BP."
+    },
+    {
+      "acceptance_criteria": "Improves held-out score on scalar gains over gradient baseline at equal CPU-time.",
+      "aliases": [
+        "ES on 56 branch_scale params",
+        "ES router/gain tuning"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        28
+      ],
+      "classification": "speculative",
+      "compatibility_tags": [
+        "training",
+        "zeroth_order",
+        "low_dim"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "low",
+        "cpu_flops_delta": "moderate (only forward passes)",
+        "memory_delta": "zero backward graph"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None on Vincent.",
+      "mechanism": "Apply evolution strategies strictly to tiny control subspaces (e.g. 56 expansion block branch_scale scalars or 83 gate scalars), never full 73.6M weights.",
+      "method_id": "OPT-028",
+      "name": "Evolution strategies for low-dimensional controls",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "Classical ES works reliably in O(10^1 - 10^2) dimensions.",
+      "rejection_criteria": "Variance or slow convergence on >200 dims.",
+      "screening_probe": null,
+      "sources": [
+        "Vincent CPU-native training research (2).docx#Proposal-2"
+      ],
+      "vincent_previous_results": "Untested; safe low-dimensional research arm."
+    },
+    {
+      "acceptance_criteria": "Matches FP32 AdamW accuracy within 1.5pp (synthetic) / non-degradation (native) and cuts optimizer bytes >=3x.",
+      "aliases": [
+        "Int8AdamW",
+        "FactoredAdamW",
+        "LoRA-Pre",
+        "FlashOptim",
+        "4-bit AdamW",
+        "H-006"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        29
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "optimizer",
+        "memory_saving",
+        "training",
+        "cpu",
+        "gpu"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "large reduction in optimizer traffic",
+        "cpu_flops_delta": "minor quant/dequant overhead",
+        "memory_delta": "30-75% reduction in optimizer RAM"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "implemented",
+      "independently_verified_evidence": "H-006 Int8AdamW accepted on frontier autonomy synthetic run 51332631253 (-0.22pp delta).",
+      "mechanism": "Compress AdamW moments m, v via blockwise INT8 quantization (Int8AdamW), Adafactor/factored low-rank state (LoRA-Pre: S~=U V^T), or FlashOptim (7 bytes/param vs 16 bytes/param).",
+      "method_id": "OPT-029",
+      "name": "Efficient, compressed and low-rank optimizer states",
+      "notes": "",
+      "parity_class": "B_bounded_approx",
+      "published_evidence": "LoRA-Pre (60M-1B Llama), FlashOptim (7B/param), 8-bit Adam (Dettmers et al.).",
+      "rejection_criteria": "Optimizer state quantization causes divergence or loss plateau.",
+      "screening_probe": null,
+      "sources": [
+        "Owner 10-point proposal#6",
+        "Vincent CPU-native training research (2).docx#Proposal-6",
+        "vincent/frontier_autonomy/hypotheses.py#H-006"
+      ],
+      "vincent_previous_results": "Synthetic H-006 parity accepted; native 617M test queued."
+    },
+    {
+      "acceptance_criteria": "Enables training models larger than RAM with exact optimizer math and acceptable step time.",
+      "aliases": [
+        "NVMe/SSD optimizer offload",
+        "ZeRO-Infinity style paging",
+        "mmap cold optimizer states"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        30
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "optimizer",
+        "memory_saving",
+        "storage",
+        "scale_1b_plus"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "SSD 3 GB/s bottleneck",
+        "cpu_flops_delta": "slower when SSD bandwidth bound",
+        "memory_delta": "30-90% resident RAM reduction"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None on Vincent.",
+      "mechanism": "Keep hot optimizer pages resident in RAM and mmap/page cold states to SSD. Becomes essential only once trainable parameters exceed RAM (e.g. >750M on 16GB or >1.5B on 32GB).",
+      "method_id": "OPT-030",
+      "name": "SSD-backed optimizer paging and out-of-core training",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "ZeRO-Infinity demonstrates 1T+ parameters on GPU+NVMe servers.",
+      "rejection_criteria": "Hit rate too low on small models or runner ephemeral disk too small.",
+      "screening_probe": null,
+      "sources": [
+        "Owner 10-point proposal#6",
+        "Vincent CPU-native training research (2).docx#Proposal-6"
+      ],
+      "vincent_previous_results": "Deferred until parameter scale exceeds RAM (current 72M Adam ~1.2GB fits RAM)."
+    },
+    {
+      "acceptance_criteria": "Exact parity vs single-worker matched global batch; wall-clock speedup >=1.5x for K=4.",
+      "aliases": [
+        "multi-worker AllReduce CPU",
+        "synchronous data-parallel CPU"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        31
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "distributed",
+        "training",
+        "cpu",
+        "gpu"
+      ],
+      "conflicts_with": [
+        "OPT-032"
+      ],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "high sync bandwidth per step",
+        "cpu_flops_delta": "near-linear wall-clock speedup < K x",
+        "memory_delta": "replicates model + optimizer per worker"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None on Vincent.",
+      "mechanism": "Synchronize gradients across K CPU workers every step via AllReduce. Exact mathematical equivalence to single-worker large-batch training.",
+      "method_id": "OPT-031",
+      "name": "Distributed synchronous CPU training",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Standard data-parallel training.",
+      "rejection_criteria": "Communication overhead or provider ToS restriction.",
+      "screening_probe": null,
+      "sources": [
+        "docs/research/CPU_OPTIMIZATION_ROADMAP.md",
+        "Vincent CPU-native training research (2).docx#Proposal-7"
+      ],
+      "vincent_previous_results": "Not yet executed; bounded by provider terms (Databricks Free allows max 5 concurrent tasks)."
+    },
+    {
+      "acceptance_criteria": "1 vs 4 workers reaches target loss sooner in wall-clock without retention loss.",
+      "aliases": [
+        "n-softsync async SGD",
+        "DiLoCo",
+        "local-step federated outer optimizer",
+        "INTELLECT-1 style"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        32
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "distributed",
+        "training",
+        "cpu",
+        "gpu"
+      ],
+      "conflicts_with": [
+        "OPT-031"
+      ],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "500x lower than sync AllReduce",
+        "cpu_flops_delta": "wall-clock < K x across K workers",
+        "memory_delta": "replicates model per worker; ~72MB INT8 delta/round"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None on Vincent.",
+      "mechanism": "Each worker runs H local steps then communicates only pseudo-gradient delta (DiLoCo: 500x less comm), or bounds staleness tau <= n via softsync: theta_{t+1}=theta_t - eta g(theta_{t-tau}).",
+      "method_id": "OPT-032",
+      "name": "Staleness-bounded asynchronous learning and DiLoCo-style updates",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "DiLoCo (500x less comm), INTELLECT-1 (10B across continents).",
+      "rejection_criteria": "Stale updates destabilize convergence or breach free-tier Terms of Service.",
+      "screening_probe": null,
+      "sources": [
+        "Owner 10-point proposal#7",
+        "Vincent CPU-native training research (2).docx#Proposal-7"
+      ],
+      "vincent_previous_results": "Untested; requires provider ToS compliance (no standing free-runner farms)."
+    },
+    {
+      "acceptance_criteria": "Keeps ret_ce < 1.0 (or <= parent + eps) while recovering ~20.5 s/step throughput.",
+      "aliases": [
+        "amortized retention KL",
+        "replay buffer",
+        "retention anchoring",
+        "Batch 3 retention arm"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        33
+      ],
+      "classification": "validated_on_vincent",
+      "compatibility_tags": [
+        "training",
+        "retention",
+        "cpu",
+        "gpu"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "minor",
+        "cpu_flops_delta": "+35-39% dense; <12% when amortized every 3 steps",
+        "memory_delta": "small replay buffer"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "implemented",
+      "independently_verified_evidence": "Batch 3 run 421849029666980 (TERMINATED/SUCCESS): retention cut ret_ce 4.0-5.3x (~3.8 -> ~0.8).",
+      "mechanism": "Anchor training with periodic/amortized KL retention replay (every N steps) and functional KD to prevent catastrophic forgetting.",
+      "method_id": "OPT-033",
+      "name": "Retention-aware replay and knowledge distillation",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Standard continual learning replay & KL distillation.",
+      "rejection_criteria": "Forgetting spike or unacceptable wall-clock penalty.",
+      "screening_probe": null,
+      "sources": [
+        "docs/research_intelligence/UNIFIED_EXECUTION_RECEIPTS_20261225.md#Section-3",
+        "docs/results/cpu_experiments.json#E5_multi_teacher_kd"
+      ],
+      "vincent_previous_results": "u1/u3 ret_ce 0.9615/0.7292 vs u0/u2 control 3.9013/3.6811, at +35-39% step time penalty (20.6s -> 28.4s). Amortized every-N-steps recommended."
+    },
+    {
+      "acceptance_criteria": ">=0.9 exact accuracy at 2x training length, beats compute-matched scratchpad by >=0.05.",
+      "aliases": [
+        "H3 step cell",
+        "verified scratchpad",
+        "digit cell supervision"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        34
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "training",
+        "reasoning",
+        "formal_domains"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "low",
+        "cpu_flops_delta": "proportional to task length T",
+        "memory_delta": "tiny (~80K weights digit cell)"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "prototype",
+      "independently_verified_evidence": "Verified scratchpad accepted on Vincent stand-in (2 seeds); plain unsupervised looped depth rejected.",
+      "mechanism": "Supervise a small recurrent step cell on every verified intermediate state (T supervised signals per example) with code/learned halting.",
+      "method_id": "OPT-034",
+      "name": "Verified intermediate-state supervision",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "Tiny Recursive Models (45% ARC-AGI-1 with 7M params); Universal Transformers.",
+      "rejection_criteria": "No improvement over equal-compute scratchpad or lacks verifiable traces.",
+      "screening_probe": null,
+      "sources": [
+        "Vincent AI CPU-native intelligence research proposal (2).docx#H3",
+        "docs/results/cpu_experiments.json"
+      ],
+      "vincent_previous_results": "Stand-in positive; real-model length-generalization test (train 1-4, test 5-16) pending."
+    },
+    {
+      "acceptance_criteria": "After p >= 0.02, +0.03 exact accuracy over same token budget of generated data on 2 seeds.",
+      "aliases": [
+        "H5 sample verify learn",
+        "STaR",
+        "E8 rejection sampling",
+        "GRPO/RLVR"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        35
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "training",
+        "reasoning",
+        "verifier"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "low",
+        "cpu_flops_delta": "k forward passes per problem",
+        "memory_delta": "neutral"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "implemented",
+      "independently_verified_evidence": "E8: 0.23 -> 0.875 (2076/3000 kept); E7 GRPO 0.087 -> 0.443 (0-9 operands).",
+      "mechanism": "Sample k candidate answers, retain only verifier-accepted outputs, and fine-tune (STaR / E8 rejection sampling / E7 GRPO-RLVR).",
+      "method_id": "OPT-035",
+      "name": "Sample-verify-learn and self-correction",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "STaR (requires starting accuracy > chance); E8 rejection sampling 0.23 -> 0.875 on toy model.",
+      "rejection_criteria": "Base accuracy below threshold (zero accepted samples) or reward hacking.",
+      "screening_probe": null,
+      "sources": [
+        "Vincent AI CPU-native intelligence research proposal (2).docx#H5",
+        "docs/results/cpu_experiments.json#E8_rejection_sampling"
+      ],
+      "vincent_previous_results": "Deferred on 617M until base exact accuracy p >= 0.02 (currently ~0.004)."
+    },
+    {
+      "acceptance_criteria": "Exact order-independence; refit beats current head to diagnose head-vs-feature gap.",
+      "aliases": [
+        "H6 closed-form readout",
+        "ACIL",
+        "ridge head refit",
+        "order-independent head"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        36
+      ],
+      "classification": "mathematically_exact",
+      "compatibility_tags": [
+        "training",
+        "diagnostic",
+        "retention"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "negligible",
+        "cpu_flops_delta": "minutes (tiny 128x777 stats)",
+        "memory_delta": "negligible"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "Order-invariance verified on random matrices in proposal.",
+      "mechanism": "Solve final linear layer W_head = (X^T X + lambda I)^{-1} X^T Y from running Gram sums. Strictly order-independent (zero forgetting in head).",
+      "method_id": "OPT-036",
+      "name": "Closed-form readout optimization",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "ACIL exact equivalence with joint ridge training.",
+      "rejection_criteria": "Least-squares loss mismatches cross-entropy ranking.",
+      "screening_probe": "probe_closed_form_readout",
+      "sources": [
+        "Vincent AI CPU-native intelligence research proposal (2).docx#H6"
+      ],
+      "vincent_previous_results": "Cheap diagnostic to separate head bottleneck from feature bottleneck; not yet run on real 617M checkpoints."
+    },
+    {
+      "acceptance_criteria": "No router collapse, preserves retention (>=95% / anchor suite), net speedup after dispatch overhead.",
+      "aliases": [
+        "MoEfication",
+        "top-k bank routing",
+        "per-token expert dispatch"
+      ],
+      "category": "D_arch_capacity",
+      "checklist_refs": [
+        37
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "architecture",
+        "sparse",
+        "routing",
+        "cpu",
+        "gpu"
+      ],
+      "conflicts_with": [],
+      "dependencies": [
+        "OPT-038"
+      ],
+      "expected_resources": {
+        "bandwidth_delta": "major reduction for large sparse models",
+        "cpu_flops_delta": "up to 9x bank work at k=3/27 (small post-folding)",
+        "memory_delta": "lower if inactive banks paged"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "prototype",
+      "independently_verified_evidence": "E10 MoE toy experiment tested in docs/results/cpu_experiments.json.",
+      "mechanism": "Route each token via softmax(W_r x) and execute/update only top-k banks (e.g. k=3 of 27) where g_i > tau.",
+      "method_id": "OPT-037",
+      "name": "Conditional bank/expert execution and training",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "MoEfication reports ~2x FLOP reduction at 25% expert ratio.",
+      "rejection_criteria": "Router collapse or retention drop below gate.",
+      "screening_probe": null,
+      "sources": [
+        "Owner 10-point proposal#5",
+        "Vincent CPU-native training research (2).docx#Proposal-5"
+      ],
+      "vincent_previous_results": "Current code only skips bank if NO token in batch uses it; per-token dispatch pending. H-001 null-bypass addresses retention drop."
+    },
+    {
+      "acceptance_criteria": "Clear specialization separation (low off-diagonal CKA) before conditional execution.",
+      "aliases": [
+        "pairwise CKA gate",
+        "frozen-specialization check"
+      ],
+      "category": "D_arch_capacity",
+      "checklist_refs": [
+        38
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "diagnostic",
+        "routing",
+        "retention"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "low",
+        "cpu_flops_delta": "one-time offline diagnostic",
+        "memory_delta": "small"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "Used as gating diagnostic in SGCA fixture.",
+      "mechanism": "Measure pairwise Centered Kernel Alignment (CKA) similarity across bank representations before enabling conditional routing or bank absorption.",
+      "method_id": "OPT-038",
+      "name": "CKA specialization gating",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Kornblith et al. 2019 linear/RBF CKA representation similarity.",
+      "rejection_criteria": "Banks functionally redundant (high CKA) -> prefer pruning/folding over routing.",
+      "screening_probe": "probe_cka_specialization",
+      "sources": [
+        "Owner 10-point proposal#5",
+        "origin/research/sgca-specialization-gated-absorption-20261221"
+      ],
+      "vincent_previous_results": "Required pre-gate before MoEfication / bank transfer."
+    },
+    {
+      "acceptance_criteria": "Real banks beat both controls by >=0.03 content accuracy on both seeds to retain donor banks.",
+      "aliases": [
+        "H2 donor causal test",
+        "HH^T rotation invariance control"
+      ],
+      "category": "D_arch_capacity",
+      "checklist_refs": [
+        39
+      ],
+      "classification": "mathematically_exact",
+      "compatibility_tags": [
+        "diagnostic",
+        "donor_audit"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "same",
+        "cpu_flops_delta": "3 arms x 2 seeds x 500 steps (~6h folded)",
+        "memory_delta": "same as training"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "Random stand-in ablation showed 0.027 loss (<0.03 bar); real-bank test pending.",
+      "mechanism": "Compare real frozen bank H against (a) same singular values with random neuron directions and (b) free compiled block with matched variance, exploiting Result A (donor acts only via HH^T).",
+      "method_id": "OPT-039",
+      "name": "Spectrum-matched donor controls",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Standard causal ablation control; Git Re-Basin symmetry insight.",
+      "rejection_criteria": "Real banks fail to beat matched controls -> simplify/compile away donor overhead.",
+      "screening_probe": null,
+      "sources": [
+        "Vincent AI CPU-native intelligence research proposal (2).docx#H2",
+        "Vincent CPU-native training research (2).docx"
+      ],
+      "vincent_previous_results": "Not yet executed on real V9B banks."
+    },
+    {
+      "acceptance_criteria": "Lowers held-out eval_ce AND preserves/improves eval_acc and retention_ce across >=2 seeds.",
+      "aliases": [
+        "null-bypass sparse top-1",
+        "H-001",
+        "v9b-stage2-adaptive-fusion"
+      ],
+      "category": "D_arch_capacity",
+      "checklist_refs": [
+        40
+      ],
+      "classification": "validated_on_vincent",
+      "compatibility_tags": [
+        "architecture",
+        "routing",
+        "four_source_migration"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "minimal",
+        "cpu_flops_delta": "minimal adapter overhead",
+        "memory_delta": "2.1-5.1 MiB overlay per bank"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "implemented",
+      "independently_verified_evidence": "2-seed native 617M test (UNIFIED_EXECUTION_RECEIPTS_20261225.md): DS-1214 eval_ce -0.0017/-0.0019, Qwen4 -0.0018/-0.0020.",
+      "mechanism": "Add a learned (K+1) null/parent-bypass route to sparse top-1 adaptive peer weighting, plus PCA-aligned dual-ridge adapter calibration for donor replacement (DeepSeek 1214, Qwen4).",
+      "method_id": "OPT-040",
+      "name": "Adaptive functional fusion",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "Vincent adaptive functional fusion branch & PR #123.",
+      "rejection_criteria": "Any unmitigated eval_acc or retention_ce regression.",
+      "screening_probe": null,
+      "sources": [
+        "vincent/frontier_autonomy/hypotheses.py#H-001",
+        "docs/research_intelligence/UNIFIED_EXECUTION_RECEIPTS_20261225.md#Section-4"
+      ],
+      "vincent_previous_results": "Held-out cosine jumped 0.5370->0.9149 (DS-1214) and 0.3771->0.8819 (Qwen4); eval_acc dipped 1 token (0.1433->0.1401), promoted=false pending longer joint training."
+    },
+    {
+      "acceptance_criteria": "Zero false-positive regressions on verified suite and net latency reduction.",
+      "aliases": [
+        "adaptive depth",
+        "early exit with halting head",
+        "P4 adaptive depth"
+      ],
+      "category": "D_arch_capacity",
+      "checklist_refs": [
+        41
+      ],
+      "classification": "speculative",
+      "compatibility_tags": [
+        "inference",
+        "training",
+        "architecture",
+        "adaptive_compute"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "lower average active bytes",
+        "cpu_flops_delta": "proportional to average exit depth",
+        "memory_delta": "small halting head"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "Unverified looped depth previously rejected on Vincent stand-in.",
+      "mechanism": "Route tokens/tasks through variable layer depth based on calibrated uncertainty or learned halting head; combine with external verifier (VGAD) for correctness-critical domains.",
+      "method_id": "OPT-041",
+      "name": "Uncertainty-routed depth and verified halting",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "Universal Transformers / PonderNet; plain unverified early exit risks quality collapse.",
+      "rejection_criteria": "Confidence miscalibration drops task accuracy.",
+      "screening_probe": null,
+      "sources": [
+        "docs/research/INDEPENDENT_AI_VERDICTS.md",
+        "docs/research/CPU_OPTIMIZATION_ROADMAP.md#P4",
+        "Vincent AI CPU-native intelligence research proposal (2).docx#H3"
+      ],
+      "vincent_previous_results": "Rejected without intermediate supervision or verifier gate."
+    },
+    {
+      "acceptance_criteria": "Exact parity at insertion (max_abs_diff <= 1e-6) and held-out intelligence gain after training.",
+      "aliases": [
+        "Net2Net",
+        "MixtureGrowth",
+        "ZeroInitResidualBank",
+        "zero-gain insertion"
+      ],
+      "category": "D_arch_capacity",
+      "checklist_refs": [
+        42
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "architecture",
+        "expansion",
+        "retention"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "proportional",
+        "cpu_flops_delta": "proportional to added capacity",
+        "memory_delta": "grows linearly with added blocks"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "implemented",
+      "independently_verified_evidence": "ZeroInitResidualBank implemented in vincent/native_expansion.py.",
+      "mechanism": "Insert new blocks/banks with zero output gain (f_new = f_old at step 0) or rank-expanding morphisms rank(J_new)=rank(J_old)+K, avoiding from-scratch retraining.",
+      "method_id": "OPT-042",
+      "name": "Function-preserving expansion",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Net2Net (Chen et al.), MixtureGrowth, layer stacking.",
+      "rejection_criteria": "Parameter count rises without intelligence/retention gain.",
+      "screening_probe": "probe_function_preserving_expansion",
+      "sources": [
+        "Owner 10-point proposal#8",
+        "vincent/native_expansion.py",
+        "Vincent AI CPU-native intelligence research proposal (2).docx#Section-6"
+      ],
+      "vincent_previous_results": "Safe at insertion; requires anchor-suite improvement before retaining new block."
+    },
+    {
+      "acceptance_criteria": "Exact parity at insertion; beats fresh 256-wide control on equal tokens/clock-time.",
+      "aliases": [
+        "core widening 128->256",
+        "progressive width growth"
+      ],
+      "category": "D_arch_capacity",
+      "checklist_refs": [
+        43
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "architecture",
+        "expansion",
+        "training"
+      ],
+      "conflicts_with": [],
+      "dependencies": [
+        "OPT-042"
+      ],
+      "expected_resources": {
+        "bandwidth_delta": "~2x core bandwidth",
+        "cpu_flops_delta": "~2x folded work (still ~10x below unfolded dense)",
+        "memory_delta": "bridge memory doubles"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None on Vincent 617M.",
+      "mechanism": "Widen narrow 128-dim transformer core to 256 by copying old weights and zero-linking the new half, with RMSNorm/LayerNorm scale correction.",
+      "method_id": "OPT-043",
+      "name": "Progressive width expansion (128 to 256)",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Progressive width growth reports up to 35% lower cost vs training 256-wide from scratch.",
+      "rejection_criteria": "Inherited 128-wide weights trap optimization worse than fresh 256-wide.",
+      "screening_probe": "probe_width_expansion_128_256",
+      "sources": [
+        "Vincent CPU-native training research (2).docx#Proposal-8"
+      ],
+      "vincent_previous_results": "High-priority architectural proposal to relieve 128-number bottleneck."
+    },
+    {
+      "acceptance_criteria": "Strictly beats prior rejected baseline on specialization, retention, and held-out accuracy.",
+      "aliases": [
+        "SGCA",
+        "specialization-gated absorption",
+        "HIST-SGCA-SPEC-REJECTED",
+        "HIST-SGCA-MECH8-REJECTED"
+      ],
+      "category": "D_arch_capacity",
+      "checklist_refs": [
+        44
+      ],
+      "classification": "previously_rejected",
+      "compatibility_tags": [
+        "architecture",
+        "expansion",
+        "retention",
+        "previously_rejected"
+      ],
+      "conflicts_with": [],
+      "dependencies": [
+        "OPT-038",
+        "OPT-033"
+      ],
+      "expected_resources": {
+        "bandwidth_delta": "moderate",
+        "cpu_flops_delta": "high during absorption",
+        "memory_delta": "temporary donor overlay"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "rejected",
+      "independently_verified_evidence": "HIST-SGCA-SPEC-REJECTED (11d87fd) and HIST-SGCA-MECH8-REJECTED (ede983e) recorded in frontier registry.",
+      "mechanism": "Progressively absorb donor/peer banks into core gated by CKA specialization check, Procrustes alignment (mech8), asymmetric PCGrad, and retention anchoring.",
+      "method_id": "OPT-044",
+      "name": "Retention-anchored progressive bank absorption (SGCA)",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "SGCA fixture specs tested in prior Vincent research branches.",
+      "rejection_criteria": "Re-triggers prior failure modes without novel repair mechanism.",
+      "screening_probe": null,
+      "sources": [
+        "origin/research/sgca-specialization-gated-absorption-20261221",
+        "origin/research/vincent-frontier-autonomy-state",
+        "docs/research/INDEPENDENT_AI_VERDICTS.md"
+      ],
+      "vincent_previous_results": "Both prior SGCA variants rejected on synthetic fixtures; repair/retest only with new hypothesis (e.g. improved PCA+ridge calibration)."
+    },
+    {
+      "acceptance_criteria": "Reduces cold misses & p95 latency while preserving anchor-suite accuracy.",
+      "aliases": [
+        "cache-locality routing",
+        "LRU expert streaming",
+        "SSD-LLaMA style streaming"
+      ],
+      "category": "D_arch_capacity",
+      "checklist_refs": [
+        45
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "inference",
+        "routing",
+        "storage",
+        "scale_1b_plus"
+      ],
+      "conflicts_with": [],
+      "dependencies": [
+        "OPT-037",
+        "OPT-049"
+      ],
+      "expected_resources": {
+        "bandwidth_delta": "reduces cold SSD misses",
+        "cpu_flops_delta": "neutral",
+        "memory_delta": "caps resident experts to RAM budget"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None on Vincent.",
+      "mechanism": "Bias router lightly toward RAM-resident experts to avoid cold SSD page faults; stream cold experts asynchronously only when utility exceeds I/O cost.",
+      "method_id": "OPT-045",
+      "name": "Memory-residency-aware routing and selective expert streaming",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "SSD-LLaMA demonstrates trillion-MoE streaming (~1 tok/s on GPU+32GB+NVMe).",
+      "rejection_criteria": "Residency bias causes routing collapse or cold-miss thrashing.",
+      "screening_probe": null,
+      "sources": [
+        "docs/research/CPU_OPTIMIZATION_ROADMAP.md#P5",
+        "docs/research/INDEPENDENT_AI_VERDICTS.md"
+      ],
+      "vincent_previous_results": "Essential for future 10B-1T sparse capacity; unnecessary for RAM-resident 617M."
+    },
+    {
+      "acceptance_criteria": "Exact greedy parity and net memory savings (plus latency win at long context >=256).",
+      "aliases": [
+        "LVPA",
+        "latent KV compression",
+        "MLA-style value pullback"
+      ],
+      "category": "E_inference_knowledge",
+      "checklist_refs": [
+        46
+      ],
+      "classification": "mathematically_exact",
+      "compatibility_tags": [
+        "inference",
+        "kv_cache",
+        "memory_saving"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "helps at long context",
+        "cpu_flops_delta": "near-neutral; slight extra projection at short ctx",
+        "memory_delta": "-25% value-cache bytes"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "prototype",
+      "independently_verified_evidence": "GitHub Actions FPOC run 51476916842: 9/9 core tests passed, 25% value-cache reduction, exact greedy parity at 32/64/128/256/480 tokens.",
+      "mechanism": "Cache compressed latent representation instead of expanded value tensors, pulling value projection back onto attention weights/output projection. Exact in real arithmetic.",
+      "method_id": "OPT-046",
+      "name": "LVPA (Latent Value Pullback Attention)",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Multi-head Latent Attention (MLA) specialization for Vincent.",
+      "rejection_criteria": "Short-context latency regression without long-context benefit.",
+      "screening_probe": "probe_lvpa_lr_kv_sr",
+      "sources": [
+        "docs/research/cpu-optimization/original-chatgpt-research.md#Mechanism-1",
+        "docs/research_intelligence/DATABRICKS_EXTERNAL_CODING_ACTIVATION_20261224.md"
+      ],
+      "vincent_previous_results": "25% value-cache reduction verified; decode latency near-neutral (slightly slower at 32/64, even at 128, marginally faster at 256/480)."
+    },
+    {
+      "acceptance_criteria": "Error strictly <= certified bound eps and actual blocks pruned with net speedup.",
+      "aliases": [
+        "CSTP",
+        "Cauchy-Schwarz attention tail pruning"
+      ],
+      "category": "E_inference_knowledge",
+      "checklist_refs": [
+        47
+      ],
+      "classification": "speculative",
+      "compatibility_tags": [
+        "inference",
+        "attention",
+        "certified_bound"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "skips pruned K/V block reads",
+        "cpu_flops_delta": "saves attention FLOPs at long concentrated context",
+        "memory_delta": "block max-norm metadata"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None on Vincent.",
+      "mechanism": "Compute exact scores for top-m keys; bound remaining block tail mass via Cauchy-Schwarz u_T = ||q|| max_{j in T}||k_j|| / sqrt(d) and skip block if |T| exp(u_T) / Z_lower < eps.",
+      "method_id": "OPT-047",
+      "name": "Certified softmax tail pruning (CSTP)",
+      "notes": "",
+      "parity_class": "B_bounded_approx",
+      "published_evidence": "Cauchy-Schwarz upper bound (mathematically sound for unnormalized tail; output error bounded by max ||v_j|| * tail mass).",
+      "rejection_criteria": "Flat attention makes bound loose (0 blocks pruned) or overhead exceeds savings.",
+      "screening_probe": "probe_cstp_tail_pruning",
+      "sources": [
+        "docs/research/cpu-optimization/original-deepseek-research.md#Mechanism-2"
+      ],
+      "vincent_previous_results": "Untested on Vincent 617M long-context decode."
+    },
+    {
+      "acceptance_criteria": "Exact greedy parity (100% match vs full verifier) and measured wall-clock speedup S > 1.0.",
+      "aliases": [
+        "BGSE",
+        "rejected-work reuse speculative decoding"
+      ],
+      "category": "E_inference_knowledge",
+      "checklist_refs": [
+        48
+      ],
+      "classification": "speculative",
+      "compatibility_tags": [
+        "inference",
+        "speculative",
+        "exact_greedy"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "amortizes full-model reads across accepted tokens",
+        "cpu_flops_delta": "speedup only when S > 1",
+        "memory_delta": "small draft state"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None on Vincent.",
+      "mechanism": "Draft k tokens using cheap subset of banks/blocks; verify all k tokens in one full-model pass; accept & reuse verifier states[:accepted+1]. Speedup S = E[accepted]*c_v / (k c_d + c_v).",
+      "method_id": "OPT-048",
+      "name": "Bank-granular speculative execution (BGSE)",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Speculative decoding exact for greedy when verifier is full model.",
+      "rejection_criteria": "Draft too expensive or low acceptance yields S < 1.0.",
+      "screening_probe": "probe_bgse_formula",
+      "sources": [
+        "docs/research/cpu-optimization/original-deepseek-research.md#Mechanism-3"
+      ],
+      "vincent_previous_results": "Untested; requires draft cost c_d/c_v < 0.5 and high acceptance rate alpha."
+    },
+    {
+      "acceptance_criteria": "Zero duplicate heap bytes, lower cold-start, no I/O stalls on decode.",
+      "aliases": [
+        "mmap weights",
+        "read-only mmap",
+        "prefetch next bank"
+      ],
+      "category": "E_inference_knowledge",
+      "checklist_refs": [
+        49
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "inference",
+        "training",
+        "storage",
+        "memory_saving"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "sequential readahead",
+        "cpu_flops_delta": "hides I/O latency when prefetched",
+        "memory_delta": "shared OS page cache, zero duplicate heap copy"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "prototype",
+      "independently_verified_evidence": "H-003 mmap spec created; restore_streamed takes 9.229s and 1,309.3 MiB RSS.",
+      "mechanism": "Map immutable 543.84M+ INT8 banks read-only via OS mmap so OS page cache manages residency; prefetch predicted next-layer banks asynchronously.",
+      "method_id": "OPT-049",
+      "name": "Predictive prefetching and memory-mapped weight storage",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Standard OS virtual memory technique for CPU inference (llama.cpp).",
+      "rejection_criteria": "Random page faults thrash disk bandwidth.",
+      "screening_probe": null,
+      "sources": [
+        "docs/research/CPU_OPTIMIZATION_ROADMAP.md#P4-P5",
+        "vincent/frontier_autonomy/hypotheses.py#H-003",
+        "Owner 10-point proposal#10"
+      ],
+      "vincent_previous_results": "Streaming restore verified; predictive prefetch untested."
+    },
+    {
+      "acceptance_criteria": "Recall >= 0.99 on stored verified items, <=0.01 loss on unrelated tasks; trainable Engram beats equal-param bridge control.",
+      "aliases": [
+        "H4 verified disk memory",
+        "Engram lookup memory",
+        "Infini-gram style n-gram store"
+      ],
+      "category": "E_inference_knowledge",
+      "checklist_refs": [
+        50
+      ],
+      "classification": "experimentally_demonstrated_elsewhere",
+      "compatibility_tags": [
+        "memory",
+        "inference",
+        "training",
+        "knowledge"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "~1 disk read per lookup",
+        "cpu_flops_delta": "O(1) lookup nearly flat with table size",
+        "memory_delta": "~10B entries in 100GB disk at 8B/entry"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None on Vincent.",
+      "mechanism": "Hash context n-grams to (a) read-only/verifier-gated disk fact entries (Infini-gram/H4, zero forgetting) or (b) trainable sparse lookup table rows (DeepSeek Engram).",
+      "method_id": "OPT-050",
+      "name": "Verified disk memory and trainable Engram-style lookup memory",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Infini-gram (trillion-token disk n-gram), DeepSeek Engram (27B beat MoE baseline at equal size/compute).",
+      "rejection_criteria": "Hash collisions corrupt recall or fails to beat equal-param baseline.",
+      "screening_probe": null,
+      "sources": [
+        "Vincent AI CPU-native intelligence research proposal (2).docx#H4",
+        "Vincent CPU-native training research (2).docx#Proposal-5-9-H4"
+      ],
+      "vincent_previous_results": "Recommended as knowledge store (report separately from neural parameters; not a source of compositional reasoning)."
+    },
+    {
+      "acceptance_criteria": "Actual sparse R, bounded attention error, zero retention regression.",
+      "aliases": [
+        "LR-KV-SR",
+        "SVD KV + sparse residual"
+      ],
+      "category": "E_inference_knowledge",
+      "checklist_refs": [
+        46
+      ],
+      "classification": "speculative",
+      "compatibility_tags": [
+        "inference",
+        "kv_cache",
+        "low_rank",
+        "memory_saving"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "proportional to compression",
+        "cpu_flops_delta": "decode O(Tr+nnz(R)); one-time SVD overhead",
+        "memory_delta": "savings only when R is sparse"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None on Vincent.",
+      "mechanism": "Compress KV matrix X ~= U_r V_r^T X + R where R = sparsify(X - X_hat, eps) retains only residuals exceeding norm threshold eps. Decode O(Tr + nnz(R)).",
+      "method_id": "OPT-051",
+      "name": "Low-Rank KV with Sparse Residual (LR-KV-SR)",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "Low-rank + sparse matrix decomposition (exact if full R kept, approximate if truncated).",
+      "rejection_criteria": "Residual is dense or online SVD cost exceeds decode savings.",
+      "screening_probe": "probe_lvpa_lr_kv_sr",
+      "sources": [
+        "docs/research/cpu-optimization/original-deepseek-research.md#Mechanism-4"
+      ],
+      "vincent_previous_results": "Untested on Vincent 617M."
+    },
+    {
+      "acceptance_criteria": "Zero false-positive accepted answers and net wall-clock speedup including verifier cost.",
+      "aliases": [
+        "VGAD",
+        "early-exit verifier gate"
+      ],
+      "category": "E_inference_knowledge",
+      "checklist_refs": [
+        41
+      ],
+      "classification": "speculative",
+      "compatibility_tags": [
+        "inference",
+        "verifier",
+        "adaptive_compute"
+      ],
+      "conflicts_with": [],
+      "dependencies": [
+        "OPT-041"
+      ],
+      "expected_resources": {
+        "bandwidth_delta": "reduced active bytes on early exit",
+        "cpu_flops_delta": "saves remaining layers on early verified pass",
+        "memory_delta": "neutral"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "spec_only",
+      "independently_verified_evidence": "None on Vincent.",
+      "mechanism": "Produce candidate answer y_l at intermediate layer l; accept early strictly iff independent verifier V(y_l) == True (unit test/symbolic check); else execute full depth.",
+      "method_id": "OPT-052",
+      "name": "Verifier-Gated Adaptive Depth (VGAD)",
+      "notes": "",
+      "parity_class": "A_exact",
+      "published_evidence": "Exact correctness guarantee strictly conditioned on sound independent verifier.",
+      "rejection_criteria": "Any verifier false positive or verifier cost >= saved depth cost.",
+      "screening_probe": "probe_vgad_early_exit",
+      "sources": [
+        "docs/research/cpu-optimization/original-deepseek-research.md#Mechanism-5"
+      ],
+      "vincent_previous_results": "Applicable to code/math only; invalid for open-ended generation without verifier."
+    },
+    {
+      "acceptance_criteria": "Beats matched AdamW on parity/carry/reasoning across >=2 native seeds.",
+      "aliases": [
+        "Muon",
+        "H-004",
+        "Newton-Schulz momentum"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        24
+      ],
+      "classification": "validated_on_vincent",
+      "compatibility_tags": [
+        "optimizer",
+        "training",
+        "low_rank"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "low",
+        "cpu_flops_delta": "small NS iteration cost",
+        "memory_delta": "comparable to AdamW"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "implemented",
+      "independently_verified_evidence": "Cycle 2 run 51329733896: +5.54pp [+2.06, +9.03] over matched AdamW on synthetic tier1.",
+      "mechanism": "Orthogonalize 2D momentum matrices using 3 Newton-Schulz iterations to balance spectral update directions across parity/carry subspaces.",
+      "method_id": "OPT-053",
+      "name": "Orthogonalized momentum (Muon-lite / Newton-Schulz)",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "Muon optimizer literature; H-004 accepted on Vincent frontier autonomy.",
+      "rejection_criteria": "Regresses retention or instability on real banks.",
+      "screening_probe": null,
+      "sources": [
+        "vincent/frontier_autonomy/hypotheses.py#H-004",
+        "HANDOFF.md"
+      ],
+      "vincent_previous_results": "Accepted synthetic; native 617M NAT-H004-MUON-ORTHO spec ready."
+    },
+    {
+      "acceptance_criteria": "Beats matched baseline on parity/OOD generalization.",
+      "aliases": [
+        "H-005",
+        "commutative swap KL consistency"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        33
+      ],
+      "classification": "previously_rejected",
+      "compatibility_tags": [
+        "training",
+        "ssl",
+        "previously_rejected"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "minor",
+        "cpu_flops_delta": "2x forward on symmetric pairs",
+        "memory_delta": "minor"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "implemented",
+      "independently_verified_evidence": "H-005-CONF rejected on synthetic run 51336986542.",
+      "mechanism": "Self-supervised KL consistency enforcing f(a,b)=f(b,a) on commutative operations without extra labels.",
+      "method_id": "OPT-054",
+      "name": "Algebraic symmetry SSL consistency",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "Symmetry invariance regularization.",
+      "rejection_criteria": "Fails confirmation gate (prior result).",
+      "screening_probe": null,
+      "sources": [
+        "vincent/frontier_autonomy/hypotheses.py#H-005"
+      ],
+      "vincent_previous_results": "REJECTED in frontier autonomy confirmation."
+    },
+    {
+      "acceptance_criteria": "Improves OOD arithmetic extrapolation over RoPE baseline.",
+      "aliases": [
+        "H-007",
+        "periodic relative-phase bias"
+      ],
+      "category": "D_arch_capacity",
+      "checklist_refs": [
+        42
+      ],
+      "classification": "previously_rejected",
+      "compatibility_tags": [
+        "architecture",
+        "attention",
+        "previously_rejected"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "negligible",
+        "cpu_flops_delta": "negligible",
+        "memory_delta": "negligible"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "implemented",
+      "independently_verified_evidence": "H-007 rejected on synthetic run 51336913543.",
+      "mechanism": "Inject periodic relative-phase bias into attention scores for modular arithmetic and length/range extrapolation.",
+      "method_id": "OPT-055",
+      "name": "Fourier phase attention bias for OOD",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "Positional phase biases for algorithmic generalization.",
+      "rejection_criteria": "Fails matched control.",
+      "screening_probe": null,
+      "sources": [
+        "vincent/frontier_autonomy/hypotheses.py#H-007"
+      ],
+      "vincent_previous_results": "REJECTED on synthetic tier2 OOD."
+    },
+    {
+      "acceptance_criteria": "Bitwise unchanged base, merge parity <=1e-4, task accuracy >= baseline.",
+      "aliases": [
+        "E2 LoRA",
+        "E3 QLoRA-NF4",
+        "selective adapters"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        29
+      ],
+      "classification": "validated_on_vincent",
+      "compatibility_tags": [
+        "training",
+        "low_rank",
+        "memory_saving",
+        "four_source_migration"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "minimal adapter updates",
+        "cpu_flops_delta": "large backward/optimizer savings",
+        "memory_delta": "9-10x fewer trainable params"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "implemented",
+      "independently_verified_evidence": "E2 LoRA 0.975, E3 QLoRA-NF4 0.995, merge_max_logit_diff=1.53e-5, base_weights_bitwise_unchanged=true.",
+      "mechanism": "Freeze base weights (optionally NF4 quantized) and train low-rank adapters A, B; bitwise preserves base checkpoint.",
+      "method_id": "OPT-056",
+      "name": "Parameter-efficient adapters (LoRA / QLoRA-NF4)",
+      "notes": "",
+      "parity_class": "B_bounded_approx",
+      "published_evidence": "Hu et al. LoRA; Dettmers et al. QLoRA.",
+      "rejection_criteria": "Adapter capacity insufficient for task or retention drop.",
+      "screening_probe": null,
+      "sources": [
+        "docs/results/cpu_experiments.json#E2_E3_lora_qlora",
+        "docs/research_intelligence/UNIFIED_EXECUTION_RECEIPTS_20261225.md#Section-4"
+      ],
+      "vincent_previous_results": "Validated on E2/E3 CPU benchmark; PR #123 extends to selective native adapters."
+    },
+    {
+      "acceptance_criteria": "Shared base initialization and zero regression on all merged domains.",
+      "aliases": [
+        "E9 merging",
+        "task soup",
+        "SLERP",
+        "TIES",
+        "DARE"
+      ],
+      "category": "D_arch_capacity",
+      "checklist_refs": [
+        40
+      ],
+      "classification": "validated_on_vincent",
+      "compatibility_tags": [
+        "merging",
+        "architecture",
+        "retention"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "offline",
+        "cpu_flops_delta": "offline linear weight ops",
+        "memory_delta": "temporary copy"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "implemented",
+      "independently_verified_evidence": "E9: same-task soup 1.0 across SLERP/TIES/DARE; cross-task (+,-,*) collapsed to 0.01-0.10.",
+      "mechanism": "Merge fine-tuned checkpoints sharing a base initialization via SLERP, TIES, DARE, or task arithmetic. Invalid across unrelated random bases (no shared neuron basis).",
+      "method_id": "OPT-057",
+      "name": "Model merging controls (SLERP, TIES, DARE, Task Arithmetic)",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "TIES/DARE/SLERP effective for same-task soups; destructive across disjoint tasks/bases.",
+      "rejection_criteria": "Disjoint neuron bases or cross-task accuracy collapse.",
+      "screening_probe": null,
+      "sources": [
+        "docs/results/cpu_experiments.json#E9_merging"
+      ],
+      "vincent_previous_results": "Validated for same-task only; rejected for averaging unrelated donor weights."
+    },
+    {
+      "acceptance_criteria": "Measured end-to-end gain over best single method across 5 seeds with zero retention loss.",
+      "aliases": [
+        "Proposal 10 unified architecture",
+        "staged ablation stack"
+      ],
+      "category": "A_math_compute",
+      "checklist_refs": [
+        1,
+        11,
+        12,
+        16,
+        21,
+        29,
+        32,
+        37,
+        38,
+        42,
+        49
+      ],
+      "classification": "speculative",
+      "compatibility_tags": [
+        "unified_stack",
+        "cpu",
+        "gpu"
+      ],
+      "conflicts_with": [],
+      "dependencies": [
+        "OPT-001",
+        "OPT-012",
+        "OPT-029",
+        "OPT-033"
+      ],
+      "expected_resources": {
+        "bandwidth_delta": "minimized jointly",
+        "cpu_flops_delta": "measured end-to-end only (never multiplied theoretically)",
+        "memory_delta": "mmap + active activations + hot optimizer pages"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "prototype",
+      "independently_verified_evidence": "No full end-to-end 10-component stack measured yet.",
+      "mechanism": "Composed objective min L(theta) s.t. C_t <= C_CPU, M_t <= M_CPU, R(theta) >= R_0 - eps. Staged integration: fused kernels/folding -> conditional bank+CKA -> compressed/paged optimizer -> async/growth.",
+      "method_id": "OPT-058",
+      "name": "Unified CPU-native optimization stack (Proposal 10)",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "Theoretical composition; speedups multiply ONLY when bottlenecks differ.",
+      "rejection_criteria": "Any component adding latency without measurable intelligence/retention gain.",
+      "screening_probe": null,
+      "sources": [
+        "Owner 10-point proposal#10",
+        "Vincent CPU-native training research (2).docx#Proposal-10"
+      ],
+      "vincent_previous_results": "Staged ablation harness implemented in vincent.optimization_engine."
+    },
+    {
+      "acceptance_criteria": "Lower eval_ce AND zero eval_acc / retention_ce regression across >=2 seeds.",
+      "aliases": [
+        "4-source consolidation adapter",
+        "PCA+4-fold CV ridge",
+        "WS3 bank migration"
+      ],
+      "category": "D_arch_capacity",
+      "checklist_refs": [
+        40
+      ],
+      "classification": "validated_on_vincent",
+      "compatibility_tags": [
+        "four_source_migration",
+        "architecture",
+        "retention"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "minimal",
+        "cpu_flops_delta": "range-only download (<20 MB/expert), 656 MiB peak RSS",
+        "memory_delta": "2.1-5.1 MiB overlay"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "implemented",
+      "independently_verified_evidence": "DS-1214 cos 0.5370->0.9149 (eval_ce -0.0017/-0.0019); Qwen4 cos 0.3771->0.8819 (eval_ce -0.0018/-0.0020).",
+      "mechanism": "HTTP 206 range-only donor expert retrieval + PCA-aligned projection + 4-fold CV dual ridge calibration into V9B bridge space (DS-1214 replaces l0_p6; Qwen4 appended l0_p8).",
+      "method_id": "OPT-059",
+      "name": "DeepSeek V4.1 / Qwen4 PCA-aligned dual-ridge bank calibration",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "Vincent WS3 native 2-seed experiment (2026-12-25).",
+      "rejection_criteria": "Retention drift or accuracy dip vs original 27-bank control.",
+      "screening_probe": null,
+      "sources": [
+        "docs/research_intelligence/UNIFIED_EXECUTION_RECEIPTS_20261225.md#Section-4"
+      ],
+      "vincent_previous_results": "Isolated overlays saved; promoted=false pending longer joint training with amortized retention."
+    },
+    {
+      "acceptance_criteria": "Quality gain per CPU-hour exceeds single-model training.",
+      "aliases": [
+        "E4 DML",
+        "co-training peers"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        33
+      ],
+      "classification": "validated_on_vincent",
+      "compatibility_tags": [
+        "training",
+        "distillation"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "2x",
+        "cpu_flops_delta": "2x per-step compute",
+        "memory_delta": "2x peer state"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "implemented",
+      "independently_verified_evidence": "E4 3-seed mean: DML 0.2828 vs independent 0.2778 (+0.5pp).",
+      "mechanism": "Train peer networks simultaneously with mutual KL divergence matching.",
+      "method_id": "OPT-060",
+      "name": "Deep Mutual Learning (DML) / online peer distillation",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "Zhang et al. Deep Mutual Learning.",
+      "rejection_criteria": "Marginal gain does not justify 2x CPU cost.",
+      "screening_probe": null,
+      "sources": [
+        "docs/results/cpu_experiments.json#E4_dml"
+      ],
+      "vincent_previous_results": "Marginal +0.5pp on toy task; high 2x compute cost."
+    },
+    {
+      "acceptance_criteria": "Improves preference & held-out task accuracy without collapse.",
+      "aliases": [
+        "E6 DPO",
+        "direct preference optimization"
+      ],
+      "category": "C_training_learning",
+      "checklist_refs": [
+        35
+      ],
+      "classification": "validated_on_vincent",
+      "compatibility_tags": [
+        "training",
+        "alignment"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "moderate",
+        "cpu_flops_delta": "requires reference forward",
+        "memory_delta": "reference logits/weights"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "implemented",
+      "independently_verified_evidence": "E6 improved toy acc 0.15 -> 0.245 in 10s.",
+      "mechanism": "Optimize policy directly on (chosen, rejected) preference pairs relative to frozen reference policy.",
+      "method_id": "OPT-061",
+      "name": "DPO preference optimization",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "Rafailov et al. DPO.",
+      "rejection_criteria": "Degrades exact/factual accuracy or KL drifts unchecked.",
+      "screening_probe": null,
+      "sources": [
+        "docs/results/cpu_experiments.json#E6_dpo"
+      ],
+      "vincent_previous_results": "Available in vincent/training/algolab/preference.py."
+    },
+    {
+      "acceptance_criteria": "Never promoted; retained as falsification guardrails.",
+      "aliases": [
+        "seed-1T",
+        "naive donor weight averaging",
+        "dense 1T CPU"
+      ],
+      "category": "D_arch_capacity",
+      "checklist_refs": [
+        39
+      ],
+      "classification": "previously_rejected",
+      "compatibility_tags": [
+        "negative_control",
+        "previously_rejected"
+      ],
+      "conflicts_with": [],
+      "dependencies": [],
+      "expected_resources": {
+        "bandwidth_delta": "infeasible",
+        "cpu_flops_delta": "infeasible (centuries-millions of years dense)",
+        "memory_delta": ">250 GB minimum"
+      },
+      "four_source_compatible": true,
+      "hardware_independence": "cpu_and_gpu_transferable",
+      "implementation_status": "rejected",
+      "independently_verified_evidence": "Mathematically ruled out.",
+      "mechanism": "Recorded negative controls to prevent re-exploration: (a) generate 1T weights from seed, (b) add more frozen banks for capacity, (c) average unaligned donor weights, (d) dense 1T in 32GB RAM.",
+      "method_id": "OPT-062",
+      "name": "Rejected outright controls (seed-generated 1T, naive random bank averaging, dense 1T in 32GB)",
+      "notes": "",
+      "parity_class": "C_quality_risk",
+      "published_evidence": "Information-theoretic & physical RAM lower bounds (1T @ 2-bit = 250 GB > 32 GB).",
+      "rejection_criteria": "Always rejected by physical/information-theoretic bounds.",
+      "screening_probe": null,
+      "sources": [
+        "Vincent AI CPU-native intelligence research proposal (2).docx#Section-4-Rejected",
+        "Vincent CPU-native training research (2).docx"
+      ],
+      "vincent_previous_results": "Permanently excluded from execution search."
+    }
+  ],
+  "named_acronyms": {
+    "ASODD": {
+      "full_name": "Active-Set Operator Decision Diagram",
+      "method_id": "OPT-002",
+      "source": "origin/docs/cpu-research-archive-20261225:docs/research/cpu-optimization/original-deepseek-research.md#Mechanism-1"
+    },
+    "BGSE": {
+      "full_name": "Bank-Granular Speculative Execution with Rejected-Work Reuse",
+      "method_id": "OPT-048",
+      "source": "origin/docs/cpu-research-archive-20261225:docs/research/cpu-optimization/original-deepseek-research.md#Mechanism-3"
+    },
+    "CSTP": {
+      "full_name": "Certified Softmax Tail Pruning",
+      "method_id": "OPT-047",
+      "source": "origin/docs/cpu-research-archive-20261225:docs/research/cpu-optimization/original-deepseek-research.md#Mechanism-2"
+    },
+    "FPOC": {
+      "full_name": "Frozen Peer Operator Compilation",
+      "method_id": "OPT-002",
+      "source": "origin/docs/cpu-research-archive-20261225:docs/research/cpu-optimization/original-chatgpt-research.md#Mechanism-2"
+    },
+    "LR-KV-SR": {
+      "full_name": "Low-Rank KV with Sparse Residual",
+      "method_id": "OPT-051",
+      "source": "origin/docs/cpu-research-archive-20261225:docs/research/cpu-optimization/original-deepseek-research.md#Mechanism-4"
+    },
+    "LVPA": {
+      "full_name": "Latent Value Pullback Attention",
+      "method_id": "OPT-046",
+      "source": "origin/docs/cpu-research-archive-20261225:docs/research/cpu-optimization/original-chatgpt-research.md#Mechanism-1"
+    },
+    "SGCA": {
+      "full_name": "Specialization-Gated Capacity/Bank Absorption",
+      "method_id": "OPT-044",
+      "source": "origin/research/sgca-specialization-gated-absorption-20261221"
+    },
+    "VGAD": {
+      "full_name": "Verifier-Gated Adaptive Depth",
+      "method_id": "OPT-052",
+      "source": "origin/docs/cpu-research-archive-20261225:docs/research/cpu-optimization/original-deepseek-research.md#Mechanism-5"
+    }
+  },
+  "reference_architecture": {
+    "core_heads": 4,
+    "core_layers": 3,
+    "core_width": 128,
+    "expansion_blocks": 56,
+    "four_source_migration_targets": [
+      "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "GLM-5.3",
+      "Kimi K3.1 Pro",
+      "Qwen/Qwen4-35B-A3B"
+    ],
+    "frozen_coefficients": 543840384,
+    "peer_banks": 27,
+    "scale_buffer_elements": 177957,
+    "total_semantic_coefficients": 617426443,
+    "total_tensor_elements": 617604400,
+    "trainable_coefficients": 73586059,
+    "vocab_size": 777
+  },
+  "schema_version": "1.0.0"
+}
