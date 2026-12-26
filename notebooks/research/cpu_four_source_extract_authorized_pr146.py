@@ -671,10 +671,32 @@ class StrictHFExtractor:
         ck = (repo, rev, shard)
         if ck in self._header_cache:
             return self._header_cache[ck]
-        hdr_len = struct.unpack("<Q", self.fetch_range(repo, rev, shard, 0, 8))[0]
-        if not (0 < hdr_len <= _MAX_HEADER_BYTES):
-            raise ValueError(f"Invalid remote header length {hdr_len} for {repo}/{shard}")
-        meta = json.loads(self.fetch_range(repo, rev, shard, 8, hdr_len))
+        self._base_url(repo, rev)
+        if not _SHARD_RE.fullmatch(shard):
+            raise ValueError("Unsafe shard filename")
+        cache = self.cache_dir / f"{repo.replace('/', '__')}_{rev}_{shard}.header_v1" if self.cache_dir else None
+        if cache is not None and cache.exists():
+            receipt = cache.with_suffix(".header_v1.sha256")
+            if cache.is_symlink() or not 8 < cache.stat().st_size <= _MAX_HEADER_BYTES + 8 or receipt.is_symlink() or not receipt.is_file() or receipt.stat().st_size != 64:
+                raise ValueError(f"Invalid cached shard header for {repo}/{shard}")
+            raw = cache.read_bytes()
+            if sha256_bytes(raw) != receipt.read_text(encoding="ascii"):
+                raise ValueError(f"Cached shard header SHA-256 mismatch for {repo}/{shard}")
+            hdr_len = struct.unpack("<Q", raw[:8])[0]
+            if hdr_len != len(raw)-8:
+                raise ValueError("Cached header length mismatch")
+            meta = json.loads(raw[8:])
+            self.cache_hits += 1
+        else:
+            raw_len = self.fetch_range(repo, rev, shard, 0, 8)
+            hdr_len = struct.unpack("<Q", raw_len)[0]
+            if not (0 < hdr_len <= _MAX_HEADER_BYTES):
+                raise ValueError(f"Invalid remote header length {hdr_len} for {repo}/{shard}")
+            raw_hdr = self.fetch_range(repo, rev, shard, 8, hdr_len)
+            meta = json.loads(raw_hdr)
+            if cache is not None:
+                _write_index_cache(cache, raw_len + raw_hdr)
+                _write_index_cache(cache.with_suffix(".header_v1.sha256"), sha256_bytes(raw_len + raw_hdr).encode("ascii"))
         val = (hdr_len + 8, meta)
         self._header_cache[ck] = val
         return val
@@ -721,7 +743,18 @@ class StrictHFExtractor:
             slice_shape = list(full_shape)
             eff_row_start = 0
 
-        raw = self.fetch_range(repo, rev, shard, off + slice_a, slice_b - slice_a)
+        # Direct rectangular reads for plain/FP8 matrices when >=50% bytes saved.
+        # Packed FP4 keeps complete rows for existing group32 decoder.
+        selective = (dt != "U8" and row_start is not None and col_count is not None
+                     and 0 <= col_start < col_start + col_count <= full_shape[1]
+                     and col_count * 2 <= full_shape[1] and row_count <= 256)
+        if selective:
+            raw = b"".join(self.fetch_range(repo, rev, shard,
+                          off + a + ((row_start + r) * full_shape[1] + col_start) * width,
+                          col_count * width) for r in range(row_count))
+            slice_shape = [row_count, col_count]
+        else:
+            raw = self.fetch_range(repo, rev, shard, off + slice_a, slice_b - slice_a)
         raw_hashes = [sha256_bytes(raw)]
         scale_key: str | None = None
 
@@ -738,7 +771,7 @@ class StrictHFExtractor:
             s_raw = self.fetch_range(repo, rev, s_shard, s_off + sa, sb - sa)
             raw_hashes.append(sha256_bytes(s_raw))
             vals = decode_fp8_block_scaled(
-                raw, dt, full_shape, slice_shape, eff_row_start, s_raw, str(se["dtype"]), list(se["shape"])
+                raw, dt, full_shape, slice_shape, eff_row_start, s_raw, str(se["dtype"]), list(se["shape"]), col_start=col_start if selective else 0
             )
             logical_shape = slice_shape
         elif dt == "U8" and source_key.endswith((".weight_packed", ".weight")) and len(full_shape) == 2:
@@ -767,7 +800,7 @@ class StrictHFExtractor:
         else:
             raise ValueError(f"Unsupported remote dtype: {dt}")
 
-        if col_count is not None:
+        if col_count is not None and not selective:
             if len(logical_shape) != 2:
                 raise ValueError("Column slicing requires 2D tensor")
             rows, cols = logical_shape
@@ -886,27 +919,112 @@ def slot_targets(layer: int, slot: int, tensor_shapes: dict[str, tuple[list[int]
 
 
 def _candidate_keys(wm: dict[str, str], *, is_1d_norm: bool, prefer_layer: int) -> list[str]:
-    norm_re = re.compile(r"(?:^|\.)(?:input_layernorm|post_attention_layernorm|attn_norm|ffn_norm|q_norm|k_norm|norm)\.weight$")
-    proj_re = re.compile(
-        r"(?:^|\.)(?:q_proj|k_proj|v_proj|o_proj|q_a_proj|q_b_proj|wq_a|wq_b|wkv_a|wkv_b|"
-        r"kv_a_proj_with_mqa|kv_b_proj|gate_proj|up_proj|down_proj|in_proj|out_proj|w1|w2|w3)\.weight(?:_packed)?$"
-    )
-    excluded = ("vision", "visual", "audio", "mtp", "projector", "router", "scale", "embed", "lm_head")
-    scored: list[tuple[int, int, str]] = []
+    norm_re = re.compile(r"(?:^|\.)(?:input_layernorm|post_attention_layernorm|attn_norm|ffn_norm|q_norm|k_norm|kv_norm|q_a_layernorm|kv_a_layernorm|norm)\.weight$")
+    proj_re = re.compile(r"(?:^|\.)(?:q_proj|k_proj|v_proj|o_proj|q_a_proj|q_b_proj|wq_a|wq_b|wkv|wkv_a|wkv_b|wo_a|wo_b|kv_a_proj_with_mqa|kv_b_proj|gate_proj|up_proj|down_proj|in_proj|out_proj|gate_up_proj|w1|w2|w3)\.weight(?:_packed)?$")
+    excluded = ("vision", "visual", "audio", "mtp", "projector", "router", "scale", "embed", "lm_head", "aligner")
+    groups = {}
     for k in wm:
         kl = k.lower()
-        if any(tok in kl for tok in excluded):
-            continue
-        if is_1d_norm and not norm_re.search(kl):
-            continue
-        if not is_1d_norm and not proj_re.search(kl):
+        if any(tok in kl for tok in excluded) or not (norm_re if is_1d_norm else proj_re).search(kl):
             continue
         m = re.search(r"(?:layers|blocks)\.(\d+)\.", kl)
-        lnum = int(m.group(1)) if m else 999
-        rank = 0 if ("attn" in kl or "linear_attn" in kl) else (2 if ".experts." in kl else 1)
-        scored.append((rank, abs(lnum - (prefer_layer % 32)), k))
-    scored.sort()
-    return [k for _, _, k in scored]
+        if not m:
+            continue
+        family = re.sub(r"\.\d+(?=\.)", ".#", kl)
+        expert = ".experts." in kl and ".shared_experts." not in kl
+        rank = 2 if expert else (0 if re.search(r"(?:wo_b|wo_a|down_proj|out_proj|o_proj|w2)\.weight", kl) else 1)
+        groups.setdefault((rank, family), []).append((abs(int(m.group(1)) - prefer_layer), k))
+    # Interleave families instead of spending the entire 64-key probe on one projection family.
+    # Dense/shared projections first; expert shards only as a fallback.
+    for items in groups.values():
+        items.sort()
+    result = []
+    for rank in (0, 1, 2):
+        families = [groups[k] for k in sorted(groups) if k[0] == rank]
+        for i in range(min(8, max((len(f) for f in families), default=0))):
+            result.extend(f[i][1] for f in families if i < len(f))
+    return result
+
+
+def _verified_source_geometry(extractor, repo, rev, key, target=None):
+    sh, dt = extractor.resolve_remote_shape_dtype(repo, rev, key)
+    logical = [sh[0], 2 * sh[1]] if dt == "U8" and len(sh) == 2 else sh
+    if not sh or any(not isinstance(x, int) or x <= 0 for x in sh):
+        raise ValueError("Invalid source dimensions")
+    if target is not None and (len(logical) != len(target) or (logical != target if len(target) == 1 else any(a < b for a,b in zip(logical,target)))):
+        raise ValueError("Source geometry cannot fit target")
+    if dt in ("BF16", "F16", "F32"):
+        return sh, dt
+    if len(sh) != 2 or dt not in ("F8_E4M3", "F8_E4M3FN", "U8"):
+        raise ValueError("Unsupported source geometry")
+    wm = extractor.fetch_index(repo, rev)
+    sk = _find_scale_key(wm, key)
+    if sk is None:
+        raise ValueError("Missing pinned source scales")
+    ss, sd = extractor.resolve_remote_shape_dtype(repo, rev, sk)
+    if dt == "U8":
+        if sh[1] % 16 or ss != [sh[0], sh[1] // 16] or sd not in ("U8", "F8_E8M0", "F8_E8M0FNU"):
+            raise ValueError("Unsupported packed scale geometry")
+        return [sh[0], 2 * sh[1]], dt
+    if len(ss) != 2 or any(x <= 0 for x in ss) or sd not in ("F8_E8M0", "F8_E8M0FNU", "F32", "BF16", "F16"):
+        raise ValueError("Unsupported FP8 scale geometry")
+    if any(math.ceil(x/y) not in (16,32,64,128) for x,y in zip(sh,ss)):
+        raise ValueError("Unsupported FP8 block size")
+    return sh, dt
+
+
+def _plan_verified_slot(extractor, indices, allocator, targets, preferred, anchor_map, prefer_layer):
+    """Metadata-only, transactional plan. No weight payload before all targets fit."""
+    base = allocator.to_dict()
+    # Anchored slots retain the independently verified source; other slots may
+    # select another approved source as a whole, never mix source identities.
+    options = [preferred] if anchor_map else [preferred] + [r for r in APPROVED_SOURCES if r != preferred]
+    failures = []
+    for repo in options:
+        trial = DisjointSliceAllocator.from_dict(base)
+        rev = APPROVED_SOURCES[repo]
+        allocations = []
+        for i,t in enumerate(targets):
+            shape = t["shape"]
+            anchor = anchor_map.get(t["member"])
+            candidates = [anchor[0]] if anchor else _candidate_keys(indices[repo], is_1d_norm=len(shape)==1, prefer_layer=prefer_layer+i)[:64]
+            found = None
+            for key in candidates:
+                try:
+                    logical, dt = _verified_source_geometry(extractor, repo, rev, key, shape)
+                    if len(shape) == 1:
+                        if logical != shape or dt not in ("BF16","F16","F32"):
+                            continue
+                        rs=rc=None; cs=0; cc=None
+                    elif len(shape)==2:
+                        if anchor:
+                            rs,rc=anchor[1:]
+                            cs=0; cc=None
+                            if len(logical)!=2 or rs is None or rc!=shape[0] or rs<0 or rs+rc>logical[0] or logical[1]!=shape[1]:
+                                continue
+                        else:
+                            rect=trial.try_find_2d(repo,key,logical,shape[0],shape[1])
+                            if rect is None:
+                                continue
+                            rs,rc,cs,cc=rect
+                            if cs==0 and cc==logical[1]:
+                                cc=None
+                    else:
+                        continue
+                    trial.reserve(repo,key,row_start=rs,row_count=rc,col_start=cs,col_count=cc)
+                    found=(key,rs,rc,cs,cc,bool(anchor))
+                    break
+                except DownloadBudgetExceeded:
+                    raise
+                except (ValueError,KeyError):
+                    continue
+            if found is None:
+                failures.append(f"{repo}:{t['key']} {shape}")
+                break
+            allocations.append(found)
+        if len(allocations)==len(targets) and targets:
+            return repo,rev,trial,allocations
+    raise ValueError("No fully compatible slot plan: " + "; ".join(failures))
 
 
 # ---------------------------------------------------------------------------
@@ -934,6 +1052,8 @@ def validate_stage_coverage(config, shapes, stage, overlays, read_parent, *, str
     coords = [(r["layer"], r["slot"]) for r in recs]
     if len(coords) != len(set(coords)) or set(coords) != set(expected_coords):
         raise ValueError("Stage slot coverage mismatch")
+    if strict and {r["target_repo"] for r in recs} != set(APPROVED_SOURCES):
+        raise ValueError("Four-source coverage mismatch")
     allocator = DisjointSliceAllocator()
     expected_keys = set()
     expected_overlay_files = set()
@@ -1511,6 +1631,7 @@ def run_migration(
                 if is_preserved
                 else (active_anchors[(l_idx, s_idx)][0] if (l_idx, s_idx) in active_anchors else ORIGINAL_REPO_TO_APPROVED.get(orig_repo, REPLACEMENT_SOURCE_ORDER[(l_idx * 9 + s_idx) % 3]))
             )
+            preferred_repo = target_repo
             target_rev = APPROVED_SOURCES[target_repo]
             sid = make_slot_id(l_idx, s_idx, target_repo)
             targets = slot_targets(l_idx, s_idx, parent_shapes)
@@ -1560,56 +1681,21 @@ def run_migration(
             slot_errs: list[str] = []
             pending_reservations: list[tuple[str, str, int | None, int | None, int, int | None]] = []
 
-            for t_idx, t in enumerate(targets):
+            try:
+                target_repo, target_rev, allocator, planned = _plan_verified_slot(
+                    extractor, remote_indices, allocator, targets, target_repo, anchor_map, l_idx*11+s_idx*3)
+                sid = make_slot_id(l_idx, s_idx, target_repo)
+            except DownloadBudgetExceeded:
+                budget_exhausted = True
+                planned = []
+            except Exception as exc:
+                slot_errs.append(f"Metadata-only slot plan: {type(exc).__name__}: {exc}")
+                planned = []
+
+            for t, allocation in zip(targets, planned):
                 try:
                     tkey, tsk, mname, tshape, tdt = t["key"], t["scale_key"], t["member"], t["shape"], t["dtype"]
-                    skey: str | None = None
-                    rs: int | None = None
-                    rc: int | None = None
-                    cs = 0
-                    cc: int | None = None
-                    is_anchor = False
-
-                    if mname in anchor_map:
-                        skey, rs, rc = anchor_map[mname]
-                        allocator.reserve(target_repo, skey, row_start=rs, row_count=rc)
-                        pending_reservations.append((target_repo, skey, rs, rc, 0, None))
-                        is_anchor = True
-                    else:
-                        wm = remote_indices[target_repo]
-                        is_1d = len(tshape) == 1
-                        for cand in _candidate_keys(wm, is_1d_norm=is_1d, prefer_layer=l_idx * 11 + s_idx * 3 + t_idx)[:64]:
-                            try:
-                                rsh, rdt = extractor.resolve_remote_shape_dtype(target_repo, target_rev, cand)
-                            except DownloadBudgetExceeded:
-                                raise
-                            except Exception:
-                                continue
-                            if is_1d:
-                                if rsh == tshape and rdt in ("BF16", "F16", "F32"):
-                                    try:
-                                        allocator.reserve(target_repo, cand, row_start=None, row_count=None)
-                                    except ValueError:
-                                        continue
-                                    skey = cand
-                                    pending_reservations.append((target_repo, cand, None, None, 0, None))
-                                    break
-                            else:
-                                if len(rsh) != 2 or rdt not in ("BF16", "F16", "F32", "F8_E4M3", "F8_E4M3FN", "U8"):
-                                    continue
-                                logical_full = [rsh[0], rsh[1] * 2] if (rdt == "U8" and cand.endswith((".weight_packed", ".weight"))) else list(rsh)
-                                found = allocator.try_find_2d(target_repo, cand, logical_full, tshape[0], tshape[1])
-                                if found is None:
-                                    continue
-                                frs, frc, fcs, fcc = found
-                                allocator.reserve(target_repo, cand, row_start=frs, row_count=frc, col_start=fcs, col_count=fcc)
-                                skey, rs, rc, cs = cand, frs, frc, fcs
-                                cc = None if (fcs == 0 and fcc == logical_full[1]) else fcc
-                                pending_reservations.append((target_repo, cand, frs, frc, fcs, fcc))
-                                break
-                    if skey is None:
-                        raise ValueError(f"No compatible disjoint slice found in {target_repo} for {tkey} {tshape}")
-
+                    skey, rs, rc, cs, cc, is_anchor = allocation
                     vals, lshape, src_dt, raw_hashes, scale_used = extractor.extract_slice(
                         target_repo, target_rev, skey, row_start=rs, row_count=rc, col_start=cs, col_count=cc
                     )
@@ -1658,6 +1744,7 @@ def run_migration(
                     break
                 except Exception as exc:
                     slot_errs.append(f"{t['key']}: {type(exc).__name__}: {exc}")
+                    break
 
             if budget_exhausted:
                 allocator = DisjointSliceAllocator.from_dict(reservation_snapshot)
@@ -1686,6 +1773,7 @@ def run_migration(
                 "slot_id": sid, "layer": l_idx, "slot": s_idx, "action": "REPLACE",
                 "original_repo": orig_repo, "target_repo": target_repo, "target_revision": target_rev,
                 "parent_sha256": expected_parent_sha, "overlay_file": oname, "overlay_sha256": osha,
+                "preferred_repo": preferred_repo, "source_fallback": target_repo != preferred_repo,
                 "replaced_coefficients": rc_val, "expansion_blocks": len(old_exp.get(orig_repo, [])),
                 "tensor_records": trecords, "status": "STAGED_VERIFIED",
             }
@@ -1701,6 +1789,9 @@ def run_migration(
 
     pending_count = sum(1 for r in slot_receipts if r.get("status") == "PENDING_NEXT_JOB")
     complete = (len(errors) == 0 and pending_count == 0)
+    if complete and strict_counts and {r["target_repo"] for r in slot_receipts} != set(APPROVED_SOURCES):
+        errors.append({"slot_id": "source_coverage", "errors": ["Not all four approved sources represented"]})
+        complete = False
     status = "STAGE_COMPLETE_READY_TO_PUBLISH" if complete else ("STAGE_IN_PROGRESS_RESUMABLE" if (len(errors) == 0 and pending_count > 0) else "STAGE_PARTIAL_OR_BLOCKED")
     stage_manifest = {
         "schema": MIGRATION_SCHEMA,
