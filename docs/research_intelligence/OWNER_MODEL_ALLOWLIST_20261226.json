@@ -1,0 +1,27 @@
+{
+  "status": "owner_approved_target_not_applied",
+  "models": [
+    "GPT-OSS-120B",
+    "GLM-5.3",
+    "DeepSeek V4.1 Flash 1214",
+    "MiniMax M2.5",
+    "Kimi K3.1 Pro",
+    "Nemotron 3 Ultra",
+    "Devstral 2",
+    "Mistral 5 Flash",
+    "Ergo BF16",
+    "Qwen4-35B-A3B"
+  ],
+  "replacements": {
+    "DeepSeek V4.1 Flash 1017": "DeepSeek V4.1 Flash 1214",
+    "Mistral Large 4": "Mistral 5 Flash"
+  },
+  "exclude_other_models": true,
+  "prune_only_isolated_candidate": true,
+  "preserve_original_checkpoint": true,
+  "require_exact_source_mapping": true,
+  "require_verified_weights_and_licensing": true,
+  "require_matched_quality_retention_and_restore_tests": true,
+  "paid_compute_authorized": false,
+  "production_promotion_authorized": false
+}
