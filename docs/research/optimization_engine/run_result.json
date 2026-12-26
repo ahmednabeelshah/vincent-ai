@@ -1,0 +1,1052 @@
+{
+  "cache_entries": 62,
+  "completed_stages": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G"
+  ],
+  "hardware_profile": {
+    "backend": "stdlib",
+    "cpu_count": 4,
+    "cuda_available": false,
+    "has_numpy": false,
+    "has_torch": false,
+    "torch_version": null
+  },
+  "schema_version": "1.0.0",
+  "source_digest": "eaa7fc1",
+  "stage_results": {
+    "A": {
+      "deduplicated_method_count": 62,
+      "elapsed_ms": 0.004889999900115072,
+      "mandatory_checklist_covered": "50/50",
+      "recovered_baselines": {
+        "batch3_terminal": {
+          "control_u2": {
+            "content": 0.6099,
+            "copy": 0.4959,
+            "derive": 0.5959,
+            "ret_ce": 3.6811,
+            "s_per_step": 20.552,
+            "tf_ce": 0.3261
+          },
+          "job_id": "944927129470496",
+          "retention_u1": {
+            "content": 0.5842,
+            "copy": 0.4467,
+            "derive": 0.5566,
+            "ret_ce": 0.9615,
+            "s_per_step": 28.483,
+            "tf_ce": 0.3978
+          },
+          "run_id": "421849029666980",
+          "source": "docs/research_intelligence/UNIFIED_EXECUTION_RECEIPTS_20261225.md#Section-3",
+          "status": "TERMINATED/SUCCESS",
+          "work_remaining": 1
+        },
+        "four_source_ws3_2seed": {
+          "combined_seed0_eval_ce_delta": -0.0051,
+          "deepseek_1214_eval_ce_delta_seed0": -0.0017,
+          "deepseek_1214_eval_ce_delta_seed1": -0.0019,
+          "promoted": false,
+          "qwen4_bank28_eval_ce_delta_seed0": -0.0018,
+          "qwen4_bank28_eval_ce_delta_seed1": -0.002,
+          "source": "docs/research_intelligence/UNIFIED_EXECUTION_RECEIPTS_20261225.md#Section-4"
+        },
+        "fpoc_synthetic": {
+          "actual_model": false,
+          "folded_ms_per_tok": 12.978,
+          "greedy_match": "32/32",
+          "max_abs_diff": 5.96e-07,
+          "run_id": "51438394449",
+          "source": "HANDOFF.md",
+          "speedup": 9.278,
+          "unfolded_ms_per_tok": 120.413
+        },
+        "v9b_reference": {
+          "expansion_blocks": 56,
+          "frozen_coefficients": 543840384,
+          "peak_rss_mib": 1309.3,
+          "peer_banks": 27,
+          "restore_time_s": 9.229,
+          "source": "docs/research_intelligence/UNIFIED_EXECUTION_RECEIPTS_20261225.md#Section-2",
+          "total_semantic_coefficients": 617426443,
+          "trainable_coefficients": 73586059
+        }
+      },
+      "status": "COMPLETED"
+    },
+    "B": {
+      "elapsed_ms": 563.4199159999298,
+      "outcomes": {
+        "OPT-001": {
+          "elapsed_ms": 15.82469699997091,
+          "evidence_level": "mathematical_parity_synthetic",
+          "forward_max_abs_diff": 2.6020852139652106e-17,
+          "grad_directional_diff": 0.0,
+          "measured": true,
+          "method_id": "OPT-001",
+          "probe": "probe_exact_bridge_folding",
+          "status": "PASS"
+        },
+        "OPT-002": {
+          "evidence_level": "mathematical_parity_synthetic",
+          "linear_mixture_max_abs_diff": 1.6653345369377348e-16,
+          "measured": true,
+          "method_id": "OPT-002",
+          "note": "Exact for linear mixtures & binary gates only; nonlinear banks fall back.",
+          "probe": "probe_asodd_active_set",
+          "status": "PASS"
+        },
+        "OPT-003": {
+          "bridge_params_fixture": 1536,
+          "compiled_params_fixture": 1152,
+          "evidence_level": "mathematical_parity_synthetic",
+          "init_max_abs_diff": 9.71445146547012e-17,
+          "measured": true,
+          "method_id": "OPT-003",
+          "probe": "probe_direct_compiled_weights",
+          "status": "PASS"
+        },
+        "OPT-004": {
+          "effective_dof": 32,
+          "evidence_level": "mathematical_parity_synthetic",
+          "measured": true,
+          "method_id": "OPT-004",
+          "probe": "probe_qr_svd_parameterization",
+          "raw_bridge_dof": 96,
+          "status": "PASS",
+          "wide_bank_max_residual": 4.440892098500626e-16
+        },
+        "OPT-005": {
+          "evidence_level": "mathematical_parity_synthetic",
+          "inert_fraction": 0.6666666666666666,
+          "measured": true,
+          "method_id": "OPT-005",
+          "null_gradient_rel_norm": 3.135387461720803e-16,
+          "probe": "probe_null_space_elimination",
+          "status": "PASS"
+        },
+        "OPT-006": {
+          "measured": false,
+          "method_id": "OPT-006",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-007": {
+          "measured": false,
+          "method_id": "OPT-007",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-008": {
+          "measured": false,
+          "method_id": "OPT-008",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-009": {
+          "measured": false,
+          "method_id": "OPT-009",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-010": {
+          "measured": false,
+          "method_id": "OPT-010",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-011": {
+          "evidence_level": "numerical_approx_synthetic",
+          "max_abs_diff": 0.010934937130948064,
+          "measured": true,
+          "method_id": "OPT-011",
+          "probe": "probe_int8_fused_quant",
+          "rel_frob_error": 0.0059737714184292,
+          "status": "PASS",
+          "top1_agreement": 1.0
+        },
+        "OPT-012": {
+          "measured": false,
+          "method_id": "OPT-012",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-013": {
+          "measured": false,
+          "method_id": "OPT-013",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-014": {
+          "measured": false,
+          "method_id": "OPT-014",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-015": {
+          "measured": false,
+          "method_id": "OPT-015",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-016": {
+          "measured": false,
+          "method_id": "OPT-016",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-017": {
+          "measured": false,
+          "method_id": "OPT-017",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-018": {
+          "measured": false,
+          "method_id": "OPT-018",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-019": {
+          "measured": false,
+          "method_id": "OPT-019",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-020": {
+          "evidence_level": "numerical_approx_synthetic",
+          "measured": true,
+          "method_id": "OPT-020",
+          "note": "PTQ error confirms QAT+STE is mandatory before promotion.",
+          "probe": "probe_ternary_qat_ste",
+          "ptq_rel_frob_error": 0.5387950951764348,
+          "status": "INCONCLUSIVE",
+          "storage_bits_nominal": 1.58
+        },
+        "OPT-021": {
+          "density": 0.25,
+          "evidence_level": "structural_screening_synthetic",
+          "measured": true,
+          "method_id": "OPT-021",
+          "probe": "probe_structured_sparse_grad",
+          "random_energy_captured": 0.26517636564142033,
+          "status": "PASS",
+          "topk_energy_captured": 0.7575179126524266
+        },
+        "OPT-022": {
+          "measured": false,
+          "method_id": "OPT-022",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-023": {
+          "measured": false,
+          "method_id": "OPT-023",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-024": {
+          "evidence_level": "structural_screening_synthetic",
+          "factored_elements": 96,
+          "frob_norm": 1.2453407105712666,
+          "full_elements": 256,
+          "measured": true,
+          "method_id": "OPT-024",
+          "probe": "probe_low_rank_grad",
+          "rank": 3,
+          "state_compression_ratio": 2.6666666666666665,
+          "status": "PASS"
+        },
+        "OPT-025": {
+          "measured": false,
+          "method_id": "OPT-025",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-026": {
+          "measured": false,
+          "method_id": "OPT-026",
+          "reason": "Rejected outright for tens of millions of weights in intelligence proposal; H-008 REJECTED.",
+          "status": "REJECTED_PRIOR"
+        },
+        "OPT-027": {
+          "measured": false,
+          "method_id": "OPT-027",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-028": {
+          "measured": false,
+          "method_id": "OPT-028",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-029": {
+          "measured": false,
+          "method_id": "OPT-029",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-030": {
+          "measured": false,
+          "method_id": "OPT-030",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-031": {
+          "measured": false,
+          "method_id": "OPT-031",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-032": {
+          "measured": false,
+          "method_id": "OPT-032",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-033": {
+          "measured": false,
+          "method_id": "OPT-033",
+          "reason": "u1/u3 ret_ce 0.9615/0.7292 vs u0/u2 control 3.9013/3.6811, at +35-39% step time penalty (20.6s -> 28.4s). Amortized every-N-steps recommended.",
+          "status": "REUSED_PRIOR_RECEIPT"
+        },
+        "OPT-034": {
+          "measured": false,
+          "method_id": "OPT-034",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-035": {
+          "measured": false,
+          "method_id": "OPT-035",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-036": {
+          "evidence_level": "mathematical_parity_synthetic",
+          "measured": true,
+          "method_id": "OPT-036",
+          "order_permutation_max_diff": 2.220446049250313e-16,
+          "probe": "probe_closed_form_readout",
+          "status": "PASS"
+        },
+        "OPT-037": {
+          "measured": false,
+          "method_id": "OPT-037",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-038": {
+          "cka_independent": 0.24850354371380978,
+          "cka_self": 1.0,
+          "evidence_level": "mathematical_parity_synthetic",
+          "measured": true,
+          "method_id": "OPT-038",
+          "probe": "probe_cka_specialization",
+          "status": "PASS"
+        },
+        "OPT-039": {
+          "measured": false,
+          "method_id": "OPT-039",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-040": {
+          "measured": false,
+          "method_id": "OPT-040",
+          "reason": "Held-out cosine jumped 0.5370->0.9149 (DS-1214) and 0.3771->0.8819 (Qwen4); eval_acc dipped 1 token (0.1433->0.1401), promoted=false pending longer joint training.",
+          "status": "REUSED_PRIOR_RECEIPT"
+        },
+        "OPT-041": {
+          "measured": false,
+          "method_id": "OPT-041",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-042": {
+          "evidence_level": "mathematical_parity_synthetic",
+          "insertion_max_abs_diff": 0.0,
+          "measured": true,
+          "method_id": "OPT-042",
+          "probe": "probe_function_preserving_expansion",
+          "status": "PASS"
+        },
+        "OPT-043": {
+          "evidence_level": "mathematical_parity_synthetic",
+          "measured": true,
+          "method_id": "OPT-043",
+          "new_slice_frob_norm": 0.0,
+          "old_slice_max_abs_diff": 0.0,
+          "probe": "probe_width_expansion_128_256",
+          "status": "PASS"
+        },
+        "OPT-044": {
+          "measured": false,
+          "method_id": "OPT-044",
+          "reason": "Both prior SGCA variants rejected on synthetic fixtures; repair/retest only with new hypothesis (e.g. improved PCA+ridge calibration).",
+          "status": "REJECTED_PRIOR"
+        },
+        "OPT-045": {
+          "measured": false,
+          "method_id": "OPT-045",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-046": {
+          "evidence_level": "mathematical_parity_synthetic",
+          "latent_cache_ratio": 0.6666666666666666,
+          "lvpa_pullback_max_abs_diff": 1.3877787807814457e-17,
+          "measured": true,
+          "method_id": "OPT-046",
+          "probe": "probe_lvpa_lr_kv_sr",
+          "status": "PASS"
+        },
+        "OPT-047": {
+          "actual_tail_mass": 0.13224022328941964,
+          "bound_holds": true,
+          "certified_upper_bound": 0.3248840841124358,
+          "evidence_level": "mathematical_bound_synthetic",
+          "measured": true,
+          "method_id": "OPT-047",
+          "probe": "probe_cstp_tail_pruning",
+          "status": "PASS"
+        },
+        "OPT-048": {
+          "acceptance_prob": 0.85,
+          "draft_to_verifier_cost_ratio": 0.15,
+          "evidence_level": "analytical_bound_only",
+          "expected_accepted_tokens": 3.7086312500000003,
+          "k": 4,
+          "measured": true,
+          "method_id": "OPT-048",
+          "probe": "probe_bgse_formula",
+          "status": "PASS",
+          "theoretical_speedup": 2.31789453125
+        },
+        "OPT-049": {
+          "measured": false,
+          "method_id": "OPT-049",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-050": {
+          "measured": false,
+          "method_id": "OPT-050",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-051": {
+          "evidence_level": "mathematical_parity_synthetic",
+          "latent_cache_ratio": 0.6666666666666666,
+          "lvpa_pullback_max_abs_diff": 1.3877787807814457e-17,
+          "measured": true,
+          "method_id": "OPT-051",
+          "probe": "probe_lvpa_lr_kv_sr",
+          "status": "PASS"
+        },
+        "OPT-052": {
+          "evidence_level": "contract_check_synthetic",
+          "exit_layer": 2,
+          "false_positives_accepted": 0,
+          "measured": true,
+          "method_id": "OPT-052",
+          "probe": "probe_vgad_early_exit",
+          "status": "PASS"
+        },
+        "OPT-053": {
+          "measured": false,
+          "method_id": "OPT-053",
+          "reason": "Accepted synthetic; native 617M NAT-H004-MUON-ORTHO spec ready.",
+          "status": "REUSED_PRIOR_RECEIPT"
+        },
+        "OPT-054": {
+          "measured": false,
+          "method_id": "OPT-054",
+          "reason": "REJECTED in frontier autonomy confirmation.",
+          "status": "REJECTED_PRIOR"
+        },
+        "OPT-055": {
+          "measured": false,
+          "method_id": "OPT-055",
+          "reason": "REJECTED on synthetic tier2 OOD.",
+          "status": "REJECTED_PRIOR"
+        },
+        "OPT-056": {
+          "measured": false,
+          "method_id": "OPT-056",
+          "reason": "Validated on E2/E3 CPU benchmark; PR #123 extends to selective native adapters.",
+          "status": "REUSED_PRIOR_RECEIPT"
+        },
+        "OPT-057": {
+          "measured": false,
+          "method_id": "OPT-057",
+          "reason": "Validated for same-task only; rejected for averaging unrelated donor weights.",
+          "status": "REUSED_PRIOR_RECEIPT"
+        },
+        "OPT-058": {
+          "measured": false,
+          "method_id": "OPT-058",
+          "reason": "Requires native 617M checkpoint or custom SIMD/GPU kernel execution on Databricks.",
+          "status": "BLOCKED_NATIVE_OR_KERNEL"
+        },
+        "OPT-059": {
+          "measured": false,
+          "method_id": "OPT-059",
+          "reason": "Isolated overlays saved; promoted=false pending longer joint training with amortized retention.",
+          "status": "REUSED_PRIOR_RECEIPT"
+        },
+        "OPT-060": {
+          "measured": false,
+          "method_id": "OPT-060",
+          "reason": "Marginal +0.5pp on toy task; high 2x compute cost.",
+          "status": "REUSED_PRIOR_RECEIPT"
+        },
+        "OPT-061": {
+          "measured": false,
+          "method_id": "OPT-061",
+          "reason": "Available in vincent/training/algolab/preference.py.",
+          "status": "REUSED_PRIOR_RECEIPT"
+        },
+        "OPT-062": {
+          "measured": false,
+          "method_id": "OPT-062",
+          "reason": "Permanently excluded from execution search.",
+          "status": "REJECTED_PRIOR"
+        }
+      },
+      "status": "COMPLETED",
+      "summary_counts": {
+        "BLOCKED_NATIVE_OR_KERNEL": 31,
+        "FAIL": 0,
+        "INCONCLUSIVE": 1,
+        "PASS": 17,
+        "REJECTED_PRIOR": 5,
+        "REUSED_PRIOR_RECEIPT": 8
+      }
+    },
+    "C": {
+      "elapsed_ms": 0.03728100000444101,
+      "eligible_methods": [
+        "OPT-001",
+        "OPT-002",
+        "OPT-003",
+        "OPT-004",
+        "OPT-005",
+        "OPT-006",
+        "OPT-007",
+        "OPT-008",
+        "OPT-009",
+        "OPT-010",
+        "OPT-011",
+        "OPT-012",
+        "OPT-013",
+        "OPT-014",
+        "OPT-015",
+        "OPT-016",
+        "OPT-017",
+        "OPT-018",
+        "OPT-019",
+        "OPT-020",
+        "OPT-021",
+        "OPT-022",
+        "OPT-023",
+        "OPT-024",
+        "OPT-025",
+        "OPT-027",
+        "OPT-028",
+        "OPT-029",
+        "OPT-030",
+        "OPT-031",
+        "OPT-032",
+        "OPT-033",
+        "OPT-034",
+        "OPT-035",
+        "OPT-036",
+        "OPT-037",
+        "OPT-038",
+        "OPT-039",
+        "OPT-040",
+        "OPT-041",
+        "OPT-042",
+        "OPT-043",
+        "OPT-045",
+        "OPT-046",
+        "OPT-047",
+        "OPT-048",
+        "OPT-049",
+        "OPT-050",
+        "OPT-051",
+        "OPT-052",
+        "OPT-053",
+        "OPT-056",
+        "OPT-057",
+        "OPT-058",
+        "OPT-059",
+        "OPT-060",
+        "OPT-061"
+      ],
+      "next_action": "Run notebooks/research/cpu_unified_optimization_engine_v1.py on Databricks CPU with read-only Volume path.",
+      "reason": "No Databricks/local read-only V9B checkpoint directory supplied in this environment.",
+      "status": "BLOCKED_NO_NATIVE_CHECKPOINT"
+    },
+    "D": {
+      "elapsed_ms": 0.1896430001124827,
+      "highlighted_pair_count": 72,
+      "pair_relation_counts": {
+        "COMPATIBLE": 1524,
+        "CONDITIONAL": 295,
+        "CONFLICT": 5,
+        "OVERLAPPING": 10,
+        "SYNERGISTIC": 57
+      },
+      "stack_checks": [
+        {
+          "allow_multiplicative_speedup_estimate": false,
+          "compatible": true,
+          "conflicts": [],
+          "method_ids": [
+            "OPT-001",
+            "OPT-009",
+            "OPT-018",
+            "OPT-033"
+          ],
+          "note": "Always measure composed stack end-to-end; never multiply overlapping speedups.",
+          "overlapping_pairs": [],
+          "stack_id": "STACK-01-EXACT-CORE",
+          "synergistic_pairs": [
+            {
+              "a": "OPT-001",
+              "b": "OPT-009"
+            },
+            {
+              "a": "OPT-001",
+              "b": "OPT-018"
+            },
+            {
+              "a": "OPT-001",
+              "b": "OPT-033"
+            }
+          ]
+        },
+        {
+          "allow_multiplicative_speedup_estimate": false,
+          "compatible": true,
+          "conflicts": [],
+          "method_ids": [
+            "OPT-001",
+            "OPT-009",
+            "OPT-018",
+            "OPT-029",
+            "OPT-033"
+          ],
+          "note": "Always measure composed stack end-to-end; never multiply overlapping speedups.",
+          "overlapping_pairs": [],
+          "stack_id": "STACK-02-EXACT-PLUS-OPT-COMP",
+          "synergistic_pairs": [
+            {
+              "a": "OPT-001",
+              "b": "OPT-009"
+            },
+            {
+              "a": "OPT-001",
+              "b": "OPT-018"
+            },
+            {
+              "a": "OPT-001",
+              "b": "OPT-029"
+            },
+            {
+              "a": "OPT-001",
+              "b": "OPT-033"
+            },
+            {
+              "a": "OPT-018",
+              "b": "OPT-029"
+            }
+          ]
+        },
+        {
+          "allow_multiplicative_speedup_estimate": false,
+          "compatible": true,
+          "conflicts": [],
+          "method_ids": [
+            "OPT-003",
+            "OPT-005",
+            "OPT-029",
+            "OPT-033"
+          ],
+          "note": "Always measure composed stack end-to-end; never multiply overlapping speedups.",
+          "overlapping_pairs": [],
+          "stack_id": "STACK-03-COMPILED-DIRECT",
+          "synergistic_pairs": [
+            {
+              "a": "OPT-005",
+              "b": "OPT-029"
+            }
+          ]
+        },
+        {
+          "allow_multiplicative_speedup_estimate": false,
+          "compatible": true,
+          "conflicts": [],
+          "method_ids": [
+            "OPT-001",
+            "OPT-002",
+            "OPT-006",
+            "OPT-009",
+            "OPT-046",
+            "OPT-049"
+          ],
+          "note": "Always measure composed stack end-to-end; never multiply overlapping speedups.",
+          "overlapping_pairs": [],
+          "stack_id": "STACK-04-INFERENCE-EXACT",
+          "synergistic_pairs": [
+            {
+              "a": "OPT-001",
+              "b": "OPT-009"
+            }
+          ]
+        },
+        {
+          "allow_multiplicative_speedup_estimate": false,
+          "compatible": true,
+          "conflicts": [],
+          "method_ids": [
+            "OPT-001",
+            "OPT-029",
+            "OPT-033",
+            "OPT-037",
+            "OPT-038",
+            "OPT-040"
+          ],
+          "note": "Always measure composed stack end-to-end; never multiply overlapping speedups.",
+          "overlapping_pairs": [],
+          "stack_id": "STACK-05-SPARSE-ROUTED",
+          "synergistic_pairs": [
+            {
+              "a": "OPT-001",
+              "b": "OPT-029"
+            },
+            {
+              "a": "OPT-001",
+              "b": "OPT-033"
+            },
+            {
+              "a": "OPT-037",
+              "b": "OPT-038"
+            }
+          ]
+        },
+        {
+          "allow_multiplicative_speedup_estimate": false,
+          "compatible": true,
+          "conflicts": [],
+          "method_ids": [
+            "OPT-001",
+            "OPT-018",
+            "OPT-029",
+            "OPT-033",
+            "OPT-042",
+            "OPT-043"
+          ],
+          "note": "Always measure composed stack end-to-end; never multiply overlapping speedups.",
+          "overlapping_pairs": [],
+          "stack_id": "STACK-06-EXPANSION-128-256",
+          "synergistic_pairs": [
+            {
+              "a": "OPT-001",
+              "b": "OPT-018"
+            },
+            {
+              "a": "OPT-001",
+              "b": "OPT-029"
+            },
+            {
+              "a": "OPT-001",
+              "b": "OPT-033"
+            },
+            {
+              "a": "OPT-018",
+              "b": "OPT-029"
+            },
+            {
+              "a": "OPT-042",
+              "b": "OPT-043"
+            }
+          ]
+        },
+        {
+          "allow_multiplicative_speedup_estimate": false,
+          "compatible": true,
+          "conflicts": [],
+          "method_ids": [
+            "OPT-001",
+            "OPT-041",
+            "OPT-047",
+            "OPT-048",
+            "OPT-052"
+          ],
+          "note": "Always measure composed stack end-to-end; never multiply overlapping speedups.",
+          "overlapping_pairs": [],
+          "stack_id": "STACK-07-VERIFIED-INFER",
+          "synergistic_pairs": [
+            {
+              "a": "OPT-041",
+              "b": "OPT-052"
+            }
+          ]
+        },
+        {
+          "allow_multiplicative_speedup_estimate": false,
+          "compatible": false,
+          "conflicts": [
+            {
+              "a": "OPT-001",
+              "b": "OPT-003"
+            },
+            {
+              "a": "OPT-031",
+              "b": "OPT-032"
+            }
+          ],
+          "method_ids": [
+            "OPT-001",
+            "OPT-003",
+            "OPT-031",
+            "OPT-032"
+          ],
+          "note": "Always measure composed stack end-to-end; never multiply overlapping speedups.",
+          "overlapping_pairs": [],
+          "stack_id": "STACK-08-CONFLICT-NEGATIVE",
+          "synergistic_pairs": []
+        }
+      ],
+      "status": "COMPLETED"
+    },
+    "E": {
+      "elapsed_ms": 0.5350299998099217,
+      "eliminated_stacks": [
+        {
+          "methods": [
+            "OPT-001",
+            "OPT-009",
+            "OPT-018",
+            "OPT-033"
+          ],
+          "multiplicative_speedup_claimed": false,
+          "overlaps": 0,
+          "priority_score": 3.5,
+          "screening_pass_or_reused": 2,
+          "stack_id": "STACK-01-EXACT-CORE",
+          "synergies": 3
+        },
+        {
+          "methods": [
+            "OPT-003",
+            "OPT-005",
+            "OPT-029",
+            "OPT-033"
+          ],
+          "multiplicative_speedup_claimed": false,
+          "overlaps": 0,
+          "priority_score": 3.5,
+          "screening_pass_or_reused": 3,
+          "stack_id": "STACK-03-COMPILED-DIRECT",
+          "synergies": 1
+        },
+        {
+          "methods": [
+            "OPT-001",
+            "OPT-002",
+            "OPT-006",
+            "OPT-009",
+            "OPT-046",
+            "OPT-049"
+          ],
+          "multiplicative_speedup_claimed": false,
+          "overlaps": 0,
+          "priority_score": 3.5,
+          "screening_pass_or_reused": 3,
+          "stack_id": "STACK-04-INFERENCE-EXACT",
+          "synergies": 1
+        },
+        {
+          "conflicts": [
+            {
+              "a": "OPT-001",
+              "b": "OPT-003"
+            },
+            {
+              "a": "OPT-031",
+              "b": "OPT-032"
+            }
+          ],
+          "reason": "CONFLICT",
+          "stack_id": "STACK-08-CONFLICT-NEGATIVE"
+        }
+      ],
+      "note": "Ranking prioritizes conflict-free synergistic stacks for Databricks Stage F; no speedup is multiplied or claimed.",
+      "promoted_to_stage_f": [
+        {
+          "methods": [
+            "OPT-001",
+            "OPT-018",
+            "OPT-029",
+            "OPT-033",
+            "OPT-042",
+            "OPT-043"
+          ],
+          "multiplicative_speedup_claimed": false,
+          "overlaps": 0,
+          "priority_score": 6.5,
+          "screening_pass_or_reused": 4,
+          "stack_id": "STACK-06-EXPANSION-128-256",
+          "synergies": 5
+        },
+        {
+          "methods": [
+            "OPT-001",
+            "OPT-029",
+            "OPT-033",
+            "OPT-037",
+            "OPT-038",
+            "OPT-040"
+          ],
+          "multiplicative_speedup_claimed": false,
+          "overlaps": 0,
+          "priority_score": 5.5,
+          "screening_pass_or_reused": 4,
+          "stack_id": "STACK-05-SPARSE-ROUTED",
+          "synergies": 3
+        },
+        {
+          "methods": [
+            "OPT-001",
+            "OPT-009",
+            "OPT-018",
+            "OPT-029",
+            "OPT-033"
+          ],
+          "multiplicative_speedup_claimed": false,
+          "overlaps": 0,
+          "priority_score": 4.5,
+          "screening_pass_or_reused": 2,
+          "stack_id": "STACK-02-EXACT-PLUS-OPT-COMP",
+          "synergies": 5
+        },
+        {
+          "methods": [
+            "OPT-001",
+            "OPT-041",
+            "OPT-047",
+            "OPT-048",
+            "OPT-052"
+          ],
+          "multiplicative_speedup_claimed": false,
+          "overlaps": 0,
+          "priority_score": 4.5,
+          "screening_pass_or_reused": 4,
+          "stack_id": "STACK-07-VERIFIED-INFER",
+          "synergies": 1
+        }
+      ],
+      "round_0_candidates": 7,
+      "status": "COMPLETED"
+    },
+    "F": {
+      "confirmation_seeds": [
+        131,
+        151,
+        173,
+        193,
+        211
+      ],
+      "elapsed_ms": 0.01149900003838411,
+      "matched_control_required": true,
+      "queued_stacks": [
+        "STACK-06-EXPANSION-128-256",
+        "STACK-05-SPARSE-ROUTED",
+        "STACK-02-EXACT-PLUS-OPT-COMP",
+        "STACK-07-VERIFIED-INFER"
+      ],
+      "reason": "5-seed sustained native training confirmation executes on authorized Databricks CPU lane.",
+      "retention_gate": "ret_ce <= parent_ret_ce + eps",
+      "status": "PENDING_DATABRICKS_NATIVE_EXECUTION"
+    },
+    "G": {
+      "assumptions": {
+        "adam_bytes_per_trainable_param": 16,
+        "compressed_opt_bytes_per_param": 7,
+        "dram_bw_gb_s": 20.0,
+        "ssd_bw_gb_s": 3.0
+      },
+      "elapsed_ms": 0.25959100003092317,
+      "measured_on_hardware": false,
+      "status": "COMPLETED_ANALYTICAL_GATE",
+      "tiers": [
+        {
+          "compressed_7b_opt_gb": 4.322,
+          "dense_fp32_adam_gb": 9.879,
+          "dense_int8_dram_ceiling_tok_s": 32.39,
+          "fits_32gb_ram_dense_train": true,
+          "fits_32gb_ram_int8_infer": true,
+          "int8_weights_gb": 0.617,
+          "params": 617426443,
+          "scale": "617M",
+          "ternary_1_58b_weights_gb": 0.122
+        },
+        {
+          "compressed_7b_opt_gb": 7.0,
+          "dense_fp32_adam_gb": 16.0,
+          "dense_int8_dram_ceiling_tok_s": 20.0,
+          "fits_32gb_ram_dense_train": true,
+          "fits_32gb_ram_int8_infer": true,
+          "int8_weights_gb": 1.0,
+          "params": 1000000000,
+          "scale": "1B",
+          "ternary_1_58b_weights_gb": 0.198
+        },
+        {
+          "compressed_7b_opt_gb": 14.0,
+          "dense_fp32_adam_gb": 32.0,
+          "dense_int8_dram_ceiling_tok_s": 10.0,
+          "fits_32gb_ram_dense_train": false,
+          "fits_32gb_ram_int8_infer": true,
+          "int8_weights_gb": 2.0,
+          "params": 2000000000,
+          "scale": "2B",
+          "ternary_1_58b_weights_gb": 0.395
+        },
+        {
+          "compressed_7b_opt_gb": 70.0,
+          "dense_fp32_adam_gb": 160.0,
+          "dense_int8_dram_ceiling_tok_s": 2.0,
+          "fits_32gb_ram_dense_train": false,
+          "fits_32gb_ram_int8_infer": true,
+          "int8_weights_gb": 10.0,
+          "params": 10000000000,
+          "scale": "10B",
+          "ternary_1_58b_weights_gb": 1.975
+        },
+        {
+          "compressed_7b_opt_gb": 7000.0,
+          "dense_fp32_adam_gb": 16000.0,
+          "dense_int8_dram_ceiling_tok_s": 0.02,
+          "fits_32gb_ram_dense_train": false,
+          "fits_32gb_ram_int8_infer": false,
+          "int8_weights_gb": 1000.0,
+          "params": 1000000000000,
+          "scale": "1T",
+          "ternary_1_58b_weights_gb": 197.5
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,301 @@
+{
+  "blocked_or_unavailable_sources": [
+    "SRC-EXTERNAL-CHECKPOINTS"
+  ],
+  "complete_local_coverage": false,
+  "inspected_sources_count": 17,
+  "mandatory_checklist_missing": [],
+  "schema_version": "1.0.0",
+  "sources": [
+    {
+      "branch": "main",
+      "mapped_method_count": 1,
+      "mapped_method_ids": [
+        "OPT-019"
+      ],
+      "notes": "Permanent hardware-independent optimization AIM, execution gates, and recovery status.",
+      "path": "AGENTS.md",
+      "source_id": "SRC-DOC-AGENTS",
+      "status": "inspected"
+    },
+    {
+      "branch": "main",
+      "mapped_method_count": 4,
+      "mapped_method_ids": [
+        "OPT-001",
+        "OPT-009",
+        "OPT-012",
+        "OPT-053"
+      ],
+      "notes": "Historical receipts including FPOC 9.278x synthetic run 51438394449 and cache run 51512555442.",
+      "path": "HANDOFF.md",
+      "source_id": "SRC-DOC-HANDOFF",
+      "status": "inspected"
+    },
+    {
+      "branch": "main",
+      "mapped_method_count": 13,
+      "mapped_method_ids": [
+        "OPT-006",
+        "OPT-007",
+        "OPT-011",
+        "OPT-012",
+        "OPT-013",
+        "OPT-015",
+        "OPT-017",
+        "OPT-019",
+        "OPT-022",
+        "OPT-031",
+        "OPT-041",
+        "OPT-045",
+        "OPT-049"
+      ],
+      "notes": "P0-P7 priority sequence and Class A/B/C acceptance gates.",
+      "path": "docs/research/CPU_OPTIMIZATION_ROADMAP.md",
+      "source_id": "SRC-DOC-CPU-ROADMAP",
+      "status": "inspected"
+    },
+    {
+      "branch": "main",
+      "mapped_method_count": 9,
+      "mapped_method_ids": [
+        "OPT-006",
+        "OPT-007",
+        "OPT-014",
+        "OPT-015",
+        "OPT-017",
+        "OPT-023",
+        "OPT-041",
+        "OPT-044",
+        "OPT-045"
+      ],
+      "notes": "Condensed independent Claude, DeepSeek, and Gemini verdicts (2026-12-25).",
+      "path": "docs/research/INDEPENDENT_AI_VERDICTS.md",
+      "source_id": "SRC-DOC-VERDICTS",
+      "status": "inspected"
+    },
+    {
+      "branch": "main",
+      "mapped_method_count": 1,
+      "mapped_method_ids": [
+        "OPT-017"
+      ],
+      "notes": "Commercial hosting, licensing, tenant isolation, and unit economics roadmap.",
+      "path": "docs/research/COMMERCIAL_SCALE_ROADMAP.md",
+      "source_id": "SRC-DOC-COMMERCIAL",
+      "status": "inspected"
+    },
+    {
+      "branch": "main",
+      "mapped_method_count": 4,
+      "mapped_method_ids": [
+        "OPT-033",
+        "OPT-040",
+        "OPT-056",
+        "OPT-059"
+      ],
+      "notes": "Batch 3 terminal receipt (run 421849029666980), 617.43M V9B inventory, DeepSeek 1214 & Qwen4 2-seed results.",
+      "path": "docs/research_intelligence/UNIFIED_EXECUTION_RECEIPTS_20261225.md",
+      "source_id": "SRC-DOC-RECEIPTS-1225",
+      "status": "inspected"
+    },
+    {
+      "branch": "main",
+      "mapped_method_count": 8,
+      "mapped_method_ids": [
+        "OPT-010",
+        "OPT-033",
+        "OPT-034",
+        "OPT-035",
+        "OPT-056",
+        "OPT-057",
+        "OPT-060",
+        "OPT-061"
+      ],
+      "notes": "E1-E10 CPU experiments (SFT, LoRA/QLoRA, DML, multi-teacher KD, DPO, GRPO/RLVR, rejection sampling, merging, MoE).",
+      "path": "docs/results/cpu_experiments.json",
+      "source_id": "SRC-DOC-CPU-EXP-JSON",
+      "status": "inspected"
+    },
+    {
+      "branch": "owner_attachment",
+      "mapped_method_count": 12,
+      "mapped_method_ids": [
+        "OPT-003",
+        "OPT-004",
+        "OPT-005",
+        "OPT-018",
+        "OPT-034",
+        "OPT-035",
+        "OPT-036",
+        "OPT-039",
+        "OPT-041",
+        "OPT-042",
+        "OPT-050",
+        "OPT-062"
+      ],
+      "notes": "Results A/B/C, H1-H6 (compiled bank algebra, spectrum-matched donor, step cell, verified disk memory, sample-verify-learn, closed-form readout), rejected ideas.",
+      "path": "Vincent AI CPU-native intelligence research proposal (2).docx",
+      "source_id": "SRC-DOCX-NATIVE-INTEL",
+      "status": "inspected"
+    },
+    {
+      "branch": "owner_attachment",
+      "mapped_method_count": 21,
+      "mapped_method_ids": [
+        "OPT-001",
+        "OPT-003",
+        "OPT-008",
+        "OPT-010",
+        "OPT-012",
+        "OPT-018",
+        "OPT-020",
+        "OPT-021",
+        "OPT-023",
+        "OPT-026",
+        "OPT-028",
+        "OPT-029",
+        "OPT-030",
+        "OPT-031",
+        "OPT-032",
+        "OPT-037",
+        "OPT-039",
+        "OPT-043",
+        "OPT-050",
+        "OPT-058",
+        "OPT-062"
+      ],
+      "notes": "Proposals 1-10 including folding, BP alternatives, ternary, sparse gradients, routing, Engram, SSD/FlashOptim, DiLoCo, 128->256 width expansion, H1-H4.",
+      "path": "Vincent CPU-native training research (2).docx",
+      "source_id": "SRC-DOCX-NATIVE-TRAIN",
+      "status": "inspected"
+    },
+    {
+      "branch": "owner_prompt",
+      "mapped_method_count": 18,
+      "mapped_method_ids": [
+        "OPT-011",
+        "OPT-013",
+        "OPT-016",
+        "OPT-020",
+        "OPT-021",
+        "OPT-022",
+        "OPT-024",
+        "OPT-025",
+        "OPT-026",
+        "OPT-027",
+        "OPT-029",
+        "OPT-030",
+        "OPT-032",
+        "OPT-037",
+        "OPT-038",
+        "OPT-042",
+        "OPT-049",
+        "OPT-058"
+      ],
+      "notes": "Armint fused INT8 kernels, selective checkpointing, BitNet ternary QAT/STE, SEBP/S2FT, MoEfication+CKA, LoRA-Pre SSD optimizer, softsync async, Net2Net/MixtureGrowth, loss-residual/low-rank grads, unified stack.",
+      "path": "Owner 10-point research proposal (supplied in prompt 2026-12-26)",
+      "source_id": "SRC-OWNER-10PT",
+      "status": "inspected"
+    },
+    {
+      "branch": "docs/cpu-research-archive-20261225",
+      "mapped_method_count": 5,
+      "mapped_method_ids": [
+        "OPT-002",
+        "OPT-047",
+        "OPT-048",
+        "OPT-051",
+        "OPT-052"
+      ],
+      "notes": "Exact definitions & pseudocode for ASODD, CSTP, BGSE, LR-KV-SR, VGAD.",
+      "path": "docs/research/cpu-optimization/original-deepseek-research.md",
+      "source_id": "SRC-ARCHIVE-DEEPSEEK",
+      "status": "inspected"
+    },
+    {
+      "branch": "docs/cpu-research-archive-20261225",
+      "mapped_method_count": 2,
+      "mapped_method_ids": [
+        "OPT-002",
+        "OPT-046"
+      ],
+      "notes": "Exact definitions for LVPA (Mechanism 1) and FPOC (Mechanism 2).",
+      "path": "docs/research/cpu-optimization/original-chatgpt-research.md",
+      "source_id": "SRC-ARCHIVE-CHATGPT",
+      "status": "inspected"
+    },
+    {
+      "branch": "docs/cpu-research-archive-20261225",
+      "mapped_method_count": 0,
+      "mapped_method_ids": [],
+      "notes": "22-page extracted PDF text: 590M->28.2M ops/token, AVX-512 BF16 prototype notes, baseline audit.",
+      "path": "docs/research/cpu-optimization/inference.md",
+      "source_id": "SRC-ARCHIVE-INFERENCE",
+      "status": "inspected"
+    },
+    {
+      "branch": "research/cpu-inference-fpoc-20261224",
+      "mapped_method_count": 2,
+      "mapped_method_ids": [
+        "OPT-002",
+        "OPT-014"
+      ],
+      "notes": "Stage 1 non-mutating FPOC integration & C AVX-512 prototype audit (576-position parity).",
+      "path": "docs/research_intelligence/CPU_INFERENCE_PROGRAMME_20261224.md",
+      "source_id": "SRC-BRANCH-FPOC",
+      "status": "inspected"
+    },
+    {
+      "branch": "research/vincent-frontier-autonomy-state",
+      "mapped_method_count": 1,
+      "mapped_method_ids": [
+        "OPT-044"
+      ],
+      "notes": "Historical SGCA rejected records pointing to research/sgca-specialization-gated-absorption-20261221@11d87fd and research/sgca-mechanism8-20261221@ede983e.",
+      "path": "frontier_state/registry.json (HIST-SGCA-SPEC-REJECTED, HIST-SGCA-MECH8-REJECTED)",
+      "source_id": "SRC-BRANCH-SGCA",
+      "status": "inspected"
+    },
+    {
+      "branch": "main",
+      "mapped_method_count": 2,
+      "mapped_method_ids": [
+        "OPT-001",
+        "OPT-016"
+      ],
+      "notes": "Existing exact BridgeFolder implementation with optional CompiledArtifactStore.",
+      "path": "vincent/neural_fusion/bridge_fold.py",
+      "source_id": "SRC-CODE-BRIDGE-FOLD",
+      "status": "inspected"
+    },
+    {
+      "branch": "main",
+      "mapped_method_count": 8,
+      "mapped_method_ids": [
+        "OPT-024",
+        "OPT-026",
+        "OPT-029",
+        "OPT-040",
+        "OPT-049",
+        "OPT-053",
+        "OPT-054",
+        "OPT-055"
+      ],
+      "notes": "H-001 through H-008+ frontier autonomy hypotheses (null-bypass sparse, KD+nullspace, Muon, symmetry SSL, Int8AdamW, Fourier phase bias, MeZO).",
+      "path": "vincent/frontier_autonomy/hypotheses.py",
+      "source_id": "SRC-CODE-HYPOTHESES",
+      "status": "inspected"
+    },
+    {
+      "branch": "external_private",
+      "mapped_method_count": 0,
+      "mapped_method_ids": [],
+      "notes": "Private V9B checkpoint repository; requires Databricks/owner authorized read-only access for Stage C/F.",
+      "path": "ahmednabeelshah/vincent-checkpoints (private)",
+      "source_id": "SRC-EXTERNAL-CHECKPOINTS",
+      "status": "blocked_no_access"
+    }
+  ],
+  "total_sources_audited": 18
+}
