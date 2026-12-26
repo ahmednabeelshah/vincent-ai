@@ -387,9 +387,13 @@ def _native_optimizer_profile(model):
 def _script_sha256(bridge_dir):
     from pathlib import Path
     here = Path(__file__).resolve()
+    root = Path(__file__).resolve().parents[1]
     paths = [
         here,
         here.with_name("vincent_native_v9b_diagnostics.py"),
+        here.with_name("vincent_native_v9b_continuation.py"),
+        root / "experiments" / "v9b_r3" / "native_factored_optimizer.py",
+        root / "vincent" / "frontier_autonomy" / "cpu_engine.py",
         Path(bridge_dir) / "native_recovery.py",
     ]
     h = hashlib.sha256()
@@ -1443,7 +1447,15 @@ def _arm(kind, model, tokenizer, batches, heldout, prompts, expected, engine_dir
     model.eval()
     original = engine_train.Adam
     learning_rate = 0.02 if kind == "muon" else 0.0003
-    chosen = ReferenceAdam if kind == "adam" else (_Muon if kind == "muon" else _Int8AdamW)
+    if kind == "adam":
+        chosen = ReferenceAdam
+    elif kind == "muon":
+        chosen = _Muon
+    elif kind == "factored":
+        from experiments.v9b_r3.native_factored_optimizer import FactoredRMSAdapter
+        chosen = FactoredRMSAdapter
+    else:
+        chosen = _Int8AdamW
     engine_train.Adam = chosen
     try:
         start = time.perf_counter()
@@ -1599,17 +1611,35 @@ def run_hypothesis(
         del train_rows
         model_ref, tok_ref, _, _ = _restore_fast(checkpoint, engine_dir, bridge_dir)
         graph(model_ref)
+        # Pair every stochastic training operation across baseline and candidate.
+        # Restore is completed before capturing RNG state, so model construction
+        # cannot shift one arm's dropout or other CPU randomness.
+        import random
+        random.seed(seed)
+        np.random.seed(seed & 0xFFFFFFFF)
+        torch.manual_seed(seed)
+        paired_python_rng = random.getstate()
+        paired_numpy_rng = np.random.get_state()
+        paired_torch_rng = torch.random.get_rng_state()
         baseline = _arm("adam", model_ref, tok_ref, batches, heldout, prompts, truths, engine_dir)
         del model_ref, tok_ref
         model_cand, tok_cand, _, _ = _restore_fast(checkpoint, engine_dir, bridge_dir)
         graph(model_cand)
-        candidate_kind = "muon" if kind == "H-004" else "int8"
+        random.setstate(paired_python_rng)
+        np.random.set_state(paired_numpy_rng)
+        torch.random.set_rng_state(paired_torch_rng)
+        candidate_kind = (
+            "muon" if kind == "H-004"
+            else "factored" if kind == "H-004-FACTORED"
+            else "int8"
+        )
         candidate = _arm(candidate_kind, model_cand, tok_cand, batches, heldout,
                          prompts, truths, engine_dir)
         del model_cand, tok_cand
         delta = candidate["exact_correct"] - baseline["exact_correct"]
         seed_result = {
             "seed": seed, "baseline": baseline, "candidate": candidate,
+            "paired_rng": True,
             "exact_delta_pp": round(100.0 * delta / max(baseline["exact_tested"], 1), 4),
             "retention_ce_delta": round(candidate["heldout_ce"] - baseline["heldout_ce"], 6),
         }
@@ -1668,6 +1698,7 @@ def run_hypothesis(
         "candidate_cpu_seconds": round(statistics.mean(r["candidate"]["training_seconds"] for r in results), 4),
         "process_peak_rss_bytes": max(r["candidate"]["process_peak_rss_bytes"] for r in results),
         "finite": all(r["candidate"]["finite"] for r in results),
+        "paired_rng": all(r.get("paired_rng") is True for r in results),
         "checkpoint_writes": 0,
         "seed_count": len(results),
     }
@@ -1675,7 +1706,9 @@ def run_hypothesis(
         r["candidate"]["heldout_ce"] / max(r["baseline"]["heldout_ce"], 1e-12)
         for r in results
     ), 6)
-    if kind == "H-006":
+    if not summary["paired_rng"]:
+        summary["status"] = "REJECTED"
+    elif kind == "H-006":
         ratio = summary["optimizer_state_ratio_vs_fp32_adam"]
         retention_ok = summary["retention_ce_delta_mean"] <= 0.10
         parity_ci = ci[0] >= -1.5 and ci[1] <= 1.5
@@ -1683,6 +1716,23 @@ def run_hypothesis(
                 or abs(mean) > 1.5 or summary["retention_ce_delta_mean"] > 0.25):
             summary["status"] = "REJECTED"
         elif parity_ci and retention_ok:
+            summary["status"] = "ACCEPTED"
+        else:
+            summary["status"] = "INCONCLUSIVE"
+    elif kind == "H-004-FACTORED":
+        ratio = summary["optimizer_state_ratio_vs_fp32_adam"]
+        retention_ok = summary["retention_ce_delta_mean"] <= 0.10
+        # Non-inferiority gate: genuine accuracy improvements remain eligible.
+        parity_ci = ci[0] >= -1.5
+        speed_ratio = summary["candidate_cpu_seconds"] / max(
+            summary["baseline_cpu_seconds_mean"], 1e-9
+        )
+        summary["training_speed_ratio_vs_adam"] = round(speed_ratio, 6)
+        if (not summary["finite"] or not summary["paired_rng"]
+                or ratio > 0.10 or not parity_ci
+                or summary["retention_ce_delta_mean"] > 0.25 or speed_ratio > 1.0):
+            summary["status"] = "REJECTED"
+        elif retention_ok and speed_ratio <= 0.98:
             summary["status"] = "ACCEPTED"
         else:
             summary["status"] = "INCONCLUSIVE"
@@ -1873,26 +1923,29 @@ def main():
         print(json.dumps({"status": "DUPLICATE_PARENT_RUN", "actual_model": False,
                           "parent_run_id": parent_run_id}), flush=True)
         return 0
-    stages = ["H-003", "H-004", "H-006"]
-    index = int(state.get("stage_index", 0))
-    if index >= len(stages):
-        print(json.dumps({"status": "NATIVE_SEQUENCE_COMPLETE", "actual_model": False}))
+    index = state.get("stage_index", 0)
+    from vincent_native_v9b_continuation import (
+        native_stage_to_run, stage_chain_accepted,
+    )
+    stage = native_stage_to_run(state)
+    chain_ok = stage_chain_accepted(state, index) if index > 0 else True
+    if stage is None or (not chain_ok and stage != "H-004-FACTORED"):
+        if index == 4 and chain_ok:
+            print(json.dumps({
+                "status": "NATIVE_SEQUENCE_COMPLETE",
+                "actual_model": False,
+                "completed_stages": index,
+                "checkpoint_writes": 0,
+            }, sort_keys=True), flush=True)
+            return 0
+        print(json.dumps({
+            "status": "PREVIOUS_NATIVE_STAGE_NOT_ACCEPTED",
+            "actual_model": False,
+            "blocked_stage": "H-006" if index in (2, 3) else "UNKNOWN",
+            "completed_stages": index,
+            "checkpoint_writes": 0,
+        }, sort_keys=True), flush=True)
         return 0
-    if index > 0:
-        from vincent_native_v9b_continuation import stage_chain_accepted
-        if not stage_chain_accepted(state, index):
-            if index == 1 and any(r.get("stage") == "H-003" for r in state.get("receipts", []) if isinstance(r, dict)):
-                index = 0
-            else:
-                print(json.dumps({
-                    "status": "PREVIOUS_NATIVE_STAGE_NOT_ACCEPTED",
-                    "actual_model": False,
-                    "blocked_stage": stages[index],
-                    "completed_stages": index,
-                    "checkpoint_writes": 0,
-                }, sort_keys=True), flush=True)
-                return 0
-    stage = stages[index]
     _CURRENT_PHASE = "release_download"
     provenance = download_release(bundle_dir)
     model = tokenizer = None
@@ -1994,7 +2047,16 @@ def main():
         result["checkpoint_writes"] = 0
         result["model_or_data_published"] = False
         result["status"] = str(result["status"])
-        next_index = index + 1 if (stage != "H-003" or result["status"] == "BASELINE_MATCH") else 0
+        if stage == "H-003":
+            next_index = 1 if result["status"] == "BASELINE_MATCH" else 0
+        elif stage == "H-004":
+            next_index = 2
+        elif stage == "H-004-FACTORED":
+            next_index = 3 if result["status"] == "ACCEPTED" else 2
+        elif stage == "H-006":
+            next_index = 4
+        else:
+            raise RuntimeError("unknown_native_stage_transition")
         new_state = {
             "stage_index": next_index,
             "last_parent_run_id": parent_run_id,

@@ -166,5 +166,15 @@ class NativeH003BudgetContractTests(unittest.TestCase):
         self.assertFalse(validate_progress(done, release_id=484448688, panel_sha256="p", script_sha256="s", total_tasks=4))
 
 
+
+    def test_native_optimizer_arms_replay_identical_cpu_rng_streams(self):
+        source = (ROOT / "scripts" / "vincent_native_v9b.py").read_text()
+        self.assertIn("random.seed(seed)", source)
+        self.assertIn("np.random.seed(seed & 0xFFFFFFFF)", source)
+        self.assertIn("paired_torch_rng = torch.random.get_rng_state()", source)
+        self.assertIn("torch.random.set_rng_state(paired_torch_rng)", source)
+        self.assertIn('"paired_rng": all(r.get("paired_rng") is True for r in results)', source)
+        self.assertIn('if not summary["paired_rng"]:', source)
+
 if __name__ == "__main__":
     unittest.main()

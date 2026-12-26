@@ -7,6 +7,7 @@ from scripts.vincent_native_v9b_continuation import (
     PROGRESS_SCHEMA,
     next_action,
     next_stage,
+    native_stage_to_run,
     resumable_h003,
 )
 
@@ -72,11 +73,17 @@ class NativeContinuationTests(unittest.TestCase):
 
     def test_h004_advances_only_after_accepted_finite_three_seed_result(self):
         self.assertEqual(next_stage(self.state(2, "H-004"), "51525093692"), "H-006")
+        self.assertEqual(
+            next_stage(self.state(2, "H-004", status="INCONCLUSIVE"),
+                       "51525093692"),
+            "H-004-FACTORED",
+        )
         for changes in (
-            {"status": "INCONCLUSIVE"},
             {"status": "REJECTED"},
             {"finite": False},
             {"seed_count": 2},
+            {"actual_model": False},
+            {"checkpoint_writes": 1},
         ):
             with self.subTest(changes=changes):
                 self.assertIsNone(next_stage(
@@ -90,7 +97,41 @@ class NativeContinuationTests(unittest.TestCase):
         self.assertIsNone(next_stage(state, "51525093692"))
 
     def test_h006_is_terminal(self):
-        self.assertIsNone(next_stage(self.state(3, "H-006"), "51525093692"))
+        state = {
+            "stage_index": 4,
+            "last_parent_run_id": "51525093692",
+            "receipts": [
+                self.receipt("H-003", "51525093690"),
+                self.receipt("H-004", "51525093691"),
+                self.receipt("H-006", "51525093692"),
+            ],
+        }
+        self.assertIsNone(next_stage(state, "51525093692"))
+
+    def test_factored_retry_requires_accepted_three_seed_native_receipt_before_h006(self):
+        h003 = self.receipt("H-003", "51525093690")
+        h004 = self.receipt("H-004", "51525093691", status="INCONCLUSIVE")
+        accepted = self.receipt("H-004-FACTORED", "51525093692")
+        state = {
+            "stage_index": 3,
+            "last_parent_run_id": "51525093692",
+            "receipts": [h003, h004, accepted],
+        }
+        self.assertEqual(native_stage_to_run(state), "H-006")
+        self.assertEqual(next_stage(state, "51525093692"), "H-006")
+
+        failed = dict(accepted, status="INCONCLUSIVE")
+        state["receipts"][-1] = failed
+        self.assertIsNone(native_stage_to_run(state))
+        self.assertIsNone(next_stage(state, "51525093692"))
+
+    def test_factored_retry_is_one_shot_and_requires_original_h004_inconclusive(self):
+        state = self.state(2, "H-004", status="INCONCLUSIVE")
+        self.assertEqual(native_stage_to_run(state), "H-004-FACTORED")
+        factored = self.receipt("H-004-FACTORED", "51525093692",
+                                status="INCONCLUSIVE")
+        state["receipts"].append(factored)
+        self.assertIsNone(native_stage_to_run(state))
 
     def test_no_receipt_or_stage_zero(self):
         self.assertIsNone(next_stage({"stage_index": 0, "receipts": []}, "51525093692"))
@@ -176,6 +217,92 @@ class NativeContinuationTests(unittest.TestCase):
             now=datetime(2027, 1, 1, 0, 0, tzinfo=timezone.utc),
         ))
 
+
+
+    def test_factored_optimizer_adapter_updates_only_active_parameters(self):
+        import torch
+        from torch import nn
+        from experiments.v9b_r3.native_factored_optimizer import FactoredRMSAdapter
+
+        model = nn.Linear(3, 2, bias=True)
+        optimizer = FactoredRMSAdapter(model, lr=3e-4)
+        weight_before = model.weight.detach().clone()
+        bias_before = model.bias.detach().clone()
+        model.weight.grad = torch.ones_like(model.weight)
+        model.bias.grad = None
+
+        changed = optimizer.step(["weight"], audit=True)
+        self.assertEqual(changed, ["weight"])
+        self.assertFalse(torch.equal(model.weight, weight_before))
+        self.assertTrue(torch.equal(model.bias, bias_before))
+        self.assertIsNone(model.weight.grad)
+        self.assertEqual(optimizer.resident, 20)
+        self.assertEqual(optimizer.max_state, 28)
+        self.assertTrue(torch.isfinite(model.weight).all())
+
+        model.bias.grad = torch.ones_like(model.bias)
+        optimizer.step(["bias"])
+        self.assertFalse(torch.equal(model.bias, bias_before))
+        self.assertEqual(optimizer.resident, 28)
+        optimizer.close()
+        self.assertEqual(optimizer.resident, 0)
+
+
+    def test_factored_retry_progress_is_resumeable_only_for_exact_stage_and_script(self):
+        from scripts.vincent_native_v9b_diagnostics import (
+            HYP_PROGRESS_SCHEMA,
+            validate_hypothesis_progress,
+        )
+        progress = {
+            "schema": HYP_PROGRESS_SCHEMA,
+            "status": "PARTIAL_PROGRESS_SAVED",
+            "stage": "H-004-FACTORED",
+            "release_id": 484448688,
+            "script_sha256": "a" * 64,
+            "tested": 3,
+            "completed_count": 1,
+            "resume_attempts": 0,
+            "results": [{"seed": 261213}],
+            "last_parent_run_id": "51525093692",
+            "model_or_data_published": False,
+            "checkpoint_writes": 0,
+        }
+        self.assertTrue(validate_hypothesis_progress(
+            progress, stage="H-004-FACTORED", release_id=484448688,
+            script_sha256="a" * 64,
+        ))
+        self.assertFalse(validate_hypothesis_progress(
+            progress, stage="H-004", release_id=484448688,
+            script_sha256="a" * 64,
+        ))
+        self.assertFalse(validate_hypothesis_progress(
+            progress, stage="H-004-FACTORED", release_id=484448688,
+            script_sha256="b" * 64,
+        ))
+        for changes in (
+            {"checkpoint_writes": 1},
+            {"model_or_data_published": True},
+            {"tested": 2},
+            {"completed_count": 2},
+            {"last_parent_run_id": "not-a-run"},
+            {"resume_attempts": MAX_RESUME_ATTEMPTS},
+            {"results": [{"seed": 261214}]},
+            {"status": "COMPLETED"},
+        ):
+            corrupted = dict(progress)
+            corrupted.update(changes)
+            with self.subTest(changes=changes):
+                self.assertFalse(validate_hypothesis_progress(
+                    corrupted, stage="H-004-FACTORED", release_id=484448688,
+                    script_sha256="a" * 64,
+                ))
+
+
+    def test_factored_retry_rejects_receipts_not_bound_to_latest_parent(self):
+        state = self.state(2, "H-004", status="INCONCLUSIVE")
+        state["last_parent_run_id"] = "51525093693"
+        self.assertIsNone(native_stage_to_run(state))
+        self.assertIsNone(next_stage(state, "51525093693"))
 
 if __name__ == "__main__":
     unittest.main()

@@ -17,7 +17,7 @@ PROGRESS_PATH = "frontier_state/native_v9b_progress.json"
 PROGRESS_SCHEMA = "vincent-native-v9b-progress-v1"
 HYP_PROGRESS_SCHEMA = "vincent-native-v9b-hyp-progress-v1"
 MAX_RESUME_ATTEMPTS = 12
-STAGES = ("H-003", "H-004", "H-006")
+STAGES = ("H-003", "H-004", "H-004-FACTORED", "H-006")
 RELEASE_ID = 484448688
 ASSET_COUNT = 6
 SEMANTIC_COEFFICIENTS = 617_426_443
@@ -100,19 +100,77 @@ def _receipt_accepted(receipt: dict, expected_stage: str) -> bool:
     )
 
 
+def _latest_receipt(state: dict, stage: str):
+    receipts = state.get("receipts")
+    if not isinstance(receipts, list):
+        return None
+    return next((item for item in reversed(receipts)
+                 if isinstance(item, dict) and item.get("stage") == stage), None)
+
+
 def stage_chain_accepted(state: dict, completed_count: int | None = None) -> bool:
     if not isinstance(state, dict):
         return False
     index = state.get("stage_index") if completed_count is None else completed_count
-    receipts = state.get("receipts")
-    if type(index) is not int or index < 1 or index > len(STAGES):
+    if type(index) is not int or index not in (1, 2, 3, 4):
         return False
-    if not isinstance(receipts, list) or len(receipts) < index:
+    h003 = _latest_receipt(state, "H-003")
+    if not _receipt_accepted(h003, "H-003"):
         return False
-    if not all(isinstance(r, dict) for r in receipts):
-        return False
-    chain = receipts[-index:]
-    return all(_receipt_accepted(item, STAGES[i]) for i, item in enumerate(chain))
+    h004 = _latest_receipt(state, "H-004")
+    h004_factored = _latest_receipt(state, "H-004-FACTORED")
+    accepted_optimizer = (
+        _receipt_accepted(h004, "H-004")
+        or _receipt_accepted(h004_factored, "H-004-FACTORED")
+    )
+    if index == 1:
+        return True
+    if index in (2, 3):
+        return accepted_optimizer
+    h006 = _latest_receipt(state, "H-006")
+    return accepted_optimizer and _receipt_accepted(h006, "H-006")
+
+
+def native_stage_to_run(state: dict | None):
+    """Return the next native stage without weakening provenance or result gates."""
+    if not isinstance(state, dict):
+        return None
+    index = state.get("stage_index")
+    if type(index) is not int:
+        return None
+    if index == 0:
+        return "H-003"
+    h003 = _latest_receipt(state, "H-003")
+    if not _receipt_accepted(h003, "H-003"):
+        return None
+    if index == 1:
+        if str(h003.get("parent_run_id", "")) != str(state.get("last_parent_run_id", "")):
+            return None
+        return "H-004"
+    if index == 2:
+        latest = (state.get("receipts") or [])[-1]
+        if (not isinstance(latest, dict)
+                or not _receipt_integrity_ok(latest)
+                or not str(latest.get("parent_run_id", "")).isdigit()
+                or str(latest.get("parent_run_id", "")) != str(state.get("last_parent_run_id", ""))):
+            return None
+        if latest.get("stage") == "H-004":
+            if _receipt_accepted(latest, "H-004"):
+                return "H-006"
+            if (latest.get("status") == "INCONCLUSIVE"
+                    and latest.get("finite") is True
+                    and latest.get("seed_count") == 3):
+                return "H-004-FACTORED"
+            return None
+        # One bounded alternative is allowed. A failed/inconclusive alternative
+        # is terminal; it cannot recursively create further optimizer trials.
+        return None
+    if index == 3:
+        latest = (state.get("receipts") or [])[-1]
+        if (_receipt_accepted(latest, "H-004-FACTORED")
+                and str(latest.get("parent_run_id", "")) == str(state.get("last_parent_run_id", ""))):
+            return "H-006"
+    return None
 
 
 def next_stage(state: dict | None, parent_run_id: str, *, now: datetime | None = None):
@@ -123,17 +181,12 @@ def next_stage(state: dict | None, parent_run_id: str, *, now: datetime | None =
         return None
     if not isinstance(state, dict) or not parent_run_id.isdigit():
         return None
-    index = state.get("stage_index")
-    if type(index) is not int or index not in (1, 2):
-        return None
     if str(state.get("last_parent_run_id", "")) != parent_run_id:
         return None
-    if not stage_chain_accepted(state, index):
+    latest = (state.get("receipts") or [])[-1] if state.get("receipts") else None
+    if not isinstance(latest, dict) or str(latest.get("parent_run_id", "")) != parent_run_id:
         return None
-    latest = state["receipts"][-1]
-    if str(latest.get("parent_run_id", "")) != parent_run_id:
-        return None
-    return STAGES[index]
+    return native_stage_to_run(state)
 
 
 def resumable_h003(progress: dict | None, parent_run_id: str, *, now: datetime | None = None) -> bool:
@@ -185,7 +238,7 @@ def resumable_hypothesis(
         return False
     if progress.get("status") != "PARTIAL_PROGRESS_SAVED":
         return False
-    if stage not in ("H-004", "H-006") or progress.get("stage") != stage:
+    if stage not in ("H-004", "H-004-FACTORED", "H-006") or progress.get("stage") != stage:
         return False
     if progress.get("release_id") != RELEASE_ID:
         return False

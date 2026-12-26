@@ -536,7 +536,7 @@ def validate_hypothesis_progress(
         return False
     if progress.get("status") != "PARTIAL_PROGRESS_SAVED":
         return False
-    if stage not in ("H-004", "H-006") or progress.get("stage") != stage:
+    if stage not in ("H-004", "H-004-FACTORED", "H-006") or progress.get("stage") != stage:
         return False
     if progress.get("release_id") != release_id:
         return False
@@ -544,9 +544,20 @@ def validate_hypothesis_progress(
         return False
     attempts = progress.get("resume_attempts")
     results = progress.get("results")
+    completed = progress.get("completed_count")
     if type(attempts) is not int or not (0 <= attempts < max_resume_attempts):
         return False
-    if not isinstance(results, list) or not (0 < len(results) < len(HYP_SEEDS)):
+    if type(completed) is not int or not isinstance(results, list):
+        return False
+    if not (0 < len(results) < len(HYP_SEEDS)) or completed != len(results):
+        return False
+    if type(progress.get("tested")) is not int or progress.get("tested") != len(HYP_SEEDS):
+        return False
+    if type(progress.get("checkpoint_writes")) is not int or progress.get("checkpoint_writes") != 0:
+        return False
+    if progress.get("model_or_data_published") is not False:
+        return False
+    if not str(progress.get("last_parent_run_id", "")).isdigit():
         return False
     expected_seeds = list(HYP_SEEDS[: len(results)])
     if [r.get("seed") if isinstance(r, dict) else None for r in results] != expected_seeds:
