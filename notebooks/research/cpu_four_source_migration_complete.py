@@ -26,6 +26,8 @@ import array
 import copy
 import hashlib
 import json
+import io
+from http.client import IncompleteRead
 import math
 import os
 import re
@@ -100,6 +102,58 @@ _SHARD_RE = re.compile(r"^[A-Za-z0-9._-]+(?:-[0-9]{5}-of-[0-9]{5})?\.safetensors
 _MAX_INDEX_BYTES = 32 * 1024 * 1024
 _MAX_HEADER_BYTES = 16 * 1024 * 1024
 _MAX_SCALE_BYTES = 32 * 1024 * 1024
+
+# Verified HF paths_info sizes at the immutable approved revisions (2026-12-26).
+_PINNED_INDEX_BYTES = {
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214": 7_470_294,
+    "zai-org/GLM-5.3": 11_359_251,
+    "moonshotai/Kimi-K3.1-Pro": 59_776_878,
+    "Qwen/Qwen4-35B-A3B": 150_088,
+}
+_READ_CHUNK_BYTES = 1024 * 1024
+
+
+class DownloadBudgetExceeded(RuntimeError):
+    """The per-invocation cumulative response-body budget cannot admit more bytes."""
+
+
+def _check_http_headers(status, hdrs, url, *, max_bytes, expected_status, expected_size, expected_range):
+    if status != expected_status:
+        raise ValueError(f"Unexpected HTTP {status}, expected {expected_status} for {url}")
+    enc = hdrs.get("content-encoding", "identity").lower().strip()
+    if enc not in ("", "identity"):
+        raise ValueError(f"Disallowed Content-Encoding {enc!r} for {url}")
+    if expected_range is not None:
+        start, end = expected_range
+        match = re.fullmatch(rf"bytes {start}-{end}/(\d+)", hdrs.get("content-range", ""))
+        if match is None or int(match.group(1)) <= end:
+            raise ValueError(f"Strict Content-Range rejected for {url}")
+    length = hdrs.get("content-length")
+    if length is None:
+        return None
+    if not re.fullmatch(r"[0-9]+", length):
+        raise ValueError(f"Invalid Content-Length for {url}")
+    length = int(length)
+    if length > max_bytes or (expected_size is not None and length != expected_size):
+        raise ValueError(f"Response length {length} outside pinned/bounded limit for {url}")
+    return length
+
+
+def _write_index_cache(path, raw):
+    # Write the full pinned index (not an unverified transformed weight_map).
+    # Atomic same-directory replacement; old cache format is deliberately ignored.
+    fd, tmp = tempfile.mkstemp(prefix=".index-", dir=path.parent)
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(raw)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
 
 # Live-verified exact-shape anchor mappings (Databricks CPU run 982547185716019).
 VERIFIED_ANCHORS: dict[tuple[int, int], tuple[str, list[tuple[str, str, int | None, int | None]]]] = {
@@ -480,95 +534,137 @@ class StrictHFExtractor:
             raise PermissionError(f"Unpinned revision for {repo}: {rev} != {expected}")
         return f"https://huggingface.co/{repo}/resolve/{rev}/"
 
-    def _reserve(self, repo: str, nbytes: int) -> None:
-        if nbytes <= 0:
-            raise ValueError(f"Invalid byte reservation: {nbytes}")
-        if self.used_bytes + nbytes > self.budget_bytes:
-            raise RuntimeError(f"Download byte budget exceeded: {self.used_bytes + nbytes} > {self.budget_bytes}")
+    def _remaining(self):
+        return self.budget_bytes - self.used_bytes
+
+    def _charge(self, repo, nbytes):
+        if nbytes < 0 or nbytes > self._remaining():
+            raise DownloadBudgetExceeded(f"Download budget cannot admit {nbytes} more bytes for {repo}")
         self.used_bytes += nbytes
-        self.requests += 1
         self.per_repo_bytes[repo] = self.per_repo_bytes.get(repo, 0) + nbytes
 
-    def _http_get(self, url: str, headers: dict[str, str], *, max_bytes: int) -> tuple[int, dict[str, str], bytes]:
+    def _http_get(self, repo, url, headers, *, max_bytes, expected_status, expected_size=None, expected_range=None):
+        """Read response bodies in <=1 MiB chunks and account for every consumed byte.
+        No full shard fallback: status/range/encoding/length are checked before reading.
+        Failed attempts retain their already-consumed bytes against the same budget.
+        """
+        if not (0 < max_bytes):
+            raise ValueError(f"Invalid response bound for {url}")
+        def admit():
+            if self._remaining() <= 0 or (expected_size is not None and expected_size > self._remaining()):
+                raise DownloadBudgetExceeded(f"Download budget exhausted before {url}; remaining={self._remaining()}")
+        admit()
         if self._fetcher is not None:
+            # Injected fixture transport returns a complete in-memory body; real HTTP
+            # always uses the incremental reader below.
+            self.requests += 1
             status, hdrs, raw = self._fetcher(url, headers, self.timeout)
+            self._charge(repo, len(raw))
             norm = {k.lower(): v for k, v in hdrs.items()}
-            enc = norm.get("content-encoding", "identity").lower().strip()
-            if enc not in ("", "identity"):
-                raise ValueError(f"Disallowed Content-Encoding '{enc}' for {url}")
-            if len(raw) > max_bytes:
-                raise ValueError(f"Response exceeds bounded limit ({len(raw)} > {max_bytes})")
+            declared = _check_http_headers(status, norm, url, max_bytes=max_bytes,
+                expected_status=expected_status, expected_size=expected_size, expected_range=expected_range)
+            if len(raw) > max_bytes or (expected_size is not None and len(raw) != expected_size) or (declared is not None and len(raw) != declared):
+                raise ValueError(f"Response exceeds or mismatches bounded length for {url}")
             return status, norm, raw
-        last_err: Exception | None = None
+
+        last_err = None
         for attempt in range(self.max_retries):
+            admit()
+            self.requests += 1
             try:
                 with urlopen(Request(url, headers=headers), timeout=self.timeout) as resp:
                     norm = {k.lower(): v for k, v in resp.headers.items()}
-                    enc = norm.get("content-encoding", "identity").lower().strip()
-                    if enc not in ("", "identity"):
-                        raise ValueError(f"Disallowed Content-Encoding '{enc}' for {url}")
-                    raw = resp.read(max_bytes + 1)
-                    if len(raw) > max_bytes:
-                        raise ValueError(f"Response exceeds bounded limit (>{max_bytes})")
-                    return resp.status, norm, raw
+                    declared = _check_http_headers(resp.status, norm, url, max_bytes=max_bytes,
+                        expected_status=expected_status, expected_size=expected_size, expected_range=expected_range)
+                    if declared is not None and declared > self._remaining():
+                        raise DownloadBudgetExceeded(f"Response length exceeds remaining download budget for {url}")
+                    body = io.BytesIO()
+                    count = 0
+                    # HTTPResponse enforces Content-Length framing. Without it,
+                    # require EOF before accepting, including at the pinned limit.
+                    while declared is None or count < declared:
+                        bound = min(max_bytes - count, self._remaining())
+                        if bound <= 0:
+                            if declared is None and count == max_bytes and self._remaining() > 0:
+                                probe = resp.read(1)
+                                self._charge(repo, len(probe))
+                                if probe:
+                                    raise ValueError(f"Response exceeds bounded limit for {url}")
+                                break
+                            raise DownloadBudgetExceeded(f"Response incomplete at download bound for {url}")
+                        n = min(_READ_CHUNK_BYTES, bound, declared - count if declared is not None else bound)
+                        try:
+                            chunk = resp.read(n)
+                        except IncompleteRead as exc:
+                            self._charge(repo, len(exc.partial))
+                            raise OSError(f"Incomplete response for {url}") from exc
+                        self._charge(repo, len(chunk))
+                        if len(chunk) > n:
+                            raise ValueError(f"Transport returned oversized chunk for {url}")
+                        if not chunk:
+                            break
+                        body.write(chunk)
+                        count += len(chunk)
+                    if (declared is not None and count != declared) or (expected_size is not None and count != expected_size):
+                        raise ValueError(f"Truncated or mismatched response for {url}: {count} bytes")
+                    return resp.status, norm, body.getvalue()
             except HTTPError as exc:
-                if exc.code in (429, 500, 502, 503, 504) and attempt + 1 < self.max_retries:
-                    last_err = exc
-                    time.sleep(min(2.0 ** attempt, 8.0))
-                    continue
-                raise
+                exc.close()
+                if exc.code not in (429, 500, 502, 503, 504) or attempt + 1 >= self.max_retries:
+                    raise
+                last_err = exc
             except (URLError, TimeoutError, OSError) as exc:
                 last_err = exc
-                if attempt + 1 < self.max_retries:
-                    time.sleep(min(2.0 ** attempt, 8.0))
-                    continue
-                raise
+                if attempt + 1 >= self.max_retries:
+                    raise
+            time.sleep(min(2.0 ** attempt, 8.0))
         raise RuntimeError(f"Exhausted retries for {url}: {last_err}")
 
-    def fetch_index(self, repo: str, rev: str) -> dict[str, str]:
+    def fetch_index(self, repo, rev):
         base = self._base_url(repo, rev)
         ck = (repo, rev)
         if ck in self._index_cache:
             return self._index_cache[ck]
-        cfile = None
+        pinned_size = _PINNED_INDEX_BYTES[repo]
+        expected_size = pinned_size if self._fetcher is None else None
+        max_bytes = pinned_size if self._fetcher is None else max(_MAX_INDEX_BYTES, pinned_size)
+        url = base + "model.safetensors.index.json"
+        cache_file = None
         if self.cache_dir:
-            cfile = self.cache_dir / f"{repo.replace('/', '__')}_{rev[:12]}_index.json"
-            if cfile.is_file():
-                wm = json.loads(cfile.read_text(encoding="utf-8"))
-                self._index_cache[ck] = wm
-                self.cache_hits += 1
-                return wm
-        status, _, raw = self._http_get(
-            base + "model.safetensors.index.json",
-            {"Accept-Encoding": "identity"},
-            max_bytes=_MAX_INDEX_BYTES,
-        )
-        if status != 200:
-            raise ValueError(f"Unexpected index HTTP status {status} for {repo}@{rev}")
-        wm = json.loads(raw)["weight_map"]
+            cache_file = self.cache_dir / f"{repo.replace('/', '__')}_{rev}_raw_v2.json"
+        if cache_file is not None and cache_file.exists():
+            if cache_file.is_symlink() or cache_file.stat().st_size > max_bytes or (expected_size is not None and cache_file.stat().st_size != expected_size):
+                raise ValueError(f"Invalid cached pinned index for {repo}@{rev}")
+            receipt = cache_file.with_suffix(".sha256")
+            if receipt.is_symlink() or not receipt.is_file() or receipt.stat().st_size != 64:
+                raise ValueError(f"Missing cached index integrity receipt for {repo}@{rev}")
+            raw = cache_file.read_bytes()
+            if sha256_bytes(raw) != receipt.read_text(encoding="ascii"):
+                raise ValueError(f"Cached index SHA-256 mismatch for {repo}@{rev}")
+            self.cache_hits += 1
+        else:
+            _, _, raw = self._http_get(repo, url, {"Accept-Encoding": "identity"},
+                max_bytes=max_bytes, expected_status=200, expected_size=expected_size)
+        try:
+            wm = json.loads(raw)["weight_map"]
+        except (ValueError, KeyError, TypeError) as exc:
+            raise ValueError(f"Invalid index JSON in {url}") from exc
+        if not isinstance(wm, dict) or (self._fetcher is None and not wm) or any(not isinstance(k, str) or not isinstance(v, str) or not _SHARD_RE.fullmatch(v) for k, v in wm.items()):
+            raise ValueError(f"Invalid weight_map in {url}")
+        if cache_file is not None and not cache_file.exists():
+            _write_index_cache(cache_file, raw)
+            _write_index_cache(cache_file.with_suffix(".sha256"), sha256_bytes(raw).encode("ascii"))
         self._index_cache[ck] = wm
-        if cfile:
-            atomic_write_json(cfile, wm)
         return wm
 
-    def fetch_range(self, repo: str, rev: str, shard: str, start: int, size: int) -> bytes:
+    def fetch_range(self, repo, rev, shard, start, size):
         base = self._base_url(repo, rev)
-        if not _SHARD_RE.fullmatch(shard):
-            raise ValueError(f"Unsafe shard filename: {shard}")
-        self._reserve(repo, size)
+        if not _SHARD_RE.fullmatch(shard) or start < 0 or size <= 0:
+            raise ValueError(f"Unsafe shard or range: {shard} {start} {size}")
         end = start + size - 1
-        status, hdrs, raw = self._http_get(
-            base + shard,
+        _, _, raw = self._http_get(repo, base + shard,
             {"Range": f"bytes={start}-{end}", "Accept-Encoding": "identity"},
-            max_bytes=size,
-        )
-        if status != 206:
-            raise ValueError(f"Strict HTTP 206 rejected ({status}) for {repo}/{shard}")
-        cr = hdrs.get("content-range", "")
-        if not re.fullmatch(rf"bytes {start}-{end}/\d+", cr):
-            raise ValueError(f"Strict Content-Range rejected '{cr}' for {repo}/{shard}")
-        if len(raw) != size:
-            raise ValueError(f"Range byte length mismatch: {len(raw)} != {size}")
+            max_bytes=size, expected_status=206, expected_size=size, expected_range=(start,end))
         return raw
 
     def fetch_header(self, repo: str, rev: str, shard: str) -> tuple[int, dict[str, Any]]:
@@ -1380,7 +1476,16 @@ def run_migration(
         cache_dir=stage_dir / "_hf_cache",
         fetcher=fetcher,
     )
-    remote_indices = {r: extractor.fetch_index(r, rev) for r, rev in APPROVED_SOURCES.items()}
+    try:
+        remote_indices = {r: extractor.fetch_index(r, rev) for r, rev in APPROVED_SOURCES.items()}
+    except Exception as exc:
+        # Do not overwrite a previous stage receipt on a failed index fetch.
+        # Report bytes consumed in successful, failed and retried responses.
+        return {"status": "STAGE_INDEX_DOWNLOAD_HOLD", "errors": [{"errors": [f"{type(exc).__name__}: {exc}"]}],
+                "bytes_downloaded": extractor.used_bytes, "byte_budget": byte_budget,
+                "http_requests": extractor.requests, "per_repo_bytes": extractor.per_repo_bytes,
+                "original_checkpoint_writes": 0, "promoted": False}
+
     lcache: dict[Path, tuple[int, dict[str, Any]]] = {}
 
     slot_receipts: list[dict[str, Any]] = []
@@ -1390,6 +1495,7 @@ def run_migration(
     preserved_coeffs = 0
     total_slots = 0
     processed_this_run = 0
+    budget_exhausted = False
     total_expansions = 0
     old_exp = parent_cfg.get("peer_expansion", {})
 
@@ -1434,7 +1540,7 @@ def run_migration(
                     slot_receipts.append(prev)
                     continue
 
-            if max_slots is not None and processed_this_run >= max_slots:
+            if budget_exhausted or (max_slots is not None and processed_this_run >= max_slots):
                 slot_receipts.append({
                     "slot_id": sid, "layer": l_idx, "slot": s_idx, "action": "REPLACE",
                     "original_repo": orig_repo, "target_repo": target_repo, "target_revision": target_rev,
@@ -1475,6 +1581,8 @@ def run_migration(
                         for cand in _candidate_keys(wm, is_1d_norm=is_1d, prefer_layer=l_idx * 11 + s_idx * 3 + t_idx)[:64]:
                             try:
                                 rsh, rdt = extractor.resolve_remote_shape_dtype(target_repo, target_rev, cand)
+                            except DownloadBudgetExceeded:
+                                raise
                             except Exception:
                                 continue
                             if is_1d:
@@ -1545,8 +1653,20 @@ def run_migration(
                             "col_start": cs, "col_count": cc, "source_raw_sha256": raw_hashes,
                             "is_anchor": is_anchor,
                         }
+                except DownloadBudgetExceeded:
+                    budget_exhausted = True
+                    break
                 except Exception as exc:
                     slot_errs.append(f"{t['key']}: {type(exc).__name__}: {exc}")
+
+            if budget_exhausted:
+                allocator = DisjointSliceAllocator.from_dict(reservation_snapshot)
+                slot_receipts.append({
+                    "slot_id": sid, "layer": l_idx, "slot": s_idx, "action": "REPLACE",
+                    "original_repo": orig_repo, "target_repo": target_repo, "target_revision": target_rev,
+                    "status": "PENDING_NEXT_JOB", "reason": "DOWNLOAD_BUDGET_EXHAUSTED",
+                })
+                continue
 
             if not targets or slot_errs:
                 allocator = DisjointSliceAllocator.from_dict(reservation_snapshot)
@@ -1595,6 +1715,7 @@ def run_migration(
         "preserved_coefficients": preserved_coeffs,
         "bytes_downloaded": extractor.used_bytes,
         "byte_budget": byte_budget,
+        "budget_exhausted": budget_exhausted,
         "http_requests": extractor.requests,
         "cache_hits": extractor.cache_hits,
         "per_repo_bytes": extractor.per_repo_bytes,
