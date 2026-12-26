@@ -45,6 +45,9 @@ CANDIDATE_SHA256 = "55b00b1b17d6c2a81502cac80b7bd6e61b7c3a52328ad63b7a1ffc2bf641
 PARENT_PATH = Path("/Volumes/workspace/default/vincent_parent_readonly/native_sampled_recovery_v9b")
 CANDIDATE_PATH = Path("/Volumes/workspace/default/vincent_checkpoint_sync/candidate-four-source-pr146-cbecca1")
 INPUT_PATH = PARENT_PATH.parent / "native_unification_inputs_v2"
+CPU_RUNNER_UUID = "25bdd244-46f5-4d44-a661-d040d7624235"
+DEDICATED_WRITER_UUID = "18be4dba-8724-4a92-aae1-461d83bb3e1b"
+AUTHORIZED_READERS = frozenset({CPU_RUNNER_UUID, DEDICATED_WRITER_UUID})
 PANEL_SHA256 = "99a721b9441baa50dd880fc54cacaaeb18b968a3fa87053931467e31e60b91ec"
 APPROVED_SOURCES: dict[str, str] = {
     "deepseek-ai/DeepSeek-V4.1-Flash-1214": "8108c1f477ea07125394e8be834696f6f9b13cfe",
@@ -464,13 +467,45 @@ def _emit(payload: dict[str, Any]) -> None:
         print(text)
 
 
+def verified_runtime_principal(session) -> str:
+    if session is None:
+        raise RuntimeError("Missing Databricks SQL session")
+    rows = session.sql("SELECT current_user() AS principal").collect()
+    if len(rows) != 1:
+        raise PermissionError("Ambiguous runtime identity")
+    principal = str(rows[0]["principal"]).casefold()
+    if principal not in AUTHORIZED_READERS:
+        raise PermissionError("Runtime principal not authorized")
+    return principal
+
+
+def failure_receipt(stage: str, exc: Exception, principal: str | None) -> dict[str, Any]:
+    # The MCP's bounded quality-report schema exposes stopped_reason and
+    # quality_gate.failed; failed_stage alone is not visible remotely.
+    reason = stage + ":" + type(exc).__name__
+    return {"status": "FOUR_SOURCE_BENCHMARK_HOLD", "verdict": "HOLD",
+            "stopped_reason": reason, "failed_stage": stage, "error_class": type(exc).__name__,
+            "runtime_principal_uuid": principal, "execution_device": "cpu",
+            "quality_gate": {"status": "HOLD", "failed": [reason]},
+            "original_checkpoint_writes": 0, "promoted": False,
+            "promotion_allowed": False, "quality_claim_allowed": False}
+
+
 def _main() -> None:
     """Reviewed fixed candidate; reject missing inputs and never promote."""
-    stage = "CHECKPOINT_IDENTITY"
+    stage = "RUNTIME_IDENTITY"
     start = time.monotonic()
+    principal = None
     try:
+        session = globals().get("spark")
+        if session is None:
+            from pyspark.sql import SparkSession
+            session = SparkSession.getActiveSession()
+        principal = verified_runtime_principal(session)
+        stage = "PARENT_MANIFEST_READ"
         if _sha256_file(PARENT_PATH / "provenance_manifest.json") != PARENT_SHA256:
             raise ValueError("Parent identity mismatch")
+        stage = "CANDIDATE_MANIFEST_READ"
         if _sha256_file(CANDIDATE_PATH / "provenance_manifest.json") != CANDIDATE_SHA256:
             raise ValueError("Candidate identity mismatch")
         stage = "CPU_DEPENDENCIES"
@@ -491,8 +526,11 @@ def _main() -> None:
         from vincent.neural_fusion.paired_checkpoint_eval import build_panels, fresh_tasks
         from vincent.neural_fusion.vincent_native.training_and_datasets import load_verified_trading_corpus, load_pinned_validation
         from vincent.neural_fusion.build_trading_corpus import normalized
+        stage = "PINNED_CORPUS_READ"
         train, _ = load_verified_trading_corpus(INPUT_PATH / "corpus")
+        stage = "PINNED_VALIDATION_READ"
         val, _ = load_pinned_validation(INPUT_PATH / "validation")
+        stage = "PANEL_IDENTITY"
         historical, evidence = build_panels(train, val)
         if len(historical) != 176 or evidence["task_sha256"] != PANEL_SHA256:
             raise ValueError("Historical panel identity mismatch")
@@ -513,13 +551,11 @@ def _main() -> None:
         verify_checkpoint_integrity(PARENT_PATH, expected_manifest_sha=PARENT_SHA256)
         verify_checkpoint_integrity(CANDIDATE_PATH, expected_manifest_sha=CANDIDATE_SHA256)
         result.update(cpu_threads=threads, execution_device="cpu", checkpoint_readback=True,
+                      runtime_principal_uuid=principal, verdict="BENCHMARK_COMPLETED_UNPROMOTED",
                       promotion_allowed=False, quality_claim_allowed=False,
                       wall_seconds=round(time.monotonic()-start, 3))
     except Exception as exc:
-        result = {"status": "FOUR_SOURCE_BENCHMARK_HOLD", "failed_stage": stage,
-                  "error_class": type(exc).__name__, "execution_device": "cpu",
-                  "original_checkpoint_writes": 0, "promoted": False,
-                  "promotion_allowed": False, "quality_claim_allowed": False}
+        result = failure_receipt(stage, exc, principal)
     _emit(result)
 
 
