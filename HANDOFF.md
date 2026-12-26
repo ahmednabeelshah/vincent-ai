@@ -1,3 +1,23 @@
+## 2026-12-26: V6 ZERO-FORGETTING breakthrough (run 52003454702 SUCCESS: 30/30 PASS, 0 forgetting across all 5 seeds, +4.02pp unseen independent)
+
+Branch: `research/native-frontier-continuous-learning-20261226`, commit `60d4e4d`, PR #149 (open, no auto-merge). All 3 workflows **SUCCESS**: [52003454702](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/52003454702) (V6, `6m18s`), `52003454535` (V5), `52003454531` (reviewed CI). Databricks storage only (`databricks_compute_used: false`, `gpu_used: false`, `cost_inr: 0`, `promotion_allowed: false`).
+
+- **Why V5 PCGrad had `0.0` conflicts:** Aggregate retention CE was dominated by high-loss *wrong* tokens, masking direct conflict with individual already-correct retention tokens. Switching to **per-token margin hinge + adaptive KL on the `351` protected retention tokens** (`ref_margins_prot`, `ref_probs_prot`) raised conflict resolution from `0.0..1.0` to **`57.0..59.6 / 64` steps** and completely eliminated forgetting.
+- **Expanded MIT 8-domain disjoint 5-seed study** (`data/samples/ws_data_sample.jsonl`, `6 train + 3 dev + 3 ret + 3 ind` per domain, `panel_sha256: 43bd4d433b9fc33e822d9ea8eed347c5ebb72c2faf8f823e04582b2f388edca8`, `28,108,800` hypothesis space, `parity_max_abs_err: 0.0`):
+  - `baseline_lr0.001`: `0/5 PASS`, `100` forgotten, `KL: 0.2849`, `min_margin: -2.4050` (`HOLD`).
+  - `pcgrad_replay_lr0.001`: `0/5 PASS`, `117` forgotten, `KL: 0.3886`, `min_margin: -2.3518` (`HOLD`).
+  - `token_margin_kl_lr0.0002`: **`5/5 PASS`**, **`0` forgotten**, `margins: 1.0`, `KL: 0.0058`, `+0.0048` dev acc (`READY_FOR_INDEPENDENT_VALIDATION`).
+  - `token_margin_kl_lr0.0005`: **`5/5 PASS`**, **`0` forgotten**, `margins: 1.0`, `KL: 0.0163`, `+0.0097` dev acc (`READY_FOR_INDEPENDENT_VALIDATION`).
+  - `token_margin_kl_lr0.001` (**winner**): **`5/5 PASS`**, **`0` forgotten**, `margins: 1.0`, **`KL: 0.0307` (9.3x lower than baseline)**, `min_margin: +0.0579`, **`+0.0242` dev acc (`CI95 [+0.0229,+0.0254]`, `d=24.41`)**, `READY_FOR_INDEPENDENT_VALIDATION`.
+  - `trust_region_zero_forget_lr0.001`: **`5/5 PASS`**, **`0` forgotten**, `margins: 1.0`, `rollbacks: 0.2` (caught and rolled back a real flip in-flight), `KL: 0.0265`.
+- **Unseen `independent` validation (`token_margin_kl_lr0.001`):** **`+0.040188` (`+4.02pp`) acc delta**, **`ce: 6.9798 -> 5.6839` (`-1.2959` nats)**, **`forgetting: 0`**, **`margins_preserved: 1.0`**, **`min_margin_after: +0.2161`**, **`token_kl: 0.0300`**. Isolated delta persisted privately to `_native_frontier_candidates/gh_v6_52003454702`.
+- **4-scope native benchmarks (`73,586,059/73,586,059` trainable at load & after save, `543,840,384` frozen untouched, `peak_rss: 7,200.1 MB`):**
+  - Tier 1 `head` (cached, 64 steps): `99,456` params, `0.3252s` (**`2,767.9`/15m exec**), `forgetting: 0`.
+  - Tier 2a `routing_scales` (2 steps): `103,123` params (`88/88` nonzero grad & changed), `48.210s` (`18.7`/15m exec).
+  - Tier 2b `fusion_blocks` (2 steps): `73,313,363` params (`337/337` nonzero grad & changed), `50.173s` (`17.9`/15m exec).
+  - Tier 3 `all_trainable` (2 steps): `73,586,059` params (`395/395` nonzero grad & changed), `47.616s` (`18.9`/15m exec).
+- **Next:** Ready for owner-approved merge of PR #149 to activate the 15-minute `schedule` cron (`VINCENT_GITHUB_NATIVE_V6_ENABLED=true`).
+
 ## 2026-12-26: V5 full 73.59M trainability, 3-tier progressive unfreezing & PCGrad sweep (run 51999968568 SUCCESS)
 
 Branch: `research/native-frontier-continuous-learning-20261226`, commit `740888b`, PR #149 (open, no auto-merge). All 4 workflows **SUCCESS**: [51999968568](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51999968568) (V5, `4m18s`), `51999968618` (V4), `51999968461` (cycle), `51999968447` (reviewed CI). Databricks storage only (`databricks_compute_used: false`, `gpu_used: false`, `cost_inr: 0`, `promotion_allowed: false`).
