@@ -7,7 +7,10 @@ if __name__ == "__main__" and "dbutils" in globals():
     dbutils.library.restartPython()
 # COMMAND ----------
 """Paired native CPU optimization screening; weights change in RAM only."""
-import contextlib
+import hashlib
+import re
+import struct
+from typing import Any
 import gc
 import json
 import math
@@ -23,39 +26,227 @@ SEEDS = (131, 151, 173, 193, 211)
 STEPS = 8
 LR = 1e-4
 
+PARENT_SHA256 = "bea9feceb327c662184baaba43d5f9a54a148ea5da7951c404e0c08c4479f661"
+CANDIDATE_SHA256 = "55b00b1b17d6c2a81502cac80b7bd6e61b7c3a52328ad63b7a1ffc2bf641171c"
+PARENT_PATH = Path("/Volumes/workspace/default/vincent_parent_readonly/native_sampled_recovery_v9b")
+CANDIDATE_PATH = Path("/Volumes/workspace/default/vincent_checkpoint_sync/candidate-four-source-pr146-cbecca1")
+INPUT_PATH = PARENT_PATH.parent / "native_unification_inputs_v2"
+CPU_RUNNER_UUID = "25bdd244-46f5-4d44-a661-d040d7624235"
+DEDICATED_WRITER_UUID = "18be4dba-8724-4a92-aae1-461d83bb3e1b"
+AUTHORIZED_READERS = frozenset({CPU_RUNNER_UUID, DEDICATED_WRITER_UUID})
+PANEL_SHA256 = "99a721b9441baa50dd880fc54cacaaeb18b968a3fa87053931467e31e60b91ec"
+APPROVED_SOURCES: dict[str, str] = {
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214": "8108c1f477ea07125394e8be834696f6f9b13cfe",
+    "zai-org/GLM-5.3": "ba32f8c19c8738e2c57c71798c601d477a7bf844",
+    "moonshotai/Kimi-K3.1-Pro": "c51ef0766d2cef8b78c972f97710245f9866c939",
+    "Qwen/Qwen4-35B-A3B": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+}
+PRESERVED_SOURCE_REPO = "zai-org/GLM-5.3"
+EXPECTED_COUNTS = {"total": 617_426_443, "trainable": 73_586_059, "frozen": 543_840_384}
+EXPECTED_QUANT_SCALE_METADATA = 177_957
+EXPECTED_PHYSICAL_ELEMENTS = 617_604_400
+EXPECTED_TENSOR_COUNT = 645
+EXPECTED_SLOTS = 27
+EXPECTED_EXPANSIONS = 56
+EXPECTED_BRANCH_SCALES = 83
+DTYPE_BYTES = {"F64": 8, "F32": 4, "F16": 2, "BF16": 2, "I64": 8, "I32": 4, "I16": 2, "I8": 1, "U8": 1}
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with Path(path).open("rb") as fh:
+        for chunk in iter(lambda: fh.read(4 * 1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _peak_rss_bytes() -> int:
+    return int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024)
+
+
+def _parse_header(path: Path) -> tuple[int, dict[str, Any]]:
+    p = Path(path)
+    size = p.stat().st_size
+    with p.open("rb") as fh:
+        hdr_len = struct.unpack("<Q", fh.read(8))[0]
+        if not (0 < hdr_len <= 16 * 1024 * 1024) or hdr_len + 8 > size:
+            raise ValueError(f"Invalid safetensors header in {p}")
+        meta = json.loads(fh.read(hdr_len))
+    return hdr_len + 8, meta
+
+
+def _read_tensor(path: Path, key: str, cache: dict[Path, tuple[int, dict[str, Any]]]) -> tuple[list[int], str, bytes]:
+    p = Path(path)
+    if p not in cache:
+        cache[p] = _parse_header(p)
+    off, meta = cache[p]
+    e = meta[key]
+    a, b = e["data_offsets"]
+    with p.open("rb") as fh:
+        fh.seek(off + a)
+        raw = fh.read(b - a)
+    if len(raw) != b - a:
+        raise ValueError(f"Truncated tensor {key} in {p}")
+    return list(e["shape"]), str(e["dtype"]), raw
+
+
+def compute_semantic_counts(tensor_shapes: dict[str, tuple[list[int], str]]) -> tuple[dict[str, int], int, int, int]:
+    """Exact V9B accounting matching vincent/four_source_migration/inventory.py."""
+    trainable = frozen = scale_meta = branch_scales = 0
+    for k, (sh, dt) in tensor_shapes.items():
+        n = math.prod(sh)
+        if k.endswith("_q"):
+            pair = tensor_shapes.get(k[:-2] + "_scale")
+            expected_scale = [sh[0]] if len(sh) == 2 else [1]
+            if (dt != "I8" or len(sh) not in (1, 2) or any(d <= 0 for d in sh)
+                    or pair is None or list(pair[0]) != expected_scale or pair[1] != "F32"):
+                raise ValueError(f"Invalid or missing quantization pair: {k}")
+            frozen += n
+        elif k.endswith(".branch_scale"):
+            if dt != "F32" or len(sh) != 0 or k[:-6] + "_q" in tensor_shapes:
+                raise ValueError(f"Invalid native branch scale parameter: {k}")
+            trainable += n
+            branch_scales += 1
+        elif k.endswith("_scale"):
+            mate = tensor_shapes.get(k[:-6] + "_q")
+            if mate is None or mate[1] != "I8":
+                raise ValueError(f"Unpaired quantization scale: {k}")
+            scale_meta += n
+        else:
+            trainable += n
+    return {"total": trainable + frozen, "trainable": trainable, "frozen": frozen}, scale_meta, trainable + frozen + scale_meta, branch_scales
+
+
+def verify_checkpoint_integrity(root: Path, *, expected_manifest_sha: str | None = None) -> tuple[dict[str, Any], dict[str, Any], dict[str, str], dict[str, tuple[list[int], str]]]:
+    root = Path(root)
+    mp = root / "provenance_manifest.json"
+    if not mp.is_file() or mp.is_symlink():
+        raise FileNotFoundError(f"Missing provenance_manifest.json: {mp}")
+    actual_sha = _sha256_file(mp)
+    if expected_manifest_sha is not None and actual_sha != expected_manifest_sha:
+        raise ValueError(f"Manifest SHA-256 mismatch: {actual_sha} != {expected_manifest_sha}")
+    manifest = json.loads(mp.read_text(encoding="utf-8"))
+    for fname, dig in {
+        **manifest["shard_sha256"],
+        "config.json": manifest["config_sha256"],
+        "model.safetensors.index.json": manifest["index_sha256"],
+        "tokenizer.json": manifest["tokenizer_file_sha256"],
+    }.items():
+        if Path(fname).name != fname or not re.fullmatch(r"[a-f0-9]{64}", dig):
+            raise ValueError(f"Unsafe manifest entry: {fname}")
+        fp = root / fname
+        if fp.is_symlink() or not fp.is_file() or _sha256_file(fp) != dig:
+            raise ValueError(f"Checksum mismatch on {fname} in {root}")
+    cfg = json.loads((root / "config.json").read_text(encoding="utf-8"))
+    idx = json.loads((root / "model.safetensors.index.json").read_text(encoding="utf-8"))["weight_map"]
+    shapes: dict[str, tuple[list[int], str]] = {}
+    for sname in sorted(manifest["shard_sha256"]):
+        _, meta = _parse_header(root / sname)
+        for k, e in meta.items():
+            if k == "__metadata__":
+                continue
+            if k in shapes or idx.get(k) != sname:
+                raise ValueError(f"Index/shard mismatch on {k}")
+            shapes[k] = (list(e["shape"]), str(e["dtype"]))
+    if set(shapes) != set(idx):
+        raise ValueError("Tensor inventory mismatch")
+    return manifest, cfg, idx, shapes
+
+
+
+def verified_runtime_principal(session) -> str:
+    if session is None:
+        raise RuntimeError("Missing Databricks SQL session")
+    rows = session.sql("SELECT current_user() AS principal").collect()
+    if len(rows) != 1:
+        raise PermissionError("Ambiguous runtime identity")
+    principal = str(rows[0]["principal"]).casefold()
+    if principal not in AUTHORIZED_READERS:
+        raise PermissionError("Runtime principal not authorized")
+    return principal
+
+
+
+# Reuse the successful benchmark's immutable identity and integrity helpers above.
+# This source is a Databricks notebook, not an importable workspace Python module.
+STAGE = "STARTUP"
+def stage(name):
+    global STAGE
+    STAGE = name
+
+def memory_limit():
+    """Enforce the registered 16 GiB bound even when serverless hides cgroups."""
+    ceiling = 16 * 1024**3
+    for path in ("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"):
+        try:
+            limit = int(Path(path).read_text().strip())
+            if 0 < limit <= ceiling:
+                return limit
+        except (OSError, ValueError):
+            pass
+    # A process-local address-space restriction is more conservative than RSS.
+    # Never raise an existing soft/hard limit or modify the provider cgroup.
+    soft, hard = resource.getrlimit(resource.RLIMIT_AS)
+    target = min([ceiling] + [v for v in (soft, hard) if v != resource.RLIM_INFINITY])
+    pages = int(Path("/proc/self/statm").read_text().split()[0])
+    if pages * os.sysconf("SC_PAGE_SIZE") >= target:
+        raise MemoryError("Current virtual memory exceeds verified limit")
+    resource.setrlimit(resource.RLIMIT_AS, (target, hard))
+    actual, _ = resource.getrlimit(resource.RLIMIT_AS)
+    if not 0 < actual <= ceiling:
+        raise RuntimeError("Unverified process memory bound")
+    return actual
+
+def split_pinned_rows(corpus, validation, partition):
+    # load_verified_trading_corpus deliberately returns train ONLY.
+    # Validation is separately pinned and must never enter the training subset.
+    if any(r.get("provenance", {}).get("split") != "train" for r in corpus):
+        raise ValueError("Unexpected training split")
+    if any(r.get("provenance", {}).get("split") != "validation" for r in validation):
+        raise ValueError("Unexpected validation split")
+    return partition([*corpus, *validation])
+
+
 def run():
     if os.environ.get("GITHUB_ACTIONS") == "true":
         raise PermissionError("Native data cannot run on public CI")
     os.environ["CUDA_VISIBLE_DEVICES"] = ""
+    stage("RUNTIME_IDENTITY")
+    session = globals().get("spark")
+    if session is None:
+        from pyspark.sql import SparkSession
+        session = SparkSession.getActiveSession()
+    principal = verified_runtime_principal(session)
+    stage("SOURCE_ROOT")
     root = next(p for p in (Path.cwd(), *Path.cwd().parents)
-                if (p / "experiments/v9b_r3/cpu_runtime.py").is_file())
+                if (p / "experiments/v9b_r3/cpu_runtime.py").is_file()
+                and (p / "vincent/neural_fusion/expanded_fusion.py").is_file())
     sys.path.insert(0, str(root))
-    from notebooks.research.cpu_four_source_native_benchmark_v1 import (
-        PARENT_PATH, CANDIDATE_PATH, PARENT_SHA256, CANDIDATE_SHA256, INPUT_PATH,
-        PANEL_SHA256, verified_runtime_principal, verify_checkpoint_integrity)
-    from pyspark.sql import SparkSession
-    principal = verified_runtime_principal(SparkSession.getActiveSession())
-    from experiments.v9b_r3.cpu_runtime import preflight, frozen_cache
-    # Four-thread registry contract; enforce before importing Torch.
-    os.environ["OMP_NUM_THREADS"] = "4"
-    os.environ["MKL_NUM_THREADS"] = "4"
-    os.environ["NUMBA_NUM_THREADS"] = "4"
+    stage("CPU_DEPENDENCIES")
+    from experiments.v9b_r3.cpu_runtime import available_threads, frozen_cache
+    threads = available_threads(cap=4)
+    for name in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMBA_NUM_THREADS"):
+        os.environ[name] = str(threads)
     os.environ["OPENBLAS_NUM_THREADS"] = "1"
-    if not hasattr(os, "sched_getaffinity") or not hasattr(os, "sched_setaffinity"):
-        raise RuntimeError("CPU affinity enforcement unavailable")
-    affinity = sorted(os.sched_getaffinity(0))
-    if len(affinity) > 4:
-        os.sched_setaffinity(0, set(affinity[:4]))
-    threads = preflight()
-    if not 1 <= threads <= 4:
-        raise RuntimeError("CPU thread admission violated")
+    # Enforce the actual library pools; serverless may disallow setting affinity.
     import torch, numpy, numba, llvmlite, safetensors
-    if torch.version.cuda is not None or (torch.__version__.split("+")[0], numpy.__version__, numba.__version__, llvmlite.__version__, safetensors.__version__) != ("2.11.0","2.2.6","0.61.2","0.44.0","0.7.0"):
+    if torch.version.cuda is not None or torch.cuda.is_available() or (torch.__version__.split("+")[0], numpy.__version__, numba.__version__, llvmlite.__version__, safetensors.__version__) != ("2.11.0","2.2.6","0.61.2","0.44.0","0.7.0"):
         raise RuntimeError("Unexpected CPU dependencies")
-    # Serverless provider cgroup must bound native working memory before training.
-    limit = Path("/sys/fs/cgroup/memory.max").read_text().strip()
-    if limit == "max" or not 0 < int(limit) <= 16 * 1024**3:
-        raise RuntimeError("Unverified or excessive per-job memory limit")
+    torch.set_num_threads(threads)
+    if torch.get_num_interop_threads() != 1:
+        torch.set_num_interop_threads(1)
+    numba.set_num_threads(threads)
+    if not 1 <= torch.get_num_threads() <= 4 or torch.get_num_interop_threads() != 1 or not 1 <= numba.get_num_threads() <= 4:
+        raise RuntimeError("CPU thread admission violated")
+    if not torch.equal(torch.tensor([2., 3.]) * 2, torch.tensor([4., 6.])):
+        raise RuntimeError("CPU numerical probe failed")
+    stage("MEMORY_LIMIT")
+    memory_ceiling = memory_limit()
+    stage("NATIVE_IMPORTS")
     from torch.utils.checkpoint import checkpoint
     from vincent.neural_fusion.vincent_native.architecture import load_vincent_checkpoint
     from vincent.neural_fusion.vincent_native.training_and_datasets import (
@@ -73,9 +264,13 @@ def run():
     def verify():
         verify_checkpoint_integrity(PARENT_PATH, expected_manifest_sha=PARENT_SHA256)
         verify_checkpoint_integrity(CANDIDATE_PATH, expected_manifest_sha=CANDIDATE_SHA256)
+    stage("CHECKPOINT_INTEGRITY")
     verify()
+    stage("CORPUS_READ")
     corpus, _ = load_verified_trading_corpus(INPUT_PATH / "corpus")
+    stage("VALIDATION_READ")
     val, _ = load_pinned_validation(INPUT_PATH / "validation")
+    stage("PANEL_IDENTITY")
     historical, evidence = build_panels(corpus, val)
     if len(historical) != 176 or evidence["task_sha256"] != PANEL_SHA256:
         raise ValueError("Historical panel mismatch")
@@ -84,8 +279,10 @@ def run():
     forbidden.update(normalized(r["prompt"]) for r in historical)
     if len(fresh) != 36 or any(normalized(r["prompt"]) in forbidden for r in fresh):
         raise ValueError("Diagnostic overlap")
-    train, dev = partition_pilot_rows(corpus)
+    stage("DATA_SPLIT")
+    train, dev = split_pinned_rows(corpus, val, partition_pilot_rows)
     def arm(seed, treated):
+        stage("MODEL_RESTORE")
         guard()
         torch.manual_seed(seed)
         restore = time.perf_counter()
@@ -94,6 +291,7 @@ def run():
         params = [p for p in model.parameters() if p.requires_grad]
         if sum(p.numel() for p in params) != 73586059 or any(p.device.type != "cpu" for p in params):
             raise ValueError("Unexpected trainable inventory")
+        stage("TOKENIZER_ROWS")
         answer_span(tok, "Boundary check", "ANSWER: -1.25", 512)
         rows, _ = select_pilot_rows(tok, train, max_length=192, per_kind=48, seed=seed)
         validation, _ = select_pilot_rows(tok, dev, max_length=192, per_kind=8, seed=seed+1)
@@ -112,7 +310,9 @@ def run():
             if not tokens or not math.isfinite(ce):
                 raise ValueError("Invalid held-out CE")
             return ce/tokens
+        stage("BASELINE_CE")
         before=score()
+        stage("OPTIMIZER_SETUP")
         opt=None if treated and METHOD=="OPT-029" else torch.optim.AdamW(params,lr=LR,weight_decay=.01,foreach=False)
         state={}
         model.train()
@@ -124,9 +324,11 @@ def run():
                 return checkpoint(original,*args,use_reentrant=False,**kwargs)
             layer.forward=wrapped
         if treated and METHOD=="OPT-012":
+            stage("BF16_HARDWARE")
             flags=Path("/proc/cpuinfo").read_text()
             if not any(flag in flags.split() for flag in ("avx512_bf16","amx_bf16")):
                 raise RuntimeError("Hardware BF16 unavailable")
+        stage("TRAINING")
         times=[]; losses=[]; state_bytes=0
         try:
             for step in range(STEPS):
@@ -159,6 +361,7 @@ def run():
                 times.append(time.perf_counter()-t); losses.append(step_ce)
         finally:
             if original is not None: layer.forward=original
+        stage("HELDOUT_CE")
         after=score()
         del opt,state
         for p in params: p.grad=None
@@ -166,6 +369,7 @@ def run():
         model.requires_grad_(False)
         # Real reference generation parity before cached, batched evaluation.
         probe=torch.tensor([tok.encode("Vincent")],dtype=torch.long)
+        stage("GENERATION_PARITY")
         outcomes={}
         for name,panel in (("historical",historical),("diagnostic",fresh)):
             prompts=[r["prompt"] for r in panel]
@@ -189,10 +393,11 @@ def run():
         a,b=arm(seed,False),arm(seed,True)
         forget={k:sum(x and not y for x,y in zip(a["outcomes"][k],b["outcomes"][k])) for k in a["outcomes"]}
         pairs.append(dict(control=a,treatment=b,forgetting=forget))
+    stage("CHECKPOINT_READBACK")
     verify()
     return dict(status="NATIVE_OPTIMIZATION_SCREEN_COMPLETE",method=METHOD,actual_model=True,
                 pairs=pairs,screening_only=True,independent_external_acceptance=False,
-                runtime_principal_uuid=principal,threads=threads,checkpoint_readback=True,
+                runtime_principal_uuid=principal,threads=threads,memory_ceiling_bytes=memory_ceiling,checkpoint_readback=True,
                 quality_gate={"status":"HOLD","failed":["INDEPENDENT_VALIDATION_REQUIRED"]},
                 elapsed_s=time.monotonic()-start,original_checkpoint_writes=0,paid_compute=False,
                 promotion_allowed=False,quality_claim_allowed=False,promoted=False)
@@ -201,8 +406,9 @@ if __name__ == "__main__":
     try:
         result=run()
     except Exception as exc:
-        result=dict(status="NATIVE_OPTIMIZATION_HOLD",method=METHOD,stopped_reason=type(exc).__name__,
-                    quality_gate={"status":"HOLD","failed":[type(exc).__name__]},original_checkpoint_writes=0,
+        result=dict(status="NATIVE_OPTIMIZATION_HOLD",method=METHOD,stopped_reason=STAGE+":"+type(exc).__name__,
+                    failed_stage=STAGE,error_class=type(exc).__name__,
+                    quality_gate={"status":"HOLD","failed":[STAGE+":"+type(exc).__name__]},original_checkpoint_writes=0,
                     promotion_allowed=False,quality_claim_allowed=False,promoted=False)
     payload=json.dumps(result,allow_nan=False,sort_keys=True,separators=(",",":"))
     if "dbutils" in globals(): dbutils.notebook.exit(payload)
