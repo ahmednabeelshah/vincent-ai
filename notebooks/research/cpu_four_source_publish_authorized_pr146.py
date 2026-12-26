@@ -1,5 +1,7 @@
 # Databricks notebook source
-"""Standalone CPU-only Four-Source Neural Weight Migration Notebook for Vincent AI V9B.
+"""Dedicated publish-only PR146 continuation (CPU, no remote download).
+
+Standalone CPU-only Four-Source Neural Weight Migration Notebook for Vincent AI V9B.
 
 Pure Python 3 standard library (NO PyTorch, NO NumPy, NO repository checkout required).
 Fully supports ALL 27 bank slots, ALL 56 expansion blocks, durable cross-job resumable
