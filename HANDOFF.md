@@ -1,3 +1,17 @@
+## 2026-12-26: First live GitHub-only native CPU research cycle (run 51980237173 SUCCESS)
+
+Branch: `research/native-frontier-continuous-learning-20261226`, commit `39a18eb`, workflow `Vincent GitHub-only native autonomous research` run [51980237173](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/51980237173) (**SUCCESS**, `83s` wall, `47.429s` script). Databricks used strictly as **storage only** (`databricks_compute_used: false`, `gpu_used: false`, `cost_inr: 0`, `promotion_allowed: false`).
+
+- **Auth & secret names (values never exposed):** `oauth_m2m_checkpoint` via `DATABRICKS_CHECKPOINT_CLIENT_ID` (`18be4dba-8724-4a92-aae1-461d83bb3e1b`) + secret `DATABRICKS_CHECKPOINT_CLIENT_SECRET` (fallbacks: `DATABRICKS_CLIENT_ID`/`DATABRICKS_CLIENT_SECRET`, `DATABRICKS_TOKEN`).
+- **Four-source candidate verified:** `/Volumes/workspace/default/vincent_checkpoint_sync/candidate-four-source-pr146-cbecca1`, `manifest_sha256: 55b00b1b17d6c2a81502cac80b7bd6e61b7c3a52328ad63b7a1ffc2bf641171c`, `11` files / `7` shards (`838,965,384` bytes), `645` tensors, `27` peers, **`617,426,443`** semantic (`73,586,059` trainable + `543,840,384` frozen), `617,604,400` physical elements, `load_seconds: 2.329`, `finite_forward_pass: true`, `torch 2.6.0+cpu`.
+- **Runner headroom:** `4` CPUs, `15,983.9 MB` RAM (`13,588.8 MB` free), `144.26 GB` disk (`82.96 GB` free), peak RSS `1,395.0 MB`.
+- **Actual native cycle receipt (`actual_model: true`, diagnostic tokenizer panel):**
+  - `completed_experiments: 1` (`bd099425b3c87c1a`), `total_gradient_updates: 2`, `elapsed_seconds: 14.116s` (`18.98` cycles/15m incl. download/load).
+  - `dev_ce`: `6.673655 -> 6.673422`, `retention_ce`: `6.977579 -> 6.977436`, `forgetting_count: 0`, `dev_acc_delta: 0.0`, verdict `REJECTED` (strict gate).
+  - Persistent SQLite state synced privately to `/Volumes/workspace/default/vincent_checkpoint_sync/_native_frontier_state/native_frontier.db` (`PENDING: 9`, `REJECTED: 1`, `separate_neural_training_runs: 1`, `is_neural_learning: false`).
+  - Isolated trained delta saved privately to `/Volumes/workspace/default/vincent_checkpoint_sync/_native_frontier_candidates/gh_run_51980237173` (original untouched; sanitized JSON receipt only in GitHub artifact).
+- **Next:** Keep model resident in memory across trials + vectorize/optimize native CPU backward passes to raise genuine native throughput from `18.98/15m` toward `2,000/15m`, and replace diagnostic panel with rights-cleared held-out eval JSONL. No `main` merge, deployment, or promotion.
+
 ## 2026-12-26: Native frontier continuous learning continuation (from PR #148)
 
 Branch: `research/native-frontier-continuous-learning-20261226` (base: PR #148 `a1ce189`). Details: [NATIVE_FRONTIER_CONTINUATION_20261226.md](docs/research/NATIVE_FRONTIER_CONTINUATION_20261226.md).
