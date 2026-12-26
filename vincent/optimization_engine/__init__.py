@@ -18,6 +18,7 @@ from .registry import (
 from .compatibility import build_compatibility_matrix, evaluate_stack_compatibility
 from .cache import ResultCache
 from .engine import UnifiedOptimizationEngine, EngineConfig
+from .native_runner import check_native_dependencies, verify_checkpoint_inventory
 from .report import render_markdown_report
 
 __all__ = [
@@ -30,5 +31,7 @@ __all__ = [
     "ResultCache",
     "UnifiedOptimizationEngine",
     "EngineConfig",
+    "check_native_dependencies",
+    "verify_checkpoint_inventory",
     "render_markdown_report",
 ]

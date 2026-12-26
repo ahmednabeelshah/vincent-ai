@@ -10,9 +10,16 @@ from typing import Any, Dict, List, Optional
 from .cache import ResultCache, make_cache_key
 from .compatibility import build_compatibility_matrix, evaluate_stack_compatibility
 from .kernels import PROBES, detect_hardware_profile
+from .native_runner import (
+    DEFAULT_CONFIRMATION_SEEDS,
+    MethodBenchmarkFn,
+    StackSeedTrainFn,
+    run_stage_c_native_methods,
+    run_stage_f_five_seed_confirmation,
+)
 from .registry import build_master_registry, build_source_coverage_audit
 
-CONFIRMATION_SEEDS = [131, 151, 173, 193, 211]
+CONFIRMATION_SEEDS = list(DEFAULT_CONFIRMATION_SEEDS)
 
 # Recovered verified native baselines from docs/research_intelligence/UNIFIED_EXECUTION_RECEIPTS_20261225.md
 RECOVERED_BASELINES = {
@@ -78,13 +85,24 @@ class EngineConfig:
     native_checkpoint_dir: Optional[str] = None
     resume: bool = True
     halving_ratio: float = 0.5
+    confirmation_seeds: List[int] = field(default_factory=lambda: list(CONFIRMATION_SEEDS))
+    retention_eps: float = 0.05
+    require_native_deps: bool = True
 
 
 class UnifiedOptimizationEngine:
     """Resumable Stage A-G autonomous optimization benchmark engine."""
 
-    def __init__(self, config: EngineConfig):
+    def __init__(
+        self,
+        config: EngineConfig,
+        *,
+        method_runner: Optional[MethodBenchmarkFn] = None,
+        stack_runner: Optional[StackSeedTrainFn] = None,
+    ):
         self.config = config
+        self.method_runner = method_runner
+        self.stack_runner = stack_runner
         self.cache = ResultCache(config.cache_dir)
         self.registry = build_master_registry()
         self.audit = build_source_coverage_audit()
@@ -171,32 +189,28 @@ class UnifiedOptimizationEngine:
         return {"status": "COMPLETED", "summary_counts": summary, "outcomes": outcomes}
 
     def _stage_c_native_eval(self, state: Dict[str, Any]) -> Dict[str, Any]:
-        if not self.config.native_checkpoint_dir:
-            return {
-                "status": "BLOCKED_NO_NATIVE_CHECKPOINT",
-                "reason": "No Databricks/local read-only V9B checkpoint directory supplied in this environment.",
-                "eligible_methods": [
-                    m["method_id"]
-                    for m in self.registry["methods"]
-                    if m["classification"] != "previously_rejected"
-                ],
-                "next_action": "Run notebooks/research/cpu_unified_optimization_engine_v1.py on Databricks CPU with read-only Volume path.",
-            }
-        ckpt_path = Path(self.config.native_checkpoint_dir)
-        manifest = ckpt_path / "VINCent_COMPLETE.json"
-        if not manifest.exists():
-            return {
-                "status": "BLOCKED_INVALID_CHECKPOINT_DIR",
-                "reason": f"Missing VINCent_COMPLETE.json in {ckpt_path}",
-            }
         b_outcomes = state.get("stage_results", {}).get("B", {}).get("outcomes", {})
-        passed = [mid for mid, o in b_outcomes.items() if o.get("status") in ("PASS", "REUSED_PRIOR_RECEIPT")]
-        return {
-            "status": "READY_FOR_NATIVE_EXECUTION",
-            "checkpoint_manifest_found": True,
-            "candidates_queued": passed,
-            "hardware_backend": self.hw["backend"],
-        }
+        if b_outcomes:
+            method_ids = [
+                mid for mid, o in b_outcomes.items()
+                if o.get("status") in ("PASS", "REUSED_PRIOR_RECEIPT", "BLOCKED_NATIVE_OR_KERNEL", "INCONCLUSIVE")
+            ]
+        else:
+            method_ids = [
+                m["method_id"]
+                for m in self.registry["methods"]
+                if m["classification"] != "previously_rejected"
+            ]
+        return run_stage_c_native_methods(
+            method_ids=method_ids,
+            checkpoint_dir=self.config.native_checkpoint_dir,
+            cache=self.cache,
+            source_digest=self.config.source_digest,
+            seed=self.config.seed,
+            resume=self.config.resume,
+            method_runner=self.method_runner,
+            require_deps=self.config.require_native_deps,
+        )
 
     def _stage_d_interactions(self, _state: Dict[str, Any]) -> Dict[str, Any]:
         return {
@@ -247,14 +261,17 @@ class UnifiedOptimizationEngine:
 
     def _stage_f_five_seed_confirmation(self, state: Dict[str, Any]) -> Dict[str, Any]:
         promoted = state.get("stage_results", {}).get("E", {}).get("promoted_to_stage_f", [])
-        return {
-            "status": "PENDING_DATABRICKS_NATIVE_EXECUTION",
-            "confirmation_seeds": CONFIRMATION_SEEDS,
-            "matched_control_required": True,
-            "retention_gate": "ret_ce <= parent_ret_ce + eps",
-            "queued_stacks": [p["stack_id"] for p in promoted],
-            "reason": "5-seed sustained native training confirmation executes on authorized Databricks CPU lane.",
-        }
+        return run_stage_f_five_seed_confirmation(
+            promoted_stacks=promoted,
+            checkpoint_dir=self.config.native_checkpoint_dir,
+            cache=self.cache,
+            source_digest=self.config.source_digest,
+            seeds=self.config.confirmation_seeds,
+            retention_eps=self.config.retention_eps,
+            resume=self.config.resume,
+            stack_runner=self.stack_runner,
+            require_deps=self.config.require_native_deps,
+        )
 
     def _stage_g_scale_readiness(self, _state: Dict[str, Any]) -> Dict[str, Any]:
         """Estimate storage/RAM feasibility across 617M -> 1B -> 2B -> 10B -> 1T (stated assumptions)."""

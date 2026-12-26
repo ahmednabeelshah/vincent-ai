@@ -18,11 +18,11 @@
     "torch_version": null
   },
   "schema_version": "1.0.0",
-  "source_digest": "eaa7fc1",
+  "source_digest": "research/unified-hardware-optimization-engine-20261226",
   "stage_results": {
     "A": {
       "deduplicated_method_count": 62,
-      "elapsed_ms": 0.004889999900115072,
+      "elapsed_ms": 0.006131000191089697,
       "mandatory_checklist_covered": "50/50",
       "recovered_baselines": {
         "batch3_terminal": {
@@ -81,10 +81,10 @@
       "status": "COMPLETED"
     },
     "B": {
-      "elapsed_ms": 563.4199159999298,
+      "elapsed_ms": 445.72152599994297,
       "outcomes": {
         "OPT-001": {
-          "elapsed_ms": 15.82469699997091,
+          "elapsed_ms": 8.912010999665654,
           "evidence_level": "mathematical_parity_synthetic",
           "forward_max_abs_diff": 2.6020852139652106e-17,
           "grad_directional_diff": 0.0,
@@ -532,7 +532,8 @@
       }
     },
     "C": {
-      "elapsed_ms": 0.03728100000444101,
+      "actual_model": false,
+      "elapsed_ms": 0.051062999773421325,
       "eligible_methods": [
         "OPT-001",
         "OPT-002",
@@ -592,12 +593,13 @@
         "OPT-060",
         "OPT-061"
       ],
-      "next_action": "Run notebooks/research/cpu_unified_optimization_engine_v1.py on Databricks CPU with read-only Volume path.",
-      "reason": "No Databricks/local read-only V9B checkpoint directory supplied in this environment.",
+      "measured": false,
+      "parent_unchanged": null,
+      "reason": "No read-only V9B checkpoint directory supplied.",
       "status": "BLOCKED_NO_NATIVE_CHECKPOINT"
     },
     "D": {
-      "elapsed_ms": 0.1896430001124827,
+      "elapsed_ms": 0.19249000024501584,
       "highlighted_pair_count": 72,
       "pair_relation_counts": {
         "COMPATIBLE": 1524,
@@ -831,7 +833,7 @@
       "status": "COMPLETED"
     },
     "E": {
-      "elapsed_ms": 0.5350299998099217,
+      "elapsed_ms": 0.12881300017397734,
       "eliminated_stacks": [
         {
           "methods": [
@@ -961,6 +963,7 @@
       "status": "COMPLETED"
     },
     "F": {
+      "actual_model": false,
       "confirmation_seeds": [
         131,
         151,
@@ -968,17 +971,19 @@
         193,
         211
       ],
-      "elapsed_ms": 0.01149900003838411,
+      "elapsed_ms": 0.08275100026367,
       "matched_control_required": true,
+      "measured": false,
+      "parent_unchanged": null,
       "queued_stacks": [
         "STACK-06-EXPANSION-128-256",
         "STACK-05-SPARSE-ROUTED",
         "STACK-02-EXACT-PLUS-OPT-COMP",
         "STACK-07-VERIFIED-INFER"
       ],
-      "reason": "5-seed sustained native training confirmation executes on authorized Databricks CPU lane.",
-      "retention_gate": "ret_ce <= parent_ret_ce + eps",
-      "status": "PENDING_DATABRICKS_NATIVE_EXECUTION"
+      "reason": "No read-only V9B checkpoint directory supplied; refusing to simulate Stage F.",
+      "retention_gate": "candidate_ret_ce <= control_ret_ce + 0.05",
+      "status": "BLOCKED_NO_NATIVE_CHECKPOINT"
     },
     "G": {
       "assumptions": {
@@ -987,7 +992,7 @@
         "dram_bw_gb_s": 20.0,
         "ssd_bw_gb_s": 3.0
       },
-      "elapsed_ms": 0.25959100003092317,
+      "elapsed_ms": 0.07401899983960902,
       "measured_on_hardware": false,
       "status": "COMPLETED_ANALYTICAL_GATE",
       "tiers": [
