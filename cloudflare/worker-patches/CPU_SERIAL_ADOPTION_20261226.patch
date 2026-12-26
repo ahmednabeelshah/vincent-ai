@@ -1,0 +1,212 @@
+--- a/cpu-group-journal.mjs
++++ b/cpu-group-journal.mjs
+@@ -19,7 +19,7 @@
+  /^notebooks\/research\/cpu_[A-Za-z0-9_-]+$/.test(p.notebook_path)&&
+  p.accelerator==='CPU'&&p.timeout_seconds===0&&p.free_only===true&&
+  p.source_reviewed===true&&p.read_only_parent===true&&p.job_local_scratch===true&&
+- p.persistent_writes===false&&p.threads===4&&p.tasks===1&&
++ p.persistent_writes===false&&(p.threads===4||p.threads===8&&p.serial_adoption===true)&&p.tasks===1&&
+  Number.isSafeInteger(p.scratch_bytes)&&p.scratch_bytes>0&&
+  Number.isSafeInteger(p.memory_bytes)&&p.memory_bytes>0;
+ const grantOK=(a,now)=>a?.verified===true&&hex(a.approval_id,32)&&hex(a.approval_sha256,64)&&
+@@ -71,7 +71,7 @@
+  });
+  const change=(status,details={})=>({changed:true,result:out(status,details)});
+  function plan(s,{approval:a,profile:p,inventory:i,now,shared,cap=2}={}){
+-  if(!fresh(i,now)||!grantOK(a,now)||!profileOK(p)||![2,3,4,5].includes(cap))return out('DENIED');
++  if(!fresh(i,now)||!grantOK(a,now)||!profileOK(p)||p.serial_adoption===true||![2,3,4,5].includes(cap))return out('DENIED');
+   if(own(s.records,a.approval_id))return out('ALREADY_CONSUMED');
+   if(Object.keys(s.records).length>=4096)return out('HOLD_CAPACITY');
+   if(!s.cpu_group){
+@@ -89,6 +89,28 @@
+    lanes:Object.entries(s.cpu_group.lanes).map(([lineage,k])=>({lineage,approval_id:k,...structuredClone(s.records[k])})),
+    anchor_terminal:s.cpu_group.anchor_terminal??null,cap:s.cpu_group.cap}):out('NO_CPU_GROUP')),
+   plan:x=>mutate(s=>plan(s,x)),
++  // Adopt ONLY a source-reviewed, already tracked serial CPU run. Never
++  // release or replace the existing shared approval, run ID, or lease.
++  adopt:({approval:a,profile:p,provider,inventory:i,now,shared,cap,candidate,apply=false}={})=>mutate(s=>{
++   if(s.cpu_group)return out('HOLD_EXISTING_GROUP');
++   if(!fresh(i,now)||!grantOK(a,now)||!profileOK(p)||![2,3,4,5].includes(cap)||typeof apply!=='boolean')return out('DENIED');
++   const k=s.lease,r=s.records[k],rid=provider?.run_id,jid=provider?.job_id;
++   if(!r||r.state!=='TRACKING'||r.research!==true||k!==a.approval_id||
++      r.approval_sha256!==a.approval_sha256||r.run_id!==rid||!id(jid)||s.runs[String(rid)]!==k||
++      !matches(shared,{approval_id:k,approval_sha256:r.approval_sha256,run_id:rid})||
++      i.runs.length!==1||i.runs[0].run_id!==rid||!ACTIVE.has(provider?.state?.life_cycle_state)||
++      (provider.git_snapshot?.used_commit??provider.git_source?.git_commit)!==p.commit||
++      !runMatches({...r,job_id:jid,cpu_profile:p},provider)||
++      Object.entries(s.runs).some(([n,v])=>v!==k&&(!s.records[v]||s.records[v].run_id!==Number(n)||s.records[v].state!=='TERMINAL'||!TERMINAL.has(s.records[v].terminal_state))))
++     return out('HOLD_ADOPTION_IDENTITY');
++   if(!grantOK(candidate?.approval,now)||!profileOK(candidate?.profile)||candidate.profile.serial_adoption===true||candidate.profile.lineage===p.lineage||own(s.records,candidate.approval.approval_id)||Object.keys(s.records).length>=4096)return out('HOLD_ADOPTION_LANE');
++   if(!apply)return out('READY_ADOPTION',{run_id:rid});
++   r.job_id=jid;r.cpu_profile=structuredClone(p);
++   r.monitor={checks:1,failures:0,checked_ms:now*1000,state:provider.state.life_cycle_state};
++   s.cpu_group={schema:1,anchor:k,phase:'OPEN',cap,lanes:{[p.lineage]:k}};
++   return change('ADOPTED',{run_id:rid});
++  }),
++
+   // First acquire existing shared legacy reserveGeneral, then call this.
+   // A partial cross-object transaction holds both systems; it never clears a lease.
+   begin:({approval:a,profile:p,inventory:i,now,shared,cap=2}={})=>mutate(s=>{
+--- a/cpu-group-runtime.mjs
++++ b/cpu-group-runtime.mjs
+@@ -30,31 +30,65 @@
+   if(!exact(e,keys)||!['A','B','C','D','E'].includes(e.lineage)||!hex(e.commit,40)||!hex(e.source_sha256,64)||
+     !/^notebooks\/research\/cpu_[A-Za-z0-9_-]+$/.test(e.notebook_path)||
+     e.read_only_parent!==true||e.job_local_scratch!==true||e.persistent_writes!==false||
+-    e.threads!==4||e.tasks!==1||!Number.isSafeInteger(e.scratch_bytes)||e.scratch_bytes<=0||
++    ![4,8].includes(e.threads)||e.tasks!==1||!Number.isSafeInteger(e.scratch_bytes)||e.scratch_bytes<=0||
+     !Number.isSafeInteger(e.memory_bytes)||e.memory_bytes<=0||identities.has(e.source_sha256))
+    throw Error('parallel entry');
+   identities.add(e.source_sha256);
+  }
+  const e=x.entries.find(e=>e.commit===reviewed.commit&&e.source_sha256===reviewed.source_sha256&&e.notebook_path===reviewed.notebook_path);
+  if(!e)return null;
+- return {cap:x.cap,profile:Object.freeze({...reviewed,...e,accelerator:'CPU',timeout_seconds:0,
++ let serial_adoption=false;
++ if(e.threads===8){
++  const pin=JSON.parse(env.VINCENT_GENERAL_CPU_SERIAL_ADOPTION||'null');
++  if(pin?.commit!==e.commit||pin?.path!==e.notebook_path+'.py'||pin?.digest!==reviewed.review_digest)throw Error('adoption thread profile');
++  serial_adoption=true;
++ }
++ return {cap:x.cap,profile:Object.freeze({...reviewed,...e,...(serial_adoption?{serial_adoption}:{}),accelerator:'CPU',timeout_seconds:0,
+   free_only:true,source_reviewed:true})};
+ }
+ // General runtime already verified exact owner CI, source bytes and free CPU policy.
+ // This function is never exposed as a separate tool or authentication path.
+-export async function executeParallelCPU(env,p,{api,inspect,shared,group,enabled,settings,verifyJob,cap,profile}){
++export async function executeParallelCPU(env,p,{api,inspect,shared,group,enabled,settings,verifyJob,verifySource,cap,profile}){
+  let stage='READINESS',job_id,run_id;
++ if(profile.serial_adoption===true)return {status:'HOLD_ADOPTION_ONLY'};
+  try{
+   const ready=await inspect(env,api);
+   if(ready.status!=='SCOPED_EVIDENCE_VERIFIED'||!ready.runner_verified||!ready.volume_read_write_verified||
+    !ready.general_executor_oauth_verified)return {status:'HOLD_READINESS',evidence:ready.status};
+   const now=clock(),a=await grant(profile,now),view=await group.view();
+   if(view.status!=='CPU_GROUP'&&view.status!=='NO_CPU_GROUP')return {status:'HOLD_GROUP'};
+-  if(view.status==='NO_CPU_GROUP'&&!ready.both_registries_idle)return {status:'HOLD_EXCLUSIVE',active:ready.visible_active_count};
+-  const state=await shared.generalCoordinationStatus();
+-  const i=inventory(await api.listActiveRuns(),now);
+-  const claim={approval:a,profile,inventory:i,now,shared:state,cap};
+-  const decision=await group.plan(claim);
++  let state=await shared.generalCoordinationStatus();
++  let i=inventory(await api.listActiveRuns(),clock());
++  let adoption=null;
++  if(view.status==='NO_CPU_GROUP'&&!ready.both_registries_idle){
++   // A separate owner-pinned exact run authorization, not caller parameters.
++   const raw=env.VINCENT_GENERAL_CPU_SERIAL_ADOPTION;
++   if(typeof raw!=='string'||raw.length>2048||typeof verifySource!=='function'||typeof group.adopt!=='function')return {status:'HOLD_EXCLUSIVE',active:i.runs.length};
++   const pin=JSON.parse(raw);
++   if(!exact(pin,['run_id','job_id','commit','path','ci_run','digest'])||!id(pin.run_id)||!id(pin.job_id)||!hex(pin.commit,40)||!hex(pin.digest,64)||!id(pin.ci_run)||
++      typeof pin.path!=='string'||!/^notebooks\/research\/cpu_[A-Za-z0-9_-]+\.py$/.test(pin.path)||
++      i.runs.length!==1||i.runs[0].run_id!==pin.run_id)return {status:'HOLD_EXCLUSIVE',active:i.runs.length};
++   const reviewed=await verifySource(env,pin),entry=isolatedProfile(env,reviewed);
++   if(!entry||entry.cap!==cap||entry.profile.lineage===profile.lineage||entry.profile.review_digest!==pin.digest||
++      entry.profile.commit!==pin.commit||entry.profile.notebook_path!==pin.path.slice(0,-3))return {status:'HOLD_ADOPTION_SOURCE'};
++   const provider=await api.getRun(pin.run_id),job=await api.getJob(pin.job_id);
++   if(provider.job_id!==pin.job_id||provider.run_id!==pin.run_id||!verifyJob(job,entry.profile)||
++      job.job_id!==pin.job_id||(provider.git_snapshot?.used_commit??provider.git_source?.git_commit)!==pin.commit)
++     return {status:'HOLD_ADOPTION_IDENTITY'};
++   const at=clock();i=inventory(await api.listActiveRuns(),at);state=await shared.generalCoordinationStatus();
++   adoption={approval:await grant(entry.profile,at),profile:entry.profile,provider,inventory:i,now:at,shared:state,cap,candidate:{approval:a,profile}};
++   const proof=await group.adopt(adoption);
++   if(proof.status!=='READY_ADOPTION')return {status:proof.status,active:i.runs.length};
++   if(p.action==='submit'){
++    if(!enabled(env))return {status:'DENIED'};
++    const result=await group.adopt({...adoption,apply:true});
++    if(result.status!=='ADOPTED')return {status:result.status,active:i.runs.length};
++    await group.arm(pin.run_id);
++    state=await shared.generalCoordinationStatus();i=inventory(await api.listActiveRuns(),clock());
++   }
++  }
++  const claim={approval:a,profile,inventory:i,now:clock(),shared:state,cap};
++  const decision=adoption&&p.action==='prepare'?{status:'READY_LANE'}:await group.plan(claim);
+   if(!['READY_ANCHOR','READY_LANE'].includes(decision.status))return {status:decision.status,active:i.runs.length};
+   stage='LOOKUP';
+   const config=settings(profile);let job=await api.findCPUResearch(config.name);
+--- a/cpu-research-runtime.mjs
++++ b/cpu-research-runtime.mjs
+@@ -57,7 +57,7 @@
+   const isolated=isolatedProfile(env,reviewed);
+   if(isolated){
+    if(!parallel?.group||!parallel?.shared)return {status:'HOLD_PARALLEL_RUNTIME'};
+-   return executeParallelCPU(env,p,{api,inspect,enabled,settings:cpuSettings,verifyJob:verifyCPUJob,...parallel,...isolated});
++   return executeParallelCPU(env,p,{api,inspect,enabled,settings:cpuSettings,verifyJob:verifyCPUJob,verifySource:verify,...parallel,...isolated});
+   }
+   const profile=Object.freeze({...reviewed,accelerator:'CPU',timeout_seconds:0});
+   const settings=cpuSettings(profile);
+--- a/general-journal-do.mjs
++++ b/general-journal-do.mjs
+@@ -91,6 +91,7 @@
+   return r?{...r,next_check_ms:r.reconciled?null:await this.notebookStorage.getAlarm()}:this.monitor.status(id);
+  }
+  cpuView(){return this.cpuGroup.view();}
++ cpuAdopt(x){return this.cpuGroup.adopt(x);}
+  cpuPlan(x){return this.cpuGroup.plan(x);}
+  cpuBegin(x){return this.cpuGroup.begin(x);}
+  cpuJoin(x){return this.cpuGroup.join(x);}
+--- a/general-production-entry.mjs
++++ b/general-production-entry.mjs
+@@ -22,7 +22,7 @@
+ const reviewedFactory=env=>createReviewedRuntime(env,{api:makeGeneralDatabricksTransport(env,{freeEnrollment:reviewedFreeEnrollment}),journal:coordinatedJournal(env),freeEnrollment:reviewedFreeEnrollment,inspect:inspectReadiness,verifySource:verifyReviewedSource,digest:x=>digestHex('SHA-256',x)});
+ const researchFactory=env=>{
+  const stub=sharedJournal(env),shared=env.VINCENT_LEGACY_REGISTRY.getByName('vincent-secondary');
+- const group={view:()=>stub.cpuView(),plan:x=>stub.cpuPlan(x),begin:x=>stub.cpuBegin(x),
++ const group={view:()=>stub.cpuView(),plan:x=>stub.cpuPlan(x),adopt:x=>stub.cpuAdopt(x),begin:x=>stub.cpuBegin(x),
+   join:x=>stub.cpuJoin(x),permit:x=>stub.cpuPermit(x),mark:x=>stub.cpuMark(x),
+   record:x=>stub.cpuRecord(x),verify:x=>stub.cpuVerify(x),arm:id=>stub.cpuArm(id)};
+  const api=makeGeneralDatabricksTransport(env,{cpuPermit:(profile,stage,runs)=>permitCpuMutation(profile,stage,runs,{group,shared})});
+--- /dev/null
++++ b/adoption.test.mjs
+@@ -0,0 +1,52 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {makeCpuGroupJournal} from './cpu-group-journal.mjs';
++import {makeJournal} from './general-lifecycle-journal.mjs';
++import {executeParallelCPU} from './cpu-group-runtime.mjs';
++import {digestHex} from './file-admission.mjs';
++const KEY='vincent-secondary-gpu-journal-v1', now=Math.floor(Date.now()/1000), rid=101,jid=201;
++const profile=(l,n)=>({lineage:l,commit:n.repeat(40),source_sha256:n.repeat(64),review_digest:'d'.repeat(64),notebook_path:'notebooks/research/cpu_'+l,accelerator:'CPU',timeout_seconds:0,free_only:true,source_reviewed:true,read_only_parent:true,job_local_scratch:true,persistent_writes:false,threads:4,tasks:1,memory_bytes:2**32,scratch_bytes:2**30});
++const a=profile('A','a'),b=profile('B','b');
++const grant=async p=>{const h=await digestHex('SHA-256','vincent-research-cpu-v1:'+p.source_sha256);return {approval_id:h.slice(0,32),approval_sha256:h,verified:true,expires:now+300};};
++const ga=await grant(a),gb=await grant(b);
++const provider={run_id:rid,job_id:jid,git_source:{git_commit:a.commit},state:{life_cycle_state:'RUNNING'},tasks:[{task_key:'vincent',run_id:301,notebook_task:{notebook_path:a.notebook_path}}]};
++const shared={status:'TRACKING',approval_id:ga.approval_id,approval_sha256:ga.approval_sha256,run_id:rid};
++function fixture(){let data={schema:1,lease:ga.approval_id,records:{[ga.approval_id]:{state:'TRACKING',research:true,approval_sha256:ga.approval_sha256,run_id:rid,reserved_at:now-1000,expires:now-700}},runs:{[rid]:ga.approval_id}};
++ const storage={transaction:async fn=>fn({get:async k=>structuredClone(data),put:async(k,v)=>{assert.equal(k,KEY);data=structuredClone(v);}})};
++ const g=makeCpuGroupJournal(storage),j=makeJournal(storage);
++ const inventory={complete:true,observed_at:now,runs:[{run_id:rid,state:'RUNNING'}]};
++ const x={approval:ga,profile:a,provider,inventory,now,shared,cap:5,candidate:{approval:gb,profile:b}};
++ return {g,j,x,read:()=>structuredClone(data)};
++}
++test('dry run never changes storage; adoption preserves exactly one lease and run',async()=>{let {g,x,read,j}=fixture();let old=read();assert.equal((await g.adopt(x)).status,'READY_ADOPTION');assert.deepEqual(read(),old);assert.equal((await g.adopt({...x,apply:true})).status,'ADOPTED');assert.equal(read().lease,old.lease);assert.deepEqual(read().runs,old.runs);assert.equal((await j.current()).run_id,rid);assert.equal((await g.view()).cap,5);assert.equal((await g.adopt({...x,apply:true})).status,'HOLD_EXISTING_GROUP');});
++for(const [name,patch] of [['wrong shared',{shared:{...shared,run_id:999}}],['wrong commit',{provider:{...provider,git_source:{git_commit:'c'.repeat(40)}}}],['GPU',{provider:{...provider,tasks:[{...provider.tasks[0],compute:{hardware_accelerator:'GPU_1xA10'}}]}}],['extra active',{inventory:{complete:true,observed_at:now,runs:[{run_id:rid,state:'RUNNING'},{run_id:102,state:'RUNNING'}]}}],['stale inventory',{inventory:{complete:true,observed_at:now-121,runs:[{run_id:rid,state:'RUNNING'}]}}],['same lane',{candidate:{approval:ga,profile:a}}],['terminal',{provider:{...provider,state:{life_cycle_state:'TERMINATED'}}}]]){
++test(name+' fails closed with no storage change',async()=>{let {g,x,read}=fixture();let old=read();assert.notEqual((await g.adopt({...x,...patch,apply:true})).status,'ADOPTED');assert.deepEqual(read(),old);});}
++test('only four more lanes, then cap; anchor terminal cannot release until all drain',async()=>{let {g,x,read,j}=fixture();assert.equal((await g.adopt({...x,apply:true})).status,'ADOPTED');
++let inv=x.inventory;for(let k=0;k<4;k++){let p=profile('BCDE'[k],'bcde'[k]),approval=await grant(p),run_id=rid+k+1,job_id=jid+k+1;
++let claim={approval,profile:p,inventory:inv,now,shared,cap:5};assert.equal((await g.join(claim)).status,'RESERVED');
++assert.equal((await g.permit({approval_id:approval.approval_id,profile:p,stage:'CREATE',inventory:inv,now,shared})).status,'PERMITTED');
++assert.equal((await g.mark({approval_id:approval.approval_id,now,shared,job_id})).status,'RECONCILE_SUBMISSION');
++assert.equal((await g.record({approval_id:approval.approval_id,approval_sha256:approval.approval_sha256,run_id,job_id,shared})).status,'RECORDED');
++let proof={...provider,run_id,job_id,git_source:{git_commit:p.commit},tasks:[{...provider.tasks[0],notebook_task:{notebook_path:p.notebook_path}}]};assert.equal((await g.verify({approval_id:approval.approval_id,provider:proof,now,shared})).status,'TRACKING');
++inv={...inv,runs:[...inv.runs,{run_id,state:'RUNNING'}]};}
++let p=profile('B','f'),approval=await grant(p);assert.equal((await g.plan({approval,profile:p,inventory:inv,now,shared,cap:5})).status,'HOLD_LANE_CAPACITY');
++assert.equal((await g.observe({approval_id:ga.approval_id,provider:{...provider,state:{life_cycle_state:'TERMINATED'}},now,shared})).status,'LANE_TERMINAL');
++assert.equal((await g.finish({inventory:{...inv,runs:[]},now,shared})).status,'HOLD_DRAIN');assert.equal((await j.current()).status,'TRACKING');assert.equal(Object.keys(read().cpu_group.lanes).length,4);});
++const toEntry=p=>Object.fromEntries(['lineage','commit','source_sha256','notebook_path','scratch_bytes','memory_bytes','read_only_parent','job_local_scratch','persistent_writes','threads','tasks'].map(k=>[k,p[k]]));
++test('gateway prepare proves adoption without mutating state or creating jobs',async()=>{
++ let {g,x,read}=fixture();let before=read(),calls=0;
++ const pin={run_id:rid,job_id:jid,commit:a.commit,path:a.notebook_path+'.py',ci_run:401,digest:a.review_digest};
++ const env={VINCENT_GENERAL_CPU_SERIAL_ADOPTION:JSON.stringify(pin),VINCENT_GENERAL_PARALLEL_CPU_REGISTRY:JSON.stringify({schema:1,cap:5,entries:[toEntry(a),toEntry(b)]})};
++ const api={listActiveRuns:async()=>x.inventory.runs,getRun:async()=>provider,getJob:async()=>({job_id:jid}),findCPUResearch:async()=>null,createCPUResearch:async()=>{calls++;throw Error('forbidden')}};
++ const opts={api,group:g,shared:{generalCoordinationStatus:async()=>shared},inspect:async()=>({status:'SCOPED_EVIDENCE_VERIFIED',runner_verified:true,volume_read_write_verified:true,general_executor_oauth_verified:true,both_registries_idle:false}),enabled:()=>true,settings:()=>({name:'fixture'}),verifyJob:()=>true,verifySource:async()=>a,cap:5,profile:b};
++ assert.equal((await executeParallelCPU(env,{action:'prepare',commit:b.commit,digest:b.review_digest},opts)).status,'READY');
++ assert.deepEqual(read(),before);assert.equal(calls,0);
++ assert.equal((await executeParallelCPU({...env,VINCENT_GENERAL_CPU_SERIAL_ADOPTION:undefined},{action:'prepare'},opts)).status,'HOLD_EXCLUSIVE');
++ const bad={...opts,verifyJob:()=>false};assert.equal((await executeParallelCPU(env,{action:'prepare'},bad)).status,'HOLD_ADOPTION_IDENTITY');assert.deepEqual(read(),before);
++});
++test('eight-thread allowance is adoption-only and cannot reserve a fresh run',async()=>{
++ let {g,x,read}=fixture();let anchor={...a,threads:8,serial_adoption:true};
++ let old=read();assert.equal((await g.plan({...x,profile:anchor})).status,'DENIED');
++ assert.equal((await g.adopt({...x,profile:anchor,apply:true})).status,'ADOPTED');assert.equal(read().lease,old.lease);
++ assert.equal((await executeParallelCPU({}, {action:'submit'}, {profile:anchor})).status,'HOLD_ADOPTION_ONLY');
++});
