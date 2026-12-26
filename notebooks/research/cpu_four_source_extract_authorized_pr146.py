@@ -1635,25 +1635,37 @@ def _emit(payload: dict[str, Any]) -> None:
 STAGE_PATH = Path("/Volumes/workspace/default/vincent_checkpoint_sync/_staging/four_source_pr146_cbecca1")
 PUBLISH_PATH = Path("/Volumes/workspace/default/vincent_checkpoint_sync/candidate-four-source-pr146-cbecca1")
 PARENT_PATH = Path("/Volumes/workspace/default/vincent_parent_readonly/native_sampled_recovery_v9b")
-WRITER_PRINCIPAL = "vincent-checkpoint-sync"
+# Databricks current_user() returns an application UUID for service principals,
+# not their mutable display name. Pin the owner-authorized UUID, never a widget.
+WRITER_PRINCIPAL = "18be4dba-8724-4a92-aae1-461d83bb3e1b"
 
 def check_writer_authorization(session):
-    """Verify the effective identity and direct grants without any file mutation."""
+    """Verify the actual SQL session identity and its explicit volume grants."""
     principal = str(session.sql("SELECT current_user() AS principal").collect()[0]["principal"])
-    if principal.casefold() != WRITER_PRINCIPAL.casefold():
+    if principal.casefold() != WRITER_PRINCIPAL:
         return "RUN_AS_NOT_VERIFIED_DEDICATED_WRITER"
-    for volume, required in (
-        ("workspace.default.vincent_parent_readonly", {"READ VOLUME"}),
-        ("workspace.default.vincent_checkpoint_sync", {"READ VOLUME", "WRITE VOLUME"}),
+    for volume, required, failure in (
+        ("workspace.default.vincent_parent_readonly", {"READ VOLUME"}, "PARENT_READ_VOLUME_GRANT_NOT_VERIFIED"),
+        ("workspace.default.vincent_checkpoint_sync", {"READ VOLUME", "WRITE VOLUME"}, "SYNC_READ_WRITE_VOLUME_GRANTS_NOT_VERIFIED"),
     ):
-        rows = session.sql("SHOW GRANTS ON VOLUME " + volume).collect()
+        # A principal may inspect its own grants without broad metadata privileges.
+        # The identity and object names are hard-coded, never caller supplied.
+        rows = session.sql("SHOW GRANTS `" + WRITER_PRINCIPAL + "` ON VOLUME " + volume).collect()
         direct = set()
         for row in rows:
             fields = {str(k).lower().replace("_", ""): v for k, v in row.asDict().items()}
-            if str(fields.get("principal", "")).casefold() == principal.casefold():
-                direct.add(str(fields.get("actiontype", fields.get("privilege", ""))).upper())
+            if str(fields.get("principal", "")).casefold() != WRITER_PRINCIPAL:
+                continue
+            action = str(fields.get("actiontype", fields.get("privilege", ""))).upper()
+            if action.startswith("DENY"):
+                return failure
+            # SHOW GRANTS can include inherited permissions. Require a grant
+            # attached to this volume, not to the enclosing catalog/schema.
+            if (str(fields.get("objecttype", "")).upper() == "VOLUME"
+                    and str(fields.get("objectkey", "")).casefold() in (volume, volume.rsplit(".", 1)[-1])):
+                direct.add(action)
         if not required.issubset(direct):
-            return "DIRECT_VOLUME_GRANTS_NOT_VERIFIED"
+            return failure
     return None
 
 def _main() -> None:
@@ -1668,7 +1680,7 @@ def _main() -> None:
     except Exception as exc:
         reason = "AUTHORIZATION_QUERY_UNAVAILABLE:" + type(exc).__name__
     if reason:
-        _emit({"status": "FOUR_SOURCE_EXTRACTION_AUTHORIZATION_HOLD", "verdict": "HOLD",
+        _emit({"status": "FOUR_SOURCE_EXTRACTION_AUTHORIZATION_HOLD_" + reason.split(":", 1)[0], "verdict": "HOLD",
                "stopped_reason": reason, "quality_gate": {"status": "HOLD", "failed": [reason]},
                "original_checkpoint_writes": 0, "download_bytes": 0, "promotion_allowed": False,
                "quality_claim_allowed": False, "promoted": False})
@@ -1691,11 +1703,13 @@ def _main() -> None:
         payload = {"status": status, "verdict": "PASS" if complete else "HOLD", "stopped_reason": reason,
                "quality_gate": {"status": "PASS" if complete else "HOLD", "failed": [] if complete else [status],
                                 "metrics": metrics}, "diagnostic_metrics": metrics,
-               "stage_dir": str(STAGE_PATH), "original_checkpoint_writes": 0,
+               "stage_dir": str(STAGE_PATH), "runtime_principal_uuid": WRITER_PRINCIPAL,
+               "authorization_verified": True, "original_checkpoint_writes": 0,
                "promotion_allowed": False, "quality_claim_allowed": False, "promoted": False}
     except Exception as exc:
         payload = {"status": "FOUR_SOURCE_EXTRACTION_HOLD", "verdict": "HOLD",
                "stopped_reason": "EXTRACTION:" + type(exc).__name__ + ":" + str(exc)[:300],
+               "runtime_principal_uuid": WRITER_PRINCIPAL, "authorization_verified": True,
                "quality_gate": {"status": "HOLD", "failed": ["EXTRACTION:" + type(exc).__name__]},
                "original_checkpoint_writes": 0, "promotion_allowed": False, "quality_claim_allowed": False,
                "promoted": False}
