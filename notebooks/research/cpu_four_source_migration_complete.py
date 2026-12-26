@@ -498,6 +498,31 @@ def _find_scale_key(weight_map: dict[str, str], weight_key: str) -> str | None:
     return None
 
 
+_RESUME_CHUNK_BYTES = 8 * 1024 * 1024
+
+
+def _resume_dir(path):
+    if path.is_symlink():
+        raise ValueError("Unsafe resume directory")
+    path.mkdir(exist_ok=True)
+    if not path.is_dir():
+        raise ValueError("Invalid resume directory")
+    return path
+
+
+def _resume_identity(value):
+    return sha256_bytes(json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8"))
+
+
+def _read_resume_chunk(path, identity, size):
+    if path.is_symlink() or not path.is_file() or path.stat().st_size != size + 128:
+        raise ValueError("Invalid cached range chunk")
+    raw = path.read_bytes()
+    if raw[:64] != identity.encode("ascii") or raw[64:128] != sha256_bytes(raw[128:]).encode("ascii"):
+        raise ValueError("Cached range chunk SHA-256/identity mismatch")
+    return raw[128:]
+
+
 class StrictHFExtractor:
     """Bounded, pinned-revision HTTP 206 Range client with durable index cache."""
 
@@ -516,6 +541,11 @@ class StrictHFExtractor:
         self.used_bytes = 0
         self.requests = 0
         self.cache_hits = 0
+        self.resume_dir = None
+        self.range_bytes_reused = 0
+        self.range_bytes_persisted = 0
+        self.tensor_resume_hits = 0
+        self.tensor_resume_saved = 0
         self.per_repo_bytes: dict[str, int] = {}
         self.cache_dir = Path(cache_dir) if cache_dir else None
         if self.cache_dir:
@@ -661,11 +691,33 @@ class StrictHFExtractor:
         base = self._base_url(repo, rev)
         if not _SHARD_RE.fullmatch(shard) or start < 0 or size <= 0:
             raise ValueError(f"Unsafe shard or range: {shard} {start} {size}")
-        end = start + size - 1
-        _, _, raw = self._http_get(repo, base + shard,
-            {"Range": f"bytes={start}-{end}", "Accept-Encoding": "identity"},
-            max_bytes=size, expected_status=206, expected_size=size, expected_range=(start,end))
-        return raw
+        def request(offset, length):
+            end = offset + length - 1
+            _, _, raw = self._http_get(repo, base + shard,
+                {"Range": f"bytes={offset}-{end}", "Accept-Encoding": "identity"},
+                max_bytes=length, expected_status=206, expected_size=length,
+                expected_range=(offset, end))
+            return raw
+
+        if self.resume_dir is None:
+            return request(start, size)
+        # Stable independently verified chunks, never a full-tensor HTTP request.
+        # Same boundaries on every retry; only newly consumed HTTP bytes are charged.
+        # One file contains identity, SHA-256 and bytes, committed atomically.
+        out = io.BytesIO()
+        for offset in range(start, start + size, _RESUME_CHUNK_BYTES):
+            length = min(_RESUME_CHUNK_BYTES, start + size - offset)
+            identity = _resume_identity([repo, rev, shard, offset, length])
+            path = self.resume_dir / (identity + ".range")
+            if path.exists() or path.is_symlink():
+                raw = _read_resume_chunk(path, identity, length)
+                self.range_bytes_reused += length
+            else:
+                raw = request(offset, length)
+                _write_index_cache(path, identity.encode("ascii") + sha256_bytes(raw).encode("ascii") + raw)
+                self.range_bytes_persisted += length
+            out.write(raw)
+        return out.getvalue()
 
     def fetch_header(self, repo: str, rev: str, shard: str) -> tuple[int, dict[str, Any]]:
         ck = (repo, rev, shard)
@@ -1378,6 +1430,48 @@ def verify_candidate(cand_dir: Path, expected_parent_sha: str, *, strict_counts:
     }
 
 
+def _load_completed_tensor(directory, identity, expected, parent_reader):
+    receipt_path = directory / "tensor_receipt.json"
+    tensor_path = directory / "tensor.safetensors"
+    if not receipt_path.exists() and not receipt_path.is_symlink():
+        return None
+    if receipt_path.is_symlink() or tensor_path.is_symlink() or not tensor_path.is_file():
+        raise ValueError("Unsafe completed tensor cache")
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    if receipt["identity"] != identity or receipt["sha256"] != sha256_file(tensor_path):
+        raise ValueError("Completed tensor cache integrity mismatch")
+    records = receipt["records"]
+    _, hdr = parse_safetensors_header(tensor_path)
+    if hdr.get("__metadata__") != {"resume_identity": identity, "records_sha256": _resume_identity(records)}:
+        raise ValueError("Completed tensor receipt metadata mismatch")
+    if set(records) != set(expected) or set(hdr) - {"__metadata__"} != set(expected):
+        raise ValueError("Completed tensor keys mismatch")
+    values = {}
+    for key, (shape, dtype) in expected.items():
+        actual = read_local_tensor(tensor_path, key)
+        old_shape, old_dtype, old_raw = parent_reader(key)
+        rec = records[key]
+        if (actual[:2] != (shape, dtype) or (old_shape, old_dtype) != (shape, dtype)
+                or rec["shape"] != shape or rec["dtype"] != dtype
+                or rec["old_sha256"] != sha256_bytes(old_raw)
+                or rec["new_sha256"] != sha256_bytes(actual[2])):
+            raise ValueError("Completed tensor schema or payload mismatch")
+        values[key] = actual
+    return values, records
+
+
+def _save_completed_tensor(directory, identity, tensors, records):
+    digest = write_safetensors_file(directory / "tensor.safetensors", tensors,
+        metadata={"resume_identity": identity, "records_sha256": _resume_identity(records)}, verify_readback=True)
+    atomic_write_json(directory / "tensor_receipt.json",
+                      {"identity": identity, "sha256": digest, "records": records})
+    # Raw chunks are redundant only after the converted result is durable.
+    for path in directory.glob("*.range"):
+        if path.is_symlink():
+            raise ValueError("Unsafe cached range")
+        path.unlink()
+
+
 # ---------------------------------------------------------------------------
 # End-to-end execution modes (standalone, zero repo checkout required)
 # ---------------------------------------------------------------------------
@@ -1394,6 +1488,8 @@ def run_migration(
     fetcher: Callable[[str, dict[str, str], int], tuple[int, dict[str, str], bytes]] | None = None,
 ) -> dict[str, Any]:
     require_disjoint_paths(parent_dir, stage_dir, publish_dir)
+    if not 0 < byte_budget <= 256 * 1024 * 1024:
+        raise ValueError("Per-run download budget must be within 256 MiB")
     # Always verify stdlib codec invariants before any work.
     assert decode_tensor(bytes.fromhex("803f"), "BF16") == [1.0]
     assert decode_tensor(bytes([0x38, 0xB8, 0x01]), "F8_E4M3") == [1.0, -1.0, 2.0 ** -9]
@@ -1556,6 +1652,7 @@ def run_migration(
         raise ValueError(f"Unsupported mode: {mode}")
 
     stage_dir.mkdir(parents=True, exist_ok=True)
+    resume_root = _resume_dir(stage_dir / "_tensor_resume_v1")
     alloc_path = stage_dir / "allocator_state.json"
     # Rebuild reservations from individually committed, hash-bound receipts.
     # allocator_state is diagnostic only: a crash between receipt and allocator
@@ -1692,10 +1789,31 @@ def run_migration(
                 slot_errs.append(f"Metadata-only slot plan: {type(exc).__name__}: {exc}")
                 planned = []
 
+            slot_resume = _resume_dir(resume_root / f"L{l_idx}_P{s_idx}") if planned else None
             for t, allocation in zip(targets, planned):
                 try:
                     tkey, tsk, mname, tshape, tdt = t["key"], t["scale_key"], t["member"], t["shape"], t["dtype"]
                     skey, rs, rc, cs, cc, is_anchor = allocation
+                    # Bind reuse to the immutable parent, exact source plan and target schema.
+                    identity = _resume_identity([expected_parent_sha, t, target_repo, target_rev, list(allocation)])
+                    tensor_dir = _resume_dir(slot_resume / identity)
+                    expected = {tkey: (tshape, tdt)}
+                    if tdt == "I8" and tsk is not None:
+                        expected[tsk] = parent_shapes[tsk]
+                    cached = _load_completed_tensor(tensor_dir, identity, expected,
+                        lambda k: read_local_tensor(parent_dir / parent_idx[k], k, lcache))
+                    if cached is not None:
+                        values, records = cached
+                        tr = records[tkey]
+                        if (tr.get("source_repo"), tr.get("source_revision"), tr.get("source_key"),
+                            tr.get("row_start"), tr.get("row_count"), tr.get("col_start"), tr.get("col_count"),
+                            tr.get("is_anchor")) != (target_repo, target_rev, skey, rs, rc, cs, cc, is_anchor):
+                            raise ValueError("Cached tensor source mapping mismatch")
+                        overlay_tensors.update(values)
+                        trecords.update(records)
+                        extractor.tensor_resume_hits += 1
+                        continue
+                    extractor.resume_dir = tensor_dir
                     vals, lshape, src_dt, raw_hashes, scale_used = extractor.extract_slice(
                         target_repo, target_rev, skey, row_start=rs, row_count=rc, col_start=cs, col_count=cc
                     )
@@ -1739,12 +1857,18 @@ def run_migration(
                             "col_start": cs, "col_count": cc, "source_raw_sha256": raw_hashes,
                             "is_anchor": is_anchor,
                         }
+                    _save_completed_tensor(tensor_dir, identity,
+                        {k: overlay_tensors[k] for k in expected},
+                        {k: trecords[k] for k in expected})
+                    extractor.tensor_resume_saved += 1
                 except DownloadBudgetExceeded:
                     budget_exhausted = True
                     break
                 except Exception as exc:
                     slot_errs.append(f"{t['key']}: {type(exc).__name__}: {exc}")
                     break
+                finally:
+                    extractor.resume_dir = None
 
             if budget_exhausted:
                 allocator = DisjointSliceAllocator.from_dict(reservation_snapshot)
@@ -1780,6 +1904,8 @@ def run_migration(
             # Persist receipt and durable allocator state atomically after every completed slot.
             atomic_write_json(rp, rec)
             atomic_write_json(alloc_path, allocator.to_dict())
+            if slot_resume is not None:
+                shutil.rmtree(slot_resume)
             overlays[oname] = osha
             replaced_coeffs += rc_val
             slot_receipts.append(rec)
@@ -1809,6 +1935,10 @@ def run_migration(
         "budget_exhausted": budget_exhausted,
         "http_requests": extractor.requests,
         "cache_hits": extractor.cache_hits,
+        "range_bytes_reused": extractor.range_bytes_reused,
+        "range_bytes_persisted": extractor.range_bytes_persisted,
+        "tensor_resume_hits": extractor.tensor_resume_hits,
+        "tensor_resume_saved": extractor.tensor_resume_saved,
         "per_repo_bytes": extractor.per_repo_bytes,
         "slot_receipts": slot_receipts,
         "errors": errors,
