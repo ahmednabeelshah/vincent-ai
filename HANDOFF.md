@@ -1,3 +1,15 @@
+## 2026-12-27: V9 zero-forgetting engine, independent hypothesis eval, deduplicated 15m schedule + verified GitHub V8 run `52013377874` SUCCESS
+
+Branch: `work/v7-1b-full-network-20261226`, PR #150. `VINCENT_GITHUB_NATIVE_V7_ENABLED=true` verified (`2026-12-26T21:33:21Z`). Strict INR 0, CPU-only, zero external AI APIs, zero GPU, zero Databricks compute, `promotion_allowed: false`.
+
+- **Verified GitHub Actions V8 run [`52013377874`](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/52013377874) SUCCESS (`167.982s`, artifact `17937446667`, AVX-512 + HW BF16):**
+  - `1,020,640,923` semantic / `1,020,640,923` trainable / `0` frozen; `590/590` tensors updated on Step 2 (`20.565s`, **`12.35 tok/s`**, `peak_rss: 13,207.4 MB`).
+  - `forgetting_count: 10` (down 4x from V7's `40`), `min_margin: -0.4718`, `mean_token_kl: 0.0118`, `lp_before: -6.4419 -> lp_after: -6.4145` (`+0.0274`).
+  - Persisted to Databricks Volume: `_native_frontier_v8_1b/research_memory.json` (`1,018 B`), `latest-research.json` (`298 B`), and `versions/v8_52013377874_step2/v7_checkpoint_manifest.json`.
+- **Implemented V9:** `vincent/optimization_engine/v9_autonomous_intelligence.py` (`compute_margin_aware_retention_weights`, `choose_adaptive_trust_lr`, `expand_v7_capacity_preserving_weights`, `evaluate_hypothesis_generators`, `run_v9_autonomous_cycle`), `scripts/run_github_native_v9_1b.py` (resumes V9/V8 state from Volume), `.github/workflows/vincent-native-v9-1b.yml`, `tests/test_v9_autonomous_intelligence.py`.
+- **Workflow deduplication:** Removed duplicate `schedule:` triggers from `vincent-native-v7-1b.yml` and `vincent-native-v8-1b.yml`. Only `vincent-native-v9-1b.yml` carries the canonical 15m cron (`7-59/15 * * * *`), offset from 5m controller (`2-59/5`) and V6 (`14-59/15`).
+- **PR stack / `main` blocker identified honestly:** GitHub API compare shows `work/v7-1b-full-network-20261226` is **diverged** from `main` (`586` ahead / `328` behind; PR stack `#143 -> #145 -> #146 -> #148 -> #149 -> #150`). Raw merge into `main` must NOT overwrite `main`'s 5m controller, external coding workflow, or `vercel.json`. Reconcile cleanly before activating the `main` `schedule` trigger.
+
 ## 2026-12-26: V8 autonomous self-improving 1.02B loop verified + live GitHub V7 run `52010023201` SUCCESS
 
 Branch: `work/v7-1b-full-network-20261226`, PR #150 (targeting PR #149 `research/native-frontier-continuous-learning-20261226`, both `CLEAN`/`MERGEABLE`). `VINCENT_GITHUB_NATIVE_V7_ENABLED=true` configured and read back (`2026-12-26T21:33:21Z`). Strict INR 0, CPU-only, zero external AI APIs, zero GPU, zero Databricks compute, `promotion_allowed: false`.

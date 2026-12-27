@@ -10,9 +10,7 @@ on:
       - 'vincent/optimization_engine/v8_self_improving.py'
       - 'vincent/optimization_engine/v7_one_billion.py'
   workflow_dispatch:
-  schedule:
-    # Offset from 5m controller (2-59/5) and V6 (14-59/15) for permanent 15m autonomous self-improvement.
-    - cron: '7-59/15 * * * *'
+  # Schedule moved exclusively to vincent-native-v9-1b.yml to prevent duplicate 1.02B runs.
 
 permissions:
   contents: read
