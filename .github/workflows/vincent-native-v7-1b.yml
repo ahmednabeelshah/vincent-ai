@@ -1,0 +1,75 @@
+name: Vincent GitHub-only V7 1B full-network training
+
+on:
+  push:
+    branches:
+      - work/v7-1b-full-network-20261226
+    paths:
+      - '.github/workflows/vincent-native-v7-1b.yml'
+      - 'scripts/run_github_native_v7_1b.py'
+      - 'vincent/optimization_engine/v7_one_billion.py'
+      - 'vincent/optimization_engine/databricks_storage.py'
+  workflow_dispatch:
+  schedule:
+    # Offset from 5m controller (2-59/5) and V6 (14-59/15) for permanent 15-minute 1B training.
+    - cron: '7-59/15 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vincent-native-v7-1b
+  cancel-in-progress: false
+
+jobs:
+  native-v7-1b-train:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.VINCENT_GITHUB_NATIVE_V7_ENABLED == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install CPU-only PyTorch and safetensors
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+          python3 -m pip install numpy safetensors
+
+      - name: Run V7 1.02B full-network joint training cycle
+        env:
+          DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+          DATABRICKS_CHECKPOINT_CLIENT_ID: ${{ vars.DATABRICKS_CHECKPOINT_CLIENT_ID }}
+          DATABRICKS_CHECKPOINT_CLIENT_SECRET: ${{ secrets.DATABRICKS_CHECKPOINT_CLIENT_SECRET }}
+          DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          OMP_NUM_THREADS: "4"
+          MKL_NUM_THREADS: "4"
+        run: |
+          python3 scripts/run_github_native_v7_1b.py \
+            --cpu-threads "$(nproc)" \
+            --steps 2 \
+            --micro-steps 1 \
+            --deadline-seconds 780 \
+            --run-id "${{ github.run_id }}" \
+            --save-state-to-volume \
+            --receipt-out "/tmp/vincent_native_v7_1b_receipt_${{ github.run_id }}.json"
+
+      - name: Upload sanitized V7 receipt only (never weights, DB, or secrets)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vincent-native-v7-1b-receipt-${{ github.run_id }}
+          path: /tmp/vincent_native_v7_1b_receipt_${{ github.run_id }}.json
+          if-no-files-found: warn
+          retention-days: 14

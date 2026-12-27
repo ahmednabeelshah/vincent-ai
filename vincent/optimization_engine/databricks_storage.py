@@ -100,13 +100,30 @@ def resolve_storage_auth() -> Tuple[str, str, str]:
     raise RuntimeError("No usable Databricks storage credentials configured")
 
 
+def _is_retryable_error(exc: BaseException) -> bool:
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code in (429, 500, 502, 503, 504)
+    if isinstance(exc, (urllib.error.URLError, TimeoutError, ConnectionError, OSError)):
+        return True
+    return False
+
+
+def _retry_sleep(attempt: int, base_delay: float = 1.0, max_delay: float = 16.0) -> None:
+    import random
+    import time
+
+    delay = min(max_delay, base_delay * (2 ** attempt)) * (0.5 + 0.5 * random.random())
+    time.sleep(delay)
+
+
 class DatabricksVolumeStorageClient:
     """Strict Files-API-only client for Unity Catalog Volumes."""
 
-    def __init__(self, host: str, token: str, auth_mode: str) -> None:
+    def __init__(self, host: str, token: str, auth_mode: str, *, max_retries: int = 3) -> None:
         self.host = host.rstrip("/")
         self._token = token
         self.auth_mode = auth_mode
+        self.max_retries = max(0, int(max_retries))
 
     @classmethod
     def from_env(cls) -> "DatabricksVolumeStorageClient":
@@ -129,27 +146,50 @@ class DatabricksVolumeStorageClient:
 
     def list_dir(self, volume_path: str) -> List[Dict[str, Any]]:
         url = f"{self.host}/api/2.0/fs/directories{volume_path}"
-        req = urllib.request.Request(url, headers=self._headers(), method="GET")
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        return list(data.get("contents", []))
+        last_exc: Optional[BaseException] = None
+        for attempt in range(self.max_retries + 1):
+            try:
+                req = urllib.request.Request(url, headers=self._headers(), method="GET")
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                return list(data.get("contents", []))
+            except BaseException as exc:
+                last_exc = exc
+                if attempt >= self.max_retries or not _is_retryable_error(exc):
+                    raise
+                _retry_sleep(attempt)
+        raise last_exc  # type: ignore[misc]
 
     def download_file(self, volume_path: str, dest: Path, expected_sha256: Optional[str] = None) -> str:
         dest.parent.mkdir(parents=True, exist_ok=True)
         tmp = dest.with_suffix(dest.suffix + ".part")
         url = f"{self.host}/api/2.0/fs/files{volume_path}"
-        req = urllib.request.Request(url, headers=self._headers(), method="GET")
-        h = hashlib.sha256()
-        with urllib.request.urlopen(req, timeout=300) as resp, tmp.open("wb") as out:
-            for chunk in iter(lambda: resp.read(4 * 1024 * 1024), b""):
-                out.write(chunk)
-                h.update(chunk)
-        sha = h.hexdigest()
-        if expected_sha256 and sha != expected_sha256:
-            tmp.unlink(missing_ok=True)
-            raise ValueError(f"SHA-256 mismatch for {volume_path}: expected {expected_sha256}, got {sha}")
-        os.replace(tmp, dest)
-        return sha
+        last_exc: Optional[BaseException] = None
+        for attempt in range(self.max_retries + 1):
+            try:
+                req = urllib.request.Request(url, headers=self._headers(), method="GET")
+                h = hashlib.sha256()
+                with urllib.request.urlopen(req, timeout=300) as resp, tmp.open("wb") as out:
+                    for chunk in iter(lambda: resp.read(4 * 1024 * 1024), b""):
+                        out.write(chunk)
+                        h.update(chunk)
+                sha = h.hexdigest()
+                if expected_sha256 and sha != expected_sha256:
+                    tmp.unlink(missing_ok=True)
+                    raise ValueError(
+                        f"SHA-256 mismatch for {volume_path}: expected {expected_sha256}, got {sha}"
+                    )
+                os.replace(tmp, dest)
+                return sha
+            except BaseException as exc:
+                last_exc = exc
+                if isinstance(exc, ValueError):
+                    raise
+                if attempt >= self.max_retries or not _is_retryable_error(exc):
+                    tmp.unlink(missing_ok=True)
+                    raise
+                _retry_sleep(attempt)
+        raise last_exc  # type: ignore[misc]
 
     def download_file_if_exists(self, volume_path: str, dest: Path) -> bool:
         try:
@@ -165,14 +205,42 @@ class DatabricksVolumeStorageClient:
         data = local_path.read_bytes()
         q = "?overwrite=true" if overwrite else "?overwrite=false"
         url = f"{self.host}/api/2.0/fs/files{volume_path}{q}"
-        req = urllib.request.Request(
-            url,
-            data=data,
-            headers=self._headers({"Content-Type": "application/octet-stream"}),
-            method="PUT",
-        )
-        with urllib.request.urlopen(req, timeout=300) as resp:
-            _ = resp.read()
+        last_exc: Optional[BaseException] = None
+        for attempt in range(self.max_retries + 1):
+            try:
+                req = urllib.request.Request(
+                    url,
+                    data=data,
+                    headers=self._headers({"Content-Type": "application/octet-stream"}),
+                    method="PUT",
+                )
+                with urllib.request.urlopen(req, timeout=300) as resp:
+                    _ = resp.read()
+                return
+            except BaseException as exc:
+                last_exc = exc
+                if attempt >= self.max_retries or not _is_retryable_error(exc):
+                    raise
+                _retry_sleep(attempt)
+        raise last_exc  # type: ignore[misc]
+
+    def upload_json_atomic(self, payload: Dict[str, Any], volume_path: str) -> str:
+        """Upload canonical JSON atomically and return its SHA-256 hex digest."""
+        import tempfile
+
+        self._assert_writable_path(volume_path)
+        raw = (json.dumps(payload, indent=2, sort_keys=True) + "\n").encode("utf-8")
+        sha = hashlib.sha256(raw).hexdigest()
+        with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tf:
+            tf.write(raw)
+            tf.flush()
+            os.fsync(tf.fileno())
+            tmp_path = Path(tf.name)
+        try:
+            self.upload_file(tmp_path, volume_path, overwrite=True)
+        finally:
+            tmp_path.unlink(missing_ok=True)
+        return sha
 
     def download_candidate_checkpoint(
         self,

@@ -1,3 +1,38 @@
+## 2026-12-26: V8 autonomous self-improving 1.02B loop verified + live GitHub V7 run `52010023201` SUCCESS
+
+Branch: `work/v7-1b-full-network-20261226`, PR #150 (targeting PR #149 `research/native-frontier-continuous-learning-20261226`, both `CLEAN`/`MERGEABLE`). `VINCENT_GITHUB_NATIVE_V7_ENABLED=true` configured and read back (`2026-12-26T21:33:21Z`). Strict INR 0, CPU-only, zero external AI APIs, zero GPU, zero Databricks compute, `promotion_allowed: false`.
+
+- **Live GitHub Actions V7 run [`52010023201`](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/52010023201) SUCCESS (`156.946s`, artifact `17936586463`, AVX-512):**
+  - `1,020,640,923` semantic / `1,020,640,923` trainable / `0` frozen; `dequant_parity: 0.0`, `expansion_parity: 0.0`, `v6_delta.applied: true`.
+  - Step 2: `590/590` tensors / `1,020,640,923` params nonzero grad & changed (`13.86s`, **`9.16 tok/s`**), `peak_rss: 9,406.5 MB`.
+  - Dev acc `0.1476 -> 0.1811` (`+3.35pp`, CE `5.4910 -> 5.1593`); ret acc `0.1696 -> 0.2111` (`+4.15pp`, `forgetting_count: 40`).
+  - Uploaded verified manifest to `_native_frontier_v7_1b/versions/v7_52010023201_step2/v7_checkpoint_manifest.json` (`oauth_m2m_checkpoint`).
+- **Implemented V8:** `vincent/optimization_engine/v8_self_improving.py` (`NativeHypothesisEngine`, `ResearchExperienceMemory`, `evaluate_protected_flips`, `run_v8_autonomous_cycle`), `scripts/run_github_native_v8_1b.py`, `.github/workflows/vincent-native-v8-1b.yml` (15m cron `7-59/15`), `tests/test_v8_self_improving.py`.
+- **Tests:** `38/38 PASSED` in `8.16s`. Workflow YAML validated.
+- **Live 2-cycle V8 1.02B execution (`local-v8-verify-20261226`, `449.986s`, `13,112.9 MB` peak RSS, `external_ai_used: false`):**
+  - 4 full-network optimizer steps (`1,016` tokens trained, `6.57 tok/s` peak, steps 2–4 updated `590/590` tensors / `1,020,640,923` params).
+  - Native 1.02B hypothesis scoring (`H-0eee45021595`, `lr=5e-6, kl=2, margin=2, clip=0.25, micro=2`) + 16-token autoregressive generation.
+  - **Forgetting cut 4x:** `40 -> 10` (`retention_penalty_loss: 5.3333 -> 0.0333`), **0 new flips in Cycle 2** (stayed at `10`).
+  - **Cycle 2 hypothesis delta (with Cycle 1 outcome in context & mixed into training):** `lp_before: -6.536469 -> lp_after: -6.498209` (**`+0.03826`**).
+  - Dev acc `0.1476 -> 0.1521` (`+0.44pp`), CE `5.4910 -> 5.3080` (`-0.1829` nats).
+- **Schedule status:** `VINCENT_GITHUB_NATIVE_V7_ENABLED=true` is set; permanent 15m `schedule` cron triggers once PR stack `#146 -> #148 -> #149 -> #150` merges to `main`.
+
+## 2026-12-26: V7 1.02B FULL-NETWORK expansion & live training verified (`1,020,640,923` params, `0` frozen, 590/590 tensors updated)
+
+Branch: `work/v7-1b-full-network-20261226` (from PR #149 head `1e19322`). Strict CPU-only, INR 0, zero GPU, zero Databricks compute, `promotion_allowed: false`. Details & 62-method audit: [VINCENT_V7_1B_EXPANSION_20261226.md](docs/research_intelligence/VINCENT_V7_1B_EXPANSION_20261226.md).
+
+- **Independently verified V6 receipt (`52003454702`, artifact `17934007186`):** `manifest_sha256: 55b00b1b...`, `v6_weights_sha256: 0a863873...`, delta `lm_head.weight` `(777, 128)` `float32` (`99,456` params, **directly compatible** with V7). `token_margin_kl_lr0.001`: 5/5 PASS, 0 forgetting, `+0.0402` unseen independent acc (`6.9798 -> 5.6839`).
+- **Implemented:** `vincent/optimization_engine/v7_one_billion.py`, `scripts/run_github_native_v7_1b.py`, `.github/workflows/vincent-native-v7-1b.yml` (15m cron `7-59/15`, offset from 5m controller and V6), retry/atomic JSON helpers in `vincent/optimization_engine/databricks_storage.py`, tests `tests/test_v7_one_billion.py`.
+- **Tests:** `35/35 PASSED` in `17.15s` (`test_v7_one_billion.py`, `test_native_frontier.py`, `test_unified_optimization_engine.py`). Workflow YAML validated.
+- **Live 1.02B full-network execution (`local-v7-verify-20261226`, `254.478s`):**
+  - `total_semantic_params: 1,020,640,923` (`617,426,443` base dequantized FP32 + `403,214,480` 16x SwiGLU stack), `trainable: 1,020,640,923`, **`frozen: 0`**, `dequant_parity: 0.0`, `expansion_parity: 0.0`, `v6_delta.applied: true`.
+  - Step 1 (`36.65s`, `3.46 tok/s`): `521/590` tensors / `617,426,459` params nonzero grad & changed.
+  - Step 2 (`24.25s`, `5.24 tok/s`): **`590/590` tensors / `1,020,640,923` params (100%)** nonzero grad & changed.
+  - `AdafactorFactoredOptimizer` (`OPT-029`): **`6.45 MB`** state (1,208x smaller than FP32 AdamW). Peak RSS: **`9,392.4 MB`**.
+  - Dev: acc `0.1476 -> 0.1811` (`+3.35pp`), CE `5.4910 -> 5.1593`. Ret: acc `0.1696 -> 0.2111` (`+4.15pp`), CE `5.5192 -> 5.1619`, **`forgetting_count: 40`** (proving V6 head-only zero forgetting needs trust-region LR tuning for full 1.02B).
+  - Checkpoint snapshot `v7_local-v7-verify-20261226_step2` (`manifest_sha256: ada823ec...`), `restore_verified: true`.
+- **Remaining:** PR merge to `main` + repo var `VINCENT_GITHUB_NATIVE_V7_ENABLED=true` to activate permanent 15m schedule; full-network `token_margin_kl` LR/trust-region tuning to drive `forgetting_count` from 40 to 0; full 1.02B shard upload to Databricks Volume (state manifest upload already wired via `--save-state-to-volume`).
+
 ## 2026-12-26: V6 ZERO-FORGETTING breakthrough (run 52003454702 SUCCESS: 30/30 PASS, 0 forgetting across all 5 seeds, +4.02pp unseen independent)
 
 Branch: `research/native-frontier-continuous-learning-20261226`, commit `60d4e4d`, PR #149 (open, no auto-merge). All 3 workflows **SUCCESS**: [52003454702](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/52003454702) (V6, `6m18s`), `52003454535` (V5), `52003454531` (reviewed CI). Databricks storage only (`databricks_compute_used: false`, `gpu_used: false`, `cost_inr: 0`, `promotion_allowed: false`).
