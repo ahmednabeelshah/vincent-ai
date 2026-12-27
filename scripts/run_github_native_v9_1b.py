@@ -58,6 +58,24 @@ V8_STATE_VOLUME_DIR = "/Volumes/workspace/default/vincent_checkpoint_sync/_nativ
 V9_STATE_VOLUME_DIR = "/Volumes/workspace/default/vincent_checkpoint_sync/_native_frontier_v9_1b"
 
 
+# DeepSeek teacher: one larger batch per hour (every 4th recorded 15-min cycle),
+# stored and consumed over the next 4 cycles; per-cycle use is scaled to
+# 16 candidates + 32 texts rotating through the 32/64 batch, no API call
+# on the other cycles.
+TEACHER_PERIOD_CYCLES = 4
+TEACHER_BATCH_CANDIDATES = 32
+TEACHER_BATCH_TEXTS = 64
+TEACHER_CANDIDATES_PER_CYCLE = 16
+TEACHER_TEXTS_PER_CYCLE = 32
+TEACHER_MAX_TOKENS = 12288
+
+
+def _rotating_slice(items, start, count):
+    if not items or count <= 0:
+        return []
+    return [items[(start + i) % len(items)] for i in range(min(count, len(items)))]
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--volume-path", default=DEFAULT_CANDIDATE_VOLUME)
@@ -67,14 +85,14 @@ def main() -> None:
     p.add_argument("--cycles", type=int, default=1, help="Minimum cycles; adaptive mode adds more to fill the slot")
     p.add_argument("--adaptive-utilization", action="store_true", default=True)
     p.add_argument("--no-adaptive-utilization", dest="adaptive_utilization", action="store_false")
-    p.add_argument("--max-cycles", type=int, default=16)
+    p.add_argument("--max-cycles", type=int, default=64)
     p.add_argument("--reserve-seconds", type=int, default=300, help="Time kept for checkpoint save/upload")
     p.add_argument("--deepseek-teacher", action="store_true", default=True, help="DeepSeek parallel teacher lane")
     p.add_argument("--no-deepseek-teacher", dest="deepseek_teacher", action="store_false")
-    p.add_argument("--deepseek-max-tokens", type=int, default=4096)
-    p.add_argument("--steps-per-cycle", type=int, default=2)
+    p.add_argument("--deepseek-max-tokens", type=int, default=TEACHER_MAX_TOKENS)
+    p.add_argument("--steps-per-cycle", type=int, default=4)
     p.add_argument("--base-lr", type=float, default=1e-6)
-    p.add_argument("--max-candidates-score", type=int, default=6)
+    p.add_argument("--max-candidates-score", type=int, default=12)
     p.add_argument("--d-reason", type=int, default=V7_DEFAULT_D_REASON)
     p.add_argument("--d-ff", type=int, default=V7_DEFAULT_D_FF)
     p.add_argument("--num-blocks", type=int, default=V7_DEFAULT_NUM_BLOCKS)
@@ -84,6 +102,12 @@ def main() -> None:
     p.add_argument("--save-state-to-volume", action="store_true")
     p.add_argument("--receipt-out", type=Path, default=None)
     a = p.parse_args()
+        # Scale up per-cycle training regardless of older workflow args;
+        # adaptive planning still stops at the deadline reserve.
+        a.steps_per_cycle = max(int(a.steps_per_cycle), 4)
+        a.max_candidates_score = max(int(a.max_candidates_score), 12)
+        a.max_cycles = max(int(a.max_cycles), 64)
+        a.deepseek_max_tokens = min(max(int(a.deepseek_max_tokens), 8192), TEACHER_MAX_TOKENS)
 
     import torch
     from vincent.neural_fusion.vincent_native.architecture import load_vincent_checkpoint
@@ -176,13 +200,33 @@ def main() -> None:
             )
             sample_ids = torch.tensor([panels["development"][0]], dtype=torch.long)
 
-            # Consume previous DeepSeek training texts into this cycle's train panel.
+            # Consume stored hourly DeepSeek batch over 4 cycles (no API call
+            # on reuse cycles); scaled rotating slice each 15-min cycle.
+            teacher_batch_age = max(0, min(TEACHER_PERIOD_CYCLES, int(teacher_prev.get("teacher_batch_age") or 0)))
+            teacher_cycles_remaining = int(teacher_prev.get("cycles_remaining", TEACHER_PERIOD_CYCLES - teacher_batch_age) or 0)
+            teacher_all_candidates = list(teacher_prev.get("candidates") or [])[:TEACHER_BATCH_CANDIDATES] if teacher_cycles_remaining > 0 else []
+            teacher_all_texts = list(teacher_prev.get("training_texts") or [])[:TEACHER_BATCH_TEXTS] if teacher_cycles_remaining > 0 else []
+            if not teacher_all_candidates and not teacher_all_texts:
+                teacher_batch_age = 0
+                teacher_cycles_remaining = 0
+            teacher_candidates_slice = _rotating_slice(teacher_all_candidates, teacher_batch_age * 8, TEACHER_CANDIDATES_PER_CYCLE)
+            teacher_candidates_consumed = 0
+            teacher_texts_consumed = 0
+            if teacher_all_candidates or teacher_all_texts:
+                teacher_prev["teacher_batch_age"] = teacher_batch_age + 1
+                teacher_prev["cycles_remaining"] = max(0, teacher_cycles_remaining - 1)
             teacher_text_rows = 0
-            for text in list(teacher_prev.get("training_texts") or [])[:16]:
+            teacher_text_row_pool = []
+            teacher_base_train = list(panels["train"])
+            for text in teacher_all_texts:
                 ids = tokenizer.encode(str(text))[: max(8, int(cfg_meta["max_seq_len"]) - 1)]
                 if len(ids) >= 2:
-                    panels["train"].append(ids)
-                    teacher_text_rows += 1
+                    teacher_text_row_pool.append(ids)
+                    pass
+            teacher_initial_rows = _rotating_slice(teacher_text_row_pool, teacher_batch_age * 16, TEACHER_TEXTS_PER_CYCLE)
+            panels["train"] = teacher_base_train + teacher_initial_rows
+            teacher_text_rows = len(teacher_initial_rows)
+            teacher_texts_consumed = teacher_text_rows
             teacher_candidates = [
                 HypothesisCandidate(
                     hypothesis_id=f"DS-{a.run_id}-{i}",
@@ -190,10 +234,10 @@ def main() -> None:
                     kl_weight=float(c["kl_weight"]),
                     margin_weight=float(c["margin_weight"]),
                     max_grad_norm=float(c["max_grad_norm"]),
-                    micro_steps=2,
+                    micro_steps=4,
                     rationale_text=str(c.get("rationale_text") or "deepseek_teacher"),
                 )
-                for i, c in enumerate(list(teacher_prev.get("candidates") or [])[:8])
+                for i, c in enumerate(teacher_candidates_slice)
             ]
 
             t_build = time.perf_counter()
@@ -237,7 +281,8 @@ def main() -> None:
             # prepares candidates/texts for the NEXT cycle. Fail-open.
             teacher_result: Dict[str, Any] = {"status": "disabled", "tokens_used": 0}
             teacher_thread = None
-            if a.deepseek_teacher and len(memory.records) % 2 == 0:
+            teacher_active = bool(a.deepseek_teacher and len(memory.records) % TEACHER_PERIOD_CYCLES == 0)
+            if teacher_active:
                 def _teacher_worker() -> None:
                     teacher_result.update(
                         generate_teacher_batch(
@@ -280,6 +325,14 @@ def main() -> None:
                     break
                 cycle_deadline = deadline_ts - float(a.reserve_seconds) if ci >= min_cycles else deadline_ts
                 t_cycle = time.perf_counter()
+                # Each adaptive cycle consumes a fresh rotating slice
+                # of the stored batch until the deadline reserve.
+                teacher_extra_candidates = _rotating_slice(teacher_candidates, ci * 4, TEACHER_CANDIDATES_PER_CYCLE)
+                teacher_candidates_consumed += len(teacher_extra_candidates)
+                teacher_cycle_rows = _rotating_slice(teacher_text_row_pool, teacher_batch_age * 16 + ci * 8, TEACHER_TEXTS_PER_CYCLE)
+                panels["train"] = teacher_base_train + teacher_cycle_rows
+                if ci > 0:
+                    teacher_texts_consumed += len(teacher_cycle_rows)
                 crec = run_v9_autonomous_cycle(
                     v7_model,
                     opt,
@@ -293,7 +346,7 @@ def main() -> None:
                     max_candidates_score=int(plan["max_candidates_score"]),
                     deadline_ts=cycle_deadline,
                     steps_per_cycle=int(plan["steps_per_cycle"]),
-                    extra_candidates=teacher_candidates if ci == 0 else None,
+                    extra_candidates=teacher_extra_candidates or None,
                     folder=folder,
                 )
                 measured_cycle_seconds = time.perf_counter() - t_cycle
@@ -356,7 +409,9 @@ def main() -> None:
                     storage.upload_json_atomic(
                         teacher_result, f"{V9_STATE_VOLUME_DIR}/deepseek_next_cycle.json"
                     )
-                    uploaded.append(f"{V9_STATE_VOLUME_DIR}/deepseek_next_cycle.json")
+                    elif teacher_all_candidates or teacher_all_texts:
+                storage.upload_json_atomic(teacher_prev, f"{V9_STATE_VOLUME_DIR}/deepseek_next_cycle.json")
+            uploaded.append(f"{V9_STATE_VOLUME_DIR}/deepseek_next_cycle.json")
                 man_vol = f"{V9_STATE_VOLUME_DIR}/versions/{version_id}/v7_checkpoint_manifest.json"
                 storage.upload_json_atomic(snap_meta, man_vol)
                 storage.upload_json_atomic(
@@ -388,6 +443,18 @@ def main() -> None:
                     "previous_batch_status": teacher_prev.get("status"),
                     "previous_candidates_consumed": len(teacher_candidates),
                     "previous_training_text_rows_consumed": teacher_text_rows,
+                "teacher_active": teacher_active,
+                "teacher_period_cycles": TEACHER_PERIOD_CYCLES,
+                "teacher_batch_age": teacher_batch_age,
+                "cycles_remaining": teacher_cycles_remaining,
+                "teacher_batch_candidates": len(teacher_all_candidates),
+                "teacher_batch_texts": len(teacher_all_texts),
+                "teacher_candidates_per_cycle": TEACHER_CANDIDATES_PER_CYCLE,
+                "teacher_texts_per_cycle": TEACHER_TEXTS_PER_CYCLE,
+                "teacher_candidates_consumed": teacher_candidates_consumed,
+                "teacher_texts_consumed": teacher_texts_consumed,
+                "teacher_data_consumed_per_cycle": {"candidates": teacher_candidates_consumed, "training_texts": teacher_texts_consumed, "adaptive_cycles": len(cycles)},
+                "teacher_max_tokens": TEACHER_MAX_TOKENS,
                     "error": teacher_result.get("error"),
                 },
                 "gpu_used": False,
