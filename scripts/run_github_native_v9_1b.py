@@ -5,6 +5,8 @@ Resumes persistent research memory & cursor from Databricks Unity Catalog Volume
 updates (`590/590` tensors, `1,020,640,923` params, `0` frozen) with V9
 margin-aware adaptive trust-region protection, evaluates native vs static/random
 hypothesis generators on actual experimental outcomes, and saves atomic state.
+Adaptive utilization repeats recorded cycles until the deadline reserve so
+the full 15-minute slot is productively used.
 """
 from __future__ import annotations
 
