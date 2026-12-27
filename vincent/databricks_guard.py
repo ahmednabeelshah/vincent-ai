@@ -12,8 +12,8 @@ AUTHORIZED_PRINCIPALS = frozenset({
     "Vincent-GPU-Runner",
 })
 
-SHARED_PARENT = "/Volumes/vincent_shared/default/vincent_checkpoints/parent_readonly/native_sampled_recovery_v9b"
-SHARED_CANDIDATE = "/Volumes/vincent_shared/default/vincent_checkpoints/candidate-four-source-pr146-cbecca1"
+SHARED_PARENT = "/Volumes/vincent_shared/default/vincent_parent_readonly/native_sampled_recovery_v9b"
+SHARED_CANDIDATE = "/Volumes/vincent_shared/default/vincent_checkpoint_sync/candidate-four-source-pr146-cbecca1"
 LEGACY_PARENT = "/Volumes/workspace/default/vincent_parent_readonly/native_sampled_recovery_v9b"
 LEGACY_CANDIDATE = "/Volumes/workspace/default/vincent_checkpoint_sync/candidate-four-source-pr146-cbecca1"
 
