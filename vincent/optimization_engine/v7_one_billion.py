@@ -906,6 +906,7 @@ def run_v7_full_network_step(
     max_grad_norm: float = 1.0,
     deadline_ts: Optional[float] = None,
     verify_coverage: bool = True,
+    folder: Any = None,
 ) -> Dict[str, Any]:
     """Execute one joint full-network gradient accumulation + optimizer update step.
 
@@ -970,6 +971,9 @@ def run_v7_full_network_step(
             "tokens_processed": 0,
             "elapsed_seconds": round(time.perf_counter() - t0, 4),
         }
+
+    if folder is not None:
+        folder.unfold()
 
     # Global gradient norm clip & finite verification (streaming, zero extra 4GB copy).
     total_norm_sq = 0.0
