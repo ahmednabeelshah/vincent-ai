@@ -27,10 +27,10 @@ LR_BOUNDS = (2e-7, 2e-5)
 KL_BOUNDS = (1.0, 64.0)
 MARGIN_BOUNDS = (1.0, 128.0)
 CLIP_BOUNDS = (0.05, 1.0)
-MAX_CANDIDATES = 32
-MAX_TEXTS = 64
+MAX_CANDIDATES = 128
+MAX_TEXTS = 256
 MAX_TEXT_CHARS = 320
-MAX_TOKENS = 12288  # bounded hourly token budget
+MAX_TOKENS = 49152  # hourly budget; 24h = ~1.18M of 5M tokens/day allowance
 TEACHER_PERIOD_CYCLES = 4
 
 
@@ -75,8 +75,8 @@ def build_teacher_prompt(context_summary: str, recent_outcomes: List[Dict[str, A
         "with a strict zero-forgetting gate. Reply with JSON only: "
         '{"candidates":[{"lr":1e-6,"kl_weight":8,"margin_weight":16,"max_grad_norm":0.25,'
         '"rationale":"short"}],"training_texts":["short factual/reasoning training text"]}. '
-        "Give 32 diverse candidates within lr 2e-7..2e-5, kl 1..64, margin 1..128, "
-        "clip 0.05..1, and 64 distillation training texts: concise question, step-by-step "
+        "Give 128 diverse candidates within lr 2e-7..2e-5, kl 1..64, margin 1..128, "
+        "clip 0.05..1, and 256 distillation training texts: concise question, step-by-step "
         "reasoning, final answer (reasoning, coding, science, maths), under 320 chars each; keep rationale under 12 words."
     )
     user = f"Context: {context_summary[:2000]}\nRecent outcomes: {json.dumps(recent_outcomes[-4:], default=str)[:2000]}"
@@ -100,7 +100,7 @@ def generate_teacher_batch(
     *,
     api_key: Optional[str] = None,
     max_tokens: int = MAX_TOKENS,
-    timeout_seconds: float = 240.0,
+    timeout_seconds: float = 600.0,
     transport: Optional[Callable[[str, Dict[str, Any], str, float], Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """One bounded DeepSeek call. Fail-open receipt on any error/missing key."""
@@ -140,7 +140,7 @@ def generate_teacher_batch(
         try:
             attempt_payload = dict(payload)
             if attempt == 2:
-                attempt_payload["max_tokens"] = min(int(payload["max_tokens"]), 8192)
+                attempt_payload["max_tokens"] = min(int(payload["max_tokens"]), 24576)
             result = (transport or _default_transport)(
                 f"{INFERAFT_BASE_URL}/chat/completions", attempt_payload, key, float(timeout_seconds)
             )
