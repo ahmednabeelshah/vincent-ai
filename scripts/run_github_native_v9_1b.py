@@ -461,7 +461,7 @@ def main() -> None:
                     )
                 elif teacher_all_candidates or teacher_all_texts:
                     storage.upload_json_atomic(teacher_prev, f"{V9_STATE_VOLUME_DIR}/deepseek_next_cycle.json")
-            uploaded.append(f"{V9_STATE_VOLUME_DIR}/deepseek_next_cycle.json")
+                uploaded.append(f"{V9_STATE_VOLUME_DIR}/deepseek_next_cycle.json")
                 man_vol = f"{V9_STATE_VOLUME_DIR}/versions/{version_id}/v7_checkpoint_manifest.json"
                 storage.upload_json_atomic(snap_meta, man_vol)
                 storage.upload_json_atomic(
