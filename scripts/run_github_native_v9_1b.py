@@ -64,14 +64,14 @@ V9_STATE_VOLUME_DIR = "/Volumes/workspace/default/vincent_checkpoint_sync/_nativ
 
 # DeepSeek teacher: one larger batch per hour (every 4th recorded 15-min cycle),
 # stored and consumed over the next 4 cycles; per-cycle use is scaled to
-# 16 candidates + 32 texts rotating through the 32/64 batch, no API call
+# 64 candidates + 128 texts rotating through the 128/256 batch, no API call
 # on the other cycles.
 TEACHER_PERIOD_CYCLES = 4
-TEACHER_BATCH_CANDIDATES = 32
-TEACHER_BATCH_TEXTS = 64
-TEACHER_CANDIDATES_PER_CYCLE = 16
-TEACHER_TEXTS_PER_CYCLE = 32
-TEACHER_MAX_TOKENS = 12288
+TEACHER_BATCH_CANDIDATES = 128
+TEACHER_BATCH_TEXTS = 256
+TEACHER_CANDIDATES_PER_CYCLE = 64
+TEACHER_TEXTS_PER_CYCLE = 128
+TEACHER_MAX_TOKENS = 49152
 
 
 def _rotating_slice(items, start, count):
