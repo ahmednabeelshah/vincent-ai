@@ -1,3 +1,17 @@
+## 2026-12-27: V10 consolidation onto `main` — permanent 15m V9 1.02B autonomous schedule activated (`forgetting_count: 0` verified)
+
+Integration branch: `integration/v10-1b-autonomous-on-main-20261227` (cleanly branched from `origin/main` `7b435b6`; backups `backup/main-pre-v10-20261227`, `backup/v9-branch-pre-v10-20261227`). Preserves 100% of `main`'s 5m controller, external coding workflow, `hidden_dim_segments`, and `vercel.json` (`git.deploymentEnabled: false`).
+
+- **Verified GitHub Actions V9 run [`52047122287`](https://github.com/ahmednabeelshah/vincent-ai/actions/runs/52047122287) SUCCESS (`340.577s`, artifact `17950682804`, AVX-512 + HW BF16):**
+  - **`forgetting_count: 0` / `339` protected tokens** (V7 `40` -> V8 `10` -> **V9 `0`**!).
+  - `min_margin: 0.00365 -> 0.028833` (**7.9x stronger**), `mean_token_kl: 0.000035` (**338x lower than V8**), `dev_ce: 5.490972 -> 5.489232`.
+  - **`resumed_from_volume: "v8"`** verified live across independent runs (`total_memory_records: 2`, `cursor_after: 8`, persisted to `_native_frontier_v9_1b/`).
+  - `590/590` tensors / `1,020,640,923` params updated (`0` frozen, `6.41 tok/s`, `6.45 MB` Adafactor state, `peak_rss: 13,171.2 MB`).
+  - Independent hypothesis eval: `outcome: "PASS"`, `failure_correction_delta_forgetting: 10`, `novelty_is_unseen: true`, `likelihood_only_insufficient: true`.
+- **Single canonical 15m schedule on `main`:** `.github/workflows/vincent-native-v9-1b.yml` (`cron: '7-59/15 * * * *'`, gated on `VINCENT_GITHUB_NATIVE_V7_ENABLED=true`, verified set `2026-12-26T21:33:21Z`). Zero duplicate V7/V8 schedules merged onto `main`.
+- **Prior verified receipts:** V6 `52003454702` (`lm_head.weight` delta applied), V7 `52010023201` (SUCCESS, `156.9s`, `forgetting: 40`), V8 `52013377874` (SUCCESS, `168.0s`, `forgetting: 10`).
+- **Cost & safety:** INR 0, CPU-only, zero GPU, zero Databricks compute, zero external AI APIs, immutable parent checkpoints preserved, `promotion_allowed: false`. Details: [VINCENT_V7_1B_EXPANSION_20261226.md](docs/research_intelligence/VINCENT_V7_1B_EXPANSION_20261226.md).
+
 ## Autonomous Research Recovery (PR #112 & PR #114), 2026-12-25 UTC
 
 ## Permanent AIM: hardware-independent extreme optimization (owner directive, 2026-12-25)
