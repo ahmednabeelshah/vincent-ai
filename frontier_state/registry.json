@@ -2,10 +2,10 @@
   "counters": {
     "ablations_allowed": 0,
     "duplicates_prevented": 4,
-    "followups_allowed": 702,
+    "followups_allowed": 703,
     "reclaimed_interrupted": 0,
     "replications_allowed": 35,
-    "semantic_duplicates_prevented": 5386
+    "semantic_duplicates_prevented": 5392
   },
   "entries": {
     "0035a262881f7074f108786321ee2f57e58d23b3159cd74f2090adf74ad3e3be": {
@@ -3425,6 +3425,51 @@
       "status": "INCONCLUSIVE",
       "tier": "tier1_modular",
       "track": "meta_self_supervised"
+    },
+    "1cc9f68460267dd28c2820d8e6c7d33bdf2d50b066cf33565c1bf5166c3352e8": {
+      "do_not_repeat": true,
+      "fingerprint": "1cc9f68460267dd28c2820d8e6c7d33bdf2d50b066cf33565c1bf5166c3352e8",
+      "id": "EXP-DYNAMI-CCD17D-CONF",
+      "kind": "confirmation",
+      "mechanism": "dyn_rank_growth_sched_adamw_k709_highpower",
+      "parent_hypothesis_id": "EXP-DYNAMI-CCD17D",
+      "recorded_at": 1798407106.893938,
+      "semantic_tokens": [
+        "014",
+        "67pp",
+        "adamw",
+        "ccd17d",
+        "clip",
+        "confirmation",
+        "delta",
+        "dyn",
+        "dynami",
+        "dynamic",
+        "exp",
+        "fresh",
+        "grad",
+        "growth",
+        "higher",
+        "highpower",
+        "inconclusive",
+        "k709",
+        "lr",
+        "mean",
+        "multistep",
+        "ood",
+        "power",
+        "rank",
+        "ret",
+        "round",
+        "sched",
+        "start",
+        "tier2",
+        "weight"
+      ],
+      "source_ref": "run:52174377036",
+      "status": "REJECTED",
+      "tier": "tier2_multistep_ood",
+      "track": "dynamic_growth"
     },
     "1cd1c95a0d92f827f43ad9d6304a5a110231918792f21da079213e05c82a8a75": {
       "do_not_repeat": false,
