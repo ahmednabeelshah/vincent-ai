@@ -40,7 +40,7 @@ def branch_kind(b: HeterogeneousPeerBranch) -> str:
     cls = type(b).__name__
     if cls == "SiTUBranch":
         return "situ"
-    if cls == "LinearSliceBranch":
+    if cls == "_LinearSliceBranch":
         return "slice"
     if cls == "HeterogeneousPeerBranch" and b.kind in ("swiglu_expert", "matrix_proj", "norm_spectral"):
         return "swiglu" if b.kind == "swiglu_expert" else b.kind
