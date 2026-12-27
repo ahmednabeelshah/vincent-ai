@@ -245,7 +245,7 @@ def main() -> None:
             ]
 
             # Auto-expansion: apply config persisted by previous cycle (fail-open).
-        expansion_config = {"num_blocks": int(a.num_blocks)}
+            expansion_config = {"num_blocks": int(a.num_blocks)}
             auto_expansion_state = {"applied_num_blocks": int(a.num_blocks), "source": "default"}
                     try:
                         if a.save_state_to_volume:
