@@ -217,6 +217,41 @@ class NativeHypothesisEngine:
         return float(token_lps.mean().item())
 
     @torch.inference_mode()
+    def score_hypotheses_batched(
+        self, context: str, candidates: Sequence[HypothesisCandidate]
+    ) -> List[float]:
+        """Score all candidates in ONE padded forward pass (parallel batch dim).
+
+        Right-padding with causal attention leaves real-token logits unchanged,
+        so scores match sequential scoring while using the CPU far better.
+        """
+        self.model.eval()
+        ctx_ids = self._encode_bounded(context)
+        rows: List[List[int]] = []
+        starts: List[int] = []
+        for cand in candidates:
+            full_ids = self._encode_bounded(context + " | " + cand.to_prompt_suffix())
+            ctx = ctx_ids
+            if len(full_ids) <= len(ctx):
+                ctx = full_ids[: max(1, len(full_ids) - 1)]
+            rows.append(full_ids)
+            starts.append(max(0, len(ctx) - 1))
+        if not rows:
+            return []
+        max_len = max(len(r) for r in rows)
+        x = torch.zeros((len(rows), max_len), dtype=torch.long)
+        for i, row in enumerate(rows):
+            x[i, : len(row)] = torch.tensor(row, dtype=torch.long)
+        logits = self.model(x)["logits"][:, :-1, :].float()
+        log_probs = F.log_softmax(logits, dim=-1)
+        scores: List[float] = []
+        for i, row in enumerate(rows):
+            targets = x[i, 1 : len(row)]
+            token_lps = log_probs[i, : len(row) - 1][torch.arange(targets.numel()), targets][starts[i] :]
+            scores.append(float(token_lps.mean().item()) if token_lps.numel() else -10.0)
+        return scores
+
+    @torch.inference_mode()
     def generate_native_proposal_tokens(self, context: str, max_new_tokens: int = 16) -> Dict[str, Any]:
         """Autoregressively decode tokens directly from Vincent's own 1.02B weights."""
         self.model.eval()
@@ -247,10 +282,13 @@ class NativeHypothesisEngine:
     ) -> Dict[str, Any]:
         """Score candidates strictly via Vincent 1.02B native log-probabilities."""
         t0 = time.perf_counter()
-        scored: List[Tuple[float, HypothesisCandidate]] = []
-        for cand in candidates:
-            lp = self.score_hypothesis(context, cand)
-            scored.append((lp, cand))
+        try:
+            lps = self.score_hypotheses_batched(context, candidates)
+            scoring_mode = "batched_parallel"
+        except Exception:
+            lps = [self.score_hypothesis(context, cand) for cand in candidates]
+            scoring_mode = "sequential_fallback"
+        scored: List[Tuple[float, HypothesisCandidate]] = list(zip(lps, candidates))
         scored.sort(key=lambda item: item[0], reverse=True)
         preview = self.generate_native_proposal_tokens(context) if generate_preview else None
         selected = [
@@ -265,6 +303,7 @@ class NativeHypothesisEngine:
         return {
             "context_summary": context,
             "candidates_evaluated": len(candidates),
+            "scoring_mode": scoring_mode,
             "mean_native_log_prob": round(sum(all_lps) / max(len(all_lps), 1), 6),
             "max_native_log_prob": round(max(all_lps), 6) if all_lps else 0.0,
             "min_native_log_prob": round(min(all_lps), 6) if all_lps else 0.0,

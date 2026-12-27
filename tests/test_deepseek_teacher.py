@@ -48,6 +48,22 @@ def test_generate_with_fake_transport_records_tokens() -> None:
     assert len(rec["candidates"]) == 1 and len(rec["training_texts"]) == 1
 
 
+def test_retry_recovers_from_transient_failure() -> None:
+    calls = {"n": 0}
+
+    def flaky(url, payload, key, timeout):
+        calls["n"] += 1
+        if calls["n"] < 3:
+            raise RuntimeError("429 rate limited")
+        return {
+            "choices": [{"message": {"content": json.dumps({"candidates": [], "training_texts": []})}}],
+            "usage": {"total_tokens": 10},
+        }
+
+    rec = generate_teacher_batch("ctx", [], api_key="k", transport=flaky)
+    assert rec["status"] == "ok" and rec["attempts"] == 3
+
+
 def test_fail_open_without_key_and_on_error() -> None:
     assert generate_teacher_batch("ctx", [], api_key="")["status"] == "skipped_no_api_key"
 

@@ -69,7 +69,7 @@ def main() -> None:
     p.add_argument("--reserve-seconds", type=int, default=60, help="Time kept for checkpoint save/upload")
     p.add_argument("--deepseek-teacher", action="store_true", default=True, help="DeepSeek parallel teacher lane")
     p.add_argument("--no-deepseek-teacher", dest="deepseek_teacher", action="store_false")
-    p.add_argument("--deepseek-max-tokens", type=int, default=4096)
+    p.add_argument("--deepseek-max-tokens", type=int, default=8192)
     p.add_argument("--steps-per-cycle", type=int, default=2)
     p.add_argument("--base-lr", type=float, default=1e-6)
     p.add_argument("--max-candidates-score", type=int, default=6)
