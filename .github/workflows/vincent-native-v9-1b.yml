@@ -57,6 +57,7 @@ jobs:
           DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
           OMP_NUM_THREADS: "4"
           MKL_NUM_THREADS: "4"
+          INFERAFT_API_KEY: ${{ secrets.INFERAFT_API_KEY }}
         run: |
           python3 scripts/run_github_native_v9_1b.py \
             --cpu-threads "$(nproc)" \
