@@ -37,10 +37,10 @@ BLOCK = 1 << 23                                     # elements per dequantizatio
 
 
 def branch_kind(b: HeterogeneousPeerBranch) -> str:
-    cls = type(b).__name__
+    cls = type(b).__name__.lstrip("_")
     if cls == "SiTUBranch":
         return "situ"
-    if cls == "_LinearSliceBranch":
+    if cls == "LinearSliceBranch":
         return "slice"
     if cls == "HeterogeneousPeerBranch" and b.kind in ("swiglu_expert", "matrix_proj", "norm_spectral"):
         return "swiglu" if b.kind == "swiglu_expert" else b.kind
