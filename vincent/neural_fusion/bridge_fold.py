@@ -237,9 +237,9 @@ class BridgeFolder:
                 self._add_peer_grad(e, "weight", e.mats["g"].grad @ wi.t())
             else:
                 gm = e.mats["m"].grad
-            if gm is not None:
-                self._add_peer_grad(e, "weight", wo.t() @ gm @ wi.t())
-                    if wi.requires_grad:
+                if gm is not None:
+                    self._add_peer_grad(e, "weight", wo.t() @ gm @ wi.t())
+                        if wi.requires_grad:
                         gi = self._wt_x(b, "weight", wo.t() @ gm)
                     if wo.requires_grad:
                         go = gm @ self._w_x(b, "weight", wi).t()
