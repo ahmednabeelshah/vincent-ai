@@ -44,6 +44,8 @@ from vincent.optimization_engine.v7_one_billion import (
     evaluate_model_panel,
 )
 from vincent.optimization_engine.deepseek_teacher import generate_teacher_batch
+from vincent.optimization_engine.folding_gate import run_folding_gate
+from vincent.optimization_engine.weights_persistence import resume_weights_if_present, upload_weights
 from vincent.optimization_engine.v8_self_improving import HypothesisCandidate, ResearchExperienceMemory
 from vincent.optimization_engine.v9_autonomous_intelligence import (
     V9_SCHEMA,
@@ -66,10 +68,10 @@ def main() -> None:
     p.add_argument("--adaptive-utilization", action="store_true", default=True)
     p.add_argument("--no-adaptive-utilization", dest="adaptive_utilization", action="store_false")
     p.add_argument("--max-cycles", type=int, default=16)
-    p.add_argument("--reserve-seconds", type=int, default=60, help="Time kept for checkpoint save/upload")
+    p.add_argument("--reserve-seconds", type=int, default=300, help="Time kept for checkpoint save/upload")
     p.add_argument("--deepseek-teacher", action="store_true", default=True, help="DeepSeek parallel teacher lane")
     p.add_argument("--no-deepseek-teacher", dest="deepseek_teacher", action="store_false")
-    p.add_argument("--deepseek-max-tokens", type=int, default=8192)
+    p.add_argument("--deepseek-max-tokens", type=int, default=4096)
     p.add_argument("--steps-per-cycle", type=int, default=2)
     p.add_argument("--base-lr", type=float, default=1e-6)
     p.add_argument("--max-candidates-score", type=int, default=6)
@@ -209,6 +211,12 @@ def main() -> None:
             build_seconds = round(time.perf_counter() - t_build, 4)
             audit = build_report["parameter_audit"]
 
+            weights_resume: Dict[str, Any] = {"resumed": False, "reason": "save_state_to_volume_disabled"}
+            if a.save_state_to_volume:
+                if storage is None:
+                    storage = DatabricksVolumeStorageClient.from_env()
+                weights_resume = resume_weights_if_present(
+                    storage, v7_model, volume_dir=V9_STATE_VOLUME_DIR, work_dir=work)
             protector = V7RetentionProtector(kl_weight=8.0, margin_weight=16.0, margin_ratio=0.95)
             ret_ref = protector.capture_references(v7_model, panels["retention"])
             dev_before = evaluate_model_panel(v7_model, panels["development"])
@@ -216,12 +224,20 @@ def main() -> None:
 
             opt = AdafactorFactoredOptimizer(v7_model.parameters(), lr=a.base_lr)
             est_opt_mb = round(opt.estimate_state_bytes() / (1024 * 1024), 2)
+            folding: Dict[str, Any] = {"enabled": False, "reason": "not_run"}
+            folder = None
+            try:
+                folding = run_folding_gate(v7_model, panels["train"][0])
+                folder = folding.pop("folder", None)
+            except Exception as exc:  # fail-open: dense path remains exact
+                folding = {"enabled": False, "reason": f"gate_error:{type(exc).__name__}:{exc}"}
+                folder = None
 
             # DeepSeek teacher lane runs in parallel with native training and
             # prepares candidates/texts for the NEXT cycle. Fail-open.
             teacher_result: Dict[str, Any] = {"status": "disabled", "tokens_used": 0}
             teacher_thread = None
-            if a.deepseek_teacher:
+            if a.deepseek_teacher and len(memory.records) % 2 == 0:
                 def _teacher_worker() -> None:
                     teacher_result.update(
                         generate_teacher_batch(
@@ -278,6 +294,7 @@ def main() -> None:
                     deadline_ts=cycle_deadline,
                     steps_per_cycle=int(plan["steps_per_cycle"]),
                     extra_candidates=teacher_candidates if ci == 0 else None,
+                    folder=folder,
                 )
                 measured_cycle_seconds = time.perf_counter() - t_cycle
                 crec["utilization_plan"] = plan
@@ -285,6 +302,9 @@ def main() -> None:
                 cursor = int(crec["cursor_after"])
                 ci += 1
 
+            if folder is not None:
+                folder.close()
+                folder = None
             dev_after = evaluate_model_panel(v7_model, panels["development"])
             dev_after.pop("bits", None)
 
@@ -293,6 +313,19 @@ def main() -> None:
                 if teacher_thread.is_alive():
                     teacher_result = {"status": "timeout", "tokens_used": 0}
 
+            weights_saved: Dict[str, Any] = {"saved": False, "reason": "save_state_to_volume_disabled"}
+            if a.save_state_to_volume:
+                if storage is None:
+                    storage = DatabricksVolumeStorageClient.from_env()
+                try:
+                    weights_saved = upload_weights(
+                        storage, v7_model, volume_dir=V9_STATE_VOLUME_DIR,
+                        version_id=f"v9_{a.run_id}_step{opt.step_count}", work_dir=work,
+                        extra={"run_id": a.run_id, "training_cursor": cursor,
+                               "step_count": opt.step_count,
+                               "folding_enabled": bool(folding.get("enabled"))})
+                except Exception as exc:
+                    weights_saved = {"saved": False, "error": f"{type(exc).__name__}:{exc}"}
             mem_sha = memory.save_atomic(mem_path)
             ckpt_mgr = V7CheckpointManager(state_dir)
             version_id = f"v9_{a.run_id}_step{opt.step_count}"
@@ -362,6 +395,9 @@ def main() -> None:
                 "cost_inr": 0,
                 "promotion_allowed": False,
                 "resumed_from_volume": resumed_from,
+                "folding": folding,
+                "weights_resume": weights_resume,
+                "weights_saved": weights_saved,
                 "cpu_profile": cpu_profile,
                 "download_receipt": dl_receipt,
                 "model_load_seconds": load_seconds,
