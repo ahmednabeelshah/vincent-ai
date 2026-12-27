@@ -5,7 +5,7 @@
     "followups_allowed": 733,
     "reclaimed_interrupted": 0,
     "replications_allowed": 35,
-    "semantic_duplicates_prevented": 5449
+    "semantic_duplicates_prevented": 5459
   },
   "entries": {
     "0035a262881f7074f108786321ee2f57e58d23b3159cd74f2090adf74ad3e3be": {
@@ -19248,6 +19248,41 @@
       "tier": "tier2_multistep_ood",
       "track": "scientific_discovery"
     },
+    "9b353f3aa2a26c7337d503e1d074ca8a7b50bea9f8788b188943f69347ab4b36": {
+      "do_not_repeat": true,
+      "fingerprint": "9b353f3aa2a26c7337d503e1d074ca8a7b50bea9f8788b188943f69347ab4b36",
+      "id": "EXP-DYNAMI-1B9589",
+      "kind": "novel",
+      "mechanism": "dyn_rank_growth_sched_adamw_k741",
+      "parent_hypothesis_id": null,
+      "recorded_at": 1798415216.425375,
+      "semantic_tokens": [
+        "009",
+        "180",
+        "741",
+        "adamw",
+        "clip",
+        "dyn",
+        "dynamic",
+        "grad",
+        "growth",
+        "k741",
+        "lr",
+        "multistep",
+        "ood",
+        "rank",
+        "ret",
+        "sched",
+        "start",
+        "sweep",
+        "tier2",
+        "weight"
+      ],
+      "source_ref": "run:52190063314",
+      "status": "REJECTED",
+      "tier": "tier2_multistep_ood",
+      "track": "dynamic_growth"
+    },
     "9bdb81875df9766a65c553e58dfd494a8ddef295112b661b0ce1c4ac5acc33fe": {
       "do_not_repeat": false,
       "fingerprint": "9bdb81875df9766a65c553e58dfd494a8ddef295112b661b0ce1c4ac5acc33fe",
@@ -19359,6 +19394,40 @@
       "status": "REJECTED",
       "tier": "tier2_multistep_ood",
       "track": "adaptive_fusion"
+    },
+    "9caac6f6ac1b9d3fcf41deb2ab10f9cc9b556adf2d566765bb741dc1087b885a": {
+      "do_not_repeat": true,
+      "fingerprint": "9caac6f6ac1b9d3fcf41deb2ab10f9cc9b556adf2d566765bb741dc1087b885a",
+      "id": "EXP-EFFICI-FEE38D",
+      "kind": "novel",
+      "mechanism": "dyn_compact_parity_factored_adamw_k740",
+      "parent_hypothesis_id": null,
+      "recorded_at": 1798415183.2003028,
+      "semantic_tokens": [
+        "006",
+        "160",
+        "740",
+        "adamw",
+        "clip",
+        "compact",
+        "dyn",
+        "dynamic",
+        "efficiency",
+        "factored",
+        "grad",
+        "k740",
+        "lr",
+        "modular",
+        "parity",
+        "ret",
+        "sweep",
+        "tier1",
+        "weight"
+      ],
+      "source_ref": "run:52190063314",
+      "status": "REJECTED",
+      "tier": "tier1_modular",
+      "track": "efficiency_cpu"
     },
     "9cc7a448bef57077dd861f0bad93504a59b24fc150e85c01e6dee3d7fc763602": {
       "do_not_repeat": false,
