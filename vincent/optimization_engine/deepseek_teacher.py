@@ -27,9 +27,11 @@ LR_BOUNDS = (2e-7, 2e-5)
 KL_BOUNDS = (1.0, 64.0)
 MARGIN_BOUNDS = (1.0, 128.0)
 CLIP_BOUNDS = (0.05, 1.0)
-MAX_CANDIDATES = 8
-MAX_TEXTS = 16
-MAX_TEXT_CHARS = 600
+MAX_CANDIDATES = 32
+MAX_TEXTS = 64
+MAX_TEXT_CHARS = 320
+MAX_TOKENS = 12288  # bounded hourly token budget
+TEACHER_PERIOD_CYCLES = 4
 
 
 def _clamp(value: Any, bounds: tuple, default: float) -> float:
@@ -54,7 +56,7 @@ def validate_teacher_payload(raw: Any) -> Dict[str, Any]:
                 "kl_weight": _clamp(item.get("kl_weight"), KL_BOUNDS, 8.0),
                 "margin_weight": _clamp(item.get("margin_weight"), MARGIN_BOUNDS, 16.0),
                 "max_grad_norm": _clamp(item.get("max_grad_norm"), CLIP_BOUNDS, 0.25),
-                "micro_steps": 2,
+                "micro_steps": 4,
                 "rationale_text": str(item.get("rationale") or "deepseek_teacher")[:200],
                 "source": "deepseek_teacher",
             }
@@ -73,9 +75,9 @@ def build_teacher_prompt(context_summary: str, recent_outcomes: List[Dict[str, A
         "with a strict zero-forgetting gate. Reply with JSON only: "
         '{"candidates":[{"lr":1e-6,"kl_weight":8,"margin_weight":16,"max_grad_norm":0.25,'
         '"rationale":"short"}],"training_texts":["short factual/reasoning training text"]}. '
-        "Give 8 diverse candidates within lr 2e-7..2e-5, kl 1..64, margin 1..128, "
-        "clip 0.05..1, and 16 distillation training texts: concise question, step-by-step "
-        "reasoning, final answer (reasoning, coding, science, maths), under 600 chars each."
+        "Give 32 diverse candidates within lr 2e-7..2e-5, kl 1..64, margin 1..128, "
+        "clip 0.05..1, and 64 distillation training texts: concise question, step-by-step "
+        "reasoning, final answer (reasoning, coding, science, maths), under 320 chars each; keep rationale under 12 words."
     )
     user = f"Context: {context_summary[:2000]}\nRecent outcomes: {json.dumps(recent_outcomes[-4:], default=str)[:2000]}"
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
@@ -97,7 +99,7 @@ def generate_teacher_batch(
     recent_outcomes: List[Dict[str, Any]],
     *,
     api_key: Optional[str] = None,
-    max_tokens: int = 4096,
+    max_tokens: int = MAX_TOKENS,
     timeout_seconds: float = 240.0,
     transport: Optional[Callable[[str, Dict[str, Any], str, float], Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
@@ -112,6 +114,11 @@ def generate_teacher_batch(
         "tokens_used": 0,
         "prompt_tokens": 0,
         "completion_tokens": 0,
+        "teacher_batch_age": 0,
+        "cycles_remaining": TEACHER_PERIOD_CYCLES,
+        "teacher_batch_candidates": MAX_CANDIDATES,
+        "teacher_batch_texts": MAX_TEXTS,
+        "teacher_max_tokens": MAX_TOKENS,
     }
     if not key:
         return {**base, "status": "skipped_no_api_key"}
@@ -119,7 +126,7 @@ def generate_teacher_batch(
         "model": DEEPSEEK_MODEL,
         "messages": build_teacher_prompt(context_summary, recent_outcomes),
         "temperature": 0.3,
-        "max_tokens": max(256, min(int(max_tokens), 16384)),
+        "max_tokens": max(256, min(int(max_tokens), MAX_TOKENS)),
         "response_format": {"type": "json_object"},
     }
     t0 = time.perf_counter()
@@ -133,7 +140,7 @@ def generate_teacher_batch(
         try:
             attempt_payload = dict(payload)
             if attempt == 2:
-                attempt_payload["max_tokens"] = min(int(payload["max_tokens"]), 2048)
+                attempt_payload["max_tokens"] = min(int(payload["max_tokens"]), 8192)
             result = (transport or _default_transport)(
                 f"{INFERAFT_BASE_URL}/chat/completions", attempt_payload, key, float(timeout_seconds)
             )
@@ -141,7 +148,7 @@ def generate_teacher_batch(
         except Exception as exc:
             last_exc = exc
             if attempt < 2:
-                time.sleep(min(2.0 * (2**attempt), 8.0))
+                time.sleep(min((20.0 if getattr(exc, "code", None) == 429 else 2.0) * (2**attempt), 60.0))  # 429 backoff
     try:
         if result is None:
             raise last_exc or RuntimeError("teacher transport failed")
