@@ -1,3 +1,8 @@
+## 2026-12-27: V10 main-run checkpoint fix + adaptive 15m utilization
+
+- Live main run `52049910941` FAILED step 5: strict `load_state_dict` mismatch, checkpoint peers stored as PeerBlockBank (`peers.M.base.*`, `peers.M.blocks.*`, `gains`) vs plain graph. Fix: `load_vincent_checkpoint` delegates `peer_expansion` configs to `restore_expanded_checkpoint` (exact graph, 16GB cap) and remaps legacy keys (`base.`/`blocks.`/`norm.weight`) with strict load after remap; nonzero gains never silently dropped. Tests: `tests/test_v10_checkpoint_adaptive.py`.
+- Adaptive utilization: runner repeats recorded experiment cycles until deadline reserve (60s), sized by measured cycle duration (`plan_adaptive_utilization`); receipt carries `adaptive_utilization` cycles/utilization_ratio. CPU-only, INR 0, zero-forgetting gate, `promotion_allowed: false` unchanged.
+
 ## 2026-12-27: V10 consolidation onto `main` — permanent 15m V9 1.02B autonomous schedule activated (`forgetting_count: 0` verified)
 
 Integration branch: `integration/v10-1b-autonomous-on-main-20261227` (cleanly branched from `origin/main` `7b435b6`; backups `backup/main-pre-v10-20261227`, `backup/v9-branch-pre-v10-20261227`). Preserves 100% of `main`'s 5m controller, external coding workflow, `hidden_dim_segments`, and `vercel.json` (`git.deploymentEnabled: false`).

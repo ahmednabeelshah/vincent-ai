@@ -640,6 +640,60 @@ def save_vincent_checkpoint(
             shutil.rmtree(tmp)
 
 
+def _legacy_key_variants(key: str) -> List[str]:
+    """Candidate modern names for a legacy checkpoint tensor key, best first."""
+    import re
+
+    variants: List[str] = []
+    seen = set()
+
+    def add(candidate: str) -> None:
+        if candidate not in seen:
+            seen.add(candidate)
+            variants.append(candidate)
+
+    add(key)
+    # PeerBlockBank layout: layers.N.peers.M.base.X -> layers.N.peers.M.X
+    add(re.sub(r"(\.peers\.\d+)\.base\.", r"\1.", key))
+    # Expansion blocks flattened onto the peer/layer they extend:
+    # layers.N.peers.M.blocks.K.X -> layers.N.peers.M.X
+    # layers.N.blocks.K.X -> layers.N.X
+    add(re.sub(r"(\.peers\.\d+)\.blocks\.\d+\.", r"\1.", key))
+    add(re.sub(r"(layers\.\d+)\.blocks\.\d+\.", r"\1.", key))
+    # Combined legacy layout: peers.M.base.* plus blocks.* in one key.
+    combined = re.sub(r"(\.peers\.\d+)\.base\.", r"\1.", key)
+    combined = re.sub(r"(\.peers\.\d+)\.blocks\.\d+\.", r"\1.", combined)
+    combined = re.sub(r"(layers\.\d+)\.blocks\.\d+\.", r"\1.", combined)
+    add(combined)
+    if key == "norm.weight":
+        add("final_norm.weight")
+    return variants
+
+
+def remap_legacy_checkpoint_keys(
+    state: Dict[str, torch.Tensor], target_keys: Any
+) -> Dict[str, torch.Tensor]:
+    """Remap legacy checkpoint keys onto the current model graph.
+
+    Only unambiguous renames are applied. Zero-valued expansion ``gains``
+    with no counterpart in the current graph are dropped (they contribute
+    exactly nothing); nonzero gains are kept so strict loading fails loudly
+    instead of silently discarding trained expansion weights.
+    """
+    targets = set(target_keys)
+    remapped: Dict[str, torch.Tensor] = {}
+    for key, tensor in state.items():
+        chosen = next((v for v in _legacy_key_variants(key) if v in targets), None)
+        if chosen is None:
+            if key.endswith(".gains") and not bool(torch.count_nonzero(tensor).item()):
+                continue
+            chosen = key
+        if chosen in remapped:
+            raise ValueError(f"Checkpoint key remap collision on {chosen} (from {key})")
+        remapped[chosen] = tensor
+    return remapped
+
+
 def load_vincent_checkpoint(ckpt_dir: Path) -> Tuple[VincentNativeLM, VincentNeutralTokenizer, Dict[str, Any]]:
     """Verify every shard SHA-256 and restore a standalone VincentNativeLM from disk."""
     from safetensors.torch import load_file
@@ -657,6 +711,12 @@ def load_vincent_checkpoint(ckpt_dir: Path) -> Tuple[VincentNativeLM, VincentNeu
         raise ValueError("Checkpoint tokenizer checksum mismatch")
 
     config = json.loads((root / "config.json").read_text(encoding="utf-8"))
+    if config.get("peer_expansion"):
+        # Expanded checkpoints store peers as PeerBlockBank(base, blocks, gains).
+        # Restore that exact graph instead of flattening/dropping trained blocks.
+        from ..expanded_fusion import restore_expanded_checkpoint
+
+        return restore_expanded_checkpoint(root, max_bytes=16 * 1024**3)
     tokenizer = VincentNeutralTokenizer.load(root / "tokenizer.json")
     index = json.loads((root / "model.safetensors.index.json").read_text(encoding="utf-8"))["weight_map"]
 
@@ -675,5 +735,6 @@ def load_vincent_checkpoint(ckpt_dir: Path) -> Tuple[VincentNativeLM, VincentNeu
         raise ValueError("Restored tensor keys do not match checkpoint index")
 
     model = VincentNativeLM(config)
+    state = remap_legacy_checkpoint_keys(state, model.state_dict().keys())
     model.load_state_dict(state, strict=True)
     return model, tokenizer, manifest
