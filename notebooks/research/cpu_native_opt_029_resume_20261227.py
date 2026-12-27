@@ -1,5 +1,10 @@
 # Databricks notebook source
 # COMMAND ----------
+# MAGIC %uv pip install numpy==2.2.6 numba==0.61.2 llvmlite==0.44.0 safetensors==0.7.0
+# COMMAND ----------
+if __name__ == "__main__" and "dbutils" in globals():
+    dbutils.library.restartPython()
+# COMMAND ----------
 
 from pathlib import Path
 import os,sys
@@ -24,11 +29,6 @@ print({"principal": _principal, **_paths})
 # before any training; parent data is read-only, never written.
 
 # MAGIC %uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0
-# COMMAND ----------
-# MAGIC %uv pip install numpy==2.2.6 numba==0.61.2 llvmlite==0.44.0 safetensors==0.7.0
-# COMMAND ----------
-if __name__ == "__main__" and "dbutils" in globals():
-    dbutils.library.restartPython()
 # COMMAND ----------
 """Paired native CPU optimization screening; weights change in RAM only."""
 import hashlib
