@@ -73,8 +73,9 @@ def build_teacher_prompt(context_summary: str, recent_outcomes: List[Dict[str, A
         "with a strict zero-forgetting gate. Reply with JSON only: "
         '{"candidates":[{"lr":1e-6,"kl_weight":8,"margin_weight":16,"max_grad_norm":0.25,'
         '"rationale":"short"}],"training_texts":["short factual/reasoning training text"]}. '
-        "Give 6 diverse candidates within lr 2e-7..2e-5, kl 1..64, margin 1..128, "
-        "clip 0.05..1, and 8 short training texts (reasoning, coding, science) under 600 chars each."
+        "Give 8 diverse candidates within lr 2e-7..2e-5, kl 1..64, margin 1..128, "
+        "clip 0.05..1, and 16 distillation training texts: concise question, step-by-step "
+        "reasoning, final answer (reasoning, coding, science, maths), under 600 chars each."
     )
     user = f"Context: {context_summary[:2000]}\nRecent outcomes: {json.dumps(recent_outcomes[-4:], default=str)[:2000]}"
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
@@ -122,10 +123,28 @@ def generate_teacher_batch(
         "response_format": {"type": "json_object"},
     }
     t0 = time.perf_counter()
+    attempts = 0
+    last_exc: Optional[Exception] = None
+    result = None
+    # Retry transient HTTP/network failures with backoff; final attempt falls
+    # back to a smaller output budget. Fail-open after all attempts.
+    for attempt in range(3):
+        attempts += 1
+        try:
+            attempt_payload = dict(payload)
+            if attempt == 2:
+                attempt_payload["max_tokens"] = min(int(payload["max_tokens"]), 2048)
+            result = (transport or _default_transport)(
+                f"{INFERAFT_BASE_URL}/chat/completions", attempt_payload, key, float(timeout_seconds)
+            )
+            break
+        except Exception as exc:
+            last_exc = exc
+            if attempt < 2:
+                time.sleep(min(2.0 * (2**attempt), 8.0))
     try:
-        result = (transport or _default_transport)(
-            f"{INFERAFT_BASE_URL}/chat/completions", payload, key, float(timeout_seconds)
-        )
+        if result is None:
+            raise last_exc or RuntimeError("teacher transport failed")
         content = result["choices"][0]["message"]["content"]
         validated = validate_teacher_payload(json.loads(content))
         usage = result.get("usage") or {}
@@ -136,12 +155,14 @@ def generate_teacher_batch(
             "tokens_used": int(usage.get("total_tokens") or 0),
             "prompt_tokens": int(usage.get("prompt_tokens") or 0),
             "completion_tokens": int(usage.get("completion_tokens") or 0),
+            "attempts": attempts,
             "elapsed_seconds": round(time.perf_counter() - t0, 3),
         }
     except Exception as exc:  # fail-open: native training must not depend on teacher
         return {
             **base,
             "status": "error",
+            "attempts": attempts,
             "error": f"{type(exc).__name__}: {str(exc)[:300]}",
             "elapsed_seconds": round(time.perf_counter() - t0, 3),
         }

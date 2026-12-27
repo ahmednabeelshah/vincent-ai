@@ -88,6 +88,28 @@ def test_expanded_checkpoint_round_trip_via_load_vincent_checkpoint(tmp_path: Pa
     assert isinstance(restored.layers[0].peers[0], PeerBlockBank)
 
 
+def test_batched_candidate_scoring_matches_sequential() -> None:
+    from tests.test_v8_self_improving import _TinyTokenizer
+    from vincent.optimization_engine.v7_one_billion import build_v7_one_billion_model
+    from vincent.optimization_engine.v8_self_improving import (
+        HypothesisCandidate,
+        NativeHypothesisEngine,
+    )
+
+    torch.manual_seed(5)
+    base = _tiny_vincent_model()
+    v7, _ = build_v7_one_billion_model(base, d_reason=32, d_ff=64, num_blocks=2)
+    engine = NativeHypothesisEngine(v7, _TinyTokenizer())
+    cands = [
+        HypothesisCandidate(f"H{i}", 1e-6 * (i + 1), 8.0, 16.0, 0.25, 2, "test")
+        for i in range(4)
+    ]
+    sequential = [engine.score_hypothesis("STATE goal=zero_forget", c) for c in cands]
+    batched = engine.score_hypotheses_batched("STATE goal=zero_forget", cands)
+    for seq, bat in zip(sequential, batched):
+        assert abs(seq - bat) < 1e-4
+
+
 def test_adaptive_utilization_planner() -> None:
     first = plan_adaptive_utilization(remaining_seconds=780, measured_cycle_seconds=None)
     assert first["run"] is True and first["steps_per_cycle"] == 2
