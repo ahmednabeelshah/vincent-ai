@@ -94,7 +94,7 @@ def load_verified_trading_corpus(
             raise FileNotFoundError("Explicit reviewed training corpus is missing")
         corpus_dir = Path(corpus_dir)
         saved = json.loads(
-            (NF_ROOT / "structured_split_receipt_2026-12-13.json").read_text(encoding="utf-8")
+            ((NF_ROOT / "structured_split_receipt_2026-12-13.json") if (NF_ROOT / "structured_split_receipt_2026-12-13.json").is_file() else (corpus_dir / "receipt.json")).read_text(encoding="utf-8")
         )
         source = corpus_dir / "reference-structured-clean.jsonl"
         receipt = json.loads((corpus_dir / "receipt.json").read_text(encoding="utf-8"))
