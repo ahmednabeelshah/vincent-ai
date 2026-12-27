@@ -116,6 +116,7 @@ class HeterogeneousPeerBranch(nn.Module):
     def __init__(self, spec: Dict[str, Any], d_model: int, *, use_int8: bool = True) -> None:
         super().__init__()
         self.repo: str = spec["repo"]
+        self.slot_id: str = spec.get("slot_id", self.repo)
         self.revision: str = spec["revision"]
         self.kind: str = spec["kind"]
         self.use_int8: bool = bool(use_int8)
@@ -254,7 +255,7 @@ class HeterogeneousPeerMoELayer(nn.Module):
             max_seq_len=max_seq_len,
         )
         self.moe_norm = RMSNorm(d_model)
-        self.peer_ids: Tuple[str, ...] = tuple(s["repo"] for s in peer_specs)
+        self.peer_ids: Tuple[str, ...] = tuple(s.get("slot_id", s["repo"]) for s in peer_specs)
         self.peers = nn.ModuleList(
             HeterogeneousPeerBranch(s, d_model, use_int8=use_int8) for s in peer_specs
         )
