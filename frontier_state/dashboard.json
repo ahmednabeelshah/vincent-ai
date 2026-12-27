@@ -10313,6 +10313,54 @@
       ],
       "tier": "tier2_multistep_ood",
       "track": "scientific_discovery"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.29643,
+      "cpu_s": 19.404,
+      "ctrl_reasoning_mean": 0.28214,
+      "id": "REP-CONTIN-E6B30B",
+      "mean_delta_pp": 1.429,
+      "retention_ratio": 0.8826,
+      "status": "INCONCLUSIVE",
+      "t_ci95_pp": [
+        -1.522,
+        4.379
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "continual_retention"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.28214,
+      "cpu_s": 15.674,
+      "ctrl_reasoning_mean": 0.30893,
+      "id": "REP-SCIENT-B98576",
+      "mean_delta_pp": -2.679,
+      "retention_ratio": 0.9764,
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -5.241,
+        -0.116
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.27545,
+      "cpu_s": 15.574,
+      "ctrl_reasoning_mean": 0.28973,
+      "id": "REP-SCIENT-314326",
+      "mean_delta_pp": -1.429,
+      "retention_ratio": 0.9355,
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -7.404,
+        4.547
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
     }
   ],
   "actual_model_modified": false,
@@ -10333,15 +10381,15 @@
   "deduplication": {
     "active_reservations": 0,
     "duplicates_prevented": 4,
-    "followups_allowed": 623,
+    "followups_allowed": 629,
     "historical_campaigns_imported": 10,
-    "permanent_fingerprints": 653,
+    "permanent_fingerprints": 656,
     "reclaimed_interrupted": 0,
     "replications_allowed": 35,
-    "semantic_duplicates_prevented": 5268
+    "semantic_duplicates_prevented": 5277
   },
-  "experiments_completed": 643,
-  "experiments_queued": 0,
+  "experiments_completed": 646,
+  "experiments_queued": 2,
   "experiments_running": 0,
   "frontier_candidates": [
     {
@@ -10521,25 +10569,38 @@
     }
   ],
   "hypotheses_accepted": 25,
-  "hypotheses_generated": 647,
-  "hypotheses_inconclusive": 308,
-  "hypotheses_rejected": 310,
+  "hypotheses_generated": 652,
+  "hypotheses_inconclusive": 309,
+  "hypotheses_rejected": 312,
   "native_intelligence_improvements": {
     "actual_617m_latest_state": "REJECT_SCALE (0 exact generation, preserved from issue #8)",
     "actual_617m_latest_verified_run": 554421616622376,
     "note": "Public synthetic wins do NOT imply actual 617M promotion without separate protected validation.",
     "public_proxy_accepted_count": 25
   },
-  "next_research_directions": [],
+  "next_research_directions": [
+    {
+      "id": "EXP-EFFICI-B5B7CA",
+      "priority": 0.69,
+      "tier": "tier1_modular",
+      "track": "efficiency_cpu"
+    },
+    {
+      "id": "EXP-DYNAMI-B4066F",
+      "priority": 0.6799999999999999,
+      "tier": "tier2_multistep_ood",
+      "track": "dynamic_growth"
+    }
+  ],
   "recent_error_corrections": [],
   "resources": {
-    "consecutive_meaningful_cycles": 220,
-    "cpu_hours_consumed": 4.193376,
-    "cycles_completed": 466,
+    "consecutive_meaningful_cycles": 221,
+    "cpu_hours_consumed": 4.207446,
+    "cycles_completed": 467,
     "peak_ram_bytes": 875667456,
     "peak_ram_mib": 835.1,
-    "runner_cpu_model": "AMD EPYC 9V74 80-Core Processor",
-    "runner_mem_available_mib": 14733.1,
+    "runner_cpu_model": "Intel(R) Xeon(R) 6975P-C",
+    "runner_mem_available_mib": 14663.3,
     "runner_simd_flags": [
       "sse4_2",
       "avx2",
@@ -10549,7 +10610,7 @@
       "avx512_bf16"
     ],
     "runner_visible_cpus": 4,
-    "throughput_seeds_per_cpu_min": 12.76
+    "throughput_seeds_per_cpu_min": 12.78
   },
   "schema": "vincent-frontier-dashboard-v1",
   "scope": "PUBLIC_SYNTHETIC_CPU_ONLY",
@@ -10561,7 +10622,7 @@
     "gpu_used": false,
     "paid_compute": false
   },
-  "status": "IDLE",
-  "updated_at_utc": "2026-12-27T16:31:00.355904+00:00",
-  "workflow_run_id": "52137933623"
+  "status": "COMPLETED_MEANINGFUL",
+  "updated_at_utc": "2026-12-27T16:46:58.955664+00:00",
+  "workflow_run_id": "52139779277"
 }
