@@ -9465,6 +9465,54 @@
       ],
       "tier": "tier2_multistep_ood",
       "track": "scientific_discovery"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.29022,
+      "cpu_s": 16.584,
+      "ctrl_reasoning_mean": 0.30217,
+      "id": "EXP-EFFICI-9AE9F1",
+      "mean_delta_pp": -1.196,
+      "retention_ratio": 1.0044,
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -4.035,
+        1.643
+      ],
+      "tier": "tier1_modular",
+      "track": "efficiency_cpu"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.28214,
+      "cpu_s": 18.255,
+      "ctrl_reasoning_mean": 0.27679,
+      "id": "EXP-DYNAMI-E55C2B",
+      "mean_delta_pp": 0.536,
+      "retention_ratio": 0.9474,
+      "status": "INCONCLUSIVE",
+      "t_ci95_pp": [
+        -2.44,
+        3.512
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "dynamic_growth"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.29152,
+      "cpu_s": 23.004,
+      "ctrl_reasoning_mean": 0.29955,
+      "id": "EXP-DYNAMI-E55C2B-CONF",
+      "mean_delta_pp": -0.804,
+      "retention_ratio": 1.0418,
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -4.525,
+        2.918
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "dynamic_growth"
     }
   ],
   "actual_model_modified": false,
@@ -9476,7 +9524,7 @@
     "hypothesis_generation": "deterministic_evidence_driven_orchestration",
     "vincent_native_617m_intelligence_gain_claimed": false
   },
-  "commit_sha": "66e26c5cb3b25a72eba1f776379749bc19ae2e0d",
+  "commit_sha": "fb32db5629c1617fcf70e057280ab2b2a5023b24",
   "current_blockers": [
     "Private 617M Databricks execution remains strictly separated on Claude's controller (zero Databricks usage here).",
     "543.84M persistent coefficients are frozen INT8 buffers; reversible trainable conversion requires separate reviewed experiment.",
@@ -9485,14 +9533,14 @@
   "deduplication": {
     "active_reservations": 0,
     "duplicates_prevented": 4,
-    "followups_allowed": 549,
+    "followups_allowed": 551,
     "historical_campaigns_imported": 10,
-    "permanent_fingerprints": 600,
+    "permanent_fingerprints": 603,
     "reclaimed_interrupted": 0,
     "replications_allowed": 33,
-    "semantic_duplicates_prevented": 5122
+    "semantic_duplicates_prevented": 5132
   },
-  "experiments_completed": 590,
+  "experiments_completed": 593,
   "experiments_queued": 0,
   "experiments_running": 0,
   "frontier_candidates": [
@@ -9666,9 +9714,9 @@
     }
   ],
   "hypotheses_accepted": 24,
-  "hypotheses_generated": 594,
-  "hypotheses_inconclusive": 282,
-  "hypotheses_rejected": 284,
+  "hypotheses_generated": 597,
+  "hypotheses_inconclusive": 283,
+  "hypotheses_rejected": 286,
   "native_intelligence_improvements": {
     "actual_617m_latest_state": "REJECT_SCALE (0 exact generation, preserved from issue #8)",
     "actual_617m_latest_verified_run": 554421616622376,
@@ -9678,13 +9726,13 @@
   "next_research_directions": [],
   "recent_error_corrections": [],
   "resources": {
-    "consecutive_meaningful_cycles": 201,
-    "cpu_hours_consumed": 3.799475,
-    "cycles_completed": 441,
+    "consecutive_meaningful_cycles": 202,
+    "cpu_hours_consumed": 3.815542,
+    "cycles_completed": 442,
     "peak_ram_bytes": 875667456,
     "peak_ram_mib": 835.1,
     "runner_cpu_model": "Intel(R) Xeon(R) 6975P-C",
-    "runner_mem_available_mib": 14620.8,
+    "runner_mem_available_mib": 14471.5,
     "runner_simd_flags": [
       "sse4_2",
       "avx2",
@@ -9694,7 +9742,7 @@
       "avx512_bf16"
     ],
     "runner_visible_cpus": 4,
-    "throughput_seeds_per_cpu_min": 12.92
+    "throughput_seeds_per_cpu_min": 12.93
   },
   "schema": "vincent-frontier-dashboard-v1",
   "scope": "PUBLIC_SYNTHETIC_CPU_ONLY",
@@ -9706,7 +9754,7 @@
     "gpu_used": false,
     "paid_compute": false
   },
-  "status": "IDLE",
-  "updated_at_utc": "2026-12-27T10:15:55.548449+00:00",
-  "workflow_run_id": "52093455107"
+  "status": "COMPLETED_MEANINGFUL",
+  "updated_at_utc": "2026-12-27T10:32:21.534482+00:00",
+  "workflow_run_id": "52095172453"
 }
