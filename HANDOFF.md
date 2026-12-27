@@ -4,6 +4,10 @@
 - Adaptive utilization: runner repeats recorded experiment cycles until deadline reserve (60s), sized by measured cycle duration (`plan_adaptive_utilization`); receipt carries `adaptive_utilization` cycles/utilization_ratio. CPU-only, INR 0, zero-forgetting gate, `promotion_allowed: false` unchanged.
 - Follow-up: main run `52057253699` still failed step 5; V10 consolidation had dropped `vincent/fusion_research/quant_adapters.py`, which expanded restore imports for four-source/clamped/mamba/mla kinds. Ported back from V9 branch `14e5a86` with lazy `blueprint` import.
 
+## 2026-12-27: DeepSeek teacher lane in 15m cycle (owner relaxed no-external-API rule)
+
+- `vincent/optimization_engine/deepseek_teacher.py`: Inferaft `deepseek-v4.1-flash` (`INFERAFT_API_KEY`, 5M tokens/day) runs in a parallel thread during native training, generating bounded candidate experiments + training texts for the NEXT cycle (`deepseek_next_cycle.json` on Volume). Previous batch consumed into train panel + native-scored frontier. Receipt: `deepseek_teacher` status/tokens/candidates/texts. Fail-open; zero-forgetting gate remains acceptance authority; `promotion_allowed: false`.
+
 ## 2026-12-27: V10 consolidation onto `main` — permanent 15m V9 1.02B autonomous schedule activated (`forgetting_count: 0` verified)
 
 Integration branch: `integration/v10-1b-autonomous-on-main-20261227` (cleanly branched from `origin/main` `7b435b6`; backups `backup/main-pre-v10-20261227`, `backup/v9-branch-pre-v10-20261227`). Preserves 100% of `main`'s 5m controller, external coding workflow, `hidden_dim_segments`, and `vercel.json` (`git.deploymentEnabled: false`).

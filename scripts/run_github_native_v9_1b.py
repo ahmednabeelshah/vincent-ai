@@ -16,6 +16,7 @@ import os
 import random
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 from typing import Any, Dict, List
@@ -42,7 +43,8 @@ from vincent.optimization_engine.v7_one_billion import (
     detect_cpu_profile,
     evaluate_model_panel,
 )
-from vincent.optimization_engine.v8_self_improving import ResearchExperienceMemory
+from vincent.optimization_engine.deepseek_teacher import generate_teacher_batch
+from vincent.optimization_engine.v8_self_improving import HypothesisCandidate, ResearchExperienceMemory
 from vincent.optimization_engine.v9_autonomous_intelligence import (
     V9_SCHEMA,
     plan_adaptive_utilization,
@@ -65,6 +67,9 @@ def main() -> None:
     p.add_argument("--no-adaptive-utilization", dest="adaptive_utilization", action="store_false")
     p.add_argument("--max-cycles", type=int, default=16)
     p.add_argument("--reserve-seconds", type=int, default=60, help="Time kept for checkpoint save/upload")
+    p.add_argument("--deepseek-teacher", action="store_true", default=True, help="DeepSeek parallel teacher lane")
+    p.add_argument("--no-deepseek-teacher", dest="deepseek_teacher", action="store_false")
+    p.add_argument("--deepseek-max-tokens", type=int, default=4096)
     p.add_argument("--steps-per-cycle", type=int, default=2)
     p.add_argument("--base-lr", type=float, default=1e-6)
     p.add_argument("--max-candidates-score", type=int, default=6)
@@ -141,6 +146,18 @@ def main() -> None:
                                 cursor = 0
                         break
 
+            # Previous cycle's DeepSeek teacher batch, consumed by this cycle.
+            teacher_prev: Dict[str, Any] = {"status": "none", "candidates": [], "training_texts": []}
+            if a.deepseek_teacher and a.save_state_to_volume:
+                if storage is None:
+                    storage = DatabricksVolumeStorageClient.from_env()
+                prev_path = state_dir / "deepseek_next_cycle.json"
+                if storage.download_file_if_exists(f"{V9_STATE_VOLUME_DIR}/deepseek_next_cycle.json", prev_path):
+                    try:
+                        teacher_prev = json.loads(prev_path.read_text(encoding="utf-8"))
+                    except (json.JSONDecodeError, ValueError):
+                        teacher_prev = {"status": "unreadable", "candidates": [], "training_texts": []}
+
             memory = ResearchExperienceMemory.load(mem_path)
 
             t_load = time.perf_counter()
@@ -156,6 +173,26 @@ def main() -> None:
                 per_domain_eval=2,
             )
             sample_ids = torch.tensor([panels["development"][0]], dtype=torch.long)
+
+            # Consume previous DeepSeek training texts into this cycle's train panel.
+            teacher_text_rows = 0
+            for text in list(teacher_prev.get("training_texts") or [])[:16]:
+                ids = tokenizer.encode(str(text))[: max(8, int(cfg_meta["max_seq_len"]) - 1)]
+                if len(ids) >= 2:
+                    panels["train"].append(ids)
+                    teacher_text_rows += 1
+            teacher_candidates = [
+                HypothesisCandidate(
+                    hypothesis_id=f"DS-{a.run_id}-{i}",
+                    lr=float(c["lr"]),
+                    kl_weight=float(c["kl_weight"]),
+                    margin_weight=float(c["margin_weight"]),
+                    max_grad_norm=float(c["max_grad_norm"]),
+                    micro_steps=2,
+                    rationale_text=str(c.get("rationale_text") or "deepseek_teacher"),
+                )
+                for i, c in enumerate(list(teacher_prev.get("candidates") or [])[:8])
+            ]
 
             t_build = time.perf_counter()
             v7_model, build_report = build_v7_one_billion_model(
@@ -179,6 +216,23 @@ def main() -> None:
 
             opt = AdafactorFactoredOptimizer(v7_model.parameters(), lr=a.base_lr)
             est_opt_mb = round(opt.estimate_state_bytes() / (1024 * 1024), 2)
+
+            # DeepSeek teacher lane runs in parallel with native training and
+            # prepares candidates/texts for the NEXT cycle. Fail-open.
+            teacher_result: Dict[str, Any] = {"status": "disabled", "tokens_used": 0}
+            teacher_thread = None
+            if a.deepseek_teacher:
+                def _teacher_worker() -> None:
+                    teacher_result.update(
+                        generate_teacher_batch(
+                            memory.build_context_summary(),
+                            memory.records,
+                            max_tokens=a.deepseek_max_tokens,
+                        )
+                    )
+
+                teacher_thread = threading.Thread(target=_teacher_worker, name="deepseek-teacher", daemon=True)
+                teacher_thread.start()
 
             # Adaptive utilization: keep running recorded experiment cycles
             # until the deadline reserve, sized by measured cycle duration,
@@ -223,6 +277,7 @@ def main() -> None:
                     max_candidates_score=int(plan["max_candidates_score"]),
                     deadline_ts=cycle_deadline,
                     steps_per_cycle=int(plan["steps_per_cycle"]),
+                    extra_candidates=teacher_candidates if ci == 0 else None,
                 )
                 measured_cycle_seconds = time.perf_counter() - t_cycle
                 crec["utilization_plan"] = plan
@@ -232,6 +287,11 @@ def main() -> None:
 
             dev_after = evaluate_model_panel(v7_model, panels["development"])
             dev_after.pop("bits", None)
+
+            if teacher_thread is not None:
+                teacher_thread.join(timeout=max(5.0, deadline_ts - time.time()))
+                if teacher_thread.is_alive():
+                    teacher_result = {"status": "timeout", "tokens_used": 0}
 
             mem_sha = memory.save_atomic(mem_path)
             ckpt_mgr = V7CheckpointManager(state_dir)
@@ -259,6 +319,11 @@ def main() -> None:
                 if storage is None:
                     storage = DatabricksVolumeStorageClient.from_env()
                 storage.upload_file(mem_path, f"{V9_STATE_VOLUME_DIR}/research_memory.json", overwrite=True)
+                if teacher_result.get("status") == "ok":
+                    storage.upload_json_atomic(
+                        teacher_result, f"{V9_STATE_VOLUME_DIR}/deepseek_next_cycle.json"
+                    )
+                    uploaded.append(f"{V9_STATE_VOLUME_DIR}/deepseek_next_cycle.json")
                 man_vol = f"{V9_STATE_VOLUME_DIR}/versions/{version_id}/v7_checkpoint_manifest.json"
                 storage.upload_json_atomic(snap_meta, man_vol)
                 storage.upload_json_atomic(
@@ -278,7 +343,20 @@ def main() -> None:
                 "schema": V9_SCHEMA,
                 "run_id": a.run_id,
                 "actual_model": True,
-                "external_ai_used": False,
+                "external_ai_used": teacher_result.get("status") == "ok" or teacher_text_rows > 0,
+                "deepseek_teacher": {
+                    "status": teacher_result.get("status"),
+                    "model": teacher_result.get("model", "deepseek-v4.1-flash"),
+                    "tokens_used": int(teacher_result.get("tokens_used") or 0),
+                    "prompt_tokens": int(teacher_result.get("prompt_tokens") or 0),
+                    "completion_tokens": int(teacher_result.get("completion_tokens") or 0),
+                    "candidates_generated": len(teacher_result.get("candidates") or []),
+                    "training_texts_generated": len(teacher_result.get("training_texts") or []),
+                    "previous_batch_status": teacher_prev.get("status"),
+                    "previous_candidates_consumed": len(teacher_candidates),
+                    "previous_training_text_rows_consumed": teacher_text_rows,
+                    "error": teacher_result.get("error"),
+                },
                 "gpu_used": False,
                 "databricks_compute_used": False,
                 "cost_inr": 0,
