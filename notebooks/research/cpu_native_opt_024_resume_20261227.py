@@ -8,6 +8,15 @@ if __name__ == "__main__" and "dbutils" in globals():
 
 from pathlib import Path
 import os,sys
+_cands = [Path(os.environ["VINCENT_REPO_ROOT"])] if os.environ.get("VINCENT_REPO_ROOT") else []
+_cands += [Path.cwd(), *Path.cwd().parents]
+root = next((p for p in _cands if (p / "experiments/v9b_r3/cpu_runtime.py").is_file() and (p / "vincent/neural_fusion/expanded_fusion.py").is_file()), None)
+if root is None:
+    raise FileNotFoundError("SOURCE_ROOT not found: set VINCENT_REPO_ROOT to the vincent-ai repo root containing experiments/v9b_r3/cpu_runtime.py and vincent/neural_fusion/expanded_fusion.py")
+SOURCE_ROOT = root
+os.environ["VINCENT_REPO_ROOT"] = str(root)
+if str(root) not in sys.path:
+    sys.path.insert(0, str(root))
 for _p in [os.getcwd()]+[str(Path(os.getcwd()).parents[i]) for i in range(min(4,len(Path(os.getcwd()).parents)))]:
     if os.path.exists(os.path.join(_p,'vincent','databricks_guard.py')) and _p not in sys.path:
         sys.path.insert(0,_p)
