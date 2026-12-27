@@ -381,35 +381,35 @@ def main() -> None:
                 folder = None
             dev_after = evaluate_model_panel(v7_model, panels["development"])
             dev_after.pop("bits", None)
-        # Auto-expansion decision from memory records; applied next cycle, fail-open.
-        auto_expansion = dict(auto_expansion_state)
-        try:
-            if expansion_decision is None:
-                auto_expansion.update({"triggered": False, "reason": "unavailable_fail_open", "applied_next_cycle": False})
-            else:
-                _exp_records = []
-                for _r in memory.records:
-                    _rec = dict(_r)
-                    if _rec.get("dev_ce_after") is None and _rec.get("dev_ce") is not None:
-                        _rec["dev_ce_after"] = _rec.get("dev_ce")
-                    if _rec.get("dev_ce_after") is None and _rec.get("dev_ce_before") is not None and _rec.get("dev_ce_delta") is not None:
-                        _rec["dev_ce_after"] = float(_rec["dev_ce_before"]) + float(_rec["dev_ce_delta"])
-                    _exp_records.append(_rec)
-                _decision = expansion_decision(_exp_records, dict(expansion_config))
-                _next_cfg = _decision.pop("expansion_config", None)
-                auto_expansion.update(_decision)
-                auto_expansion["records_considered"] = len(_exp_records)
-                auto_expansion["applied_next_cycle"] = False
-                if _decision.get("triggered") and _next_cfg:
-                    auto_expansion["next_num_blocks"] = int(_next_cfg.get("num_blocks") or expansion_config.get("num_blocks") or a.num_blocks)
-                    if a.save_state_to_volume:
-                        if storage is None:
-                            storage = DatabricksVolumeStorageClient.from_env()
-                        storage.upload_json_atomic(_next_cfg, f"{V9_STATE_VOLUME_DIR}/auto_expansion_state.json")
-                        auto_expansion["applied_next_cycle"] = True
-                        auto_expansion["persisted_to"] = f"{V9_STATE_VOLUME_DIR}/auto_expansion_state.json"
-        except Exception as exc:
-            auto_expansion.update({"triggered": False, "reason": "error_fail_open", "error": f"{type(exc).__name__}:{exc}", "applied_next_cycle": False})
+            # Auto-expansion decision from memory records; applied next cycle, fail-open.
+            auto_expansion = dict(auto_expansion_state)
+            try:
+                if expansion_decision is None:
+                    auto_expansion.update({"triggered": False, "reason": "unavailable_fail_open", "applied_next_cycle": False})
+                else:
+                    _exp_records = []
+                    for _r in memory.records:
+                        _rec = dict(_r)
+                        if _rec.get("dev_ce_after") is None and _rec.get("dev_ce") is not None:
+                            _rec["dev_ce_after"] = _rec.get("dev_ce")
+                        if _rec.get("dev_ce_after") is None and _rec.get("dev_ce_before") is not None and _rec.get("dev_ce_delta") is not None:
+                            _rec["dev_ce_after"] = float(_rec["dev_ce_before"]) + float(_rec["dev_ce_delta"])
+                        _exp_records.append(_rec)
+                    _decision = expansion_decision(_exp_records, dict(expansion_config))
+                    _next_cfg = _decision.pop("expansion_config", None)
+                    auto_expansion.update(_decision)
+                    auto_expansion["records_considered"] = len(_exp_records)
+                    auto_expansion["applied_next_cycle"] = False
+                    if _decision.get("triggered") and _next_cfg:
+                        auto_expansion["next_num_blocks"] = int(_next_cfg.get("num_blocks") or expansion_config.get("num_blocks") or a.num_blocks)
+                        if a.save_state_to_volume:
+                            if storage is None:
+                                storage = DatabricksVolumeStorageClient.from_env()
+                            storage.upload_json_atomic(_next_cfg, f"{V9_STATE_VOLUME_DIR}/auto_expansion_state.json")
+                            auto_expansion["applied_next_cycle"] = True
+                            auto_expansion["persisted_to"] = f"{V9_STATE_VOLUME_DIR}/auto_expansion_state.json"
+            except Exception as exc:
+                auto_expansion.update({"triggered": False, "reason": "error_fail_open", "error": f"{type(exc).__name__}:{exc}", "applied_next_cycle": False})
 
             if teacher_thread is not None:
                 teacher_thread.join(timeout=max(5.0, deadline_ts - time.time()))
