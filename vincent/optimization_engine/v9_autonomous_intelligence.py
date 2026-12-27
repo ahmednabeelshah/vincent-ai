@@ -274,6 +274,7 @@ def run_v9_autonomous_cycle(
     deadline_ts: Optional[float] = None,
     steps_per_cycle: int = 2,
     extra_candidates: Optional[List[HypothesisCandidate]] = None,
+    folder: Any = None,
 ) -> Dict[str, Any]:
     """Execute one V9 zero-forgetting-targeted autonomous 1.02B cycle."""
     t0 = time.perf_counter()
@@ -334,6 +335,7 @@ def run_v9_autonomous_cycle(
             max_grad_norm=chosen.max_grad_norm,
             deadline_ts=deadline_ts,
             verify_coverage=True,
+            folder=folder,
         )
         step_records.append(rec)
         if rec.get("step_completed"):
