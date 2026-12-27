@@ -273,6 +273,7 @@ def run_v9_autonomous_cycle(
     max_candidates_score: int = 6,
     deadline_ts: Optional[float] = None,
     steps_per_cycle: int = 2,
+    extra_candidates: Optional[List[HypothesisCandidate]] = None,
 ) -> Dict[str, Any]:
     """Execute one V9 zero-forgetting-targeted autonomous 1.02B cycle."""
     t0 = time.perf_counter()
@@ -282,6 +283,11 @@ def run_v9_autonomous_cycle(
 
     adaptive_lr = choose_adaptive_trust_lr(base_lr, prev_fg)
     frontier = build_v9_tight_frontier(adaptive_lr)[: max(2, int(max_candidates_score))]
+    if extra_candidates:
+        # DeepSeek teacher candidates from the previous cycle, scored by the
+        # native engine alongside the fixed frontier; zero-forgetting gate
+        # remains the acceptance authority.
+        frontier = list(extra_candidates) + frontier
 
     hyp_engine = NativeHypothesisEngine(model, tokenizer)
     context = memory.build_context_summary()
