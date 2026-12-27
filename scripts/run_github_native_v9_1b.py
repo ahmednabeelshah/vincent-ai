@@ -247,21 +247,21 @@ def main() -> None:
             # Auto-expansion: apply config persisted by previous cycle (fail-open).
             expansion_config = {"num_blocks": int(a.num_blocks)}
             auto_expansion_state = {"applied_num_blocks": int(a.num_blocks), "source": "default"}
-                    try:
-                        if a.save_state_to_volume:
-                            if storage is None:
-                                storage = DatabricksVolumeStorageClient.from_env()
-                            _exp_path = state_dir / "auto_expansion_state.json"
-                            if storage.download_file_if_exists(f"{V9_STATE_VOLUME_DIR}/auto_expansion_state.json", _exp_path):
-                                _exp_cfg = json.loads(_exp_path.read_text(encoding="utf-8"))
-                                _nb = int(_exp_cfg.get("num_blocks") or a.num_blocks)
-                                if int(a.num_blocks) <= _nb <= 64:
-                                    expansion_config = dict(_exp_cfg, num_blocks=_nb)
-                                    auto_expansion_state = {"applied_num_blocks": _nb, "source": "persisted_next_cycle"}
-                    except Exception as exc:
-                        expansion_config = {"num_blocks": int(a.num_blocks)}
-                        auto_expansion_state = {"applied_num_blocks": int(a.num_blocks), "source": "default", "load_error": f"{type(exc).__name__}:{exc}"}
-                t_build = time.perf_counter()
+                try:
+                    if a.save_state_to_volume:
+                        if storage is None:
+                            storage = DatabricksVolumeStorageClient.from_env()
+                        _exp_path = state_dir / "auto_expansion_state.json"
+                        if storage.download_file_if_exists(f"{V9_STATE_VOLUME_DIR}/auto_expansion_state.json", _exp_path):
+                            _exp_cfg = json.loads(_exp_path.read_text(encoding="utf-8"))
+                            _nb = int(_exp_cfg.get("num_blocks") or a.num_blocks)
+                            if int(a.num_blocks) <= _nb <= 64:
+                                expansion_config = dict(_exp_cfg, num_blocks=_nb)
+                                auto_expansion_state = {"applied_num_blocks": _nb, "source": "persisted_next_cycle"}
+                except Exception as exc:
+                    expansion_config = {"num_blocks": int(a.num_blocks)}
+                    auto_expansion_state = {"applied_num_blocks": int(a.num_blocks), "source": "default", "load_error": f"{type(exc).__name__}:{exc}"}
+            t_build = time.perf_counter()
             v7_model, build_report = build_v7_one_billion_model(
                 base_model,
                 parent_manifest_sha=a.manifest_sha,
