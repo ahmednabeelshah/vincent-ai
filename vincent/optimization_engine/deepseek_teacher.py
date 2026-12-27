@@ -29,7 +29,7 @@ MARGIN_BOUNDS = (1.0, 128.0)
 CLIP_BOUNDS = (0.05, 1.0)
 MAX_CANDIDATES = 128
 MAX_TEXTS = 256
-MAX_TEXT_CHARS = 320
+MAX_TEXT_CHARS = 640
 MAX_TOKENS = 49152  # hourly budget; 24h = ~1.18M of 5M tokens/day allowance
 TEACHER_PERIOD_CYCLES = 4
 
@@ -74,10 +74,10 @@ def build_teacher_prompt(context_summary: str, recent_outcomes: List[Dict[str, A
         "You design bounded training experiments for a 1.02B-parameter CPU language model "
         "with a strict zero-forgetting gate. Reply with JSON only: "
         '{"candidates":[{"lr":1e-6,"kl_weight":8,"margin_weight":16,"max_grad_norm":0.25,'
-        '"rationale":"short"}],"training_texts":["short factual/reasoning training text"]}. '
+        '"rationale":"short"}],"training_texts":["hardest frontier reasoning/coding/research problem + dense solution"]}. '
         "Give 128 diverse candidates within lr 2e-7..2e-5, kl 1..64, margin 1..128, "
-        "clip 0.05..1, and 256 distillation training texts: concise question, step-by-step "
-        "reasoning, final answer (reasoning, coding, science, maths), under 320 chars each; keep rationale under 12 words."
+        "clip 0.05..1, and 256 distillation training texts at the hardest frontier level: "
+        "multi-step reasoning/coding/research problems only (olympiad maths, proofs, algorithms, debugging, systems, experimental design, paper critique) with dense step-by-step solution and verified final answer; no trivial or easy items, under 640 chars each; keep rationale under 12 words."
     )
     user = f"Context: {context_summary[:2000]}\nRecent outcomes: {json.dumps(recent_outcomes[-4:], default=str)[:2000]}"
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
