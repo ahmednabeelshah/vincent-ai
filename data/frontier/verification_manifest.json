@@ -1,0 +1,196 @@
+{
+  "total": 10000,
+  "domains": {
+    "coding": 2500,
+    "research": 2500,
+    "reasoning": 2500,
+    "maths": 2500
+  },
+  "families": {
+    "code_flow": 500,
+    "res_meta": 500,
+    "res_design": 500,
+    "reason_sat": 500,
+    "code_dijkstra": 500,
+    "math_mod": 500,
+    "code_partition": 500,
+    "math_burnside": 500,
+    "reason_game": 500,
+    "code_interval": 500,
+    "math_tree": 500,
+    "res_rand": 500,
+    "reason_bayes": 500,
+    "reason_order": 500,
+    "math_dioph": 500,
+    "math_lattice": 500,
+    "code_match": 500,
+    "res_bayes": 500,
+    "res_mnar": 500,
+    "reason_knap": 500
+  },
+  "duplicate_prompt_hashes": 0,
+  "verification": "Each generated answer was checked using an alternative computation or exact mathematical identity. Difficulty is advanced by design, not independently calibrated; parameterized synthetic families are not 10,000 distinct novel problem forms. Training not run.",
+  "batches": [
+    {
+      "file": "batch_1.jsonl",
+      "count": 500,
+      "sha256": "a7bb33aaa97425b25ea0165e4ca43b77d82f6e3e9880b1afb4957553bc48b768",
+      "commit": "d720f213d0381cfb503b8ffff02eb608159717bc",
+      "git_blob_sha": "e343b010b462b15c3b20107c92bf66fb447d9fab",
+      "remote_hash_verified": true
+    },
+    {
+      "file": "batch_2.jsonl",
+      "count": 500,
+      "sha256": "78a41819d244820192a70be75dae2fca97502ba1cf29687ca7ccc9f65524d96b",
+      "commit": "e0b3bfa056b47b0948b46ae4b0fa7f72b68a7d54",
+      "git_blob_sha": "c6d43fccab59d48de3a87daed83d3fbb8c08a4ef",
+      "remote_hash_verified": true
+    },
+    {
+      "file": "batch_3.jsonl",
+      "count": 500,
+      "sha256": "525a5176738b56281c9df5f2b246d21b6583a3c7efa00f0a82d3c4b78a25fe90",
+      "commit": "0f0f241737c759ef5bc2b43c5ee42a83afc5fdec",
+      "git_blob_sha": "70443790b0df4045dfe2a1562fcc2a01c20c0702",
+      "remote_hash_verified": true
+    },
+    {
+      "file": "batch_4.jsonl",
+      "count": 500,
+      "sha256": "675ffa4037fb1bf6c02632e53ff2bac2b4d7a976b6a69aed57b0e25095df1831",
+      "commit": "b158ff4cd43df875dd75ccfab80ac2404e13d0fe",
+      "git_blob_sha": "12004ab4048c47eaa0cce04403b3ba2ec40dcd87",
+      "remote_hash_verified": true
+    },
+    {
+      "file": "batch_5.jsonl",
+      "count": 500,
+      "sha256": "d45454081799ab711e15ac8af4d58f781c7feb623a05ae1db8bdde9ae4042e1e",
+      "commit": "a4d47caf5888a6efc7fa3327f6f816a11af75b20",
+      "git_blob_sha": "e873f22e40f74babfcc659dfda6c0052e6cd9376",
+      "remote_hash_verified": true
+    },
+    {
+      "file": "batch_6.jsonl",
+      "count": 500,
+      "sha256": "5355ef308cff4c657371de5f7992ced69d289fa0dc8d525a83a7fcb077cd3f8a",
+      "commit": "993407f5dc24754486cee1fe77ea3532c2ebf137",
+      "git_blob_sha": "fc436b54875adfaa5836b03823e7583a510b53e5",
+      "remote_hash_verified": true
+    },
+    {
+      "file": "batch_7.jsonl",
+      "count": 500,
+      "sha256": "14fbcaad45c7353c57825789e1f80b51fd52b7e7085f99579467e3f191783a9a",
+      "commit": "9f215b5e8ff1b6d2c945dd0996419ae3b134da1c",
+      "git_blob_sha": "d296d9c9ac82af0033a0b97f3a22d865fe374403",
+      "remote_hash_verified": true
+    },
+    {
+      "file": "batch_8.jsonl",
+      "count": 500,
+      "sha256": "8bc5a00900312f2e3dc92238bb1ef9ec7751e98318b7e407c4872a48a5453a39",
+      "commit": "58a69fd9c72f1373ab0c971c62c2420925cced63",
+      "git_blob_sha": "1edf234d501291f5193aee136a98bf4e38f76c29",
+      "remote_hash_verified": true
+    },
+    {
+      "file": "batch_9.jsonl",
+      "count": 500,
+      "sha256": "edb8b1ddee6eef3bde62243ca760a21eeca21a26d2197d8fd042a6d0edf3a3ba",
+      "commit": "cf4d9d3bfce3357efe731e17b3681a8ff130e6cc",
+      "git_blob_sha": "1d9d5329cacf9e5502b3099235d71434178f25e0",
+      "remote_hash_verified": true
+    },
+    {
+      "file": "batch_10.jsonl",
+      "count": 500,
+      "sha256": "51eca008d24dc552ad09adb556d71dabe1b992209e43261b933190ff5a37269d",
+      "commit": "656c3c15146856ae7e43200262ce3e84752f9cfe",
+      "git_blob_sha": "f302f282cb10f15317260bb383f12cedf16f64d6",
+      "remote_hash_verified": true
+    },
+    {
+      "file": "batch_11.jsonl",
+      "count": 500,
+      "sha256": "8a797e8005bf893233809112532ff64d957f73b7fcc7442ab7a51b507fb3fc21",
+      "commit": "e9e0abbc997b8cdfd3464dc529f414e41974747c",
+      "git_blob_sha": "bb4a822138b3205ca69ded35ef11e743c47eabb6",
+      "remote_hash_verified": true
+    },
+    {
+      "file": "batch_12.jsonl",
+      "count": 500,
+      "sha256": "d11ae7be98a7e536e72080ad586a532dfad6397e356259b4a9c1317d279010fd",
+      "commit": "16fe5343f4cd483adc840cf45b4491be07eaabfe",
+      "git_blob_sha": "7d64d110b0002b50affc06428666d37fcedd89e9",
+      "remote_hash_verified": true
+    },
+    {
+      "file": "batch_13.jsonl",
+      "count": 500,
+      "sha256": "a6f70b40003a8c24a5c06d463a434bdc2d9d52467451afb1548b4640817bdd01",
+      "commit": "128da099fe5e5e013e9e98272d4979305031083c",
+      "git_blob_sha": "066277ed88e5acb59ae09ee554dbca2d569336cb",
+      "remote_hash_verified": true
+    },
+    {
+      "file": "batch_14.jsonl",
+      "count": 500,
+      "sha256": "a789b380a84b3dc86165446d49c90b1b43ed6a3ecbe20f1f312fce517f1aa158",
+      "commit": "0d7117dddaf700947331013ccdb35911e8563c0b",
+      "git_blob_sha": "c970bffe045d0d0045488d9b8dcd3647be891ed0",
+      "remote_hash_verified": true
+    },
+    {
+      "file": "batch_15.jsonl",
+      "count": 500,
+      "sha256": "24ae7c5520ea369e312d0121e670fba03f38c9586c4720d0aada89767e1d4bdd",
+      "commit": "0aca2c3dbf3fb6f9d09a0e28ebe8eea45dd4ecca",
+      "git_blob_sha": "b1f43dbc2098e4359d95019a2f8908c8b4389bb7",
+      "remote_hash_verified": true
+    },
+    {
+      "file": "batch_16.jsonl",
+      "count": 500,
+      "sha256": "151e1d586ec41d65ceabe206781464a23eb628c7d127ccee5a7d233bf000fe00",
+      "commit": "7e0bd28686a7892dab32e358ea7a15eddb025296",
+      "git_blob_sha": "5e66262f3bbbf00a6ecae85e728803342dffb91b",
+      "remote_hash_verified": true
+    },
+    {
+      "file": "batch_17.jsonl",
+      "count": 500,
+      "sha256": "f2e7088a602a9db7484dd6911bec200078c8b9a8a309ecf4bf1227c74f7186e9",
+      "commit": "4b112d356588ab3c6fac929bd4ed38a26a369ec2",
+      "git_blob_sha": "5928642d34f611d07e708599d64afe2b42eea542",
+      "remote_hash_verified": true
+    },
+    {
+      "file": "batch_18.jsonl",
+      "count": 500,
+      "sha256": "7587695f4a4de7d1f40c44945763d84fd522ad69df3e9dd9277c16dded434d14",
+      "commit": "9823be92c549e8517e8365b2ed2fd7f02d6ec6c9",
+      "git_blob_sha": "f6d909347a49c41e015dfc412f42457a13625e20",
+      "remote_hash_verified": true
+    },
+    {
+      "file": "batch_19.jsonl",
+      "count": 500,
+      "sha256": "4b5d8598593ef59ae828e500461613896e307a77ad5529328450d579e3b39365",
+      "commit": "bacdc8606dc8164b4b592acb965b13c5f7e41632",
+      "git_blob_sha": "c1e692323749d0d90bf1156c3c1bf2d2e35ba5d8",
+      "remote_hash_verified": true
+    },
+    {
+      "file": "batch_20.jsonl",
+      "count": 500,
+      "sha256": "c7561ce1cbad42e17dcaf22c4e73b30198dd7ff8cb2a3744c6da05e7d7627690",
+      "commit": "9ac0bc38c55b63c82b3d24c479957211272f6357",
+      "git_blob_sha": "704ca7bcf385eef5d108e282ad63d4d8aafd535a",
+      "remote_hash_verified": true
+    }
+  ],
+  "generator_note": "Batches 1–2 use original binary bracelet family; subsequent batches add a dihedral-invariant modular pair-score constraint to extend the problem space."
+}
