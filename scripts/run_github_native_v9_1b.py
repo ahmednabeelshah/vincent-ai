@@ -43,6 +43,7 @@ from vincent.optimization_engine.v7_one_billion import (
 from vincent.optimization_engine.v8_self_improving import ResearchExperienceMemory
 from vincent.optimization_engine.v9_autonomous_intelligence import (
     V9_SCHEMA,
+    plan_adaptive_utilization,
     run_v9_autonomous_cycle,
 )
 
@@ -57,7 +58,11 @@ def main() -> None:
     p.add_argument("--manifest-sha", default=PINNED_CANDIDATE_MANIFEST_SHA256)
     p.add_argument("--local-ckpt-dir", type=Path, default=None)
     p.add_argument("--local-v6-delta", type=Path, default=None)
-    p.add_argument("--cycles", type=int, default=1)
+    p.add_argument("--cycles", type=int, default=1, help="Minimum cycles; adaptive mode adds more to fill the slot")
+    p.add_argument("--adaptive-utilization", action="store_true", default=True)
+    p.add_argument("--no-adaptive-utilization", dest="adaptive_utilization", action="store_false")
+    p.add_argument("--max-cycles", type=int, default=16)
+    p.add_argument("--reserve-seconds", type=int, default=60, help="Time kept for checkpoint save/upload")
     p.add_argument("--steps-per-cycle", type=int, default=2)
     p.add_argument("--base-lr", type=float, default=1e-6)
     p.add_argument("--max-candidates-score", type=int, default=6)
@@ -173,10 +178,36 @@ def main() -> None:
             opt = AdafactorFactoredOptimizer(v7_model.parameters(), lr=a.base_lr)
             est_opt_mb = round(opt.estimate_state_bytes() / (1024 * 1024), 2)
 
+            # Adaptive utilization: keep running recorded experiment cycles
+            # until the deadline reserve, sized by measured cycle duration,
+            # so an early-finishing cycle never wastes the 15-minute slot.
             cycles: List[Dict[str, Any]] = []
-            for ci in range(max(1, int(a.cycles))):
-                if time.time() >= deadline_ts:
+            utilization_plans: List[Dict[str, Any]] = []
+            min_cycles = max(1, int(a.cycles))
+            max_cycles = max(min_cycles, int(a.max_cycles)) if a.adaptive_utilization else min_cycles
+            measured_cycle_seconds = None
+            ci = 0
+            while ci < max_cycles:
+                if ci < min_cycles:
+                    plan = {
+                        "run": True,
+                        "steps_per_cycle": a.steps_per_cycle,
+                        "max_candidates_score": a.max_candidates_score,
+                        "reason": "minimum_cycle",
+                    }
+                else:
+                    plan = plan_adaptive_utilization(
+                        remaining_seconds=deadline_ts - time.time(),
+                        measured_cycle_seconds=measured_cycle_seconds,
+                        reserve_seconds=float(a.reserve_seconds),
+                        base_steps=a.steps_per_cycle,
+                        base_candidates=a.max_candidates_score,
+                    )
+                utilization_plans.append(plan)
+                if not plan.get("run"):
                     break
+                cycle_deadline = deadline_ts - float(a.reserve_seconds) if ci >= min_cycles else deadline_ts
+                t_cycle = time.perf_counter()
                 crec = run_v9_autonomous_cycle(
                     v7_model,
                     opt,
@@ -187,12 +218,15 @@ def main() -> None:
                     run_id=f"{a.run_id}-c{ci + 1}",
                     cursor=cursor,
                     base_lr=a.base_lr,
-                    max_candidates_score=a.max_candidates_score,
-                    deadline_ts=deadline_ts,
-                    steps_per_cycle=a.steps_per_cycle,
+                    max_candidates_score=int(plan["max_candidates_score"]),
+                    deadline_ts=cycle_deadline,
+                    steps_per_cycle=int(plan["steps_per_cycle"]),
                 )
+                measured_cycle_seconds = time.perf_counter() - t_cycle
+                crec["utilization_plan"] = plan
                 cycles.append(crec)
                 cursor = int(crec["cursor_after"])
+                ci += 1
 
             dev_after = evaluate_model_panel(v7_model, panels["development"])
             dev_after.pop("bits", None)
@@ -266,6 +300,18 @@ def main() -> None:
                 "panel_meta": panel_meta,
                 "evaluation": {"dev_before": dev_before, "dev_after": dev_after},
                 "cycles": cycles,
+                "adaptive_utilization": {
+                    "enabled": bool(a.adaptive_utilization),
+                    "cycles_executed": len(cycles),
+                    "experiments_executed": len(cycles),
+                    "deadline_seconds": int(a.deadline_seconds),
+                    "reserve_seconds": int(a.reserve_seconds),
+                    "elapsed_before_save_seconds": round(time.perf_counter() - t0, 3),
+                    "utilization_ratio": round(
+                        min(1.0, (time.perf_counter() - t0) / max(1, int(a.deadline_seconds))), 4
+                    ),
+                    "plans": utilization_plans,
+                },
                 "checkpoint_recovery": {
                     "version_id": version_id,
                     "manifest_sha256": snap_meta["manifest_sha256"],

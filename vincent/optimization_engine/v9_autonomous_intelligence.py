@@ -205,6 +205,60 @@ def evaluate_hypothesis_generators(
     }
 
 
+def plan_adaptive_utilization(
+    *,
+    remaining_seconds: float,
+    measured_cycle_seconds: Optional[float],
+    reserve_seconds: float = 60.0,
+    base_steps: int = 2,
+    base_candidates: int = 6,
+    max_steps: int = 8,
+    max_candidates: int = 8,
+) -> Dict[str, Any]:
+    """Decide the next cycle's size so the 15-minute slot is fully utilized.
+
+    Uses the measured duration of the previous cycle: repeat cycles while a
+    full cycle fits before the reserve, shrink steps when only part fits,
+    and widen candidate scoring when time is plentiful. Never plans work
+    that would overrun the deadline reserve (checkpoint save/upload).
+    """
+    usable = float(remaining_seconds) - float(reserve_seconds)
+    if usable <= 0:
+        return {"run": False, "reason": "reserve_reached", "usable_seconds": round(usable, 2)}
+    if not measured_cycle_seconds or measured_cycle_seconds <= 0:
+        return {
+            "run": True,
+            "steps_per_cycle": max(1, int(base_steps)),
+            "max_candidates_score": max(2, int(base_candidates)),
+            "estimated_seconds": None,
+            "usable_seconds": round(usable, 2),
+            "reason": "first_cycle_unmeasured",
+        }
+    per_step = float(measured_cycle_seconds) / max(1, int(base_steps))
+    if usable >= float(measured_cycle_seconds):
+        # Plentiful time: score the full frontier, keep step count so each
+        # cycle stays a bounded, separately recorded experiment.
+        return {
+            "run": True,
+            "steps_per_cycle": max(1, int(base_steps)),
+            "max_candidates_score": int(max_candidates),
+            "estimated_seconds": round(float(measured_cycle_seconds), 2),
+            "usable_seconds": round(usable, 2),
+            "reason": "full_cycle_fits",
+        }
+    steps = int(usable // per_step) if per_step > 0 else 0
+    if steps >= 1:
+        return {
+            "run": True,
+            "steps_per_cycle": min(int(max_steps), steps),
+            "max_candidates_score": max(2, int(base_candidates)),
+            "estimated_seconds": round(per_step * min(int(max_steps), steps), 2),
+            "usable_seconds": round(usable, 2),
+            "reason": "shrunk_cycle_fits",
+        }
+    return {"run": False, "reason": "insufficient_time_for_one_step", "usable_seconds": round(usable, 2)}
+
+
 def run_v9_autonomous_cycle(
     model: VincentV7OneBillionLM,
     optimizer: AdafactorFactoredOptimizer,
