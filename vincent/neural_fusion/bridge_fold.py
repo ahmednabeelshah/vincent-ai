@@ -83,6 +83,27 @@ class BridgeFolder:
         self._buf = None
 
     # ------------------------------------------------------------------------------------------ fold and unfold
+    def _peer_trainable(self, e, name):
+        p = None if e.branch.use_int8 else getattr(e.branch, name, None)
+        return p is not None and p.requires_grad and p.dtype == torch.float32
+
+    def _need(self, e, mat):
+        b = e.branch
+        if mat == "d":
+            return b.out_bridge.weight.requires_grad or self._peer_trainable(e, "down")
+        if mat == "m":
+            return (b.in_bridge.weight.requires_grad or b.out_bridge.weight.requires_grad
+                    or self._peer_trainable(e, "weight"))
+        peer = {"g": "gate", "u": "up"}[mat] if e.kind in ("situ", "swiglu") else "weight"
+        return b.in_bridge.weight.requires_grad or self._peer_trainable(e, peer)
+
+    def _add_peer_grad(self, e, name, grad):
+        if grad is None or not self._peer_trainable(e, name):
+            return
+        p = getattr(e.branch, name)
+        grad = grad.to(dtype=p.dtype)
+        p.grad = grad if p.grad is None else p.grad + grad
+
     @staticmethod
     def _names(e: _Entry):
         return ("gate", "up", "down") if e.kind in ("swiglu", "situ") else ("weight",)
@@ -146,11 +167,11 @@ class BridgeFolder:
         wi, wo = b.in_bridge.weight, b.out_bridge.weight
         gin, gout = wi.requires_grad, wo.requires_grad
         if e.kind in ("swiglu", "situ"):
-            mats = {"g": (self._w_x(b, "gate", wi), gin), "u": (self._w_x(b, "up", wi), gin), "d": (self._x_w(wo, b, "down"), gout)}
+            mats = {"g": (self._w_x(b, "gate", wi), self._need(e, "g")), "u": (self._w_x(b, "up", wi), self._need(e, "u")), "d": (self._x_w(wo, b, "down"), self._need(e, "d"))}
         elif e.kind == "matrix_proj":
-            mats = {"g": (self._w_x(b, "weight", wi), gin)}
+            mats = {"g": (self._w_x(b, "weight", wi), self._need(e, "g"))}
         else:
-            mats = {"m": (self._x_w(wo, b, "weight") @ wi, gin or gout)}
+            mats = {"m": (self._x_w(wo, b, "weight") @ wi, self._need(e, "m"))}
         return {k: v.requires_grad_(need) for k, (v, need) in mats.items()}
 
     def pending(self) -> bool:
@@ -184,11 +205,7 @@ class BridgeFolder:
                     self.artifact_store.put(artifact_key, mats, metadata, key_tensors=inputs)
                 else:
                     device = e.branch.in_bridge.weight.device
-                    mats = {name: tensor.to(device=device).requires_grad_(
-                        e.branch.in_bridge.weight.requires_grad if name in ("g", "u") else
-                        e.branch.out_bridge.weight.requires_grad if name == "d" else
-                        (e.branch.in_bridge.weight.requires_grad or e.branch.out_bridge.weight.requires_grad))
-                        for name, tensor in cached.items()}
+                    mats = {name: tensor.to(device=device).requires_grad_(self._need(e, name)) for name, tensor in cached.items()}
             e.key, e.mats = key, mats
         return e.mats
 
@@ -210,14 +227,18 @@ class BridgeFolder:
                     if g is not None:
                         part = self._wt_x(b, name, g)
                         gi = part if gi is None else gi + part
+                    self._add_peer_grad(e, name, g @ wi.t())
                 if e.mats["d"].grad is not None:
                     go = self._x_wt(e.mats["d"].grad, b, "down")
+                self._add_peer_grad(e, "down", wo.t() @ e.mats["d"].grad)
             elif e.kind == "matrix_proj":
                 if e.mats["g"].grad is not None:
                     gi = self._wt_x(b, "weight", e.mats["g"].grad)
+                self._add_peer_grad(e, "weight", e.mats["g"].grad @ wi.t())
             else:
                 gm = e.mats["m"].grad
-                if gm is not None:
+            if gm is not None:
+                self._add_peer_grad(e, "weight", wo.t() @ gm @ wi.t())
                     if wi.requires_grad:
                         gi = self._wt_x(b, "weight", wo.t() @ gm)
                     if wo.requires_grad:
