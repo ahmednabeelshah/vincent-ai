@@ -108,10 +108,10 @@ def main() -> None:
     a = p.parse_args()
         # Scale up per-cycle training regardless of older workflow args;
         # adaptive planning still stops at the deadline reserve.
-        a.steps_per_cycle = max(int(a.steps_per_cycle), 4)
-        a.max_candidates_score = max(int(a.max_candidates_score), 12)
-        a.max_cycles = max(int(a.max_cycles), 64)
-        a.deepseek_max_tokens = min(max(int(a.deepseek_max_tokens), 8192), TEACHER_MAX_TOKENS)
+    a.steps_per_cycle = max(int(a.steps_per_cycle), 4)
+    a.max_candidates_score = max(int(a.max_candidates_score), 12)
+    a.max_cycles = max(int(a.max_cycles), 64)
+    a.deepseek_max_tokens = min(max(int(a.deepseek_max_tokens), 8192), TEACHER_MAX_TOKENS)
 
     import torch
     from vincent.neural_fusion.vincent_native.architecture import load_vincent_checkpoint
