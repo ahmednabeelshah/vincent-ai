@@ -11,7 +11,7 @@ block = [
     "        teacher_all_texts.extend(_rot)\n",
     "        print('FRONTIER_LOADER consumed', len(_rot), 'files', _stats.get('files'), 'total', len(_texts), flush=True)\n",
 ]
-idx = next(i for i, l in enumerate(src) if l.strip().startswith('teacher_all_texts ='))
-out = ''.join(src[:idx+1] + block + src[idx+1:])
+idx = next(i for i, l in enumerate(src) if l.strip().startswith("receipt['teacher']"))
+out = ''.join(src[:idx] + block + src[idx:])
 code = compile(out, 'scripts/run_github_native_v9_1b.py', 'exec')
 exec(code, {'__name__': '__main__', '__file__': 'scripts/run_github_native_v9_1b.py'})
