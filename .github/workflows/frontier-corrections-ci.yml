@@ -1,0 +1,47 @@
+name: frontier-corrections-ci
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/frontier-dataset-generation-20261228]
+permissions:
+  contents: read
+jobs:
+  frontier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Install free CI dependencies (bubblewrap, pytest, torch CPU)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap
+          pip install -q pytest numpy
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          bwrap --version; python -c "import torch; print('torch',torch.__version__)"
+      - name: Frontier tests (actual suite; 54 claim not found in repo)
+        run: python -m pytest tests/test_frontier_dataset_pipeline.py tests/test_frontier_autonomy.py tests/test_frontier_corrections.py -v
+      - name: Duplicate recount batches 1-60 (data/frontier)
+        run: |
+          git fetch origin data/frontier
+          mkdir -p /tmp/fdata && git archive FETCH_HEAD data/frontier | tar -x -C /tmp/fdata
+          python scripts/recount_frontier_duplicates.py /tmp/fdata/data/frontier
+          PYTHONPATH=. python -c "from vincent.datafactory.frontier_loader import load_frontier_texts; t,s=load_frontier_texts('/tmp/fdata/data/frontier'); print('FRONTIER_LOADER',s)"
+      - name: Inferaft secret connectivity and quota telemetry probe (fail-closed for generation)
+        env: {INFERAFT_API_KEY: "${{ secrets.INFERAFT_API_KEY }}"}
+        run: |
+          python - <<'PY'
+          import os,urllib.request,urllib.error,json
+          key=os.environ.get('INFERAFT_API_KEY','')
+          print('secret_present',bool(key))
+          for url in ['https://inferaft.com/v1/models','https://inferaft.com/v1/usage','https://inferaft.com/api/usage','https://inferaft.com/v1/credits']:
+              req=urllib.request.Request(url,headers={'Authorization':'Bearer '+key})
+              try:
+                  with urllib.request.urlopen(req,timeout=20) as r:
+                      body=r.read(2000).decode('utf-8','replace')
+                      print(url,r.status,body[:1000])
+              except Exception as e:
+                  print(url,'ERROR',type(e).__name__,getattr(e,'code',''))
+          print('BATCH61_GATE: generation only if provider telemetry confirms surplus; otherwise FAIL_CLOSED, no local fallback')
+          PY

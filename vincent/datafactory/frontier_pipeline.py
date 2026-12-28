@@ -27,6 +27,8 @@ import re
 import resource
 import sqlite3
 import subprocess
+import time
+from vincent.datafactory.os_sandbox import build_os_sandbox_command
 import sys
 import tempfile
 import urllib.request
@@ -426,8 +428,9 @@ def _run_sandboxed_python(code: str, timeout_seconds: float = 5.0) -> Tuple[bool
 
     try:
         with tempfile.TemporaryDirectory(prefix="vincent_verify_") as sandbox_dir:
+            _sandbox_started = time.monotonic()
             proc = subprocess.run(
-                [sys.executable, "-S", "-c", harness],
+                build_os_sandbox_command([sys.executable, "-S", "-c", harness]),
                 cwd=sandbox_dir,
                 capture_output=True,
                 text=True,
@@ -435,7 +438,7 @@ def _run_sandboxed_python(code: str, timeout_seconds: float = 5.0) -> Tuple[bool
                 env={"PYTHONNOUSERSITE": "1", "PYTHONDONTWRITEBYTECODE": "1", "LC_ALL": "C"},
                 preexec_fn=_set_limits,
             )
-            if proc.returncode in (-24, -9):
+            if proc.returncode in (-24, -9) or (proc.returncode != 0 and time.monotonic() - _sandbox_started >= timeout_seconds):
                 return False, "", "VERIFIER_TIMEOUT"
             return proc.returncode == 0, proc.stdout.strip(), proc.stderr.strip()
     except subprocess.TimeoutExpired:

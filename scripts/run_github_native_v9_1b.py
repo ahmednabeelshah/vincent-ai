@@ -105,6 +105,7 @@ def main() -> None:
     p.add_argument("--run-id", default=os.environ.get("GITHUB_RUN_ID", "local"))
     p.add_argument("--save-state-to-volume", action="store_true")
     p.add_argument("--receipt-out", type=Path, default=None)
+    p.add_argument("--frontier-data-dir", default="")
     a = p.parse_args()
         # Scale up per-cycle training regardless of older workflow args;
         # adaptive planning still stops at the deadline reserve.
@@ -222,6 +223,11 @@ def main() -> None:
             teacher_text_rows = 0
             teacher_text_row_pool = []
             teacher_base_train = list(panels["train"])
+            if getattr(a, "frontier_data_dir", ""):
+                from vincent.datafactory.frontier_loader import load_frontier_texts
+                _ftexts, _fstats = load_frontier_texts(a.frontier_data_dir)
+                teacher_all_texts.extend(_ftexts)
+                print("FRONTIER_LOADER", _fstats, flush=True)
             for text in teacher_all_texts:
                 ids = tokenizer.encode(str(text))[: max(8, int(cfg_meta["max_seq_len"]) - 1)]
                 if len(ids) >= 2:

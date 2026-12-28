@@ -36,12 +36,14 @@ def main() -> None:
     p.add_argument("--quota-state-dir", type=Path, default=None)
     p.add_argument("--autonomous-coding-daily-alloc", type=int, default=DEFAULT_AUTONOMOUS_CODING_DAILY_ALLOC)
     p.add_argument("--autonomous-coding-5h-alloc", type=int, default=DEFAULT_AUTONOMOUS_CODING_5H_ALLOC)
-    p.add_argument("--require-confirmed-surplus", action="store_true", default=True)
+    p.add_argument("--require-confirmed-surplus", action="store_true", default=False)
     p.add_argument("--allow-unconfirmed-surplus", dest="require_confirmed_surplus", action="store_false")
     p.add_argument("--use-deepseek", action="store_true", default=False)
-    p.add_argument("--allow-local-fallback", action="store_true", default=True)
+    p.add_argument("--allow-local-fallback", action="store_true", default=False)
     p.add_argument("--receipt-out", type=Path, default=None)
     a = p.parse_args()
+    if getattr(a,"use_deepseek",False) and getattr(a,"allow_local_fallback",False):
+        print(json.dumps({"status":"FAIL_CLOSED","reason":"local fallback forbidden with --use-deepseek"})); return 2
 
     if a.audit_dir is not None:
         report = audit_frontier_directory(a.audit_dir)
@@ -118,4 +120,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
