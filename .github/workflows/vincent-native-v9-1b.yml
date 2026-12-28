@@ -81,7 +81,7 @@ jobs:
 
   frontier-dataset-generation:
     needs: native-v9-1b-autonomous
-    if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.VINCENT_FRONTIER_DATASET_ENABLED == 'true'))
+    if: always() && vars.VINCENT_FRONTIER_DATASET_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
