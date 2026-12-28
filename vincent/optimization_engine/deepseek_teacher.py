@@ -206,7 +206,7 @@ def _resolve_ledger(
 ) -> Optional[Any]:
     if quota_ledger is not None:
         return quota_ledger
-    env_dir = quota_state_dir or os.environ.get("VINCENT_QUOTA_STATE_DIR")
+    env_dir = quota_state_dir or os.environ.get("VINCENT_QUOTA_STATE_DIR", ".quota-state")
     if not env_dir:
         return None
     from vincent.external_coding.quota import DailyTokenLedger

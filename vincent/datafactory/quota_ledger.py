@@ -50,3 +50,13 @@ def reserve_for_consumer(consumer, tokens, **provider):
         return led.reserve(tokens, provider_day_limit=provider.get('provider_day_limit', 10000000), provider_day_used=provider.get('provider_day_used', 5000000), provider_5h_limit=provider.get('provider_5h_limit', 4000000), provider_5h_used=provider.get('provider_5h_used', 2000000))
     # dataset/teacher: surplus only, fail-closed without provider telemetry
     return led.reserve(tokens, **provider)
+
+
+DATASET_DAY_CAP=5_000_000
+DATASET_5H_CAP=2_000_000
+def reconcile_external_and_reserve_dataset(tokens,external_day_upper,external_5h_upper,observed_at,now=None,max_age=900):
+    import time
+    now=time.time() if now is None else now
+    if external_day_upper is None or external_5h_upper is None: raise QuotaUnconfirmed("external usage unknown")
+    if observed_at is None or now-observed_at>max_age or observed_at>now+60: raise QuotaUnconfirmed("dashboard observation stale")
+    return reserve_for_consumer("dataset",tokens,provider_day_limit=10_000_000,provider_day_used=int(external_day_upper),provider_5h_limit=4_000_000,provider_5h_used=int(external_5h_upper))
