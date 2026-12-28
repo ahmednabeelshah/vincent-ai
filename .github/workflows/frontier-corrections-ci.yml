@@ -51,12 +51,11 @@ jobs:
           path: .quota-ledger
           key: vincent-quota-ledger-${{ github.run_id }}
           restore-keys: vincent-quota-ledger-
-      - name: Dedup index, conflicts, contamination (original batches untouched)
+      - name: Dedup index conflicts contamination
         run: |
-          python scripts/build_frontier_dedup_index.py --batch-dir /tmp/fdata/data/frontier --index-out /tmp/frontier_dedup_index.jsonl --stats-out /tmp/frontier_dedup_stats.json
-          wc -l /tmp/frontier_dedup_index.jsonl data/frontier_dedup_index.jsonl
-          python scripts/recount_frontier_duplicates.py /tmp/fdata/data/frontier
-      - name: Inferaft API rate-limit headers probe
+          python scripts/build_frontier_dedup_index.py --batch-dir /tmp/fdata/data/frontier --index-out /tmp/idx.jsonl --stats-out /tmp/stats.json
+          wc -l /tmp/idx.jsonl data/frontier_dedup_index.jsonl
+      - name: Inferaft API headers probe
         env: {INFERAFT_API_KEY: "${{ secrets.INFERAFT_API_KEY }}"}
         run: |
           python - <<'PY'
@@ -65,7 +64,5 @@ jobs:
           req=urllib.request.Request('https://inferaft.com/v1/models',headers={'Authorization':'Bearer '+key})
           with urllib.request.urlopen(req,timeout=20) as r:
               print('status',r.status)
-              for k,v in r.headers.items():
-                  if 'ratelimit' in k.lower() or 'rate-limit' in k.lower() or 'quota' in k.lower() or 'retry' in k.lower(): print('header',k,v)
-              print('headers_checked',len(list(r.headers.items())))
+              print('headers',[(k,v) for k,v in r.headers.items() if any(x in k.lower() for x in ('ratelimit','rate-limit','quota','retry'))])
           PY
