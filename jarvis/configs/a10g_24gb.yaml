@@ -1,0 +1,40 @@
+hardware:
+  name: NVIDIA A10G
+  compute_capability: [8, 6]
+  vram_gib: 24
+  precision: bf16
+  fp8: false
+model:
+  path: /Volumes/<catalog>/<schema>/<volume>/models/qwen
+  expected_class: Qwen3_5ForConditionalGeneration
+  full_attention_blocks: 16
+  deltanet_blocks: 48
+  local_files_only: true
+  vision_bypass: false
+  quantization: nf4
+  double_quant: true
+  lora_rank: 32
+  lora_alpha: 64
+  lora_dropout: 0.0
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+training:
+  dataset_path: /Volumes/<catalog>/<schema>/<volume>/data/tokenized_train.jsonl
+  retention_path: /Volumes/<catalog>/<schema>/<volume>/data/tokenized_retention.jsonl
+  output_root: /Volumes/<catalog>/<schema>/<volume>/jarvis/candidates
+  optimizer: paged_adamw_8bit
+  micro_batch: 1
+  grad_accum: 16
+  max_seq_length: 1024
+  learning_rate: 0.0002
+  steps: 3
+  seed: 1729
+  max_minutes: 45
+  gradient_checkpointing: true
+  gpu_authorized: false
+versions:
+  v0: {enabled: true, method: baseline}
+  v1: {enabled: false, method: liger_fused_ce_vision_bypass}
+  v2: {enabled: false, method: flash_attention_2_fused_deltanet}
+  v3: {enabled: false, method: boundary_safe_packing}
+  v4: {enabled: false, method: rslora_rank_sweep, ranks: [8, 16, 32, 64], projected_optimizer_candidates: [J-FGPR, Q-GaLore]}
+  v5: {enabled: false, method: maae_int8_swiglu_checkpointing}
