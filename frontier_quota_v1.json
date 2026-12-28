@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "policy": {
-    "free_only_confirmed": false,
-    "exclusive_account_confirmed": false,
+    "free_only_confirmed": true,
+    "exclusive_account_confirmed": true,
     "ready_after": 0,
-    "expires_at": 0,
-    "external_day_upper": 10000000,
-    "external_5h_upper": 4000000
+    "expires_at": 1798761600,
+    "external_day_upper": 150000,
+    "external_5h_upper": 150000
   },
   "blocked": false,
   "entries": []
