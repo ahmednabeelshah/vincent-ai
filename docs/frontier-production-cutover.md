@@ -25,7 +25,7 @@ deduplicated. Intentional reuse of one teacher batch for multiple training cycle
 is unchanged. Claims may be stranded if a job fails after claiming but before
 persisting a record; this sacrifices an example rather than admitting duplicates.
 
-The existing native workflow hosts a bounded dataset job, with one durable
+The existing native workflow hosts a bounded dataset job parallel to training, with one durable
 hourly claim, no extra scheduler. Generation uses public prompts only. A second
 blind call solves the proposed problems and provides executable check code, run
 in the OS sandbox; empty output is rejected. These are same-model correlated

@@ -22,5 +22,20 @@ jobs:
       - name: Validate quota, cross-run dedup and batch resume (no live API)
         run: |
           python3 -m unittest discover -s tests -p test_shared_frontier_production.py -v
+          python3 -m unittest discover -s tests -p test_external_coding_inferaft.py -v
+          python3 - <<'PYTEST'
+          import os, runpy, tempfile
+          from unittest.mock import patch
+          suite = runpy.run_path("tests/test_deepseek_teacher.py")
+          count = 0
+          for name, test in suite.items():
+              if name.startswith("test_") and callable(test):
+                  with tempfile.TemporaryDirectory() as work:
+                      with patch.dict(os.environ, {"VINCENT_QUOTA_STATE_DIR": work, "VINCENT_SHARED_QUOTA_ENABLED": "false"}), patch("time.sleep"):
+                          test()
+                  count += 1
+                  print(name, "PASS")
+          print("Teacher regression tests:", count)
+          PYTEST
           python3 -m compileall -q vincent/datafactory vincent/external_coding/inferaft.py vincent/optimization_engine/deepseek_teacher.py scripts/run_frontier_production.py
           python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
