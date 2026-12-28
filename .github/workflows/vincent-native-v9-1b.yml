@@ -78,3 +78,40 @@ jobs:
           path: /tmp/vincent_native_v9_1b_receipt_${{ github.run_id }}.json
           if-no-files-found: warn
           retention-days: 14
+
+  frontier-dataset-generation:
+    needs: native-v9-1b-autonomous
+    if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.VINCENT_FRONTIER_DATASET_ENABLED == 'true'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run resumable frontier dataset generation (non-blocking post-training)
+        env:
+          INFERAFT_API_KEY: ${{ secrets.INFERAFT_API_KEY }}
+        run: |
+          python3 scripts/run_frontier_dataset_generation.py \
+            --out-dir /tmp/frontier_out \
+            --count 500 \
+            --use-deepseek \
+            --receipt-out "/tmp/frontier_dataset_receipt_${{ github.run_id }}.json"
+
+      - name: Upload sanitized dataset generation receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vincent-frontier-dataset-receipt-${{ github.run_id }}
+          path: /tmp/frontier_dataset_receipt_${{ github.run_id }}.json
+          if-no-files-found: warn
+          retention-days: 14

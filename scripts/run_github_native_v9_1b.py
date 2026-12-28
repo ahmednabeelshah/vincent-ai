@@ -310,6 +310,7 @@ def main() -> None:
                             memory.build_context_summary(),
                             memory.records,
                             max_tokens=a.deepseek_max_tokens,
+                            run_id=f"v9-{a.run_id}",
                         )
                     )
 
@@ -455,7 +456,9 @@ def main() -> None:
                 if storage is None:
                     storage = DatabricksVolumeStorageClient.from_env()
                 storage.upload_file(mem_path, f"{V9_STATE_VOLUME_DIR}/research_memory.json", overwrite=True)
-                if teacher_result.get("status") == "ok":
+                if teacher_result.get("status") == "ok" and (
+                    teacher_result.get("training_texts") or teacher_result.get("candidates")
+                ):
                     storage.upload_json_atomic(
                         teacher_result, f"{V9_STATE_VOLUME_DIR}/deepseek_next_cycle.json"
                     )
@@ -490,6 +493,8 @@ def main() -> None:
                     "completion_tokens": int(teacher_result.get("completion_tokens") or 0),
                     "candidates_generated": len(teacher_result.get("candidates") or []),
                     "training_texts_generated": len(teacher_result.get("training_texts") or []),
+                    "salvaged_from_truncated_json": bool(teacher_result.get("salvaged_from_truncated_json")),
+                    "text_fallback_used": bool(teacher_result.get("text_fallback_used")),
                     "previous_batch_status": teacher_prev.get("status"),
                     "previous_candidates_consumed": len(teacher_candidates),
                     "previous_training_text_rows_consumed": teacher_text_rows,
