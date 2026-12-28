@@ -1,0 +1,89 @@
+name: Jarvis verify
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        default: '20'
+      offset:
+        default: '0'
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: data/frontier
+          sparse-checkout: data/frontier
+      - name: Probe and pilot verify
+        env:
+          KEY: ${{ secrets.JARVIS_DEEPSEEK_API_KEY }}
+          LIMIT: ${{ inputs.limit }}
+          OFFSET: ${{ inputs.offset }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,urllib.error,time,re,random,collections,hashlib
+          key=os.environ['KEY']; print('KEY_PRESENT',bool(key))
+          endpoints=[('deepseek','https://api.deepseek.com/v1'),('inferaft','https://inferaft.com/v1'),('openrouter','https://openrouter.ai/api/v1')]
+          chosen=None
+          for name,base in endpoints:
+              r=urllib.request.Request(base+'/models',headers={'Authorization':'Bearer '+key})
+              try:
+                  with urllib.request.urlopen(r,timeout=30) as resp:
+                      body=resp.read()[:2000]; print('PROBE',name,resp.status,body[:1000])
+                      if resp.status==200 and chosen is None: chosen=(name,base,body)
+              except urllib.error.HTTPError as e:
+                  print('PROBE',name,'HTTP',e.code,e.read()[:500])
+              except Exception as e:
+                  print('PROBE',name,type(e).__name__,str(e)[:200])
+          print('CHOSEN',chosen[0] if chosen else None)
+          if not chosen: raise SystemExit('NO_ENDPOINT')
+          name,base,_=chosen
+          model='deepseek-chat' if name=='deepseek' else 'deepseek-v4.1-flash' if name=='inferaft' else 'deepseek/deepseek-chat'
+          def call(messages):
+              payload={'model':model,'messages':messages,'max_tokens':1024,'temperature':0}
+              for attempt in range(6):
+                  r=urllib.request.Request(base+'/chat/completions',data=json.dumps(payload).encode(),method='POST',headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'})
+                  try:
+                      with urllib.request.urlopen(r,timeout=120) as resp: return json.load(resp)
+                  except urllib.error.HTTPError as e:
+                      b=e.read()[:500]; print('HTTP',e.code,b,flush=True)
+                      if e.code!=429 or attempt==5: raise
+                      time.sleep(min(60,10*(attempt+1)))
+          def norm(s):
+              return re.sub(r'[^a-z0-9.+-]','',str(s).lower())
+          def skeleton(p):
+              return re.sub(r'\s+',' ',re.sub(r'[^a-z# ]',' ',re.sub(r'[0-9]+','#',p.lower()))).strip()
+          rows=[]
+          for b in range(1,61):
+              for i,l in enumerate(open(f'data/frontier/batch_{b}.jsonl')):
+                  if l.strip(): rows.append((b,i,json.loads(l)))
+          random.seed(20261228); random.shuffle(rows)
+          offset=int(os.environ['OFFSET']); limit=int(os.environ['LIMIT'])
+          sample=rows[offset:offset+limit]
+          seen=set(); counts=collections.Counter(); tokens=0; results=[]
+          for b,i,row in sample:
+              p=str(row.get('prompt') or row.get('problem') or row.get('question') or '')
+              ans=str(row.get('final_answer') or row.get('answer') or '')
+              sk=hashlib.sha256(skeleton(p).encode()).hexdigest()
+              dup=sk in seen; seen.add(sk)
+              out=call([{'role':'user','content':'Solve independently. End with FINAL: <answer>\n\n'+p[:6000]}])
+              tokens+=out.get('usage',{}).get('total_tokens',0)
+              txt=out['choices'][0]['message']['content']
+              m=re.search(r'FINAL:\s*(.+)',txt,re.S)
+              blind=m.group(1).strip()[:200] if m else txt[-200:]
+              match=bool(ans and norm(ans) and (norm(ans) in norm(blind) or norm(blind) in norm(ans)))
+              hard=len(p)>=350 or any(k in p.lower() for k in ['prove','theorem','invariant','eigen','topolog','galois','riemann','stochastic','diophantine','elliptic','spectral','quantum','entropy','complexity','recurrence','integral','differential','combinator','inequality'])
+              cls='rejected' if dup else 'frontier-approved' if match and hard else 'benchmark-approved' if match else 'quarantined'
+              counts[cls]+=1
+              results.append({'batch':b,'idx':i,'class':cls,'match':match,'hard':hard,'dup':dup,'blind':blind,'expected':ans[:200]})
+              print('RESULT',b,i,cls,'match',match,'hard',hard,flush=True)
+          print('COUNTS',dict(counts),'TOKENS',tokens,'LIMIT',limit,'OFFSET',offset)
+          json.dump({'counts':dict(counts),'tokens':tokens,'results':results},open('verify_checkpoint.json','w'))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verify-checkpoint
+          path: verify_checkpoint.json
