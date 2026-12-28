@@ -1,0 +1,76 @@
+name: Frontier audit
+on:
+  workflow_dispatch:
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: data/frontier
+          sparse-checkout: data/frontier
+      - name: Sample audit
+        run: |
+          python3 - <<'PY'
+          import json, random, re, collections, math
+          random.seed(20261228)
+          def prompt_of(r):
+              return str(r.get('prompt') or r.get('problem') or r.get('question') or r.get('text') or '')
+          def answer_of(r):
+              return str(r.get('final_answer') or r.get('answer') or r.get('response') or r.get('solution') or '')
+          def skeleton(p):
+              s=p.lower()
+              s=re.sub(r'[0-9]+(\.[0-9]+)?','#',s)
+              s=re.sub(r'[^a-z# ]+',' ',s)
+              s=re.sub(r'\s+',' ',s).strip()
+              return s
+          def first_words(p):
+              w=re.findall(r'[a-z]+',p.lower())
+              return ' '.join(w[:8])
+          HARD=['prove','theorem','invariant','eigen','topolog','manifold','galois','riemann','fourier','laplace','stochastic','martingale','homolog','cohomolog','category','functor','isomorphism','polynomial','diophantine','modular','elliptic','spectral','quantum','relativ','entropy','complexity','np-','algorithm','recurrence','generating function','integral','differential','probability','combinator','graph','prime','congruen','inequality','optimization','matrix','vector space','group','ring','field','limit','series','convergence']
+          EASY=['what is','calculate','find the value','how many','sum of','product of','simplify','solve for x','percentage','average','area of','perimeter']
+          samples=[]
+          all_skel=collections.Counter()
+          all_first=collections.Counter()
+          total=0
+          for b in range(1,61):
+              rows=[json.loads(l) for l in open(f'data/frontier/batch_{b}.jsonl') if l.strip()]
+              total+=len(rows)
+              for r in rows:
+                  all_skel[skeleton(prompt_of(r))]+=1
+                  all_first[first_words(prompt_of(r))]+=1
+              idx=random.sample(range(len(rows)),5)
+              for i in idx:
+                  samples.append((b,i,rows[i]))
+          print('TOTAL',total,'SAMPLE',len(samples))
+          counts=collections.Counter(); src_counts={}
+          dup_pattern=0; ans_present=0; ans_short=0
+          for b,i,r in samples:
+              p=prompt_of(r); a=answer_of(r); low=p.lower(); sk=skeleton(p)
+              src='ChatGPT' if b<=20 else 'Gemini' if b<=40 else 'Claude'
+              hard_hits=sum(1 for k in HARD if k in low)
+              is_dup=all_skel[sk]>1 or all_first[first_words(p)]>20
+              if is_dup: dup_pattern+=1
+              if a.strip(): ans_present+=1
+              if len(a.strip())<20: ans_short+=1
+              if is_dup:
+                  cls='template'
+              elif len(p)>=350 or hard_hits>=2 or (len(p)>=220 and hard_hits>=1):
+                  cls='frontier'
+              elif len(p)<220 and hard_hits==0:
+                  cls='easy_medium'
+              elif hard_hits>=1:
+                  cls='frontier'
+              else:
+                  cls='easy_medium'
+              counts[cls]+=1
+              src_counts.setdefault(src,collections.Counter())[cls]+=1
+              print('SAMPLE',b,i,src,cls,'plen',len(p),'alen',len(a),'hardhits',hard_hits,'skelcount',all_skel[sk],'firstcount',all_first[first_words(p)],p[:220].replace(chr(10),' '),'||ANS',a[:120].replace(chr(10),' '))
+          print('COUNTS',dict(counts))
+          for s in ['ChatGPT','Gemini','Claude']:
+              print('SRC',s,dict(src_counts.get(s,{})))
+          print('DUP_PATTERN_IN_SAMPLE',dup_pattern)
+          print('ANS_PRESENT',ans_present,'ANS_SHORT_LT20',ans_short)
+          print('UNIQUE_SKELETONS_ALL',len(all_skel),'SKELETON_DUP_ROWS_ALL',sum(c-1 for c in all_skel.values() if c>1))
+          print('TOP_FIRST',all_first.most_common(10))
+          PY
