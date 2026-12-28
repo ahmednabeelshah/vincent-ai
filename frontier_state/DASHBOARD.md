@@ -1,8 +1,8 @@
 # Vincent AI Autonomous Frontier Research Dashboard
 
-- **Updated (UTC):** `2026-12-28T16:15:59.617623+00:00`
+- **Updated (UTC):** `2026-12-28T16:30:59.156611+00:00`
 - **Status:** `IDLE` | **Scope:** `PUBLIC_SYNTHETIC_CPU_ONLY` (`actual_model: false`)
-- **Workflow Run ID:** `52334565638` | **Commit:** `bdc4d0887b83897d2f5117fc5f74298714af8c73`
+- **Workflow Run ID:** `52337311983` | **Commit:** `bdc4d0887b83897d2f5117fc5f74298714af8c73`
 - **Cost:** INR 0 | **Databricks calls:** `0` | **GPU used:** `false` | **External AI dependency:** `none`
 
 ## Summary Metrics
@@ -12,18 +12,18 @@
 | Hypotheses generated | 880 |
 | Queued / Running / Completed | 0 / 0 / 876 |
 | Accepted / Inconclusive / Rejected | 26 / 429 / 421 |
-| Cycles completed (consecutive meaningful) | 562 (303) |
+| Cycles completed (consecutive meaningful) | 563 (303) |
 | CPU hours consumed | 5.754723 |
 | Peak RAM (MiB) | 835.1 |
 | Throughput (seeds/CPU-min) | 12.67 |
 | Permanent fingerprints (historical imports) | 886 (10) |
-| Duplicates prevented (exact / semantic) | 4 / 5856 |
+| Duplicates prevented (exact / semantic) | 4 / 5862 |
 | Interrupted leases reclaimed | 0 |
 | Autonomous error corrections (deterministic rules) | 0 |
 
 ## Hardware Admission
-- CPU: `AMD EPYC 7763 64-Core Processor` (4 vCPU), SIMD: `sse4_2,avx2,fma`
-- Available RAM: `14904.3 MiB`, PyTorch: `2.11.0+cpu`
+- CPU: `Intel(R) Xeon(R) 6975P-C` (4 vCPU), SIMD: `sse4_2,avx2,fma,avx512f,avx512_vnni,avx512_bf16`
+- Available RAM: `14646.0 MiB`, PyTorch: `2.11.0+cpu`
 
 ## Completed Benchmark Results
 
