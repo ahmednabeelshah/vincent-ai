@@ -1,0 +1,26 @@
+name: Frontier production contracts
+on:
+  push:
+    branches: [integration/frontier-production-ledger-20261228]
+  pull_request:
+    paths:
+      - 'vincent/datafactory/**'
+      - 'vincent/external_coding/inferaft.py'
+      - 'vincent/optimization_engine/deepseek_teacher.py'
+      - 'scripts/run_frontier_production.py'
+      - '.github/workflows/frontier-production-contracts.yml'
+permissions:
+  contents: read
+jobs:
+  offline-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate quota, cross-run dedup and batch resume (no live API)
+        run: |
+          python3 -m unittest discover -s tests -p test_shared_frontier_production.py -v
+          python3 -m compileall -q vincent/datafactory vincent/external_coding/inferaft.py vincent/optimization_engine/deepseek_teacher.py scripts/run_frontier_production.py
+          python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"

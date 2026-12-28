@@ -27,11 +27,25 @@ jobs:
   native-v9-1b-autonomous:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.VINCENT_GITHUB_NATIVE_V7_ENABLED == 'true')
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+
+      - name: Checkout existing frontier dataset for global duplicate checks
+        if: vars.VINCENT_SHARED_QUOTA_ENABLED == 'true'
+        continue-on-error: true
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: data/frontier
+          path: .frontier-checkout
+          sparse-checkout: data/frontier
           persist-credentials: false
           lfs: false
           submodules: false
@@ -58,6 +72,9 @@ jobs:
           OMP_NUM_THREADS: "4"
           MKL_NUM_THREADS: "4"
           INFERAFT_API_KEY: ${{ secrets.INFERAFT_API_KEY }}
+          VINCENT_SHARED_QUOTA_ENABLED: ${{ vars.VINCENT_SHARED_QUOTA_ENABLED }}
+          VINCENT_FRONTIER_DIR: ${{ github.workspace }}/.frontier-checkout/data/frontier
+          GITHUB_TOKEN: ${{ vars.VINCENT_SHARED_QUOTA_ENABLED == 'true' && github.token || '' }}
         run: |
           python3 scripts/run_github_native_v9_1b.py \
             --cpu-threads "$(nproc)" \
@@ -78,3 +95,55 @@ jobs:
           path: /tmp/vincent_native_v9_1b_receipt_${{ github.run_id }}.json
           if-no-files-found: warn
           retention-days: 14
+
+  frontier-dataset-generation:
+    needs: native-v9-1b-autonomous
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.native-v9-1b-autonomous.result == 'success' && vars.VINCENT_SHARED_QUOTA_ENABLED == 'true' && vars.VINCENT_FRONTIER_DATASET_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+      - name: Checkout existing dataset
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: data/frontier
+          path: .frontier-checkout
+          sparse-checkout: data/frontier
+          persist-credentials: true
+          lfs: false
+          submodules: false
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install verifier sandbox
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap
+      - name: Generate and blind-check at most one hourly batch
+        env:
+          VINCENT_SHARED_QUOTA_ENABLED: ${{ vars.VINCENT_SHARED_QUOTA_ENABLED }}
+          VINCENT_FRONTIER_DATASET_ENABLED: ${{ vars.VINCENT_FRONTIER_DATASET_ENABLED }}
+          GITHUB_TOKEN: ${{ github.token }}
+          INFERAFT_API_KEY: ${{ secrets.INFERAFT_API_KEY }}
+        run: python3 scripts/run_frontier_production.py --data-dir .frontier-checkout/data/frontier
+      - name: Commit only verified frontier output and pending state
+        working-directory: .frontier-checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain -- data/frontier)" ]; then exit 0; fi
+          # Immutable historical batches: modifications/deletions forbidden.
+          if ! git diff --quiet -- data/frontier/'batch_*.jsonl'; then
+            echo 'Existing batch changed; refusing to publish'; exit 1
+          fi
+          git config user.name 'Vincent frontier generation'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- data/frontier
+          git diff --cached --name-status
+          git commit -m 'Append checked frontier generation state'
+          git push origin HEAD:refs/heads/data/frontier
+          test "$(git ls-remote origin refs/heads/data/frontier | cut -f1)" = "$(git rev-parse HEAD)"

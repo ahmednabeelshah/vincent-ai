@@ -296,7 +296,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
-      contents: read
+      contents: write
     outputs:
       candidate_ready: ${{ steps.candidate-ready.outputs.candidate_ready }}
       base_sha: ${{ steps.candidate-ready.outputs.base_sha }}
@@ -345,6 +345,8 @@ jobs:
           INFERAFT_API_KEY: ${{ secrets.INFERAFT_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GITHUB_RUN_ID: ${{ github.run_id }}
+          VINCENT_SHARED_QUOTA_ENABLED: ${{ vars.VINCENT_SHARED_QUOTA_ENABLED }}
+          GITHUB_TOKEN: ${{ vars.VINCENT_SHARED_QUOTA_ENABLED == 'true' && github.token || '' }}
         run: |
           python3 -m vincent.external_coding.worker propose \
             --repo target --state-dir external-state \
