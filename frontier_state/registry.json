@@ -1,11 +1,11 @@
 {
   "counters": {
     "ablations_allowed": 0,
-    "duplicates_prevented": 4,
+    "duplicates_prevented": 6,
     "followups_allowed": 969,
     "reclaimed_interrupted": 0,
     "replications_allowed": 37,
-    "semantic_duplicates_prevented": 5957
+    "semantic_duplicates_prevented": 5963
   },
   "entries": {
     "0035a262881f7074f108786321ee2f57e58d23b3159cd74f2090adf74ad3e3be": {
