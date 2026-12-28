@@ -103,6 +103,7 @@ jobs:
         run: |
           python3 scripts/run_frontier_dataset_generation.py \
             --out-dir /tmp/frontier_out \
+            --start-batch 61 \
             --count 500 \
             --use-deepseek \
             --receipt-out "/tmp/frontier_dataset_receipt_${{ github.run_id }}.json"

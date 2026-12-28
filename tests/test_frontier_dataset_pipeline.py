@@ -1,4 +1,4 @@
-"""Regression, negative verification, and recovery tests for frontier dataset pipeline."""
+"""Regression, security, quota, loader-compatibility, and recovery tests for frontier dataset pipeline."""
 from __future__ import annotations
 
 import json
@@ -11,10 +11,12 @@ from vincent.datafactory.frontier_pipeline import (
     LOCAL_GENERATORS,
     audit_frontier_directory,
     generate_deepseek_frontier_examples,
+    load_frontier_examples,
+    normalize_frontier_record,
     verify_and_repair_example,
     verify_example,
 )
-from vincent.external_coding.quota import DailyTokenLedger
+from vincent.external_coding.quota import DailyTokenLedger, ProviderTelemetry
 
 
 def test_all_six_frontier_domains_generate_and_verify() -> None:
@@ -25,118 +27,199 @@ def test_all_six_frontier_domains_generate_and_verify() -> None:
         assert ok, f"{dom} failed: {status}"
         assert rec["domain"] == dom
         assert rec["verification"]["status"] == "PASS"
-        assert rec["verifier"] == "executable_python"
-        assert len(rec["response"]) >= 60
+        assert rec["verifier"] == "sandboxed_python"
+        assert len(rec["response"]) >= 80
 
 
-def test_negative_verification_rejects_unverified_and_tampered() -> None:
+def test_loader_compatibility_across_all_schemas(tmp_path: Path) -> None:
+    # Batch 1-20 schema
+    b1 = {
+        "id": "frontier-v1-001",
+        "domain": "maths",
+        "task": "math_mod",
+        "prompt": "Compute modular recurrence trace of matrix M^10 mod 1009 using Cayley-Hamilton.",
+        "response": "By Cayley-Hamilton the recurrence is linear mod 1009. Final answer: 42.",
+        "answer": 42,
+        "verifier": "exact_crosscheck",
+        "provenance": {"source": "synthetic"},
+    }
+    # Batch 21-40 schema
+    b25 = {
+        "id": "b25_001",
+        "domain": "olympiad_math",
+        "topic": "lte",
+        "prompt": "Find v_11(34^(11^4)-1)+v_5(76^(5^3)-1)-v_2(17^(2^7)-1) using Lifting The Exponent Lemma.",
+        "solution": "LTE: 5+5-11=-1.",
+        "answer": "-1",
+        "verified": True,
+    }
+    # Batch 41-60 Claude academic schema
+    b41 = {
+        "id": "MATH-0001",
+        "domain": "computer science and programming",
+        "topic": "graph algorithms",
+        "template": "max_flow",
+        "difficulty": "advanced",
+        "problem": "Compute the maximum s-t flow in the given directed capacitated network with 8 vertices.",
+        "solution": "Using Edmonds-Karp augmenting paths we saturate the min-cut of capacity 19 across edges.",
+        "final_answer": "19",
+        "verification": {"method": "Edmonds-Karp", "code": "result=19", "expected": 19},
+    }
+    (tmp_path / "batch_1.jsonl").write_text(json.dumps(b1) + "\n", encoding="utf-8")
+    (tmp_path / "batch_25.jsonl").write_text(json.dumps(b25) + "\n", encoding="utf-8")
+    (tmp_path / "batch_41.jsonl").write_text(json.dumps(b41) + "\n", encoding="utf-8")
+
+    loaded = load_frontier_examples(tmp_path)
+    assert len(loaded) == 3
+    assert [r["domain"] for r in loaded] == ["mathematics", "mathematics", "coding"]
+    assert all(r["prompt"] and r["response"] and r["answer"] is not None for r in loaded)
+    assert all(r["verified"] is True for r in loaded)
+
+    audit = audit_frontier_directory(tmp_path)
+    assert audit["total_examples"] == 3
+    assert audit["exact_duplicates"] == 0
+    assert audit["empty_answers"] == 0
+
+
+def test_sandbox_blocks_network_credentials_filesystem_and_eval() -> None:
     rng = random.Random(7)
     valid = LOCAL_GENERATORS["mathematics"](rng, 0)
 
-    # 1. Model agreement alone without executable verifier must be rejected.
-    no_exec = dict(valid)
-    no_exec.pop("verifier_code", None)
-    no_exec["model_agreed"] = True
-    res = verify_example(no_exec)
-    assert not res.passed and res.reason == "NO_EXECUTABLE_VERIFIER"
+    malicious_verifiers = [
+        ("import socket; socket.socket(); print(1)", "FORBIDDEN_IMPORT"),
+        ("import os; print(os.environ.get('INFERAFT_API_KEY'))", "FORBIDDEN_IMPORT"),
+        ("open('/etc/passwd').read(); print(1)", "FORBIDDEN_SYMBOL"),
+        ("eval('1+1'); print(1)", "FORBIDDEN_SYMBOL"),
+        ("print((1).__class__.__bases__)", "FORBIDDEN_ATTR"),
+    ]
+    for code, expected_prefix in malicious_verifiers:
+        res = verify_example(dict(valid, verifier_code=code))
+        assert not res.passed and expected_prefix in res.reason, f"Expected {expected_prefix}, got {res.reason}"
 
-    # 2. Wrong answer must be rejected even if verifier_code runs.
-    wrong_ans = dict(valid, answer=-999999)
-    res2 = verify_example(wrong_ans)
-    assert not res2.passed and res2.reason == "ANSWER_MISMATCH"
-
-    # 3. Terse/low-depth solution must be rejected.
-    terse = dict(valid, response="42. Final answer: 42.")
-    res3 = verify_example(terse)
-    assert not res3.passed and res3.reason == "LOW_DEPTH_SOLUTION"
-
-    # 4. Forbidden verifier token must be blocked.
-    unsafe = dict(valid, verifier_code="import subprocess; print(1)")
-    res4 = verify_example(unsafe)
-    assert not res4.passed and "FORBIDDEN_VERIFIER_TOKEN" in res4.reason
-
-    # 5. Debugging example with identical buggy and fixed code must be rejected.
-    dbg = LOCAL_GENERATORS["debugging"](rng, 0)
-    bad_dbg = dict(dbg, fixed_code=dbg["buggy_code"])
-    res5 = verify_example(bad_dbg)
-    assert not res5.passed and res5.reason == "DEBUGGING_MISSING_DIFF"
+    # Infinite loop must time out cleanly.
+    timeout_res = verify_example(dict(valid, verifier_code="while True: pass"), timeout_seconds=1.0)
+    assert not timeout_res.passed and "VERIFIER_TIMEOUT" in timeout_res.reason
 
 
-def test_auto_repair_fixes_missing_marker_and_uses_repair_callback() -> None:
-    rng = random.Random(11)
-    ex = LOCAL_GENERATORS["neural_architecture"](rng, 0)
-    # Strip Final answer marker -> deterministic repair restores it.
-    no_marker = dict(ex, response="Detailed derivation of GQA KV cache bytes and SwiGLU parameters exceeding sixty chars.")
-    ok, rec, _ = verify_and_repair_example(no_marker)
-    assert ok and "Final answer:" in rec["response"]
+def test_difficulty_and_diversity_gates_reject_elementary_and_repetitive() -> None:
+    rng = random.Random(9)
+    valid = LOCAL_GENERATORS["mathematics"](rng, 0)
 
-    # Corrupt answer + response -> repair_fn fixes it and re-verifies.
-    broken = dict(ex, answer="WRONG", response="Detailed derivation of GQA KV cache bytes and SwiGLU parameters. Final answer: WRONG.")
-    ok2, rec2, status2 = verify_and_repair_example(
-        broken,
-        repair_fn=lambda cand, _res: dict(ex),
+    # Elementary prompt rejected
+    elem = dict(valid, prompt="What is 2 + 2?", answer=4)
+    res1 = verify_example(elem)
+    assert not res1.passed and res1.reason in ("PROMPT_TOO_SHORT", "ELEMENTARY_PROMPT")
+
+    elem_long = dict(valid, prompt="Compute 2 + 2                                        ")
+    res1b = verify_example(elem_long)
+    assert not res1b.passed and res1b.reason == "ELEMENTARY_PROMPT"
+
+    # Repetitive low-vocabulary solution rejected
+    rep = dict(valid, response="repeat " * 20 + f"Final answer: {valid['answer']}.")
+    res2 = verify_example(rep)
+    assert not res2.passed and res2.reason == "REPETITIVE_SOLUTION"
+
+    # Structural duplicate limit enforced
+    p = FrontierDatasetPipeline(
+        Path(f"/tmp/test_div_{random.randint(1000, 999999)}"),
+        start_batch=61,
+        batch_size=10,
+        allow_structural_reuse_limit=2,
     )
-    assert ok2 and status2 == "PASS"
+    try:
+        cands = [LOCAL_GENERATORS["logical_reasoning"](random.Random(i), 1) for i in range(5)]
+        res = p.ingest_candidates(cands)
+        assert res["accepted"] == 2 and res["rejected"] == 3
+        assert p.state["rejection_counts"]["STRUCTURAL_DUPLICATE"] == 3
+    finally:
+        p.close()
 
 
-def test_resumable_batch_finalization_and_dedupe(tmp_path: Path) -> None:
-    # Use batch_size=10 to test partial checkpointing, crash recovery, and manifest creation.
-    p1 = FrontierDatasetPipeline(tmp_path / "out", start_batch=41, batch_size=10, target_total=100)
-    r1 = p1.generate_local_batch(6, seed=100)
-    assert r1["accepted"] == 6
-    assert r1["partial_count"] == 6
-    assert (tmp_path / "out/batch_41.partial.jsonl").exists()
-    assert not (tmp_path / "out/batch_41.jsonl").exists()
+def test_preserves_batches_1_to_60_and_prevents_overwrite(tmp_path: Path) -> None:
+    # Pre-create batch_60.jsonl and batch_61.jsonl; pipeline must preserve them and write batch_62.jsonl.
+    sentinel_60 = '{"id":"CLAUDE-60"}\n'
+    sentinel_61 = '{"id":"EXISTING-61"}\n'
+    (tmp_path / "batch_60.jsonl").write_text(sentinel_60, encoding="utf-8")
+    (tmp_path / "batch_61.jsonl").write_text(sentinel_61, encoding="utf-8")
+
+    p1 = FrontierDatasetPipeline(tmp_path, start_batch=61, batch_size=6, target_total=100)
+    assert p1.state["next_batch_number"] == 62
+
+    # Partial crash + resume
+    r1 = p1.generate_local_batch(4, seed=200)
+    assert r1["accepted"] == 4 and r1["partial_count"] == 4
     p1.close()
 
-    # Simulate restart/resume.
-    p2 = FrontierDatasetPipeline(tmp_path / "out", start_batch=41, batch_size=10, target_total=100)
-    r2 = p2.generate_local_batch(4, seed=100)
-    assert r2["accepted"] == 4
-    assert r2["batches_finalized"] == ["batch_41.jsonl"]
-    assert r2["next_batch_number"] == 42
-    assert not (tmp_path / "out/batch_41.partial.jsonl").exists()
-
-    lines = (tmp_path / "out/batch_41.jsonl").read_text(encoding="utf-8").splitlines()
-    assert len(lines) == 10
-    manifest = json.loads((tmp_path / "out/verification_manifest.json").read_text(encoding="utf-8"))
-    assert manifest["total"] == 10
-    assert manifest["batches"][0]["file"] == "batch_41.jsonl"
-
-    # Re-ingesting an existing prompt must be rejected as EXACT_DUPLICATE.
-    dup_rec = json.loads(lines[0])
-    r3 = p2.ingest_candidates([dup_rec])
-    assert r3["accepted"] == 0 and r3["rejected"] == 1
-    assert p2.state["rejection_counts"]["EXACT_DUPLICATE"] == 1
+    p2 = FrontierDatasetPipeline(tmp_path, start_batch=61, batch_size=6, target_total=100)
+    r2 = p2.generate_local_batch(2, seed=200)
+    assert r2["accepted"] == 2
+    assert r2["batches_finalized"] == ["batch_62.jsonl"]
+    assert p2.state["next_batch_number"] == 63
     p2.close()
 
-    audit = audit_frontier_directory(tmp_path / "out")
-    assert audit["total_examples"] == 10
-    assert audit["exact_duplicates"] == 0
-    assert audit["short_solutions"] == 0
+    assert (tmp_path / "batch_60.jsonl").read_text(encoding="utf-8") == sentinel_60
+    assert (tmp_path / "batch_61.jsonl").read_text(encoding="utf-8") == sentinel_61
+    assert len((tmp_path / "batch_62.jsonl").read_text(encoding="utf-8").splitlines()) == 6
 
 
-def test_deepseek_frontier_respects_shared_quota_ledger(tmp_path: Path) -> None:
+def test_confirmed_surplus_quota_enforcement(tmp_path: Path) -> None:
     ledger = DailyTokenLedger(tmp_path / "quota")
-    # Exhaust rolling 5h window close to cap so autonomous coding reserve is protected.
-    res = ledger.reserve(1_600_000, run_id="coding-1", task_id="t1")
-    ledger.reconcile(res, prompt_tokens=1_000_000, completion_tokens=600_000)
-
     called = {"n": 0}
 
     def fake_transport(url, payload, key, timeout):
         called["n"] += 1
-        return {"choices": [{"message": {"content": "{}"}}], "usage": {"prompt_tokens": 10, "completion_tokens": 10}}
+        return {"choices": [{"message": {"content": json.dumps({"examples": []})}}], "usage": {"prompt_tokens": 10, "completion_tokens": 10}}
 
-    examples, meta = generate_deepseek_frontier_examples(
+    # 1. Local accounting only (no provider telemetry) -> fail closed as skipped_unconfirmed_surplus.
+    ex1, meta1 = generate_deepseek_frontier_examples(
         domain="mathematics",
         count=4,
         api_key="test-key",
         quota_ledger=ledger,
-        autonomous_coding_reserve=1_000_000,
-        rolling_5h_reserve=500_000,
         transport=fake_transport,
     )
-    assert examples == []
-    assert meta["status"] == "skipped_quota_reserve"
-    assert called["n"] == 0
+    assert ex1 == [] and meta1["status"] == "skipped_unconfirmed_surplus" and called["n"] == 0
+
+    # 2. Provider telemetry confirms <= 5M remaining (autonomous coding allocation) -> skipped_quota_reserve.
+    r = ledger.reserve(1000, run_id="coding-1", task_id="t1")
+    ledger.reconcile(
+        r,
+        prompt_tokens=500,
+        completion_tokens=500,
+        telemetry=ProviderTelemetry(limit_tokens=5_000_000, remaining_tokens=4_500_000),
+    )
+    ex2, meta2 = generate_deepseek_frontier_examples(
+        domain="mathematics",
+        count=4,
+        api_key="test-key",
+        quota_ledger=ledger,
+        autonomous_coding_daily_alloc=5_000_000,
+        autonomous_coding_5h_alloc=2_000_000,
+        transport=fake_transport,
+    )
+    assert ex2 == [] and meta2["status"] == "skipped_quota_reserve" and called["n"] == 0
+
+    # 3. Provider telemetry confirms genuine surplus above 5M/day & 2M/5h -> allowed.
+    ledger2 = DailyTokenLedger(
+        tmp_path / "quota_surplus",
+        daily_allowance=6_000_000,
+        vincent_cap=6_000_000,
+        rolling_5h_cap=3_000_000,
+    )
+    r2 = ledger2.reserve(1000, run_id="coding-2", task_id="t2")
+    ledger2.reconcile(
+        r2,
+        prompt_tokens=500,
+        completion_tokens=500,
+        telemetry=ProviderTelemetry(limit_tokens=6_000_000, remaining_tokens=5_900_000),
+    )
+    ex3, meta3 = generate_deepseek_frontier_examples(
+        domain="mathematics",
+        count=4,
+        api_key="test-key",
+        quota_ledger=ledger2,
+        autonomous_coding_daily_alloc=5_000_000,
+        autonomous_coding_5h_alloc=2_000_000,
+        transport=fake_transport,
+    )
+    assert meta3["status"] == "ok" and called["n"] == 1

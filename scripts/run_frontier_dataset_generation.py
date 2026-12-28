@@ -12,12 +12,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from vincent.datafactory.frontier_pipeline import (
     BATCH_SIZE,
-    DEFAULT_AUTONOMOUS_CODING_RESERVE,
-    DEFAULT_ROLLING_5H_RESERVE,
+    DEFAULT_AUTONOMOUS_CODING_5H_ALLOC,
+    DEFAULT_AUTONOMOUS_CODING_DAILY_ALLOC,
+    DEFAULT_START_BATCH,
     FRONTIER_DOMAINS,
     TARGET_TOTAL_EXAMPLES,
-    audit_frontier_directory,
     FrontierDatasetPipeline,
+    audit_frontier_directory,
     generate_deepseek_frontier_examples,
 )
 from vincent.external_coding.quota import DailyTokenLedger
@@ -28,13 +29,15 @@ def main() -> None:
     p.add_argument("--audit-dir", type=Path, default=None, help="Audit existing batch_*.jsonl directory")
     p.add_argument("--out-dir", type=Path, default=Path("data/frontier"))
     p.add_argument("--seed-from", type=Path, default=None, help="Optional existing batch dir to seed dedupe index")
-    p.add_argument("--start-batch", type=int, default=41)
+    p.add_argument("--start-batch", type=int, default=DEFAULT_START_BATCH)
     p.add_argument("--batch-size", type=int, default=BATCH_SIZE)
     p.add_argument("--count", type=int, default=500, help="Target examples to generate this run")
     p.add_argument("--target-total", type=int, default=TARGET_TOTAL_EXAMPLES)
     p.add_argument("--quota-state-dir", type=Path, default=None)
-    p.add_argument("--autonomous-coding-reserve", type=int, default=DEFAULT_AUTONOMOUS_CODING_RESERVE)
-    p.add_argument("--rolling-5h-reserve", type=int, default=DEFAULT_ROLLING_5H_RESERVE)
+    p.add_argument("--autonomous-coding-daily-alloc", type=int, default=DEFAULT_AUTONOMOUS_CODING_DAILY_ALLOC)
+    p.add_argument("--autonomous-coding-5h-alloc", type=int, default=DEFAULT_AUTONOMOUS_CODING_5H_ALLOC)
+    p.add_argument("--require-confirmed-surplus", action="store_true", default=True)
+    p.add_argument("--allow-unconfirmed-surplus", dest="require_confirmed_surplus", action="store_false")
     p.add_argument("--use-deepseek", action="store_true", default=False)
     p.add_argument("--allow-local-fallback", action="store_true", default=True)
     p.add_argument("--receipt-out", type=Path, default=None)
@@ -73,8 +76,9 @@ def main() -> None:
                     domain=dom,
                     count=per_domain,
                     quota_ledger=ledger,
-                    autonomous_coding_reserve=a.autonomous_coding_reserve,
-                    rolling_5h_reserve=a.rolling_5h_reserve,
+                    autonomous_coding_daily_alloc=a.autonomous_coding_daily_alloc,
+                    autonomous_coding_5h_alloc=a.autonomous_coding_5h_alloc,
+                    require_provider_telemetry=a.require_confirmed_surplus,
                 )
                 deepseek_receipts.append({"domain": dom, **ds_meta})
                 if examples:
@@ -82,7 +86,7 @@ def main() -> None:
                     accepted_total += res["accepted"]
                     rejected_total += res["rejected"]
                     batches_finalized.extend(res["batches_finalized"])
-                if ds_meta.get("status") == "skipped_quota_reserve":
+                if ds_meta.get("status") in ("skipped_quota_reserve", "skipped_unconfirmed_surplus", "skipped_billing_blocked"):
                     break
 
         remaining_needed = max(0, int(a.count) - accepted_total)
