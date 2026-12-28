@@ -1,47 +1,11 @@
 {
   "backlog": [
     {
-      "kind": "repair",
-      "mechanism": "dyn_replay_anchor_orthogonal_readout_muon_lite_k95_ret_anchor_repair_ret_anchor_repair",
-      "optimizer": "muon_lite",
-      "parent_hypothesis_id": "REP-CONTIN-C79800",
-      "priority": 0.88,
-      "tier": "tier2_multistep_ood",
-      "track": "continual_retention"
-    },
-    {
-      "kind": "novel",
-      "mechanism": "dyn_replay_orthogonal_factored_adamw_k826",
-      "optimizer": "factored_adamw",
-      "parent_hypothesis_id": null,
-      "priority": 0.72,
-      "tier": "tier2_multistep_ood",
-      "track": "scientific_discovery"
-    },
-    {
-      "kind": "novel",
-      "mechanism": "dyn_blockwise_parity_int8_adamw_k827",
-      "optimizer": "int8_adamw",
-      "parent_hypothesis_id": null,
-      "priority": 0.71,
-      "tier": "tier2_multistep_ood",
-      "track": "efficiency_cpu"
-    },
-    {
-      "kind": "novel",
-      "mechanism": "dyn_compact_parity_factored_adamw_k828",
-      "optimizer": "factored_adamw",
-      "parent_hypothesis_id": null,
-      "priority": 0.7,
-      "tier": "tier1_modular",
-      "track": "efficiency_cpu"
-    },
-    {
       "kind": "novel",
       "mechanism": "dyn_rank_growth_sched_adamw_k829",
       "optimizer": "adamw",
       "parent_hypothesis_id": null,
-      "priority": 0.69,
+      "priority": 0.72,
       "tier": "tier2_multistep_ood",
       "track": "dynamic_growth"
     },
@@ -50,7 +14,7 @@
       "mechanism": "dyn_null_bypass_sparse_top1_sched_adamw_k830",
       "optimizer": "adamw",
       "parent_hypothesis_id": null,
-      "priority": 0.6799999999999999,
+      "priority": 0.71,
       "tier": "tier2_multistep_ood",
       "track": "adaptive_fusion"
     },
@@ -59,14 +23,41 @@
       "mechanism": "dyn_replay_anchor_orthogonal_readout_muon_lite_k831",
       "optimizer": "muon_lite",
       "parent_hypothesis_id": null,
-      "priority": 0.6699999999999999,
+      "priority": 0.7,
       "tier": "tier2_multistep_ood",
       "track": "continual_retention"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "dyn_nullspace_orthogonal_muon_lite_k832",
+      "optimizer": "muon_lite",
+      "parent_hypothesis_id": null,
+      "priority": 0.69,
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "dyn_symmetry_ssl_int8_adamw_k833",
+      "optimizer": "int8_adamw",
+      "parent_hypothesis_id": null,
+      "priority": 0.6799999999999999,
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "dyn_replay_orthogonal_factored_adamw_k834",
+      "optimizer": "factored_adamw",
+      "parent_hypothesis_id": null,
+      "priority": 0.6699999999999999,
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
     }
   ],
   "consecutive_meaningful_cycles": 269,
   "cpu_hours_total": 5.19084299,
-  "cycles_completed": 523,
+  "cycles_completed": 524,
   "error_corrections": [],
   "escalations": [
     {
@@ -178,14 +169,8 @@
       "trigger": "EXP-EFFICI-3D6BE3"
     }
   ],
-  "expansion_cursor": 829,
+  "expansion_cursor": 830,
   "explored_configs": [
-    "b9c509ee55d89b49",
-    "c710cb89bcf1e642",
-    "f5eb23ec02be38af",
-    "0d9c9faffe7168ba",
-    "95d9cc4482e1fe77",
-    "fbfaa61c9e8d5b5c",
     "b676c88a0a00e350",
     "fed929feafcce058",
     "241782bdc648d4ab",
@@ -679,7 +664,13 @@
     "486755ce852fa10d",
     "07198fe844c3ded1",
     "50f642c44a4fae1d",
-    "2bf82151e87fb9c2"
+    "2bf82151e87fb9c2",
+    "5309f834cc0cbd42",
+    "cbbd6c8001249fed",
+    "bc88a33109495b1a",
+    "c50958774e674d57",
+    "940f2cd2a2f822cb",
+    "3ff5b252b06f13c9"
   ],
   "generated_counter": 786,
   "hypotheses": {
@@ -31281,8 +31272,8 @@
       "weakness_id": "W1-RETENTION-UNDER-SPARSE-ROUTING"
     }
   },
-  "last_cycle_at": 1798439587.85521,
-  "last_cycle_run_id": "52239910225",
+  "last_cycle_at": 1798440350.9435003,
+  "last_cycle_run_id": "52241983681",
   "literature_cache": {
     "adaptive_fusion": [
       {
@@ -31337,8 +31328,8 @@
     "active_checkpoint_version": null,
     "discovered_hypotheses": [
       {
-        "cycle": 522,
-        "id": "NAT-NATIVE-C5C33B",
+        "cycle": 523,
+        "id": "NAT-NATIVE-2575E4",
         "mechanism": "adaptive_residual_bank_growth",
         "optimizer": "muon_lite",
         "params": {
@@ -31349,7 +31340,7 @@
         "track": "native_expansion"
       }
     ],
-    "fencing_generation": 361,
+    "fencing_generation": 362,
     "protocol_version": "1.1.0"
   },
   "peak_rss_bytes": 875667456,
