@@ -1,0 +1,20 @@
+{
+  "files": 60,
+  "rows": 30000,
+  "unique_prompts": 29525,
+  "duplicate_prompt_rows": 475,
+  "conflicting_answer_prompts": 0,
+  "max_distinct_answers_per_prompt": 1,
+  "conflict_examples": [],
+  "contamination_scanned_files": [
+    "vincent/evalab/tasks.py",
+    "benchmarks.yaml",
+    "data/routing/routing_eval_v1/MANIFEST.json",
+    "data/routing/routing_eval_v1/part_0.jsonl",
+    "data/routing/routing_eval_v1/part_1.jsonl",
+    "data/routing/routing_eval_v1/part_2.jsonl",
+    "data/routing/routing_eval_v1/part_3.jsonl"
+  ],
+  "contamination_exact_normalized_overlap": 0,
+  "contamination_overlap_hashes": []
+}

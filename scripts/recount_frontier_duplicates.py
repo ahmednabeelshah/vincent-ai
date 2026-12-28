@@ -14,8 +14,8 @@ for f in files:
         if not line.strip(): continue
         rows+=1;n+=1;r=json.loads(line)
         exact.append(hashlib.sha256(line.encode()).hexdigest())
-        p=norm(r.get('prompt') or r.get('question') or r.get('instruction') or r.get('text'))
-        a=norm(r.get('answer') or r.get('response') or r.get('output') or r.get('solution'))
+        p=norm(r.get('prompt') or r.get('problem') or r.get('question') or r.get('instruction') or r.get('text'))
+        a=norm(r.get('answer') or r.get('final_answer') or r.get('response') or r.get('output') or r.get('solution'))
         prompt.append(hashlib.sha256(p.encode()).hexdigest())
         pair.append(hashlib.sha256((p+'\x00'+a).encode()).hexdigest())
     per[f.name]=n

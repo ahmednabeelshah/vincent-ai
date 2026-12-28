@@ -55,3 +55,11 @@ def test_frontier_loader_consumes_batch(tmp_path):
     (tmp_path / 'batch_1.jsonl').write_text(json.dumps({'prompt':'Q1','answer':'A1'}) + '\n' + json.dumps({'text':'hello'}) + '\n')
     texts, stats = load_frontier_texts(tmp_path)
     assert stats == {'files':1, 'rows':2, 'consumed':2} and 'Q1' in texts[0]
+
+def test_shared_ledger_consumers(tmp_path, monkeypatch):
+    monkeypatch.setenv('VINCENT_QUOTA_LEDGER', str(tmp_path / 'shared.json'))
+    from vincent.datafactory.quota_ledger import reserve_for_consumer
+    with pytest.raises(QuotaUnconfirmed):
+        reserve_for_consumer('dataset', 1000)
+    r = reserve_for_consumer('dataset', 1000, provider_day_limit=10000000, provider_day_used=0, provider_5h_limit=4000000, provider_5h_used=0)
+    assert r['reserved'] == 1000 and r['coding_day_preserved'] == 5000000

@@ -35,3 +35,18 @@ class AtomicQuotaLedger:
             return {'reserved':tokens,'surplus_day_before':surplus_day,'surplus_5h_before':surplus_5h,'coding_day_preserved':CODING_DAY,'coding_5h_preserved':CODING_5H}
         finally:
             fcntl.flock(lock,fcntl.LOCK_UN); lock.close()
+
+# Centralized shared ledger: all consumers (autonomous coding, dataset
+# generation, teacher) reserve through the same persistent file so windows
+# are shared. In GitHub Actions the file is restored/saved via actions/cache
+# (free); locally set VINCENT_QUOTA_LEDGER to a shared path.
+import os as _os
+def shared_ledger_path():
+    return _os.environ.get('VINCENT_QUOTA_LEDGER', '.quota-ledger/ledger.json')
+def reserve_for_consumer(consumer, tokens, **provider):
+    led = AtomicQuotaLedger(shared_ledger_path())
+    if consumer in ('autonomous_coding', 'coding'):
+        # Coding may use its preserved allocation; still recorded centrally.
+        return led.reserve(tokens, provider_day_limit=provider.get('provider_day_limit', 10000000), provider_day_used=provider.get('provider_day_used', 5000000), provider_5h_limit=provider.get('provider_5h_limit', 4000000), provider_5h_used=provider.get('provider_5h_used', 2000000))
+    # dataset/teacher: surplus only, fail-closed without provider telemetry
+    return led.reserve(tokens, **provider)
