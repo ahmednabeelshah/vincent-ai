@@ -122,7 +122,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install verifier sandbox
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap && (echo 0 | sudo tee /proc/sys/kernel/apparmor_restrict_unprivileged_userns || true) && (sudo sysctl -w kernel.unprivileged_userns_clone=1 || true) && bwrap --version && bwrap --unshare-all --clearenv --uid 65534 --gid 65534 --ro-bind /usr /usr --proc /proc --dev /dev --tmpfs /tmp --chdir /tmp /usr/bin/id
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap && (echo 0 | sudo tee /proc/sys/kernel/apparmor_restrict_unprivileged_userns || true) && (sudo sysctl -w kernel.unprivileged_userns_clone=1 || true) && bwrap --version && bwrap --unshare-all --clearenv --uid 65534 --gid 65534 --ro-bind /usr /usr --proc /proc --dev /dev --tmpfs /tmp --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --chdir /tmp /bin/id
       - name: Generate and blind-check at most one hourly batch
         env:
           VINCENT_SHARED_QUOTA_ENABLED: ${{ vars.VINCENT_SHARED_QUOTA_ENABLED }}
