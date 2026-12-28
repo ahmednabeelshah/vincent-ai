@@ -60,7 +60,7 @@ jobs:
           for b in range(1,61):
               for i,l in enumerate(open(f'data/frontier/batch_{b}.jsonl')):
                   if l.strip(): rows.append((b,i,json.loads(l)))
-          random.seed(20261228); random.shuffle(rows)
+          rows.sort(key=lambda t: len(str(t[2].get('prompt') or t[2].get('problem') or ''))+500*sum(k in str(t[2].get('prompt') or t[2].get('problem') or '').lower() for k in ['prove','theorem','invariant','eigen','topolog','galois','riemann','stochastic','diophantine','elliptic','spectral','quantum','entropy','complexity','recurrence','integral','differential','combinator','inequality','algorithm','code','debug']), reverse=True); print('SHORTLIST_TOP_SCORE_LEN',len(str(rows[0][2].get('prompt') or rows[0][2].get('problem') or '')))
           offset=int(os.environ['OFFSET']); limit=int(os.environ['LIMIT'])
           sample=rows[offset:offset+limit]
           seen=set(); counts=collections.Counter(); tokens=0; results=[]
