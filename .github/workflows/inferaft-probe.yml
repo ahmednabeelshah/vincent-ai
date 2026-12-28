@@ -1,0 +1,26 @@
+name: Inferaft probe
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Probe models and chat
+        env:
+          INFERAFT_API_KEY: ${{ secrets.INFERAFT_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.error
+          key=os.environ.get('INFERAFT_API_KEY','')
+          print('KEY_PRESENT', bool(key), 'LEN', len(key))
+          def req(url, payload=None):
+              r=urllib.request.Request(url, data=json.dumps(payload).encode() if payload else None, method='POST' if payload else 'GET', headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'})
+              try:
+                  with urllib.request.urlopen(r, timeout=60) as resp:
+                      print(url, resp.status, resp.read()[:2000])
+              except urllib.error.HTTPError as e:
+                  print(url, 'HTTP', e.code, e.read()[:2000])
+          req('https://inferaft.com/v1/models')
+          req('https://inferaft.com/v1/chat/completions', {'model':'deepseek-v4.1-flash','messages':[{'role':'user','content':'Reply JSON only {"ok":1}'}],'max_tokens':64,'temperature':0.3,'response_format':{'type':'json_object'}})
+          req('https://inferaft.com/v1/chat/completions', {'model':'deepseek-v4.1-flash','messages':[{'role':'user','content':'Say ok'}],'max_tokens':16384,'temperature':0.3})
+          PY
