@@ -73,10 +73,10 @@ jobs:
           MKL_NUM_THREADS: "4"
           INFERAFT_API_KEY: ${{ secrets.INFERAFT_API_KEY }}
           VINCENT_SHARED_QUOTA_ENABLED: ${{ vars.VINCENT_SHARED_QUOTA_ENABLED }}
-          VINCENT_FRONTIER_DIR: ${{ github.workspace }}/.frontier-checkout/data/frontier
+          FRONTIER_DATA_DIR: ${{ github.workspace }}/.frontier-checkout/data/frontier
           GITHUB_TOKEN: ${{ vars.VINCENT_SHARED_QUOTA_ENABLED == 'true' && github.token || '' }}
         run: |
-          python3 scripts/run_github_native_v9_1b.py \
+          python3 scripts/frontier_wrap.py \
             --cpu-threads "$(nproc)" \
             --cycles 1 \
             --steps-per-cycle 2 \
