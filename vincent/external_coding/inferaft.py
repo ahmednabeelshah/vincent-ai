@@ -702,9 +702,15 @@ class InferaftClient:
                 )
             attempt_charged = False
             try:
-                data, telemetry = self._http_request(
-                    "/chat/completions", payload, method="POST", timeout=req_timeout, stream=stream
-                )
+                from vincent.datafactory.shared_runtime import enabled, SharedQuota, AdmissionError
+                def send():
+                    return self._http_request(
+                        "/chat/completions", payload, method="POST", timeout=req_timeout, stream=stream
+                    )
+                try:
+                    data, telemetry = SharedQuota().invoke("coding", payload, send) if enabled() else send()
+                except AdmissionError as exc:
+                    raise QuotaExceededError(str(exc), code="SHARED_QUOTA_HOLD", retry_eligible=False) from None
             except ProviderError as exc:
                 self._last_request_completed_at = time.monotonic()
                 if reservation is not None and self.ledger is not None:

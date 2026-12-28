@@ -455,7 +455,7 @@ def main() -> None:
                 if storage is None:
                     storage = DatabricksVolumeStorageClient.from_env()
                 storage.upload_file(mem_path, f"{V9_STATE_VOLUME_DIR}/research_memory.json", overwrite=True)
-                if teacher_result.get("status") == "ok":
+                if teacher_result.get("status") == "ok" and (teacher_result.get("candidates") or teacher_result.get("training_texts")):
                     storage.upload_json_atomic(
                         teacher_result, f"{V9_STATE_VOLUME_DIR}/deepseek_next_cycle.json"
                     )
