@@ -1,0 +1,174 @@
+{
+  "dataset": "jarvis-frontier-1m",
+  "version": "1.0",
+  "total_examples": 1000000,
+  "shards": 20,
+  "shard_size": 50000,
+  "gzip": true,
+  "seed": 20261228,
+  "verified": true,
+  "generation_seconds": 36.82,
+  "total_bytes": 53894317,
+  "files": [
+    {
+      "shard": 1,
+      "file": "jarvis_1m_shard_001.jsonl.gz",
+      "examples": 50000,
+      "bytes": 2694725,
+      "file_sha256": "ddbb71d78e6e02f8b93f62a93d8aa8d5cbdcd8bcdbcdf5f61b56e5203a9abc42",
+      "jsonl_sha256": "2bc22712b4a5f1a47e59c4c1a42168a73000b06e0468f8ed943f065a7e7e1164"
+    },
+    {
+      "shard": 2,
+      "file": "jarvis_1m_shard_002.jsonl.gz",
+      "examples": 50000,
+      "bytes": 2694557,
+      "file_sha256": "3c919cf75d3cd9e29eb169d591b72562451326045d5344cb4bcb89a78427551e",
+      "jsonl_sha256": "3a843d91fb7804260a048621d09c360891acdbdab439a0ac17d36711d11f1fc8"
+    },
+    {
+      "shard": 3,
+      "file": "jarvis_1m_shard_003.jsonl.gz",
+      "examples": 50000,
+      "bytes": 2694375,
+      "file_sha256": "276e55e7d2f81b2186091798b6c69242cfd09c441e4e0c3b2db32e8456b23adb",
+      "jsonl_sha256": "4e758e01f8f65d48ca7c46df326eb9227975546c926b5ed4b6e6415d0d0d4a46"
+    },
+    {
+      "shard": 4,
+      "file": "jarvis_1m_shard_004.jsonl.gz",
+      "examples": 50000,
+      "bytes": 2695582,
+      "file_sha256": "fa78d3b4ad430e84b4f562d5aaecabd4a1abbc8102d4b59a2af6ffeb8456a84c",
+      "jsonl_sha256": "ace3326dd37551494438d90b95994027ba667d22dbd55c360f610b480c4f07ab"
+    },
+    {
+      "shard": 5,
+      "file": "jarvis_1m_shard_005.jsonl.gz",
+      "examples": 50000,
+      "bytes": 2692910,
+      "file_sha256": "fa67d1d517f259162e21e538c370e0c9d73e5d19fa8401b7d282994cbe5047de",
+      "jsonl_sha256": "e7e363f71efd3d08ed97f55a8e888303fd6cb7fdead4787c5c566a0b3fd11063"
+    },
+    {
+      "shard": 6,
+      "file": "jarvis_1m_shard_006.jsonl.gz",
+      "examples": 50000,
+      "bytes": 2694470,
+      "file_sha256": "6d408556826fcf13dc18e466806fa63eb62bf16ede2df0cb6b99a7e204f2c7c1",
+      "jsonl_sha256": "2b4f3d65b0668056540ad9caab686b21c2ddab973683cddc0de12dfa62b0334b"
+    },
+    {
+      "shard": 7,
+      "file": "jarvis_1m_shard_007.jsonl.gz",
+      "examples": 50000,
+      "bytes": 2694508,
+      "file_sha256": "c4cdc1199da0d347273e9cc2aad55b7a8d6be40eca9d2d8dd07b1dd6ebc81e34",
+      "jsonl_sha256": "da54846fa6f426c845241acadde30a668e0255b508f4fc3b4b03a05d8ff88451"
+    },
+    {
+      "shard": 8,
+      "file": "jarvis_1m_shard_008.jsonl.gz",
+      "examples": 50000,
+      "bytes": 2694743,
+      "file_sha256": "83d45e5fd3c03799e16e5813ca2b05a86a1999479717f701af8221f343f23e1f",
+      "jsonl_sha256": "19eb1fa2f73baec41b5f26515336f2ad488cf81fa6b1c73c9797a3d369485824"
+    },
+    {
+      "shard": 9,
+      "file": "jarvis_1m_shard_009.jsonl.gz",
+      "examples": 50000,
+      "bytes": 2695004,
+      "file_sha256": "ee935b3ace991649e6e64aeb16118dec33005fef5a661443bf059019280894de",
+      "jsonl_sha256": "8341cf8e0d9ab4e8b8a14addd6af4cc2b43c9569a34675644cc941e5a0d7fe04"
+    },
+    {
+      "shard": 10,
+      "file": "jarvis_1m_shard_010.jsonl.gz",
+      "examples": 50000,
+      "bytes": 2694940,
+      "file_sha256": "19621998016db34ec1bcaf6ecad688200e29da15e9fbb6199702fd1d0d65c9a2",
+      "jsonl_sha256": "f5f2eeaeae6fa82faad37a1c469ad5867776e7728daf88f8b45dbcc5d7100e98"
+    },
+    {
+      "shard": 11,
+      "file": "jarvis_1m_shard_011.jsonl.gz",
+      "examples": 50000,
+      "bytes": 2695801,
+      "file_sha256": "55a9b71639decc9cc23d1ff40d07048379b2e9d5c21c619be736dde3a9d46e18",
+      "jsonl_sha256": "e5b6a6cdc2e5314175e6b97b25683dcf432771f3dd6e4efb21deef5d1be975f6"
+    },
+    {
+      "shard": 12,
+      "file": "jarvis_1m_shard_012.jsonl.gz",
+      "examples": 50000,
+      "bytes": 2694472,
+      "file_sha256": "907a783f71d77ba378c79eb201aa9a0cd735cee6d85f2a5085a885c0380b511d",
+      "jsonl_sha256": "b38735cb98b064b61824593646f765e920bb83df33f89a4a2888e5777d2b5286"
+    },
+    {
+      "shard": 13,
+      "file": "jarvis_1m_shard_013.jsonl.gz",
+      "examples": 50000,
+      "bytes": 2694273,
+      "file_sha256": "47640e27c1be7f1adbbb3ac50ed603bcf16ebb88d0e950bf9687adbde59568c5",
+      "jsonl_sha256": "aa3e78f80dc880414c60158efffe0cb05e2705c7fac65fa44b6bdaecc06e523f"
+    },
+    {
+      "shard": 14,
+      "file": "jarvis_1m_shard_014.jsonl.gz",
+      "examples": 50000,
+      "bytes": 2695146,
+      "file_sha256": "11b6c77d991210266f3a9809e4c361b4b0a4d5915dd287f19af223dcf3ed3174",
+      "jsonl_sha256": "88f7a5664842252892dad6c56519faace85f785422e9f0229fe9acd2bce12549"
+    },
+    {
+      "shard": 15,
+      "file": "jarvis_1m_shard_015.jsonl.gz",
+      "examples": 50000,
+      "bytes": 2694774,
+      "file_sha256": "2cd5ad4252e2bdc65a21378c496b3ec2a5ebb670c0c8fb10d81e291024937f37",
+      "jsonl_sha256": "c455bb112f0f9d6ee9b15440bad0ae6fed218d998bcc65c84ba69cb7e9f6311e"
+    },
+    {
+      "shard": 16,
+      "file": "jarvis_1m_shard_016.jsonl.gz",
+      "examples": 50000,
+      "bytes": 2694299,
+      "file_sha256": "841bd5b0a934705289e3c0149e6c5b151e161aa42c07dfba8bdffe2c1dc0f573",
+      "jsonl_sha256": "cb81234b5f61d5d82af518d58b9b01be546b0a4942d548fc04b643322813d81d"
+    },
+    {
+      "shard": 17,
+      "file": "jarvis_1m_shard_017.jsonl.gz",
+      "examples": 50000,
+      "bytes": 2695613,
+      "file_sha256": "bc9fe8866e7b2e0a3834800dd20b5593cdcb0d837b10425bf561eb6319d780d1",
+      "jsonl_sha256": "e419706d6020332a248ec6d6d13e11aaf9362d61e7cf7e363d1f4d7c8de6211d"
+    },
+    {
+      "shard": 18,
+      "file": "jarvis_1m_shard_018.jsonl.gz",
+      "examples": 50000,
+      "bytes": 2695064,
+      "file_sha256": "eebcbee61ab82e57b77ec51472b63c5cde91c86b450b931eeb337728d47039db",
+      "jsonl_sha256": "1de65c5f4c3da200636c67526cafb3ced05de0a79e8251a950b46da221411cc9"
+    },
+    {
+      "shard": 19,
+      "file": "jarvis_1m_shard_019.jsonl.gz",
+      "examples": 50000,
+      "bytes": 2694423,
+      "file_sha256": "23bc6098498c93641e663ff9d0e8ed24ebb4f55557a9eee0fc1b445293293696",
+      "jsonl_sha256": "a18cae0dab8248dc6e669e8a0dbe1426908902440c20795806e12a8dd9e6dfb7"
+    },
+    {
+      "shard": 20,
+      "file": "jarvis_1m_shard_020.jsonl.gz",
+      "examples": 50000,
+      "bytes": 2694638,
+      "file_sha256": "e130fd455c2476f87a51576d5092748d57807fc3b0b671fb185a8cf3eddef26f",
+      "jsonl_sha256": "337c807c8a8759d11641844534a0f9b32cd84761aff925da4603bc621029a839"
+    }
+  ]
+}
