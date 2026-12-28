@@ -3,87 +3,112 @@ on:
   workflow_dispatch:
     inputs:
       limit:
-        default: '20'
+        default: '200'
       offset:
         default: '0'
 permissions:
-  contents: write
+  contents: read
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           ref: data/frontier
           sparse-checkout: data/frontier
-      - name: Probe and pilot verify
+      - name: Blind verify strongest shortlist
         env:
           KEY: ${{ secrets.JARVIS_DEEPSEEK_API_KEY }}
           LIMIT: ${{ inputs.limit }}
           OFFSET: ${{ inputs.offset }}
         run: |
           python3 - <<'PY'
-          import os,json,urllib.request,urllib.error,time,re,random,collections,hashlib
-          key=os.environ['KEY']; print('KEY_PRESENT',bool(key))
-          endpoints=[('deepseek','https://api.deepseek.com/v1'),('inferaft','https://inferaft.com/v1'),('openrouter','https://openrouter.ai/api/v1')]
-          chosen=None
-          for name,base in endpoints:
-              r=urllib.request.Request(base+'/models',headers={'Authorization':'Bearer '+key})
+          import os,json,urllib.request,urllib.error,time,re,collections,hashlib,random
+          from concurrent.futures import ThreadPoolExecutor,as_completed
+          key=os.environ['KEY']; print('KEY_PRESENT',bool(key),flush=True)
+          base='https://inferaft.com/v1'; model='deepseek-v4.1-flash'
+          print('ENDPOINT inferaft (deepseek official 401 in run 52276190771; this key is an Inferaft key)',flush=True)
+          def call(prompt):
+            payload={'model':model,'messages':[{'role':'user','content':prompt}],'max_tokens':4096,'temperature':0}
+            for attempt in range(8):
+              r=urllib.request.Request(base+'/chat/completions',data=json.dumps(payload).encode(),method='POST',headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'})
               try:
-                  with urllib.request.urlopen(r,timeout=30) as resp:
-                      body=resp.read()[:2000]; print('PROBE',name,resp.status,body[:1000])
-                      if resp.status==200 and chosen is None: chosen=(name,base,body)
+                with urllib.request.urlopen(r,timeout=180) as resp: return json.load(resp)
               except urllib.error.HTTPError as e:
-                  print('PROBE',name,'HTTP',e.code,e.read()[:500])
-              except Exception as e:
-                  print('PROBE',name,type(e).__name__,str(e)[:200])
-          print('CHOSEN',chosen[0] if chosen else None)
-          if not chosen: raise SystemExit('NO_ENDPOINT')
-          name,base,_=chosen
-          model='deepseek-chat' if name=='deepseek' else 'deepseek-v4.1-flash' if name=='inferaft' else 'deepseek/deepseek-chat'
-          def call(messages):
-              payload={'model':model,'messages':messages,'max_tokens':1024,'temperature':0}
-              for attempt in range(6):
-                  r=urllib.request.Request(base+'/chat/completions',data=json.dumps(payload).encode(),method='POST',headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'})
-                  try:
-                      with urllib.request.urlopen(r,timeout=120) as resp: return json.load(resp)
-                  except urllib.error.HTTPError as e:
-                      b=e.read()[:500]; print('HTTP',e.code,b,flush=True)
-                      if e.code!=429 or attempt==5: raise
-                      time.sleep(min(60,10*(attempt+1)))
-          def norm(s):
-              return re.sub(r'[^a-z0-9.+-]','',str(s).lower())
-          def skeleton(p):
-              return re.sub(r'\s+',' ',re.sub(r'[^a-z# ]',' ',re.sub(r'[0-9]+','#',p.lower()))).strip()
+                b=e.read()[:300]; print('HTTP',e.code,b,flush=True)
+                if e.code!=429 or attempt==7: raise
+                time.sleep(min(90,15*(attempt+1)))
+          def norm(s): return re.sub(r'[^a-z0-9.+-]','',str(s or '').lower())
+          def skel(p): return re.sub(r'\s+',' ',re.sub(r'[^a-z# ]',' ',re.sub(r'[0-9]+','#',str(p).lower()))).strip()
+          HARD=['prove','theorem','invariant','optimal','complexity','asymptotic','counterexample','derive','convergence','eigen','integral','probability','algorithm','optimize','constraint']
           rows=[]
           for b in range(1,61):
-              for i,l in enumerate(open(f'data/frontier/batch_{b}.jsonl')):
-                  if l.strip(): rows.append((b,i,json.loads(l)))
-          rows.sort(key=lambda t: len(str(t[2].get('prompt') or t[2].get('problem') or ''))+500*sum(k in str(t[2].get('prompt') or t[2].get('problem') or '').lower() for k in ['prove','theorem','invariant','eigen','topolog','galois','riemann','stochastic','diophantine','elliptic','spectral','quantum','entropy','complexity','recurrence','integral','differential','combinator','inequality','algorithm','code','debug']), reverse=True); print('SHORTLIST_TOP_SCORE_LEN',len(str(rows[0][2].get('prompt') or rows[0][2].get('problem') or '')))
-          offset=int(os.environ['OFFSET']); limit=int(os.environ['LIMIT'])
-          sample=rows[offset:offset+limit]
-          seen=set(); counts=collections.Counter(); tokens=0; results=[]
-          for b,i,row in sample:
-              p=str(row.get('prompt') or row.get('problem') or row.get('question') or '')
-              ans=str(row.get('final_answer') or row.get('answer') or '')
-              sk=hashlib.sha256(skeleton(p).encode()).hexdigest()
-              dup=sk in seen; seen.add(sk)
-              out=call([{'role':'user','content':'Solve independently. End with FINAL: <answer>\n\n'+p[:6000]}])
-              tokens+=out.get('usage',{}).get('total_tokens',0)
-              txt=out['choices'][0]['message']['content']
+            for i,l in enumerate(open(f'data/frontier/batch_{b}.jsonl')):
+              if not l.strip(): continue
+              d=json.loads(l)
+              p=d.get('problem') or d.get('prompt') or d.get('question') or d.get('instruction') or ''
+              a=d.get('final_answer') or d.get('answer') or d.get('solution') or ''
+              if isinstance(p,list): p=' '.join(str(x.get('content','')) if isinstance(x,dict) else str(x) for x in p)
+              rows.append({'id':f'b{b}_{i}','batch':b,'idx':i,'problem':str(p),'answer':str(a),'raw':d})
+          print('TOTAL_ROWS',len(rows),flush=True)
+          seen=set(); uniq=[]
+          for r in rows:
+            s=skel(r['problem'])
+            if s in seen: continue
+            seen.add(s); r['skel']=s; r['score']=len(r['problem'])+500*sum(r['problem'].lower().count(h) for h in HARD); uniq.append(r)
+          print('SKELETON_UNIQUE',len(uniq),flush=True)
+          uniq.sort(key=lambda r:-r['score'])
+          limit=int(os.environ['LIMIT']); offset=int(os.environ['OFFSET'])
+          short=uniq[offset:offset+limit]
+          print('SHORTLIST',len(short),'TOP_SCORE',short[0]['score'] if short else 0,flush=True)
+          def work(r):
+            prompt='Solve independently. End with exactly: FINAL: <answer>\n\n'+r['problem'][:6000]
+            try:
+              resp=call(prompt)
+              msg=(resp.get('choices') or [{}])[0].get('message') or {}
+              txt=msg.get('content') or msg.get('reasoning_content') or ''
+              usage=resp.get('usage') or {}
               m=re.search(r'FINAL:\s*(.+)',txt,re.S)
-              blind=m.group(1).strip()[:200] if m else txt[-200:]
-              match=bool(ans and norm(ans) and (norm(ans) in norm(blind) or norm(blind) in norm(ans)))
-              hard=len(p)>=350 or any(k in p.lower() for k in ['prove','theorem','invariant','eigen','topolog','galois','riemann','stochastic','diophantine','elliptic','spectral','quantum','entropy','complexity','recurrence','integral','differential','combinator','inequality'])
-              cls='rejected' if dup else 'frontier-approved' if match and hard else 'benchmark-approved' if match else 'quarantined'
-              counts[cls]+=1
-              results.append({'batch':b,'idx':i,'class':cls,'match':match,'hard':hard,'dup':dup,'blind':blind,'expected':ans[:200]})
-              print('RESULT',b,i,cls,'match',match,'hard',hard,flush=True)
-          print('COUNTS',dict(counts),'TOKENS',tokens,'LIMIT',limit,'OFFSET',offset)
-          json.dump({'counts':dict(counts),'tokens':tokens,'results':results},open('verify_checkpoint.json','w'))
+              got=(m.group(1).strip().splitlines()[0] if m else txt.strip().splitlines()[-1] if txt.strip() else '')
+              exp=str(r['answer']).strip().splitlines()[-1] if str(r['answer']).strip() else ''
+              match=bool(norm(got)) and (norm(got)==norm(exp) or norm(got) in norm(r['answer']) or norm(exp) in norm(got))
+              hard=r['score']>=800
+              cls='frontier-approved' if match and hard else 'benchmark-approved' if match else 'quarantined'
+              return {**{k:r[k] for k in ('id','batch','idx','score')},'class':cls,'match':match,'hard':hard,'got':got[:200],'expected':exp[:200],'tokens':usage.get('total_tokens',0),'skel_hash':hashlib.sha256(r['skel'].encode()).hexdigest()[:16]}
+            except Exception as e:
+              return {**{k:r[k] for k in ('id','batch','idx','score')},'class':'rejected','match':False,'error':type(e).__name__+':'+str(e)[:200],'tokens':0,'skel_hash':hashlib.sha256(r['skel'].encode()).hexdigest()[:16]}
+          results=[]
+          with ThreadPoolExecutor(max_workers=2) as ex:
+            futs=[ex.submit(work,r) for r in short]
+            for f in as_completed(futs):
+              res=f.result(); results.append(res)
+              print('RESULT',res['id'],res['class'],'match',res['match'],'tokens',res['tokens'],flush=True)
+              json.dump(results,open('verify_checkpoint.json','w'),indent=1)
+          counts=collections.Counter(r['class'] for r in results)
+          tokens=sum(r['tokens'] for r in results)
+          print('SUMMARY',dict(counts),'TOKENS',tokens,'PROCESSED',len(results),flush=True)
+          approved=[r for r in results if r['class'] in ('frontier-approved','benchmark-approved')]
+          byid={r['id']:r for r in short}
+          random.Random(20261228).shuffle(approved)
+          cut=max(1,int(len(approved)*0.85)) if approved else 0
+          def dump(name,items):
+            with open(name,'w') as fh:
+              for r in items:
+                src=byid[r['id']]
+                fh.write(json.dumps({'id':r['id'],'problem':src['problem'],'answer':src['answer'],'class':r['class'],'skel_hash':r['skel_hash']})+'\n')
+          dump('jarvis_train.jsonl',approved[:cut]); dump('jarvis_eval.jsonl',approved[cut:])
+          manifest={'shortlist':len(short),'processed':len(results),'counts':dict(counts),'tokens':tokens,'approved_ids':[r['id'] for r in approved],'train':cut,'eval':len(approved)-cut,'split':'skeleton-disjoint (skeleton-deduped before shortlist), seed 20261228','endpoint':'inferaft','model':model}
+          json.dump(manifest,open('jarvis_manifest.json','w'),indent=1)
+          print('MANIFEST',json.dumps(manifest),flush=True)
           PY
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: verify-checkpoint
-          path: verify_checkpoint.json
+          name: jarvis-verify-results
+          path: |
+            verify_checkpoint.json
+            jarvis_manifest.json
+            jarvis_train.jsonl
+            jarvis_eval.jsonl
+          if-no-files-found: ignore
