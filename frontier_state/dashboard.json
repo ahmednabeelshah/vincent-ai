@@ -5362,6 +5362,38 @@
     },
     {
       "benchmark_617m": null,
+      "cand_reasoning_mean": 0.31087,
+      "cpu_s": 13.539,
+      "ctrl_reasoning_mean": 0.29239,
+      "id": "EXP-EFFICI-3BF116",
+      "mean_delta_pp": 1.848,
+      "retention_ratio": 1.0088,
+      "status": "INCONCLUSIVE",
+      "t_ci95_pp": [
+        -2.89,
+        6.586
+      ],
+      "tier": "tier1_modular",
+      "track": "efficiency_cpu"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.29891,
+      "cpu_s": 18.886,
+      "ctrl_reasoning_mean": 0.28043,
+      "id": "EXP-EFFICI-3BF116-CONF",
+      "mean_delta_pp": 1.848,
+      "retention_ratio": 1.0,
+      "status": "INCONCLUSIVE",
+      "t_ci95_pp": [
+        -0.792,
+        4.487
+      ],
+      "tier": "tier1_modular",
+      "track": "efficiency_cpu"
+    },
+    {
+      "benchmark_617m": null,
       "cand_reasoning_mean": 0.32283,
       "cpu_s": 27.34,
       "ctrl_reasoning_mean": 0.29565,
@@ -15596,6 +15628,22 @@
     },
     {
       "benchmark_617m": null,
+      "cand_reasoning_mean": 0.30937,
+      "cpu_s": 25.289,
+      "ctrl_reasoning_mean": 0.29554,
+      "id": "REP-SCIENT-E14E93",
+      "mean_delta_pp": 1.384,
+      "retention_ratio": 1.0397,
+      "status": "INCONCLUSIVE",
+      "t_ci95_pp": [
+        -1.404,
+        4.172
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
+    },
+    {
+      "benchmark_617m": null,
       "cand_reasoning_mean": 0.28705,
       "cpu_s": 23.888,
       "ctrl_reasoning_mean": 0.29062,
@@ -15788,48 +15836,48 @@
     },
     {
       "benchmark_617m": null,
-      "cand_reasoning_mean": 0.30937,
-      "cpu_s": 25.289,
-      "ctrl_reasoning_mean": 0.29554,
-      "id": "REP-SCIENT-E14E93",
-      "mean_delta_pp": 1.384,
-      "retention_ratio": 1.0397,
-      "status": "INCONCLUSIVE",
+      "cand_reasoning_mean": 0.29152,
+      "cpu_s": 19.687,
+      "ctrl_reasoning_mean": 0.29777,
+      "id": "EXP-DYNAMI-BCEE58",
+      "mean_delta_pp": -0.625,
+      "retention_ratio": 1.0036,
+      "status": "REJECTED",
       "t_ci95_pp": [
-        -1.404,
-        4.172
+        -3.301,
+        2.051
       ],
       "tier": "tier2_multistep_ood",
-      "track": "scientific_discovery"
+      "track": "dynamic_growth"
     },
     {
       "benchmark_617m": null,
-      "cand_reasoning_mean": 0.31087,
-      "cpu_s": 13.539,
-      "ctrl_reasoning_mean": 0.29239,
-      "id": "EXP-EFFICI-3BF116",
-      "mean_delta_pp": 1.848,
-      "retention_ratio": 1.0088,
+      "cand_reasoning_mean": 0.31696,
+      "cpu_s": 30.888,
+      "ctrl_reasoning_mean": 0.30268,
+      "id": "REP-EFFICI-723AB1",
+      "mean_delta_pp": 1.429,
+      "retention_ratio": 0.8628,
       "status": "INCONCLUSIVE",
       "t_ci95_pp": [
-        -2.89,
-        6.586
+        -2.22,
+        5.077
       ],
-      "tier": "tier1_modular",
+      "tier": "tier2_multistep_ood",
       "track": "efficiency_cpu"
     },
     {
       "benchmark_617m": null,
-      "cand_reasoning_mean": 0.29891,
-      "cpu_s": 18.886,
-      "ctrl_reasoning_mean": 0.28043,
-      "id": "EXP-EFFICI-3BF116-CONF",
-      "mean_delta_pp": 1.848,
+      "cand_reasoning_mean": 0.31957,
+      "cpu_s": 26.353,
+      "ctrl_reasoning_mean": 0.32609,
+      "id": "REP-EFFICI-D48420",
+      "mean_delta_pp": -0.652,
       "retention_ratio": 1.0,
-      "status": "INCONCLUSIVE",
+      "status": "REJECTED",
       "t_ci95_pp": [
-        -0.792,
-        4.487
+        -4.931,
+        3.626
       ],
       "tier": "tier1_modular",
       "track": "efficiency_cpu"
@@ -15853,15 +15901,15 @@
   "deduplication": {
     "active_reservations": 0,
     "duplicates_prevented": 11,
-    "followups_allowed": 1113,
+    "followups_allowed": 1118,
     "historical_campaigns_imported": 10,
-    "permanent_fingerprints": 998,
+    "permanent_fingerprints": 1001,
     "reclaimed_interrupted": 0,
     "replications_allowed": 37,
-    "semantic_duplicates_prevented": 6117
+    "semantic_duplicates_prevented": 6132
   },
-  "experiments_completed": 988,
-  "experiments_queued": 0,
+  "experiments_completed": 991,
+  "experiments_queued": 2,
   "experiments_running": 0,
   "frontier_candidates": [
     {
@@ -16055,25 +16103,38 @@
     }
   ],
   "hypotheses_accepted": 27,
-  "hypotheses_generated": 992,
-  "hypotheses_inconclusive": 487,
-  "hypotheses_rejected": 474,
+  "hypotheses_generated": 997,
+  "hypotheses_inconclusive": 488,
+  "hypotheses_rejected": 476,
   "native_intelligence_improvements": {
     "actual_617m_latest_state": "REJECT_SCALE (0 exact generation, preserved from issue #8)",
     "actual_617m_latest_verified_run": 554421616622376,
     "note": "Public synthetic wins do NOT imply actual 617M promotion without separate protected validation.",
     "public_proxy_accepted_count": 27
   },
-  "next_research_directions": [],
+  "next_research_directions": [
+    {
+      "id": "REP-SCIENT-BB79A2",
+      "priority": 0.88,
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
+    },
+    {
+      "id": "EXP-EFFICI-7141F4",
+      "priority": 0.6799999999999999,
+      "tier": "tier1_modular",
+      "track": "efficiency_cpu"
+    }
+  ],
   "recent_error_corrections": [],
   "resources": {
-    "consecutive_meaningful_cycles": 342,
-    "cpu_hours_consumed": 6.518137,
-    "cycles_completed": 612,
+    "consecutive_meaningful_cycles": 343,
+    "cpu_hours_consumed": 6.539506,
+    "cycles_completed": 613,
     "peak_ram_bytes": 875667456,
     "peak_ram_mib": 835.1,
-    "runner_cpu_model": "Intel(R) Xeon(R) 6975P-C",
-    "runner_mem_available_mib": 14617.9,
+    "runner_cpu_model": "AMD EPYC 9V74 80-Core Processor",
+    "runner_mem_available_mib": 14868.2,
     "runner_simd_flags": [
       "sse4_2",
       "avx2",
@@ -16096,6 +16157,6 @@
     "paid_compute": false
   },
   "status": "COMPLETED_MEANINGFUL",
-  "updated_at_utc": "2026-12-29T04:47:08.447614+00:00",
-  "workflow_run_id": "52451084387"
+  "updated_at_utc": "2026-12-29T05:02:34.715599+00:00",
+  "workflow_run_id": "52453032829"
 }
