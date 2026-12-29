@@ -1,38 +1,11 @@
 {
   "backlog": [
     {
-      "kind": "repair",
-      "mechanism": "dyn_rank_growth_sched_adamw_k1149_ret_anchor_repair",
-      "optimizer": "adamw",
-      "parent_hypothesis_id": "EXP-DYNAMI-8C470D",
-      "priority": 0.88,
-      "tier": "tier2_multistep_ood",
-      "track": "dynamic_growth"
-    },
-    {
-      "kind": "novel",
-      "mechanism": "dyn_blockwise_parity_int8_adamw_k1147",
-      "optimizer": "int8_adamw",
-      "parent_hypothesis_id": null,
-      "priority": 0.72,
-      "tier": "tier2_multistep_ood",
-      "track": "efficiency_cpu"
-    },
-    {
-      "kind": "novel",
-      "mechanism": "dyn_compact_parity_factored_adamw_k1148",
-      "optimizer": "factored_adamw",
-      "parent_hypothesis_id": null,
-      "priority": 0.71,
-      "tier": "tier1_modular",
-      "track": "efficiency_cpu"
-    },
-    {
       "kind": "novel",
       "mechanism": "dyn_rank_growth_sched_adamw_k1149",
       "optimizer": "adamw",
       "parent_hypothesis_id": null,
-      "priority": 0.7,
+      "priority": 0.72,
       "tier": "tier2_multistep_ood",
       "track": "dynamic_growth"
     },
@@ -41,7 +14,7 @@
       "mechanism": "dyn_null_bypass_sparse_top1_sched_adamw_k1150",
       "optimizer": "adamw",
       "parent_hypothesis_id": null,
-      "priority": 0.69,
+      "priority": 0.71,
       "tier": "tier2_multistep_ood",
       "track": "adaptive_fusion"
     },
@@ -50,7 +23,7 @@
       "mechanism": "dyn_replay_anchor_orthogonal_readout_muon_lite_k1151",
       "optimizer": "muon_lite",
       "parent_hypothesis_id": null,
-      "priority": 0.6799999999999999,
+      "priority": 0.7,
       "tier": "tier2_multistep_ood",
       "track": "continual_retention"
     },
@@ -59,6 +32,24 @@
       "mechanism": "dyn_nullspace_orthogonal_muon_lite_k1152",
       "optimizer": "muon_lite",
       "parent_hypothesis_id": null,
+      "priority": 0.69,
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "dyn_symmetry_ssl_int8_adamw_k1153",
+      "optimizer": "int8_adamw",
+      "parent_hypothesis_id": null,
+      "priority": 0.6799999999999999,
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "dyn_replay_orthogonal_factored_adamw_k1154",
+      "optimizer": "factored_adamw",
+      "parent_hypothesis_id": null,
       "priority": 0.6699999999999999,
       "tier": "tier2_multistep_ood",
       "track": "scientific_discovery"
@@ -66,7 +57,7 @@
   ],
   "consecutive_meaningful_cycles": 355,
   "cpu_hours_total": 6.78781525,
-  "cycles_completed": 625,
+  "cycles_completed": 626,
   "error_corrections": [],
   "escalations": [
     {
@@ -184,14 +175,8 @@
       "trigger": "EXP-EFFICI-78EDAC"
     }
   ],
-  "expansion_cursor": 1149,
+  "expansion_cursor": 1150,
   "explored_configs": [
-    "2d3696593190fc08",
-    "1c5decece78e0cb0",
-    "9fd589c2fecb0c79",
-    "c842a9eece97363a",
-    "bcbf3aafe8f6e882",
-    "f26318c805df4d45",
     "3f22a19a7a46594f",
     "f7b1783b1cda7d6e",
     "d8b4e46dbbfa8198",
@@ -685,7 +670,13 @@
     "93dc906fd6cf35e6",
     "d8514c95153e34de",
     "d762f883135b4433",
-    "0f4d67f78df37e5b"
+    "0f4d67f78df37e5b",
+    "85b4a0a18c5adcf1",
+    "38ec353b6218ff15",
+    "6f26dea67742088f",
+    "8a585576b0a4b762",
+    "bd8c3a35fddcebe5",
+    "c717178822689661"
   ],
   "generated_counter": 1030,
   "hypotheses": {
@@ -40792,8 +40783,8 @@
       "weakness_id": "W1-RETENTION-UNDER-SPARSE-ROUTING"
     }
   },
-  "last_cycle_at": 1798531371.5205514,
-  "last_cycle_run_id": "52477577255",
+  "last_cycle_at": 1798532155.5183284,
+  "last_cycle_run_id": "52479810205",
   "literature_cache": {
     "adaptive_fusion": [
       {
@@ -40854,8 +40845,8 @@
     "active_checkpoint_version": null,
     "discovered_hypotheses": [
       {
-        "cycle": 624,
-        "id": "NAT-NATIVE-36D613",
+        "cycle": 625,
+        "id": "NAT-NATIVE-62108F",
         "mechanism": "adaptive_residual_bank_growth",
         "optimizer": "muon_lite",
         "params": {
@@ -40866,7 +40857,7 @@
         "track": "native_expansion"
       }
     ],
-    "fencing_generation": 463,
+    "fencing_generation": 464,
     "protocol_version": "1.1.0"
   },
   "peak_rss_bytes": 875667456,
