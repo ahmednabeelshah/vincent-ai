@@ -22521,6 +22521,38 @@
       ],
       "tier": "tier2_multistep_ood",
       "track": "scientific_discovery"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.30217,
+      "cpu_s": 20.482,
+      "ctrl_reasoning_mean": 0.30761,
+      "id": "EXP-EFFICI-9B49C4",
+      "mean_delta_pp": -0.543,
+      "retention_ratio": 1.0044,
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -2.832,
+        1.745
+      ],
+      "tier": "tier1_modular",
+      "track": "efficiency_cpu"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.27455,
+      "cpu_s": 13.815,
+      "ctrl_reasoning_mean": 0.28839,
+      "id": "EXP-DYNAMI-B4427A",
+      "mean_delta_pp": -1.384,
+      "retention_ratio": 1.0,
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -3.543,
+        0.775
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "dynamic_growth"
     }
   ],
   "actual_model_modified": false,
@@ -22543,12 +22575,12 @@
     "duplicates_prevented": 15,
     "followups_allowed": 1715,
     "historical_campaigns_imported": 10,
-    "permanent_fingerprints": 1416,
+    "permanent_fingerprints": 1418,
     "reclaimed_interrupted": 0,
     "replications_allowed": 43,
-    "semantic_duplicates_prevented": 7001
+    "semantic_duplicates_prevented": 7017
   },
-  "experiments_completed": 1406,
+  "experiments_completed": 1408,
   "experiments_queued": 0,
   "experiments_running": 0,
   "frontier_candidates": [
@@ -22785,9 +22817,9 @@
     }
   ],
   "hypotheses_accepted": 33,
-  "hypotheses_generated": 1410,
+  "hypotheses_generated": 1412,
   "hypotheses_inconclusive": 710,
-  "hypotheses_rejected": 663,
+  "hypotheses_rejected": 665,
   "native_intelligence_improvements": {
     "actual_617m_latest_state": "REJECT_SCALE (0 exact generation, preserved from issue #8)",
     "actual_617m_latest_verified_run": 554421616622376,
@@ -22797,13 +22829,13 @@
   "next_research_directions": [],
   "recent_error_corrections": [],
   "resources": {
-    "consecutive_meaningful_cycles": 486,
-    "cpu_hours_consumed": 9.295719,
-    "cycles_completed": 774,
+    "consecutive_meaningful_cycles": 487,
+    "cpu_hours_consumed": 9.305246,
+    "cycles_completed": 775,
     "peak_ram_bytes": 875667456,
     "peak_ram_mib": 835.1,
-    "runner_cpu_model": "AMD EPYC 9V45 96-Core Processor",
-    "runner_mem_available_mib": 14799.6,
+    "runner_cpu_model": "Intel(R) Xeon(R) 6975P-C",
+    "runner_mem_available_mib": 14597.5,
     "runner_simd_flags": [
       "sse4_2",
       "avx2",
@@ -22825,7 +22857,7 @@
     "gpu_used": false,
     "paid_compute": false
   },
-  "status": "IDLE",
-  "updated_at_utc": "2026-12-30T21:15:51.044988+00:00",
-  "workflow_run_id": "52841448198"
+  "status": "COMPLETED_MEANINGFUL",
+  "updated_at_utc": "2026-12-30T21:31:42.360254+00:00",
+  "workflow_run_id": "52843911090"
 }
