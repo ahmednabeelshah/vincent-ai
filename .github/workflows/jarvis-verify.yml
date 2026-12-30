@@ -11,7 +11,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,6 +61,9 @@ jobs:
           uniq.sort(key=lambda r:-r['score'])
           limit=int(os.environ['LIMIT']); offset=int(os.environ['OFFSET'])
           short=uniq[offset:offset+limit]
+          SKIP={'b3_101', 'b9_446', 'b8_181', 'b4_190', 'b13_428', 'b14_174', 'b20_225', 'b19_24', 'b6_125', 'b14_148', 'b8_8', 'b10_31', 'b13_344', 'b14_351', 'b7_431', 'b18_121', 'b10_52', 'b20_151', 'b1_330', 'b8_256', 'b4_348', 'b8_487', 'b3_112', 'b12_443', 'b5_487', 'b19_21', 'b7_5', 'b8_188', 'b5_367', 'b4_8', 'b16_31', 'b4_247', 'b7_63', 'b16_77', 'b8_52', 'b4_285', 'b12_274', 'b15_410', 'b14_343', 'b18_107', 'b2_397', 'b3_170', 'b14_344', 'b5_297', 'b14_302', 'b15_307', 'b12_478', 'b10_398', 'b2_134', 'b18_47', 'b5_273', 'b3_32', 'b1_441', 'b1_155', 'b1_362'}
+          short=[r for r in short if r['id'] not in SKIP]
+          print('RESUME_SKIP',len(SKIP),'REMAINING',len(short),flush=True)
           print('SHORTLIST',len(short),'TOP_SCORE',short[0]['score'] if short else 0,flush=True)
           def work(r):
             prompt='Solve independently. End with exactly: FINAL: <answer>\n\n'+r['problem'][:6000]
