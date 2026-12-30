@@ -5,7 +5,7 @@
     "followups_allowed": 1715,
     "reclaimed_interrupted": 0,
     "replications_allowed": 43,
-    "semantic_duplicates_prevented": 7001
+    "semantic_duplicates_prevented": 7017
   },
   "entries": {
     "0035a262881f7074f108786321ee2f57e58d23b3159cd74f2090adf74ad3e3be": {
@@ -51538,6 +51538,40 @@
       "tier": "tier2_multistep_ood",
       "track": "dynamic_growth"
     },
+    "d2e7244f8fac2777303f5b664c65bcce2b1059125142db10a76d945ce2d0f071": {
+      "do_not_repeat": true,
+      "fingerprint": "d2e7244f8fac2777303f5b664c65bcce2b1059125142db10a76d945ce2d0f071",
+      "id": "EXP-EFFICI-9B49C4",
+      "kind": "novel",
+      "mechanism": "dyn_compact_parity_factored_adamw_k1644",
+      "parent_hypothesis_id": null,
+      "recorded_at": 1798666283.853216,
+      "semantic_tokens": [
+        "004",
+        "1644",
+        "240",
+        "adamw",
+        "clip",
+        "compact",
+        "dyn",
+        "dynamic",
+        "efficiency",
+        "factored",
+        "grad",
+        "k1644",
+        "lr",
+        "modular",
+        "parity",
+        "ret",
+        "sweep",
+        "tier1",
+        "weight"
+      ],
+      "source_ref": "run:52843911090",
+      "status": "REJECTED",
+      "tier": "tier1_modular",
+      "track": "efficiency_cpu"
+    },
     "d2eb41105e3a6db0eb35b6aadc85b8098321a8c433ce818e935018266a7a891d": {
       "do_not_repeat": false,
       "fingerprint": "d2eb41105e3a6db0eb35b6aadc85b8098321a8c433ce818e935018266a7a891d",
@@ -58165,6 +58199,41 @@
       "status": "REJECTED",
       "tier": "tier2_multistep_ood",
       "track": "scientific_discovery"
+    },
+    "f226fd97200f6d854988c94d77d8c78452caec57dd42d39ccf6782b0078387b3": {
+      "do_not_repeat": true,
+      "fingerprint": "f226fd97200f6d854988c94d77d8c78452caec57dd42d39ccf6782b0078387b3",
+      "id": "EXP-DYNAMI-B4427A",
+      "kind": "novel",
+      "mechanism": "dyn_rank_growth_sched_adamw_k1645",
+      "parent_hypothesis_id": null,
+      "recorded_at": 1798666302.3320916,
+      "semantic_tokens": [
+        "02",
+        "160",
+        "1645",
+        "adamw",
+        "clip",
+        "dyn",
+        "dynamic",
+        "grad",
+        "growth",
+        "k1645",
+        "lr",
+        "multistep",
+        "ood",
+        "rank",
+        "ret",
+        "sched",
+        "start",
+        "sweep",
+        "tier2",
+        "weight"
+      ],
+      "source_ref": "run:52843911090",
+      "status": "REJECTED",
+      "tier": "tier2_multistep_ood",
+      "track": "dynamic_growth"
     },
     "f23f8be74834da2359a185b67fb35ce5aaaf88dc40d9da867dd616b09fdedb2f": {
       "do_not_repeat": false,
