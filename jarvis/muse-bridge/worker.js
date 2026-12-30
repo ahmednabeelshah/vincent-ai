@@ -34,7 +34,7 @@ export default {
     const path = url.pathname;
 
     if (path === "/health" && request.method === "GET") {
-      return json({ ok: true, service: "muse-chatgpt-bridge", version: "0.2.0" });
+      return json({ ok: true, service: "muse-chatgpt-bridge", version: "0.3.0" });
     }
 
     const account = identify(request, env);
@@ -53,6 +53,32 @@ export default {
         "INSERT INTO reports(account,task_id,status,message,artifacts) VALUES(?,?,?,?,?)"
       ).bind(account, body.task_id || null, body.status || "update", body.message, JSON.stringify(artifacts)).run();
       return json({ ok: true, id: result.meta.last_row_id, account }, 201);
+    }
+
+    if (path === "/v1/tasks" && request.method === "POST") {
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+      if (typeof body.title !== "string" || !body.title.trim()) return json({ error: "title_required" }, 400);
+      if (typeof body.instructions !== "string" || !body.instructions.trim()) return json({ error: "instructions_required" }, 400);
+      if (body.title.length > 200 || body.instructions.length > 20000) return json({ error: "task_too_large" }, 413);
+      const pending = await env.DB.prepare("SELECT COUNT(*) AS count FROM tasks WHERE account=? AND status='pending'").bind(account).first();
+      if ((pending?.count || 0) >= 10) return json({ error: "pending_task_limit", limit: 10 }, 429);
+      const id = typeof body.id === "string" && /^[a-zA-Z0-9._-]{8,100}$/.test(body.id) ? body.id : crypto.randomUUID();
+      try {
+        await env.DB.prepare("INSERT INTO tasks(id,account,title,instructions,status) VALUES(?,?,?,?, 'pending')")
+          .bind(id, account, body.title.trim(), body.instructions.trim()).run();
+      } catch (error) {
+        return json({ error: "task_create_failed", detail: String(error).slice(0, 200) }, 409);
+      }
+      return json({ ok: true, id, account, status: "pending" }, 201);
+    }
+
+    if (path === "/v1/reports" && request.method === "GET") {
+      const limit = Math.min(Math.max(Number(url.searchParams.get("limit") || 20), 1), 50);
+      const result = await env.DB.prepare(
+        "SELECT id,task_id,status,message,artifacts,created_at FROM reports WHERE account=? ORDER BY id DESC LIMIT ?"
+      ).bind(account, limit).all();
+      return json({ account, reports: result.results });
     }
 
     if (path === "/v1/tasks" && request.method === "GET") {
