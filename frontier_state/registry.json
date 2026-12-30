@@ -5,7 +5,7 @@
     "followups_allowed": 1527,
     "reclaimed_interrupted": 0,
     "replications_allowed": 39,
-    "semantic_duplicates_prevented": 6749
+    "semantic_duplicates_prevented": 6755
   },
   "entries": {
     "0035a262881f7074f108786321ee2f57e58d23b3159cd74f2090adf74ad3e3be": {
@@ -2393,6 +2393,41 @@
       "status": "REJECTED",
       "tier": "tier2_multistep_ood",
       "track": "scientific_discovery"
+    },
+    "0a43ea7a5b9bab640b3f38e8e403e70f6b3f5d487f67b4d6ec17e849f8a9a30e": {
+      "do_not_repeat": true,
+      "fingerprint": "0a43ea7a5b9bab640b3f38e8e403e70f6b3f5d487f67b4d6ec17e849f8a9a30e",
+      "id": "EXP-DYNAMI-32709C",
+      "kind": "novel",
+      "mechanism": "dyn_rank_growth_sched_adamw_k1477",
+      "parent_hypothesis_id": null,
+      "recorded_at": 1798622178.4073713,
+      "semantic_tokens": [
+        "014",
+        "1477",
+        "200",
+        "adamw",
+        "clip",
+        "dyn",
+        "dynamic",
+        "grad",
+        "growth",
+        "k1477",
+        "lr",
+        "multistep",
+        "ood",
+        "rank",
+        "ret",
+        "sched",
+        "start",
+        "sweep",
+        "tier2",
+        "weight"
+      ],
+      "source_ref": "run:52719197091",
+      "status": "REJECTED",
+      "tier": "tier2_multistep_ood",
+      "track": "dynamic_growth"
     },
     "0a642e53560c652b4120e8f3f3fe8ac610d9213f09cd62ab13e1934aaf247a5a": {
       "do_not_repeat": true,
