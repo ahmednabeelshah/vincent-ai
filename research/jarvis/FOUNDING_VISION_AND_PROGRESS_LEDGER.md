@@ -214,3 +214,21 @@ The central cycle remains:
 **Receive task → assess capability → identify gap → research/develop capability → execute → independently verify → retain validated lesson → evaluate future improvement.**
 
 The long-term architecture may be Dense, MoE, hybrid, or a later design. The founding vision remains stable; model choice is an evidence-driven implementation decision.
+
+
+---
+
+## 9. Hybrid inference benchmark correction — 30 December 2026
+
+The initial Muse report claimed a **2.48×** hybrid speedup. The subsequent read-only audit of Databricks notebook `3337120247377678` (cells 13, 14, 59, 60, 79, 80 and 81) found that this ratio is **partially validated only** and is not a fair end-to-end comparison.
+
+### Correct interpretation
+- **2.48×:** retain as a historical reported ratio, but do not present it as a confirmed Jarvis performance improvement. Its numerator and denominator combine different execution modes/workloads: GPU sequential mixed-task execution versus GPU batch-4 complex-only execution plus a separately measured CPU exact lane. The comparison excludes routing/queue overhead and does not establish equivalent end-to-end task populations or timing boundaries.
+- **1.17×:** the current fairer comparison reported from the audit is the meaningful hybrid result to track. It is based on GPU-batched all-12 timing (8.67 s) versus routed timing (7.40 s). The audit notes that engine/order differences remain, so preserve the underlying qualification and do not overstate it as a fully controlled universal speedup.
+- **GPU microbenchmarks remain separate:** the later Muse validation reports 22.86 tok/s single-request and 46.29 tok/s batch-8, with quality reported unchanged over three repeats. These do not themselves prove hybrid speedup.
+- **CPU lane:** exact output reported for 8/8 predefined simple tasks. The audit notes that this was a deterministic AST lane with a predefined split, not evidence of a learned or dynamically validated router.
+
+### Evidence and follow-up requirements
+Bridge report #36 contains the Muse validation summary; report #37 contains the detailed audit; report #38 records the owner's corrected interpretation. Preserve all original reports rather than overwriting historical claims.
+
+Future hybrid benchmarks must use the same task population and correctness criteria, disclose prompt/output token counts, include routing/queue/scheduling overhead, define timing boundaries, report per-task CPU/GPU/hybrid timings and failures, and repeat the full end-to-end comparison. Until then, **1.17× is the current fairer reported result, not a general performance guarantee; 2.48× remains partially validated only.**
