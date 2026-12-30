@@ -1,0 +1,86 @@
+name: Instagram pilot verify
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        default: '100'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: DeepSeek semantic check Instagram pilot 100
+        env:
+          KEY: ${{ secrets.JARVIS_DEEPSEEK_API_KEY }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,urllib.error,time,re,collections
+          from concurrent.futures import ThreadPoolExecutor,as_completed
+          key=os.environ['KEY']; print('KEY_PRESENT',bool(key),flush=True)
+          base='https://inferaft.com/v1'; model='deepseek-v4.1-flash'
+          print('ENDPOINT inferaft MODEL',model,flush=True)
+          def call(prompt):
+            payload={'model':model,'messages':[{'role':'user','content':prompt}],'max_tokens':1024,'temperature':0}
+            for attempt in range(6):
+              r=urllib.request.Request(base+'/chat/completions',data=json.dumps(payload).encode(),method='POST',headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'})
+              try:
+                with urllib.request.urlopen(r,timeout=180) as resp: return json.load(resp)
+              except urllib.error.HTTPError as e:
+                b=e.read()[:300]; print('HTTP',e.code,b,flush=True)
+                if e.code!=429 or attempt==5: raise
+                time.sleep(min(90,15*(attempt+1)))
+          rows=json.load(open('data/instagram_pilot100.json'))[:int(os.environ.get('LIMIT') or 100)]
+          print('TOTAL_ROWS',len(rows),flush=True)
+          def work(r):
+            convo='\n'.join(f"[{t['turn']}] {t['speaker_role']}: {t['content']}" for t in r['turns'])
+            prompt=('You are semantically verifying one Instagram Hinglish conversation thread for a behavioural dataset. '
+              'Judge: natural Hinglish quality, humour/sarcasm, emotional intelligence, friendly banter vs genuine hostility, '
+              'spam/commercial content, whether the given category is correct, and whether the assistant_response_target turn '
+              'is a suitable assistant response target (natural, safe, in-context; null target = unsuitable). '
+              'Reply with ONLY a JSON object, no markdown, with keys: keep (bool), category_correct (bool), '
+              'suggested_category (string), natural_hinglish (0-5), humour (0-5), emotional_intelligence (0-5), '
+              'friendly_banter (bool), genuine_hostility (bool), spam (bool), target_suitable (bool), reason (short string).\n\n'
+              f"category: {r['behavioral_category']}\nassistant_response_target_turn: {r['assistant_response_target_turn']}\nconversation:\n{convo[:6000]}")
+            try:
+              resp=call(prompt)
+              msg=(resp.get('choices') or [{}])[0].get('message') or {}
+              txt=msg.get('content') or msg.get('reasoning_content') or ''
+              m=re.search(r'\{.*\}',txt,re.S)
+              verdict=json.loads(m.group(0)) if m else {'keep':False,'reason':'unparseable model output','raw':txt[:300]}
+              return {'id':r['id'],'category':r['behavioral_category'],'split':r['split'],
+                      'target_turn':r['assistant_response_target_turn'],'verdict':verdict,
+                      'tokens':(resp.get('usage') or {}).get('total_tokens',0)}
+            except Exception as e:
+              return {'id':r['id'],'category':r['behavioral_category'],'split':r['split'],
+                      'target_turn':r['assistant_response_target_turn'],
+                      'verdict':{'keep':False,'reason':'api_error'},'error':type(e).__name__+':'+str(e)[:200],'tokens':0}
+          results=[]
+          with ThreadPoolExecutor(max_workers=4) as ex:
+            futs=[ex.submit(work,r) for r in rows]
+            for f in as_completed(futs):
+              res=f.result(); results.append(res)
+              print('RESULT',res['id'],'keep',res['verdict'].get('keep'),'tokens',res['tokens'],
+                    'error' if 'error' in res else 'ok',flush=True)
+              json.dump(results,open('instagram_pilot_checkpoint.json','w'),indent=1,ensure_ascii=False)
+          summary={'processed':len(results),
+                   'keep':sum(1 for r in results if r['verdict'].get('keep')),
+                   'reject':sum(1 for r in results if not r['verdict'].get('keep')),
+                   'api_errors':sum(1 for r in results if 'error' in r),
+                   'tokens':sum(r['tokens'] for r in results),
+                   'by_category':dict(collections.Counter(r['category'] for r in results)),
+                   'endpoint':'inferaft','model':model}
+          json.dump(summary,open('instagram_pilot_summary.json','w'),indent=1)
+          print('SUMMARY',json.dumps(summary),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: instagram-pilot-verify-results
+          path: |
+            instagram_pilot_checkpoint.json
+            instagram_pilot_summary.json
+          if-no-files-found: ignore
