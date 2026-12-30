@@ -304,3 +304,109 @@ The owner contributes human intuition and applied cross-domain ideas (e.g. pharm
 ---
 
 *This document is a consolidated design and decision history, not a verbatim private conversation, fresh literature review, dataset re-audit or a performance report. The original Proposal 001 remains unmodified.*
+
+
+---
+
+# Version 2.0 update — 30 December 2026
+
+This update preserves the founding philosophy above and adds the latest Dense-versus-MoE review, current inference evidence, CPU/GPU hosting direction, progress status and next research gates. It does not replace the original vision or authorise implementation.
+
+## 16. Architecture decision update: Dense first, MoE evaluated fairly
+
+Claude's nine-page report, “Jarvis: dense or MoE foundation” (30 December 2026), compared:
+
+- **Option A:** Qwen3.8-27B Dense with separately versioned adapters.
+- **Option B:** Qwen4-35B-A3B MoE with specialised adaptation.
+
+**Current decision:** Keep Qwen3.8-27B Dense as the working baseline because its inference setup, notebook pipeline, tool-calling work and initial training path are more mature. Keep the foundation model replaceable. Give Qwen4-35B-A3B one controlled comparison on the same 100 held-out Jarvis tasks before committing to a long-term foundation.
+
+Claude proposed four gates for switching: MoE completes at least 10 more of 100 tasks; loads on A10G with lookup table in system RAM; is at least 2× faster on the user's hardware according to Muse's measurements; and completes one LoRA training step with verified adapter on/off behaviour. These are proposed thresholds, not universal standards. MoE has not yet passed them on the user's hardware.
+
+The report's historical Dense inference figure (4.51 tok/s over 50 tasks) is not the latest Muse result. Its training-memory figures use different configurations and are not a controlled head-to-head. Vendor coding/science scores and community hardware estimates must not replace Jarvis's own evaluation.
+
+## 17. Specialist intelligence: separate neural experts from task-level specialists
+
+The following concepts must not be conflated:
+
+- **MoE neural expert:** internal subnetwork selected by token-level routing.
+- **LoRA adapter:** separately trained weights selected by the Jarvis Engine for a request; can be used with Dense or MoE if runtime compatibility is verified.
+- **Specialist agent:** task role with instructions, tools, task state and memory, coordinated by the Jarvis Engine.
+- **Software module:** planner, verifier, permissions, memory store, scheduler or tool executor.
+
+MoE's router does not know that a task is “job search”, “PDF creation” or “GitHub update”. It routes neural computation. The Jarvis Engine still coordinates tasks, selects agents/adapters, manages tools and checks outcomes. Not every Jarvis capability should become a neural MoE expert.
+
+## 18. Updated model-independent Jarvis Engine
+
+Keep the following outside the foundation model behind stable interfaces:
+- task planner, orchestrator and dependency scheduler;
+- permissions and credential boundary;
+- MCP/API/browser/code/file tool execution;
+- working state and persistent memory/DRMB;
+- independent verifier and protected evaluation suite;
+- specialist-agent and adapter selection;
+- CPU/GPU inference routing and request queue.
+
+This means changing the Dense foundation to an MoE foundation should not require rebuilding memory, tools, permissions or the task engine. Model-specific pieces that must be revalidated include tokenizer, chat template, tool-call parser, serving runtime, adapter compatibility and memory/compute requirements.
+
+## 19. Updated CPU/GPU hybrid inference and session reuse direction
+
+The intended hosting design is hybrid, not GPU-only:
+
+1. A lightweight task classifier routes simple/lightweight work to CPU parallel workers.
+2. Demanding reasoning requests go to an available Databricks A10G inference notebook.
+3. When the user is actively using Jarvis and an eligible A10G session is already running, reuse the same notebook session and keep the model loaded rather than starting a new GPU notebook for every prompt.
+4. Queue and schedule GPU requests, track session health and safely handle concurrent requests.
+5. If the session ends or is unavailable, check for an eligible session and reconnect when possible; otherwise queue or use a capable CPU fallback.
+6. This is session reuse during active use, not unlimited uptime or a guarantee that a GPU will always be available.
+
+This hosting proposal is separate from model training and separate from Muse's current GPU inference optimisation work.
+
+## 20. Latest Muse inference result — separate evidence record
+
+Latest result reported after Claude's historical benchmark:
+- Hardware: NVIDIA A10G, nominal 24 GB.
+- Model: Qwen 27B NF4.
+- Single-request throughput: **24.70 tokens/sec**.
+- Batch-8 aggregate throughput: **52.72 tokens/sec**.
+- GPU memory: approximately **20 GB**.
+
+Treat this as the current reported best configuration, not yet a fully validated quality-preserving production result. Next action for the existing Muse inference workstream is to preserve the known-good config and repeat benchmarks; compare output quality with identical prompts/decoding; measure TTFT, per-request latency, aggregate throughput, peak VRAM, concurrency and sustained memory stability. Do not change weights, train, or reduce quality in that inference task. Training remains a separate Jarvis workstream.
+
+## 21. Updated priority sequence
+
+1. Preserve and validate Muse's latest inference configuration.
+2. Define and freeze 100 held-out Jarvis agent tasks with independent checkers; run Dense baseline twice.
+3. Run one fair Qwen4-35B-A3B comparison on the same tasks, without tuning either model for the primary comparison.
+4. Validate no-memory vs plain retrieval vs DRMB, including irrelevant/stale/look-alike memories.
+5. Build approximately 300 verified examples from diagnosed failures, with provenance, permission status and train/validation/held-out separation.
+6. Train one isolated adapter on the chosen foundation only after training readiness is proven; verify adapter on/off and regression/transfer.
+7. Add a second specialist adapter only if benchmarks show a real trade-off.
+8. Research continual learning, internal memory steering, neural expert growth and architectural expansion only after earlier gates pass.
+
+Do not train maths/science data first merely because it is available. The source report says the earlier five-item baseline failed on tool calling due to a setup fault; diagnose the real failure distribution before selecting training data.
+
+## 22. Updated progress ledger and evidence labels
+
+The current record must distinguish:
+
+- **Reported:** appears in a prior report or chat; not independently reproduced here.
+- **Measured:** accompanied by actual logs and defined conditions.
+- **Validated:** independently reproduced with a suitable control and acceptance test.
+- **Hypothesis:** plausible research direction without proof.
+- **Decision:** current owner-approved direction, subject to revision after evidence.
+
+Current reported gaps remain significant: DRMB has not demonstrated a reliable live-Qwen improvement; self-correction examples were externally seeded rather than generated by Jarvis; dataset audit and permission gaps remain; autonomous neural expansion is not demonstrated; subjective consciousness has no agreed test.
+
+## 23. Governance and approval
+
+This update is a research record only. It does not assign a new task to Muse, start training, change a notebook, deploy a service, or authorise production modifications. The owner remains the final decision-maker. Propose exact work and rationale and obtain explicit approval before assigning Muse or starting training. Keep Jarvis work isolated; preserve checkpoints, datasets and neural banks. Do not touch Vincent/Rupaiyya production. Do not put raw private chat exports, passwords, tokens or credentials in public GitHub. Keep unresolved-permission WhatsApp/Instagram material out of training.
+
+## 24. Companion records
+
+The detailed, maintained records live in [research/jarvis/README.md](../../research/jarvis/README.md):
+- [Founding Vision and Progress Ledger](../../research/jarvis/FOUNDING_VISION_AND_PROGRESS_LEDGER.md)
+- [Dense vs MoE Architecture Review, 30 Dec 2026](../../research/jarvis/DENSE_VS_MOE_ARCHITECTURE_REVIEW_2026-12-30.md)
+- [Next Tasks and Acceptance Gates](../../research/jarvis/NEXT_TASKS_AND_ACCEPTANCE_GATES.md)
+
+**North star remains unchanged:** Jarvis should receive tasks, assess its capabilities, develop missing capabilities, execute, verify outcomes and retain validated learning. Dense vs MoE is an implementation choice to be settled by evidence, not a change in the original ambition.
