@@ -1,0 +1,126 @@
+name: Instagram DeepSeek deep analysis RETRY 9334 (5 shards x 4 workers)
+on:
+  workflow_dispatch:
+    inputs:
+      max_workers: {description: "Workers per shard", default: "4"}
+permissions: {contents: read}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        shard: [0, 1, 2, 3, 4]
+    env:
+      KEY: ${{ secrets.JARVIS_DEEPSEEK_API_KEY }}
+      SHARD: ${{ matrix.shard }}
+      MAX_WORKERS: ${{ inputs.max_workers || '4' }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: "data/instagram_retry9334.json", fetch-depth: 1}
+      - name: DeepSeek strict v2 shard (offset=shard*1867 limit=1867)
+        run: |
+          python3 - <<'PY'
+          import json,os,time,random,threading,urllib.request,urllib.error
+          from concurrent.futures import ThreadPoolExecutor, as_completed
+          BASE='https://inferaft.com/v1'; MODEL='deepseek-v4.1-flash'
+          SHARD=int(os.environ['SHARD']); WORKERS=int(os.environ.get('MAX_WORKERS') or 8)
+          OFFSET=SHARD*1867; LIMIT=1867
+          data=json.load(open('data/instagram_retry9334.json'))
+          chunk=data[OFFSET:OFFSET+LIMIT]
+          print(f"shard={SHARD} offset={OFFSET} chunk={len(chunk)} workers={WORKERS} total={len(data)}",flush=True)
+          lock=threading.Lock(); results=[]; done=set()
+          stats={'attempts':0,'http_429':0,'tokens':0,'started':time.time()}
+          def save():
+              with lock:
+                  json.dump({'shard':SHARD,'offset':OFFSET,'done_ids':sorted(done),
+                             'results':list(results),'stats':dict(stats),'updated':time.time()},
+                            open(f'checkpoint_shard_{SHARD}.json','w'),ensure_ascii=False)
+          def call(prompt):
+              delay=2
+              for attempt in range(1,9):
+                  with lock: stats['attempts']+=1
+                  body=json.dumps({'model':MODEL,'messages':[{'role':'user','content':prompt}],
+                    'max_tokens':400,'temperature':0}).encode()
+                  req=urllib.request.Request(BASE+'/chat/completions',data=body,headers={
+                    'Authorization':'Bearer '+os.environ['KEY'],'Content-Type':'application/json'})
+                  try:
+                      with urllib.request.urlopen(req,timeout=180) as r: resp=json.load(r)
+                      with lock: stats['tokens']+=(resp.get('usage') or {}).get('total_tokens',0)
+                      return resp['choices'][0]['message'].get('content') or '', resp['choices'][0].get('finish_reason')
+                  except urllib.error.HTTPError as e:
+                      if e.code==429:
+                          with lock: stats['http_429']+=1
+                          ra=e.headers.get('Retry-After')
+                          sleep=min(600,float(ra)) if ra and ra.isdigit() else delay+random.uniform(0,delay)
+                          delay=min(120,delay*2)
+                          if attempt<8: time.sleep(sleep); continue
+                      raise RuntimeError(f'HTTP {e.code}')
+                  except Exception:
+                      if attempt<8: time.sleep(delay+random.uniform(0,delay)); delay=min(60,delay*2); continue
+                      raise
+              raise RuntimeError('quota_exhausted_429')
+          def process(item):
+              convo='\n'.join(f"{m['role']}: {m['content']}" for m in item['context'])
+              prompt=("Strict v2 audit of target reply. Reply ONLY JSON {\"keep\":bool,\"hinglish\":0-5,"
+                "\"humour\":0-5,\"contextual_relevance\":0-5,\"hostility\":0-5,\"response_suitability\":0-5,"
+                "\"correct_category\":\"...\",\"reason\":\"...\"}. Keep only if natural Hinglish, natural "
+                "humour, contextually relevant, no genuine hostility/spam, suitable as assistant response.\n"
+                f"Category: {item['category']}\nContext:\n{convo}\nTarget reply: {item['target']}")
+              entry={'id':item['id'],'shard':SHARD,'status':'unverified','outcome':None}
+              try:
+                  txt,fin=call(prompt)
+                  if not txt.strip() or fin=='length': entry['outcome']='unverified_empty_or_truncated'
+                  else:
+                      s=txt[txt.find('{'):txt.rfind('}')+1]; v=json.loads(s)
+                      entry.update(status='verified',outcome='keep' if v.get('keep') else 'reject',scores=v)
+              except Exception as e:
+                  entry['outcome']='unverified_'+str(e)[:80]
+              with lock:
+                  if entry['status']=='verified': done.add(item['id'])
+                  results.append(entry)
+                  n=len(results)
+              save()
+              print(f"RESULT shard={SHARD} {n}/{len(chunk)} {item['id']} {entry['status']} {entry['outcome']}",flush=True)
+              return entry
+          with ThreadPoolExecutor(max_workers=WORKERS) as ex:
+              futs=[ex.submit(process,x) for x in chunk]
+              for f in as_completed(futs): f.result()
+          save(); print('SUMMARY shard',SHARD,json.dumps(stats),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ig-deepseek-shard-${{ matrix.shard }}
+          path: checkpoint_shard_${{ matrix.shard }}.json
+          if-no-files-found: ignore
+  merge:
+    needs: verify
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: "ig-deepseek-shard-*", path: shards, merge-multiple: true}
+      - name: Merge shard checkpoints
+        run: |
+          python3 - <<'PY'
+          import json,glob,collections
+          results=[]; seen=set(); stats=collections.Counter()
+          for fn in sorted(glob.glob('shards/checkpoint_shard_*.json')):
+              d=json.load(open(fn))
+              for k in ('attempts','http_429','tokens'): stats[k]+=d.get('stats',{}).get(k,0)
+              for r in d.get('results',[]):
+                  if r['id'] in seen: continue
+                  seen.add(r['id']); results.append(r)
+          counts=collections.Counter((r['status'],r.get('outcome')) for r in results)
+          json.dump({'total_results':len(results),'counts':{str(k):v for k,v in counts.items()},
+                     'stats':dict(stats),'results':results},
+                    open('instagram_deepseek_merged.json','w'),ensure_ascii=False)
+          print('MERGED',len(results),dict(counts),dict(stats),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: ig-deepseek-merged, path: instagram_deepseek_merged.json, if-no-files-found: ignore}
