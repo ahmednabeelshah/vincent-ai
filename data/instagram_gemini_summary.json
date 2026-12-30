@@ -1,42 +1,30 @@
 {
+  "status": "complete",
   "source_file": "data/instagram_retry9334.json",
-  "evaluator": "gemini_direct_read",
-  "reconciliation_date": "2026-12-30",
-  "total_in_retry_file": 9334,
-  "processed_verified": 9334,
-  "keep": 1766,
-  "reject": 7568,
-  "unverified": 0,
+  "retry_set": {
+    "total": 9334,
+    "verified": 9334,
+    "keep": 1766,
+    "reject": 7568,
+    "unverified": 0
+  },
   "previous_verified_134": {
     "total": 134,
     "keep": 89,
-    "reject": 45,
-    "evaluator": "DeepSeek",
-    "criteria_status": "looser than Gemini strict-v2",
-    "strict_v2_keep": 13,
-    "strict_v2_reject": 121,
-    "note": "76 of 89 DeepSeek keeps fail strict-v2; preserve original labels and keep criteria provenance separate."
+    "reject": 45
   },
   "combined_out_of_9468": {
     "total": 9468,
     "verified": 9468,
     "keep": 1855,
     "reject": 7613,
-    "strict_comparable_keep": 1779,
-    "note": "Combined keep count uses original evaluator labels; strict-comparable keep applies Gemini strict-v2 plus 13 DeepSeek keeps passing strict-v2."
+    "unverified": 0
   },
-  "next_resume_index": null,
   "category_summary": {
-    "contextual_banter": {
-      "total": 747,
-      "keep": 218,
-      "reject": 529,
-      "unverified": 0
-    },
-    "emotional_response": {
-      "total": 1487,
-      "keep": 278,
-      "reject": 1209,
+    "sarcasm": {
+      "total": 431,
+      "keep": 108,
+      "reject": 323,
       "unverified": 0
     },
     "friendly_roasting": {
@@ -45,16 +33,16 @@
       "reject": 371,
       "unverified": 0
     },
-    "general_conversation": {
-      "total": 1416,
-      "keep": 244,
-      "reject": 1172,
+    "contextual_banter": {
+      "total": 747,
+      "keep": 218,
+      "reject": 529,
       "unverified": 0
     },
-    "intellectual_discussion": {
-      "total": 1434,
-      "keep": 159,
-      "reject": 1275,
+    "witty_reply": {
+      "total": 933,
+      "keep": 202,
+      "reject": 731,
       "unverified": 0
     },
     "natural_humor": {
@@ -63,30 +51,52 @@
       "reject": 800,
       "unverified": 0
     },
-    "sarcasm": {
-      "total": 431,
-      "keep": 108,
-      "reject": 323,
-      "unverified": 0
-    },
     "serious_discussion": {
       "total": 1300,
       "keep": 142,
       "reject": 1158,
       "unverified": 0
     },
-    "witty_reply": {
-      "total": 933,
-      "keep": 202,
-      "reject": 731,
+    "intellectual_discussion": {
+      "total": 1434,
+      "keep": 159,
+      "reject": 1275,
+      "unverified": 0
+    },
+    "emotional_response": {
+      "total": 1487,
+      "keep": 278,
+      "reject": 1209,
+      "unverified": 0
+    },
+    "general_conversation": {
+      "total": 1416,
+      "keep": 244,
+      "reject": 1172,
       "unverified": 0
     }
   },
-  "provenance": {
-    "gemini_base": "data/instagram_gemini_results.json (original 200 records retained)",
-    "gemini_chunks": "data/instagram_gemini_chunks/ (20 chunks; original files retained)",
-    "deepseek_merged": "merged_artifact/instagram_deepseek_merged.json",
-    "originals_modified": false,
-    "note": "Reconciliation summary based on the supplied final audit report; original classification artifacts are unchanged."
-  }
+  "source_files_merged": [
+    "data/instagram_gemini_chunks/chunk_0200_0299.json",
+    "data/instagram_gemini_chunks/chunk_0300_0799.json",
+    "data/instagram_gemini_chunks/chunk_0800_1299.json",
+    "data/instagram_gemini_chunks/chunk_1300_1799.json",
+    "data/instagram_gemini_chunks/chunk_1800_2299.json",
+    "data/instagram_gemini_chunks/chunk_2300_2799.json",
+    "data/instagram_gemini_chunks/chunk_2800_3299.json",
+    "data/instagram_gemini_chunks/chunk_3300_3799.json",
+    "data/instagram_gemini_chunks/chunk_3800_4299.json",
+    "data/instagram_gemini_chunks/chunk_4300_4799.json",
+    "data/instagram_gemini_chunks/chunk_4800_5299.json",
+    "data/instagram_gemini_chunks/chunk_5300_5799.json",
+    "data/instagram_gemini_chunks/chunk_5800_6299.json",
+    "data/instagram_gemini_chunks/chunk_6300_6799.json",
+    "data/instagram_gemini_chunks/chunk_6800_7299.json",
+    "data/instagram_gemini_chunks/chunk_7300_7799.json",
+    "data/instagram_gemini_chunks/chunk_7800_8299.json",
+    "data/instagram_gemini_chunks/chunk_8300_8799.json",
+    "data/instagram_gemini_chunks/chunk_8800_9299.json",
+    "data/instagram_gemini_chunks/chunk_9300_9333.json",
+    "data/instagram_gemini_results.json"
+  ]
 }
