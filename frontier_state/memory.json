@@ -2,28 +2,10 @@
   "backlog": [
     {
       "kind": "novel",
-      "mechanism": "dyn_symmetry_ssl_int8_adamw_k1609",
-      "optimizer": "int8_adamw",
-      "parent_hypothesis_id": null,
-      "priority": 0.72,
-      "tier": "tier2_multistep_ood",
-      "track": "scientific_discovery"
-    },
-    {
-      "kind": "novel",
-      "mechanism": "dyn_replay_orthogonal_factored_adamw_k1610",
-      "optimizer": "factored_adamw",
-      "parent_hypothesis_id": null,
-      "priority": 0.71,
-      "tier": "tier2_multistep_ood",
-      "track": "scientific_discovery"
-    },
-    {
-      "kind": "novel",
       "mechanism": "dyn_blockwise_parity_int8_adamw_k1611",
       "optimizer": "int8_adamw",
       "parent_hypothesis_id": null,
-      "priority": 0.7,
+      "priority": 0.72,
       "tier": "tier2_multistep_ood",
       "track": "efficiency_cpu"
     },
@@ -32,7 +14,7 @@
       "mechanism": "dyn_compact_parity_factored_adamw_k1612",
       "optimizer": "factored_adamw",
       "parent_hypothesis_id": null,
-      "priority": 0.69,
+      "priority": 0.71,
       "tier": "tier1_modular",
       "track": "efficiency_cpu"
     },
@@ -41,7 +23,7 @@
       "mechanism": "dyn_rank_growth_sched_adamw_k1613",
       "optimizer": "adamw",
       "parent_hypothesis_id": null,
-      "priority": 0.6799999999999999,
+      "priority": 0.7,
       "tier": "tier2_multistep_ood",
       "track": "dynamic_growth"
     },
@@ -50,14 +32,32 @@
       "mechanism": "dyn_null_bypass_sparse_top1_sched_adamw_k1614",
       "optimizer": "adamw",
       "parent_hypothesis_id": null,
-      "priority": 0.6699999999999999,
+      "priority": 0.69,
       "tier": "tier2_multistep_ood",
       "track": "adaptive_fusion"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "dyn_replay_anchor_orthogonal_readout_muon_lite_k1615",
+      "optimizer": "muon_lite",
+      "parent_hypothesis_id": null,
+      "priority": 0.6799999999999999,
+      "tier": "tier2_multistep_ood",
+      "track": "continual_retention"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "dyn_nullspace_orthogonal_muon_lite_k1616",
+      "optimizer": "muon_lite",
+      "parent_hypothesis_id": null,
+      "priority": 0.6699999999999999,
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
     }
   ],
   "consecutive_meaningful_cycles": 479,
   "cpu_hours_total": 9.19113755,
-  "cycles_completed": 764,
+  "cycles_completed": 765,
   "error_corrections": [],
   "escalations": [
     {
@@ -193,14 +193,8 @@
       "trigger": "EXP-DYNAMI-DB14BF"
     }
   ],
-  "expansion_cursor": 1611,
+  "expansion_cursor": 1612,
   "explored_configs": [
-    "3fcea0d46741252c",
-    "17b015022ddea354",
-    "170a02be94554a62",
-    "5ca4196b4234735a",
-    "f2b49b4a23a24555",
-    "bbd3739d41d6a827",
     "93da05f807839693",
     "0ba10fc4e3ba6d5a",
     "3d91939a99453a68",
@@ -694,7 +688,13 @@
     "b7dc0d436a0705c0",
     "c3eabd359c7b4c6c",
     "8ae1363341fe10c6",
-    "a7fd4ed2affedf0e"
+    "a7fd4ed2affedf0e",
+    "00ac4d4036e9cc23",
+    "3b2399932c3b5e22",
+    "e2a317a140f188f2",
+    "d9302c07774b3dbf",
+    "de688959da746e88",
+    "44d785d4c96d8a0f"
   ],
   "generated_counter": 1390,
   "hypotheses": {
@@ -54842,8 +54842,8 @@
       "weakness_id": "W1-RETENTION-UNDER-SPARSE-ROUTING"
     }
   },
-  "last_cycle_at": 1798656408.6012933,
-  "last_cycle_run_id": "52816142674",
+  "last_cycle_at": 1798657262.9528005,
+  "last_cycle_run_id": "52818724962",
   "literature_cache": {
     "adaptive_fusion": [
       {
@@ -54904,8 +54904,8 @@
     "active_checkpoint_version": null,
     "discovered_hypotheses": [
       {
-        "cycle": 763,
-        "id": "NAT-NATIVE-F834DC",
+        "cycle": 764,
+        "id": "NAT-NATIVE-1D2A59",
         "mechanism": "adaptive_residual_bank_growth",
         "optimizer": "muon_lite",
         "params": {
@@ -54916,7 +54916,7 @@
         "track": "native_expansion"
       }
     ],
-    "fencing_generation": 602,
+    "fencing_generation": 603,
     "protocol_version": "1.1.0"
   },
   "peak_rss_bytes": 875667456,
