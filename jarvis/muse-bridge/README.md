@@ -21,6 +21,8 @@ All Muse requests use:
 
 - `GET /health` — public health check.
 - `GET /v1/tasks` — fetch pending tasks for the authenticated account.
+- `POST /v1/tasks` — create a follow-up task for the authenticated account only. JSON body: `{"title":"...","instructions":"..."}`. Maximum 10 pending tasks per account; title 200 chars; instructions 20,000 chars.
+- `GET /v1/reports?limit=20` — retrieve the authenticated account's own report history (limit 1–50).
 - `POST /v1/tasks/{task_id}/ack` — acknowledge a task.
 - `POST /v1/tasks/{task_id}/status` — JSON body `{"status":"completed"}` or `{"status":"failed"}`.
 - `POST /v1/report` — JSON body with `task_id`, `status`, `message`, and optional `artifacts`.
@@ -36,7 +38,7 @@ Example report:
 ```
 
 ## ChatGPT workflow
-ChatGPT reads reports and queues tasks through the connected Cloudflare D1 API, not by exposing a ChatGPT token to Muse:
+ChatGPT can read reports and queue initial tasks through the connected Cloudflare D1 API, not by exposing a ChatGPT token to Muse. Muse can now autonomously create its own account-scoped follow-up tasks through `POST /v1/tasks`:
 - Queue a task by inserting into `tasks` with a UUID, account, title, and instructions.
 - Read reports from `reports`, always filtering by `account_1` or `account_2`.
 - Never mix the two accounts' workstreams.
@@ -47,4 +49,4 @@ ChatGPT reads reports and queues tasks through the connected Cloudflare D1 API, 
 - No training, checkpoint modification, production changes, or deployment outside this isolated bridge without explicit owner approval.
 - Do not store credentials, private keys, or sensitive personal data in reports.
 - Muse must only poll and push reports if its platform supports authenticated custom HTTP requests. A WhatsApp "Connected" status alone does not prove webhook/API support.
-- ChatGPT does not run continuously in the background. It reviews the inbox when the user asks and then queues follow-up tasks.
+- Autonomous polling remains dependent on each Muse account's own scheduler/runtime. The bridge does not itself run Muse or guarantee background execution.
