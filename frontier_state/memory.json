@@ -1,65 +1,20 @@
 {
   "backlog": [
     {
-      "kind": "repair",
-      "mechanism": "combo_dyn_rank_growth_sched_adamw_k397_plus_dyn_null_bypass_sparse_top1_sched_adamw_k238_scaled_gain",
-      "optimizer": "adamw",
-      "parent_hypothesis_id": "COMBO-EXP-DYNAMI-2-X-EXP-ADAPTI-1",
-      "priority": 0.9,
-      "tier": "tier1_modular",
-      "track": "scientific_discovery"
-    },
-    {
-      "kind": "repair",
-      "mechanism": "dyn_blockwise_parity_int8_adamw_k395_scaled_gain",
-      "optimizer": "int8_adamw",
-      "parent_hypothesis_id": "EXP-EFFICI-6C838A",
-      "priority": 0.9,
-      "tier": "tier2_multistep_ood",
-      "track": "efficiency_cpu"
-    },
-    {
       "kind": "novel",
-      "mechanism": "dyn_replay_orthogonal_factored_adamw_k1410",
-      "optimizer": "factored_adamw",
+      "mechanism": "combo_muon_nullspace_orthogonal",
+      "optimizer": "muon_lite",
       "parent_hypothesis_id": null,
-      "priority": 0.72,
+      "priority": 0.89,
       "tier": "tier2_multistep_ood",
       "track": "scientific_discovery"
-    },
-    {
-      "kind": "novel",
-      "mechanism": "dyn_blockwise_parity_int8_adamw_k1411",
-      "optimizer": "int8_adamw",
-      "parent_hypothesis_id": null,
-      "priority": 0.71,
-      "tier": "tier2_multistep_ood",
-      "track": "efficiency_cpu"
-    },
-    {
-      "kind": "novel",
-      "mechanism": "dyn_compact_parity_factored_adamw_k1412",
-      "optimizer": "factored_adamw",
-      "parent_hypothesis_id": null,
-      "priority": 0.7,
-      "tier": "tier1_modular",
-      "track": "efficiency_cpu"
-    },
-    {
-      "kind": "novel",
-      "mechanism": "dyn_rank_growth_sched_adamw_k1413",
-      "optimizer": "adamw",
-      "parent_hypothesis_id": null,
-      "priority": 0.69,
-      "tier": "tier2_multistep_ood",
-      "track": "dynamic_growth"
     },
     {
       "kind": "novel",
       "mechanism": "dyn_null_bypass_sparse_top1_sched_adamw_k1414",
       "optimizer": "adamw",
       "parent_hypothesis_id": null,
-      "priority": 0.6799999999999999,
+      "priority": 0.72,
       "tier": "tier2_multistep_ood",
       "track": "adaptive_fusion"
     },
@@ -68,14 +23,50 @@
       "mechanism": "dyn_replay_anchor_orthogonal_readout_muon_lite_k1415",
       "optimizer": "muon_lite",
       "parent_hypothesis_id": null,
-      "priority": 0.6699999999999999,
+      "priority": 0.71,
       "tier": "tier2_multistep_ood",
       "track": "continual_retention"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "dyn_nullspace_orthogonal_muon_lite_k1416",
+      "optimizer": "muon_lite",
+      "parent_hypothesis_id": null,
+      "priority": 0.7,
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "dyn_symmetry_ssl_int8_adamw_k1417",
+      "optimizer": "int8_adamw",
+      "parent_hypothesis_id": null,
+      "priority": 0.69,
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "dyn_replay_orthogonal_factored_adamw_k1418",
+      "optimizer": "factored_adamw",
+      "parent_hypothesis_id": null,
+      "priority": 0.6799999999999999,
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "dyn_blockwise_parity_int8_adamw_k1419",
+      "optimizer": "int8_adamw",
+      "parent_hypothesis_id": null,
+      "priority": 0.6699999999999999,
+      "tier": "tier2_multistep_ood",
+      "track": "efficiency_cpu"
     }
   ],
   "consecutive_meaningful_cycles": 424,
   "cpu_hours_total": 8.0797467,
-  "cycles_completed": 708,
+  "cycles_completed": 709,
   "error_corrections": [],
   "escalations": [
     {
@@ -199,15 +190,8 @@
       "trigger": "EXP-DYNAMI-A5EA0B"
     }
   ],
-  "expansion_cursor": 1414,
+  "expansion_cursor": 1415,
   "explored_configs": [
-    "bf67a2dca603f6e5",
-    "348ecc27f0dbddde",
-    "9063a687cb905515",
-    "e1c42eb322fa0e25",
-    "bf85bd3df2c347a9",
-    "2197ef27272de73b",
-    "f8ce09faa9893271",
     "5986ac28e6a32021",
     "3439c0c0943c6015",
     "ff8b2690fb356738",
@@ -700,7 +684,14 @@
     "dd191cf72dbce940",
     "f3e340546fb6913f",
     "cf20e87892f7267e",
-    "236ffa87f1802cc4"
+    "236ffa87f1802cc4",
+    "df4f28bc3591a194",
+    "c8929015eecf043e",
+    "caa821dd2a8740bb",
+    "68c88d484b45a2af",
+    "c3e00b1d695296ec",
+    "9b455428a50ecd31",
+    "e3c61ba041c166ba"
   ],
   "generated_counter": 1229,
   "hypotheses": {
@@ -48566,16 +48557,10 @@
       "weakness_id": "W1-RETENTION-UNDER-SPARSE-ROUTING"
     }
   },
-  "last_cycle_at": 1798606032.4259648,
-  "last_cycle_run_id": "52681352290",
+  "last_cycle_at": 1798606872.9189293,
+  "last_cycle_run_id": "52683248523",
   "literature_cache": {
     "adaptive_fusion": [
-      {
-        "id": "2612.38243v1",
-        "principle": "Frontier large language models (LLMs) rely on four coupled input- and state-dependent dynamic mechanisms: Mixture-of-Experts (MoE) routing, cross-request Prefix KV reuse, Dynamic Sparse Attention page selection, and Spec",
-        "source": "arxiv_live",
-        "title": "DynAI: Coupled Dynamic Behavior Synthesis for Frontier LLM System Simulation"
-      },
       {
         "id": "2612.38535v1",
         "principle": "Sparse mixture-of-experts (MoE) models expand parameter capacity while routing each token through only a small subset of experts. Existing post-routing compression methods further reduce inference cost, but typically ret",
@@ -48605,6 +48590,12 @@
         "principle": "Cryptanalytic extraction recovers the parameters of a neural network from its answers to chosen queries. Recent attacks reach multi-layer Transformers, mostly with dense feed-forward layers. Many current language models ",
         "source": "arxiv_live",
         "title": "Cryptanalytic Extraction of Multi-Layer Mixture-of-Experts Transformers"
+      },
+      {
+        "id": "2612.46404v1",
+        "principle": "Intra-expert channel pruning reduces memory consumption and per-token computation in mixture-of-experts (MoE) language models while preserving the pretrained router and all experts. However, existing methods often adopt ",
+        "source": "arxiv_live",
+        "title": "Where Should Capacity Go? Rethinking Channel Pruning in Mixture-of-Experts Language Models"
       }
     ],
     "efficiency_cpu": [
@@ -48628,8 +48619,8 @@
     "active_checkpoint_version": null,
     "discovered_hypotheses": [
       {
-        "cycle": 707,
-        "id": "NAT-NATIVE-8B6A4C",
+        "cycle": 708,
+        "id": "NAT-NATIVE-A7637F",
         "mechanism": "adaptive_residual_bank_growth",
         "optimizer": "muon_lite",
         "params": {
@@ -48640,7 +48631,7 @@
         "track": "native_expansion"
       }
     ],
-    "fencing_generation": 546,
+    "fencing_generation": 547,
     "protocol_version": "1.1.0"
   },
   "peak_rss_bytes": 875667456,
