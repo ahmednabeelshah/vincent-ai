@@ -1,38 +1,11 @@
 {
   "backlog": [
     {
-      "kind": "repair",
-      "mechanism": "dyn_rank_growth_sched_adamw_k381_highpower_ret_anchor_repair_ret_anchor_repair",
-      "optimizer": "adamw",
-      "parent_hypothesis_id": "REP-DYNAMI-10E7D4",
-      "priority": 0.88,
-      "tier": "tier2_multistep_ood",
-      "track": "dynamic_growth"
-    },
-    {
-      "kind": "novel",
-      "mechanism": "dyn_compact_parity_factored_adamw_k1636",
-      "optimizer": "factored_adamw",
-      "parent_hypothesis_id": null,
-      "priority": 0.72,
-      "tier": "tier1_modular",
-      "track": "efficiency_cpu"
-    },
-    {
-      "kind": "novel",
-      "mechanism": "dyn_rank_growth_sched_adamw_k1637",
-      "optimizer": "adamw",
-      "parent_hypothesis_id": null,
-      "priority": 0.71,
-      "tier": "tier2_multistep_ood",
-      "track": "dynamic_growth"
-    },
-    {
       "kind": "novel",
       "mechanism": "dyn_null_bypass_sparse_top1_sched_adamw_k1638",
       "optimizer": "adamw",
       "parent_hypothesis_id": null,
-      "priority": 0.7,
+      "priority": 0.72,
       "tier": "tier2_multistep_ood",
       "track": "adaptive_fusion"
     },
@@ -41,7 +14,7 @@
       "mechanism": "dyn_replay_anchor_orthogonal_readout_muon_lite_k1639",
       "optimizer": "muon_lite",
       "parent_hypothesis_id": null,
-      "priority": 0.69,
+      "priority": 0.71,
       "tier": "tier2_multistep_ood",
       "track": "continual_retention"
     },
@@ -50,7 +23,7 @@
       "mechanism": "dyn_nullspace_orthogonal_muon_lite_k1640",
       "optimizer": "muon_lite",
       "parent_hypothesis_id": null,
-      "priority": 0.6799999999999999,
+      "priority": 0.7,
       "tier": "tier2_multistep_ood",
       "track": "scientific_discovery"
     },
@@ -59,14 +32,32 @@
       "mechanism": "dyn_symmetry_ssl_int8_adamw_k1641",
       "optimizer": "int8_adamw",
       "parent_hypothesis_id": null,
-      "priority": 0.6699999999999999,
+      "priority": 0.69,
       "tier": "tier2_multistep_ood",
       "track": "scientific_discovery"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "dyn_replay_orthogonal_factored_adamw_k1642",
+      "optimizer": "factored_adamw",
+      "parent_hypothesis_id": null,
+      "priority": 0.6799999999999999,
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "dyn_blockwise_parity_int8_adamw_k1643",
+      "optimizer": "int8_adamw",
+      "parent_hypothesis_id": null,
+      "priority": 0.6699999999999999,
+      "tier": "tier2_multistep_ood",
+      "track": "efficiency_cpu"
     }
   ],
   "consecutive_meaningful_cycles": 486,
   "cpu_hours_total": 9.29571895,
-  "cycles_completed": 773,
+  "cycles_completed": 774,
   "error_corrections": [],
   "escalations": [
     {
@@ -202,14 +193,8 @@
       "trigger": "EXP-DYNAMI-DB14BF"
     }
   ],
-  "expansion_cursor": 1638,
+  "expansion_cursor": 1639,
   "explored_configs": [
-    "9b0ee7b9a80987c3",
-    "64f30ed61c41133f",
-    "1c03daa26cfe272f",
-    "1994d1dd9635336a",
-    "a9d37273a7d170e2",
-    "70bb50063d4e5998",
     "05b30c08709e7c5f",
     "2a8ddcde5ecbaaf9",
     "8210442f8600b0ac",
@@ -703,7 +688,13 @@
     "1722c950945a957a",
     "98d4207858162e4b",
     "b522b3f0353e85bf",
-    "6dc11a1d8068c06a"
+    "6dc11a1d8068c06a",
+    "7ae7b3bbc1da2252",
+    "690412ba2361792d",
+    "4c6b985c8e377276",
+    "6b7d2a7bd56a1042",
+    "98f76724c6577d96",
+    "1cdce0f0591c9c46"
   ],
   "generated_counter": 1410,
   "hypotheses": {
@@ -55629,8 +55620,8 @@
       "weakness_id": "W1-RETENTION-UNDER-SPARSE-ROUTING"
     }
   },
-  "last_cycle_at": 1798664585.1258202,
-  "last_cycle_run_id": "52838960174",
+  "last_cycle_at": 1798665351.0405943,
+  "last_cycle_run_id": "52841448198",
   "literature_cache": {
     "adaptive_fusion": [
       {
@@ -55691,8 +55682,8 @@
     "active_checkpoint_version": null,
     "discovered_hypotheses": [
       {
-        "cycle": 772,
-        "id": "NAT-NATIVE-DBAE7C",
+        "cycle": 773,
+        "id": "NAT-NATIVE-B01643",
         "mechanism": "adaptive_residual_bank_growth",
         "optimizer": "muon_lite",
         "params": {
@@ -55703,7 +55694,7 @@
         "track": "native_expansion"
       }
     ],
-    "fencing_generation": 611,
+    "fencing_generation": 612,
     "protocol_version": "1.1.0"
   },
   "peak_rss_bytes": 875667456,
