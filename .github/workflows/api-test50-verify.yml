@@ -1,0 +1,111 @@
+name: API test 50 diverse (v2 mechanism)
+on:
+  workflow_dispatch:
+    inputs:
+      max_attempts: {description: "Attempts per sample", default: "10"}
+      min_spacing_seconds: {description: "Min spacing between API starts", default: "20"}
+permissions: {contents: read}
+concurrency: {group: api-test50, cancel-in-progress: false}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      KEY: ${{ secrets.JARVIS_DEEPSEEK_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: "data/api_test50.json"}
+      - name: Verify 50 (complete traces preserved)
+        run: |
+          python3 - <<'PY'
+          import json,os,time,random,urllib.request,urllib.error,re
+          from fractions import Fraction
+          BASE='https://inferaft.com/v1'; MODEL='deepseek-v4.1-flash'
+          data=json.load(open('data/api_test50.json'))
+          assert len(data)==50, len(data)
+          assert sum(x['source']=='instagram' for x in data)==25
+          assert sum(x['source']=='frontier' for x in data)==25
+          assert len({x.get('template_id') for x in data if x['source']=='frontier'})==25
+          MAX=int(os.environ.get('MAX_ATTEMPTS','10')); SPACING=float(os.environ.get('SPACING','20'))
+          results=[]; stats={'attempts':0,'http_429':0,'tokens':0,'started':time.time()}
+          last_start=0; consec429=0; pause=300
+          def checkpoint():
+              json.dump({'results':results,'quota':{**stats,'elapsed_s':round(time.time()-stats['started'],1),
+                'attempts_per_example':round(stats['attempts']/max(1,len(results)),3),
+                'rate_429':round(stats['http_429']/max(1,stats['attempts']),4),
+                'tokens_per_example':round(stats['tokens']/max(1,len(results)),1),
+                'success_rate':round(sum(r['status']=='verified' for r in results)/max(1,len(results)),4),
+                'seconds_per_example':round((time.time()-stats['started'])/max(1,len(results)),1)}},
+                open('api_test50_checkpoint.json','w'),ensure_ascii=False,indent=1)
+          def call(prompt,max_tokens):
+              global last_start,consec429,pause
+              delay=15
+              for attempt in range(1,MAX+1):
+                  wait=SPACING-(time.time()-last_start)
+                  if wait>0: time.sleep(wait)
+                  last_start=time.time(); stats['attempts']+=1
+                  body=json.dumps({'model':MODEL,'messages':[{'role':'user','content':prompt}],
+                    'max_tokens':max_tokens,'temperature':0}).encode()
+                  req=urllib.request.Request(BASE+'/chat/completions',data=body,headers={
+                    'Authorization':'Bearer '+os.environ['KEY'],'Content-Type':'application/json'})
+                  try:
+                      with urllib.request.urlopen(req,timeout=300) as r: resp=json.load(r)
+                      consec429=0
+                      txt=(resp['choices'][0]['message'].get('content') or '')
+                      stats['tokens']+=(resp.get('usage') or {}).get('total_tokens',0)
+                      return txt,attempt,resp['choices'][0].get('finish_reason')
+                  except urllib.error.HTTPError as e:
+                      if e.code==429:
+                          stats['http_429']+=1; consec429+=1
+                          ra=e.headers.get('Retry-After')
+                          sleep=min(1800,float(ra)) if ra and ra.isdigit() else delay+random.uniform(0,delay*0.25)
+                          if consec429>=3: sleep=max(sleep,pause); pause=min(1800,pause*2); consec429=0
+                          delay=min(300,delay*2)
+                          if attempt<MAX: time.sleep(sleep); continue
+                      raise RuntimeError(f'HTTP {e.code}')
+              raise RuntimeError('quota_exhausted_429')
+          def exact_eq(got,exp):
+              # Exact equivalence only; substring/containment NEVER used.
+              g=str(got).strip().strip('$. '); e=str(exp).strip().strip('$. ')
+              try: return Fraction(g.replace(',',''))==Fraction(e.replace(',',''))
+              except Exception: return g.lower()==e.lower()
+          for item in data:
+              t0=time.time(); entry={'source':item['source'],'id':item['id'],'status':'unverified','outcome':None}
+              try:
+                  if item['source']=='instagram':
+                      convo='\n'.join(f"{m['speaker_role']}: {m['content']}" for m in item['messages'])
+                      prompt=("Strict v2 audit. Reply ONLY JSON {\"keep\":bool,\"hinglish\":0-5,\"humour\":0-5,"
+                        "\"contextual_relevance\":0-5,\"hostility\":0-5,\"response_suitability\":0-5,"
+                        "\"correct_category\":\"...\",\"reason\":\"...\"}. Keep only if natural Hinglish, "
+                        "natural humour, contextually relevant, no genuine hostility/spam, target suitable as assistant response. "
+                        f"Claimed category: {item['category']}\n\n{convo}")
+                      txt,att,fin=call(prompt,1024)
+                      entry['complete_response_trace']=txt; entry['attempts']=att; entry['finish_reason']=fin
+                      if not txt.strip() or fin=='length': entry['error']='empty_or_truncated_unverified'
+                      else:
+                          v=json.loads(txt[txt.index('{'):txt.rindex('}')+1])
+                          entry['verdict']=v; entry['status']='verified'
+                          entry['outcome']='keep' if v.get('keep') else 'reject'
+                  else:
+                      prompt=item['prompt']+"\n\nSolve with COMPLETE step-by-step reasoning, self-check, then final line exactly: FINAL: <answer>"
+                      txt,att,fin=call(prompt,4096)
+                      entry['complete_reasoning_trace']=txt; entry['attempts']=att; entry['finish_reason']=fin
+                      m=re.findall(r'FINAL:\s*(.+)',txt)
+                      if not txt.strip() or fin=='length' or not m or len(txt.split())<30:
+                          entry['error']='empty_truncated_or_incomplete_reasoning_unverified'
+                      else:
+                          entry['final_answer']=m[-1].strip(); entry['status']='verified'
+                          entry['outcome']='approved' if exact_eq(m[-1],item['answer']) else 'incorrect'
+              except Exception as e:
+                  entry['error']=f'{type(e).__name__}: {e}'[:300]
+              entry['seconds']=round(time.time()-t0,1); results.append(entry); checkpoint()
+              print('RESULT',entry['source'],entry['id'],entry['status'],entry['outcome'],flush=True)
+          checkpoint()
+          print('SUMMARY',json.load(open('api_test50_checkpoint.json'))['quota'])
+          PY
+        env:
+          MAX_ATTEMPTS: ${{ inputs.max_attempts }}
+          SPACING: ${{ inputs.min_spacing_seconds }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: api-test50-results, path: api_test50_checkpoint.json}
