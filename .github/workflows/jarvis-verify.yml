@@ -3,12 +3,8 @@ on:
   workflow_dispatch:
     inputs:
       limit:
-        description: 'How many of the strongest shortlist to blind-verify'
-        required: true
         default: '200'
       offset:
-        description: 'Skip this many of the strongest shortlist first (chunking)'
-        required: false
         default: '0'
       request_timeout:
         description: 'Absolute per-request timeout in seconds (per attempt)'
@@ -18,12 +14,17 @@ on:
         description: 'Max attempts per request (429/5xx/network/timeout)'
         required: false
         default: '3'
+permissions:
+  contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: data/frontier
+          sparse-checkout: data/frontier
       - name: Blind verify strongest shortlist
         timeout-minutes: 50
         env:
@@ -34,31 +35,31 @@ jobs:
           MAX_RETRIES: ${{ inputs.max_retries }}
         run: |
           python3 - <<'PY'
-          import os, re, json, glob, time, random, queue, threading, urllib.request, urllib.error
-          from concurrent.futures import ThreadPoolExecutor, as_completed
-          KEY=os.environ['KEY'].strip(); LIMIT=int(os.environ['LIMIT']); OFFSET=int(os.environ.get('OFFSET','0') or '0')
+          import os,json,urllib.request,urllib.error,time,re,collections,hashlib,random,queue,threading
+          from concurrent.futures import ThreadPoolExecutor,as_completed
+          key=os.environ['KEY']; print('KEY_PRESENT',bool(key),flush=True)
           REQ_TIMEOUT=max(10,int(os.environ.get('REQUEST_TIMEOUT','90') or '90'))
           MAX_ATTEMPTS=max(1,min(5,int(os.environ.get('MAX_RETRIES','3') or '3')))
-          print('KEY_PRESENT', bool(KEY), flush=True)
-          print('REQUEST_TIMEOUT', REQ_TIMEOUT, 'MAX_ATTEMPTS', MAX_ATTEMPTS, flush=True)
-          # deepseek official 401 in run 52276190771; this key is an Inferaft key
-          print('ENDPOINT inferaft (deepseek official 401 in run 52276190771; this key is an Inferaft key)', flush=True)
-          def atomic_write(path, obj):
+          print('REQUEST_TIMEOUT',REQ_TIMEOUT,'MAX_ATTEMPTS',MAX_ATTEMPTS,flush=True)
+          base='https://inferaft.com/v1'; model='deepseek-v4.1-flash'
+          print('ENDPOINT inferaft (deepseek official 401 in run 52276190771; this key is an Inferaft key)',flush=True)
+          def atomic_write(path,obj):
               tmp=path+'.tmp'
               with open(tmp,'w') as f:
                   json.dump(obj,f,indent=1); f.flush(); os.fsync(f.fileno())
               os.replace(tmp,path)
-          def call(messages, max_tokens=16000):
-              payload=json.dumps({'model':'deepseek-v4.1-flash','messages':messages,'max_tokens':max_tokens,'temperature':0}).encode()
+          def call(prompt):
+              payload={'model':model,'messages':[{'role':'user','content':prompt}],'max_tokens':4096,'temperature':0}
+              data=json.dumps(payload).encode()
               def once(q):
                   try:
-                      req=urllib.request.Request('https://inferaft.com/v1/chat/completions',data=payload,
-                          headers={'Content-Type':'application/json','Authorization':'Bearer '+KEY})
-                      with urllib.request.urlopen(req,timeout=REQ_TIMEOUT) as resp:
+                      r=urllib.request.Request(base+'/chat/completions',data=data,method='POST',
+                          headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'})
+                      with urllib.request.urlopen(r,timeout=REQ_TIMEOUT) as resp:
                           q.put(('ok',json.loads(resp.read().decode())))
                   except urllib.error.HTTPError as e:
-                      try: body=e.read().decode()[:200]
-                      except Exception: body=''
+                      try: body=e.read()[:300]
+                      except Exception: body=b''
                       q.put(('http',e.code,body,e.headers.get('Retry-After') if e.headers else None))
                   except Exception as e:
                       q.put(('err',type(e).__name__,str(e)[:200]))
@@ -67,18 +68,18 @@ jobs:
                   started=time.time(); q=queue.Queue()
                   threading.Thread(target=once,args=(q,),daemon=True).start()
                   try:
-                      # Absolute wall-clock deadline: a trickling/hung response cannot
-                      # reset this the way a socket inactivity timeout can.
+                      # Absolute wall-clock deadline per attempt: a hung/trickling response
+                      # cannot reset this the way a socket inactivity timeout can.
                       result=q.get(timeout=REQ_TIMEOUT+5)
                   except queue.Empty:
                       result=('err','TimeoutError',f'no response within {REQ_TIMEOUT+5}s')
                   elapsed=round(time.time()-started,1)
                   if result[0]=='ok':
                       print(f'ATTEMPT {attempt}/{MAX_ATTEMPTS} OK {elapsed}s',flush=True)
-                      return result[1]['choices'][0]['message']['content']
+                      return result[1]
                   if result[0]=='http':
-                      _,code,body,retry_after=result; last=f'HTTP {code} {body}'
-                      print(f'ATTEMPT {attempt}/{MAX_ATTEMPTS} HTTP {code} {elapsed}s {body}',flush=True)
+                      _,code,body,retry_after=result; last=f'HTTP {code}'
+                      print(f'ATTEMPT {attempt}/{MAX_ATTEMPTS} HTTP {code} {elapsed}s',body,flush=True)
                       if code!=429 and code<500:
                           raise RuntimeError(last)
                       wait=min(60,int(retry_after)) if (retry_after or '').isdigit() else min(60,5*(2**(attempt-1)))
@@ -90,65 +91,84 @@ jobs:
                       wait+=random.uniform(0,2)
                       print(f'RETRY in {wait:.1f}s',flush=True); time.sleep(wait)
               raise RuntimeError(f'failed after {MAX_ATTEMPTS} attempts: {last}')
-          # rank every row by its strongest evidence of actually working: skeleton_score,
-          # then presence of a real traceback/artifact. Take the strongest LIMIT and blind-verify
-          # only those (the rest are noise); checkpoint so a timeout keeps what finished.
+          def norm(s): return re.sub(r'[^a-z0-9.+-]','',str(s or '').lower())
+          def skel(p): return re.sub(r'\s+',' ',re.sub(r'[^a-z# ]',' ',re.sub(r'[0-9]+','#',str(p).lower()))).strip()
+          HARD=['prove','theorem','invariant','optimal','complexity','asymptotic','counterexample','derive','converges','eigen','integral','differential','recurrence','polynomial','probability','entropy','gradient','manifold','topology','algebra','combinatorial','induction']
           rows=[]
-          for fn in glob.glob('data/deepseek_corpus_clean/shard_*.jsonl'):
-              for line in open(fn):
-                  if line.strip(): rows.append(json.loads(line))
+          for b in range(1,61):
+              for i,l in enumerate(open(f'data/frontier/batch_{b}.jsonl')):
+                  if not l.strip(): continue
+                  d=json.loads(l)
+                  p=d.get('problem') or d.get('prompt') or d.get('question') or d.get('instruction') or ''
+                  a=d.get('final_answer') or d.get('answer') or d.get('solution') or ''
+                  if isinstance(p,list): p=' '.join(str(x.get('content','')) if isinstance(x,dict) else str(x) for x in p)
+                  rows.append({'id':f'b{b}_{i}','batch':b,'idx':i,'problem':str(p),'answer':str(a),'raw':d})
           print('TOTAL_ROWS',len(rows),flush=True)
-          # de-duplicate by code skeleton so we verify distinct solutions, not near-copies
-          best={}
+          seen=set(); uniq=[]
           for r in rows:
-              sk=r.get('skeleton') or r.get('id')
-              if sk not in best or (r.get('skeleton_score') or 0)>(best[sk].get('skeleton_score') or 0): best[sk]=r
-          uniq=sorted(best.values(),key=lambda r:-(r.get('skeleton_score') or 0))
+              s=skel(r['problem'])
+              if s in seen: continue
+              seen.add(s); r['skel']=s; r['score']=len(r['problem'])+500*sum(r['problem'].lower().count(h) for h in HARD); uniq.append(r)
           print('SKELETON_UNIQUE',len(uniq),flush=True)
-          short=uniq[OFFSET:OFFSET+LIMIT]
-          print('SHORTLIST',len(short),'TOP_SCORE',short[0].get('skeleton_score') if short else None,flush=True)
-          SYS=("You are verifying a candidate solution to a programming task, BLIND: you are not shown any expected answer. "
-               "Decide from the task and code alone whether the code is correct and complete. Reply ONLY with compact JSON: "
-               '{"verdict":"correct|incorrect|partial","confidence":0.0,"reason":"one short sentence"}')
+          uniq.sort(key=lambda r:-r['score'])
+          limit=int(os.environ['LIMIT']); offset=int(os.environ['OFFSET'])
+          short=uniq[offset:offset+limit]
+          print('SHORTLIST',len(short),'TOP_SCORE',short[0]['score'] if short else 0,flush=True)
           def work(r):
-              msgs=[{'role':'system','content':SYS},
-                    {'role':'user','content':'TASK:\n'+(r.get('task') or '')[:6000]+'\n\nCANDIDATE CODE:\n'+(r.get('code') or '')[:12000]}]
-              out=call(msgs)
-              m=re.search(r'\{.*\}',out,re.S)
-              v=json.loads(m.group(0)) if m else {'verdict':'unparsed','raw':out[:200]}
-              return {'id':r.get('id'),'skeleton_score':r.get('skeleton_score'),'verdict':v}
-          results=[]; errors=0; started_at=time.time()
+              prompt='Solve independently. End with exactly: FINAL: <answer>\n\n'+r['problem'][:6000]
+              try:
+                  resp=call(prompt)
+                  msg=(resp.get('choices') or [{}])[0].get('message') or {}
+                  txt=msg.get('content') or msg.get('reasoning_content') or ''
+                  usage=resp.get('usage') or {}
+                  m=re.search(r'FINAL:\s*(.+)',txt,re.S)
+                  got=(m.group(1).strip().splitlines()[0] if m else txt.strip().splitlines()[-1] if txt.strip() else '')
+                  exp=str(r['answer']).strip().splitlines()[-1] if str(r['answer']).strip() else ''
+                  match=bool(norm(got)) and (norm(got)==norm(exp) or norm(got) in norm(r['answer']) or norm(exp) in norm(txt))
+                  hard=r['score']>=800
+                  cls='frontier-approved' if match and hard else 'benchmark-approved' if match else 'quarantined'
+                  return {**{k:r[k] for k in ('id','batch','idx','score')},'class':cls,'match':match,'hard':hard,'got':got[:200],'expected':exp[:200],'tokens':usage.get('total_tokens',0)}
+              except Exception as e:
+                  return {**{k:r[k] for k in ('id','batch','idx','score')},'class':'rejected','match':False,'error':type(e).__name__+':'+str(e)[:200],'tokens':0}
+          results=[]; started_at=time.time()
           def checkpoint():
               atomic_write('verify_checkpoint.json',results)
-              atomic_write('verify_progress.json',{
-                  'total':len(short),'completed':len(results),'errors':errors,
-                  'offset':OFFSET,'limit':LIMIT,'request_timeout':REQ_TIMEOUT,
-                  'max_attempts':MAX_ATTEMPTS,'elapsed_seconds':round(time.time()-started_at,1),
-                  'completed_ids':[x.get('id') for x in results]})
+              atomic_write('verify_progress.json',{'total':len(short),'completed':len(results),
+                  'offset':offset,'limit':limit,'request_timeout':REQ_TIMEOUT,'max_attempts':MAX_ATTEMPTS,
+                  'elapsed_seconds':round(time.time()-started_at,1),'completed_ids':[x.get('id') for x in results]})
           checkpoint()  # checkpoint exists from the start, even if the first request hangs
           print('CHECKPOINT initial total',len(short),flush=True)
           with ThreadPoolExecutor(max_workers=2) as ex:
-              futs={ex.submit(work,r):r for r in short}
-              for fut in as_completed(futs):
-                  r=futs[fut]
-                  try:
-                      results.append(fut.result())
-                  except Exception as e:
-                      errors+=1
-                      results.append({'id':r.get('id'),'skeleton_score':r.get('skeleton_score'),'error':str(e)[:300]})
-                      print('ERROR',r.get('id'),str(e)[:200],flush=True)
+              futs=[ex.submit(work,r) for r in short]
+              for f in as_completed(futs):
+                  res=f.result(); results.append(res)
+                  print('RESULT',res['id'],res['class'],'match',res['match'],'tokens',res['tokens'],flush=True)
                   checkpoint()  # atomic checkpoint after every single result
-                  if len(results)%10==0 or len(results)==len(short):
-                      print('VERIFIED',len(results),'/',len(short),'errors',errors,flush=True)
-          from collections import Counter
-          print('VERDICTS',Counter((x.get('verdict') or {}).get('verdict','error') for x in results),flush=True)
-          print('ERRORS',errors,flush=True)
+          counts=collections.Counter(r['class'] for r in results)
+          tokens=sum(r['tokens'] for r in results)
+          print('SUMMARY',dict(counts),'TOKENS',tokens,'PROCESSED',len(results),flush=True)
+          approved=[r for r in results if r['class'] in ('frontier-approved','benchmark-approved')]
+          byid={r['id']:r for r in short}
+          random.Random(20261228).shuffle(approved)
+          cut=max(1,int(len(approved)*0.85)) if approved else 0
+          def dump(name,items):
+              with open(name,'w') as fh:
+                  for r in items:
+                      src=byid[r['id']]
+                      fh.write(json.dumps({'id':r['id'],'problem':src['problem'],'answer':src['answer'],'class':r['class'],'score':r['score']})+'\n')
+          dump('jarvis_train.jsonl',approved[:cut]); dump('jarvis_eval.jsonl',approved[cut:])
+          manifest={'shortlist':len(short),'processed':len(results),'counts':dict(counts),'tokens':tokens,'approved':len(approved),'train':cut,'eval':len(approved)-cut}
+          json.dump(manifest,open('jarvis_manifest.json','w'),indent=1)
+          print('MANIFEST',json.dumps(manifest),flush=True)
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: jarvis-verify-${{ inputs.offset }}-${{ inputs.limit }}
+          name: jarvis-verify-results
           path: |
             verify_checkpoint.json
             verify_progress.json
+            jarvis_manifest.json
+            jarvis_train.jsonl
+            jarvis_eval.jsonl
           if-no-files-found: ignore
