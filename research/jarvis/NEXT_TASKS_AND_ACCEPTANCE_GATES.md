@@ -200,3 +200,33 @@ These remain research hypotheses. Coding agents can help implement experiments, 
 - Preserve checkpoints, datasets, neural banks and working baselines.
 - Never put secrets or raw private chat exports in public GitHub.
 - Do not bypass platform authentication or resource controls.
+
+
+---
+
+## Workstream 0A — Re-run the fair hybrid comparison (protocol prepared; not assigned)
+
+**Purpose:** Resolve the remaining comparability limitations in the 30 December 2026 notebook audit before treating the 1.17× figure as validated.
+
+### Frozen comparison design
+1. Freeze one exact set of 12 tasks, with identical prompts, expected outputs, correctness checkers and output limits for every arm.
+2. Run three arms on the same task set:
+   - **GPU-only:** all 12 tasks on the GPU path.
+   - **Hybrid:** the predefined CPU-simple / GPU-complex split, with the split declared before execution.
+   - **CPU-only:** include only if all 12 tasks are within a declared CPU capability envelope; otherwise report it separately and do not use it as the hybrid denominator.
+3. Use the same model/checkpoint, tokenizer, quantisation, decoding settings and tool environment wherever the arm uses the model. Explicitly identify deterministic CPU tasks that do not invoke the model.
+4. Randomise or counterbalance arm order; perform a declared warm-up; run at least five complete paired repetitions if the existing session/resources permit. Do not start or restart paid/extra compute.
+5. Use the same timing boundary for every arm: request accepted → routing/queue → execution → verification completed. Report model-only time separately from end-to-end wall time.
+6. Capture each task's route, correctness, input/output tokens, queue wait, execution time, verification time, retries, errors and completion status.
+7. Report total makespan, per-task median/p95 latency, aggregate throughput, TTFT for model-backed requests, peak VRAM/RAM, and run-to-run variance. Never divide incompatible throughput figures and label the result task speedup.
+8. Include all failed, timed-out and retried tasks in the denominator; disclose exclusions with reasons.
+9. Compare quality using the same independent checkers. A speed gain with a correctness regression is not a pass.
+10. Preserve notebook, source cells, configuration, run IDs and raw per-task result artifacts. Do not overwrite the historical 2.48× or 1.17× reports.
+
+### Acceptance gate
+A hybrid speedup may be called validated only if the paired end-to-end comparison uses the same task population and timing boundaries, includes routing/queue/verification overhead, preserves correctness, and is repeatable with raw evidence. Until then:
+- 2.48× = partially validated historical ratio, not a fair end-to-end speedup.
+- 1.17× = current fairer reported comparison, still qualified by engine/order differences.
+- 22.86 single and 46.29 batch-8 = separate GPU inference microbenchmarks, not hybrid speedup.
+
+**Execution boundary:** This protocol is prepared for owner review. It does not assign Muse, run a notebook, alter the serving stack, or authorise compute. A new Muse task requires explicit owner approval.
