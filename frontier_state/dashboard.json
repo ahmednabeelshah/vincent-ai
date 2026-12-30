@@ -19554,7 +19554,7 @@
     "permanent_fingerprints": 1229,
     "reclaimed_interrupted": 0,
     "replications_allowed": 39,
-    "semantic_duplicates_prevented": 6674
+    "semantic_duplicates_prevented": 6680
   },
   "experiments_completed": 1219,
   "experiments_queued": 0,
@@ -19779,15 +19779,17 @@
   "resources": {
     "consecutive_meaningful_cycles": 422,
     "cpu_hours_consumed": 8.049735,
-    "cycles_completed": 705,
+    "cycles_completed": 706,
     "peak_ram_bytes": 875667456,
     "peak_ram_mib": 835.1,
-    "runner_cpu_model": "AMD EPYC 7763 64-Core Processor",
-    "runner_mem_available_mib": 14873.4,
+    "runner_cpu_model": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+    "runner_mem_available_mib": 14872.0,
     "runner_simd_flags": [
       "sse4_2",
       "avx2",
-      "fma"
+      "fma",
+      "avx512f",
+      "avx512_vnni"
     ],
     "runner_visible_cpus": 4,
     "throughput_seeds_per_cpu_min": 12.61
@@ -19803,6 +19805,6 @@
     "paid_compute": false
   },
   "status": "IDLE",
-  "updated_at_utc": "2026-12-30T04:01:21.921007+00:00",
-  "workflow_run_id": "52675427766"
+  "updated_at_utc": "2026-12-30T04:16:02.896019+00:00",
+  "workflow_run_id": "52677413792"
 }
