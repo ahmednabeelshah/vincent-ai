@@ -19996,6 +19996,22 @@
     },
     {
       "benchmark_617m": null,
+      "cand_reasoning_mean": 0.29509,
+      "cpu_s": 19.78,
+      "ctrl_reasoning_mean": 0.30804,
+      "id": "REP-DYNAMI-40571A",
+      "mean_delta_pp": -1.295,
+      "retention_ratio": 1.022,
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -2.904,
+        0.314
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "dynamic_growth"
+    },
+    {
+      "benchmark_617m": null,
       "cand_reasoning_mean": 0.28482,
       "cpu_s": 19.865,
       "ctrl_reasoning_mean": 0.29152,
@@ -21142,6 +21158,22 @@
       "t_ci95_pp": [
         -0.401,
         1.83
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "dynamic_growth"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.30223,
+      "cpu_s": 24.709,
+      "ctrl_reasoning_mean": 0.30625,
+      "id": "REP-DYNAMI-B05993",
+      "mean_delta_pp": -0.402,
+      "retention_ratio": 0.988,
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -3.224,
+        2.421
       ],
       "tier": "tier2_multistep_ood",
       "track": "dynamic_growth"
@@ -25020,6 +25052,22 @@
     },
     {
       "benchmark_617m": null,
+      "cand_reasoning_mean": 0.31071,
+      "cpu_s": 21.686,
+      "ctrl_reasoning_mean": 0.31339,
+      "id": "REP-SCIENT-8BDB19",
+      "mean_delta_pp": -0.268,
+      "retention_ratio": 0.9607,
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -2.212,
+        1.676
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
+    },
+    {
+      "benchmark_617m": null,
       "cand_reasoning_mean": 0.30089,
       "cpu_s": 29.587,
       "ctrl_reasoning_mean": 0.30402,
@@ -26476,48 +26524,48 @@
     },
     {
       "benchmark_617m": null,
-      "cand_reasoning_mean": 0.30223,
-      "cpu_s": 24.709,
-      "ctrl_reasoning_mean": 0.30625,
-      "id": "REP-DYNAMI-B05993",
-      "mean_delta_pp": -0.402,
-      "retention_ratio": 0.988,
-      "status": "REJECTED",
+      "cand_reasoning_mean": 0.29375,
+      "cpu_s": 31.562,
+      "ctrl_reasoning_mean": 0.27768,
+      "id": "REP-SCIENT-D2CAFE",
+      "mean_delta_pp": 1.607,
+      "retention_ratio": 0.9873,
+      "status": "INCONCLUSIVE",
       "t_ci95_pp": [
-        -3.224,
-        2.421
+        -0.764,
+        3.978
       ],
       "tier": "tier2_multistep_ood",
-      "track": "dynamic_growth"
+      "track": "scientific_discovery"
     },
     {
       "benchmark_617m": null,
-      "cand_reasoning_mean": 0.29509,
-      "cpu_s": 19.78,
-      "ctrl_reasoning_mean": 0.30804,
-      "id": "REP-DYNAMI-40571A",
-      "mean_delta_pp": -1.295,
-      "retention_ratio": 1.022,
-      "status": "REJECTED",
+      "cand_reasoning_mean": 0.29687,
+      "cpu_s": 30.25,
+      "ctrl_reasoning_mean": 0.28973,
+      "id": "REP-SCIENT-080939",
+      "mean_delta_pp": 0.714,
+      "retention_ratio": 0.8556,
+      "status": "INCONCLUSIVE",
       "t_ci95_pp": [
-        -2.904,
-        0.314
+        -3.603,
+        5.032
       ],
       "tier": "tier2_multistep_ood",
-      "track": "dynamic_growth"
+      "track": "scientific_discovery"
     },
     {
       "benchmark_617m": null,
-      "cand_reasoning_mean": 0.31071,
-      "cpu_s": 21.686,
-      "ctrl_reasoning_mean": 0.31339,
-      "id": "REP-SCIENT-8BDB19",
-      "mean_delta_pp": -0.268,
-      "retention_ratio": 0.9607,
-      "status": "REJECTED",
+      "cand_reasoning_mean": 0.2933,
+      "cpu_s": 30.326,
+      "ctrl_reasoning_mean": 0.28125,
+      "id": "REP-SCIENT-C85AB5",
+      "mean_delta_pp": 1.205,
+      "retention_ratio": 0.942,
+      "status": "INCONCLUSIVE",
       "t_ci95_pp": [
-        -2.212,
-        1.676
+        -4.056,
+        6.466
       ],
       "tier": "tier2_multistep_ood",
       "track": "scientific_discovery"
@@ -26541,14 +26589,14 @@
   "deduplication": {
     "active_reservations": 0,
     "duplicates_prevented": 17,
-    "followups_allowed": 2094,
+    "followups_allowed": 2100,
     "historical_campaigns_imported": 10,
-    "permanent_fingerprints": 1666,
+    "permanent_fingerprints": 1669,
     "reclaimed_interrupted": 0,
     "replications_allowed": 47,
     "semantic_duplicates_prevented": 7419
   },
-  "experiments_completed": 1656,
+  "experiments_completed": 1659,
   "experiments_queued": 1,
   "experiments_running": 0,
   "frontier_candidates": [
@@ -26806,8 +26854,8 @@
     }
   ],
   "hypotheses_accepted": 36,
-  "hypotheses_generated": 1661,
-  "hypotheses_inconclusive": 829,
+  "hypotheses_generated": 1664,
+  "hypotheses_inconclusive": 832,
   "hypotheses_rejected": 791,
   "native_intelligence_improvements": {
     "actual_617m_latest_state": "REJECT_SCALE (0 exact generation, preserved from issue #8)",
@@ -26817,7 +26865,7 @@
   },
   "next_research_directions": [
     {
-      "id": "REP-SCIENT-D2CAFE",
+      "id": "REP-SCIENT-EFDC0A",
       "priority": 0.88,
       "tier": "tier2_multistep_ood",
       "track": "scientific_discovery"
@@ -26825,20 +26873,19 @@
   ],
   "recent_error_corrections": [],
   "resources": {
-    "consecutive_meaningful_cycles": 572,
-    "cpu_hours_consumed": 10.979102,
-    "cycles_completed": 867,
+    "consecutive_meaningful_cycles": 573,
+    "cpu_hours_consumed": 11.004696,
+    "cycles_completed": 868,
     "peak_ram_bytes": 875667456,
     "peak_ram_mib": 835.1,
-    "runner_cpu_model": "Intel(R) Xeon(R) 6975P-C",
-    "runner_mem_available_mib": 14570.8,
+    "runner_cpu_model": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+    "runner_mem_available_mib": 14838.7,
     "runner_simd_flags": [
       "sse4_2",
       "avx2",
       "fma",
       "avx512f",
-      "avx512_vnni",
-      "avx512_bf16"
+      "avx512_vnni"
     ],
     "runner_visible_cpus": 4,
     "throughput_seeds_per_cpu_min": 12.56
@@ -26854,6 +26901,6 @@
     "paid_compute": false
   },
   "status": "COMPLETED_MEANINGFUL",
-  "updated_at_utc": "2026-12-31T21:32:22.793042+00:00",
-  "workflow_run_id": "53041411530"
+  "updated_at_utc": "2026-12-31T21:47:45.738278+00:00",
+  "workflow_run_id": "53043272348"
 }
