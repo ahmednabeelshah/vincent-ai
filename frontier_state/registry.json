@@ -5,7 +5,7 @@
     "followups_allowed": 1975,
     "reclaimed_interrupted": 0,
     "replications_allowed": 47,
-    "semantic_duplicates_prevented": 7257
+    "semantic_duplicates_prevented": 7268
   },
   "entries": {
     "0035a262881f7074f108786321ee2f57e58d23b3159cd74f2090adf74ad3e3be": {
@@ -44484,6 +44484,41 @@
       "status": "REJECTED",
       "tier": "tier2_multistep_ood",
       "track": "adaptive_fusion"
+    },
+    "a09c8f91f402574b5067d0538d27b882ee1c3d9ccae668e452ff63ccc50847f1": {
+      "do_not_repeat": true,
+      "fingerprint": "a09c8f91f402574b5067d0538d27b882ee1c3d9ccae668e452ff63ccc50847f1",
+      "id": "EXP-DYNAMI-941E2D",
+      "kind": "novel",
+      "mechanism": "dyn_rank_growth_sched_adamw_k1861",
+      "parent_hypothesis_id": null,
+      "recorded_at": 1798723883.040727,
+      "semantic_tokens": [
+        "004",
+        "180",
+        "1861",
+        "adamw",
+        "clip",
+        "dyn",
+        "dynamic",
+        "grad",
+        "growth",
+        "k1861",
+        "lr",
+        "multistep",
+        "ood",
+        "rank",
+        "ret",
+        "sched",
+        "start",
+        "sweep",
+        "tier2",
+        "weight"
+      ],
+      "source_ref": "run:52973410661",
+      "status": "REJECTED",
+      "tier": "tier2_multistep_ood",
+      "track": "dynamic_growth"
     },
     "a09d163391e04f50ac98acb3edb27bab5f18832d5d7500921606e3a897a6ac93": {
       "do_not_repeat": false,
