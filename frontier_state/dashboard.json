@@ -6578,6 +6578,22 @@
     },
     {
       "benchmark_617m": null,
+      "cand_reasoning_mean": 0.28214,
+      "cpu_s": 16.391,
+      "ctrl_reasoning_mean": 0.27768,
+      "id": "EXP-DYNAMI-FF9A88",
+      "mean_delta_pp": 0.446,
+      "retention_ratio": 0.9804,
+      "status": "INCONCLUSIVE",
+      "t_ci95_pp": [
+        -3.328,
+        4.221
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "dynamic_growth"
+    },
+    {
+      "benchmark_617m": null,
       "cand_reasoning_mean": 0.28913,
       "cpu_s": 23.051,
       "ctrl_reasoning_mean": 0.28804,
@@ -10332,6 +10348,38 @@
       "t_ci95_pp": [
         -2.678,
         2.244
+      ],
+      "tier": "tier1_modular",
+      "track": "efficiency_cpu"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.29674,
+      "cpu_s": 14.82,
+      "ctrl_reasoning_mean": 0.29457,
+      "id": "EXP-EFFICI-862AC3",
+      "mean_delta_pp": 0.217,
+      "retention_ratio": 1.0,
+      "status": "INCONCLUSIVE",
+      "t_ci95_pp": [
+        -3.177,
+        3.612
+      ],
+      "tier": "tier1_modular",
+      "track": "efficiency_cpu"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.31413,
+      "cpu_s": 20.675,
+      "ctrl_reasoning_mean": 0.32283,
+      "id": "EXP-EFFICI-862AC3-CONF",
+      "mean_delta_pp": -0.87,
+      "retention_ratio": 1.0088,
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -6.302,
+        4.563
       ],
       "tier": "tier1_modular",
       "track": "efficiency_cpu"
@@ -27964,48 +28012,48 @@
     },
     {
       "benchmark_617m": null,
-      "cand_reasoning_mean": 0.29674,
-      "cpu_s": 14.82,
-      "ctrl_reasoning_mean": 0.29457,
-      "id": "EXP-EFFICI-862AC3",
-      "mean_delta_pp": 0.217,
-      "retention_ratio": 1.0,
-      "status": "INCONCLUSIVE",
-      "t_ci95_pp": [
-        -3.177,
-        3.612
-      ],
-      "tier": "tier1_modular",
-      "track": "efficiency_cpu"
-    },
-    {
-      "benchmark_617m": null,
-      "cand_reasoning_mean": 0.31413,
-      "cpu_s": 20.675,
-      "ctrl_reasoning_mean": 0.32283,
-      "id": "EXP-EFFICI-862AC3-CONF",
-      "mean_delta_pp": -0.87,
-      "retention_ratio": 1.0088,
+      "cand_reasoning_mean": 0.31161,
+      "cpu_s": 18.125,
+      "ctrl_reasoning_mean": 0.31518,
+      "id": "EXP-DYNAMI-FF9A88-CONF",
+      "mean_delta_pp": -0.357,
+      "retention_ratio": 1.0145,
       "status": "REJECTED",
       "t_ci95_pp": [
-        -6.302,
-        4.563
+        -4.165,
+        3.451
       ],
-      "tier": "tier1_modular",
-      "track": "efficiency_cpu"
+      "tier": "tier2_multistep_ood",
+      "track": "dynamic_growth"
     },
     {
       "benchmark_617m": null,
-      "cand_reasoning_mean": 0.28214,
-      "cpu_s": 16.391,
-      "ctrl_reasoning_mean": 0.27768,
-      "id": "EXP-DYNAMI-FF9A88",
-      "mean_delta_pp": 0.446,
-      "retention_ratio": 0.9804,
+      "cand_reasoning_mean": 0.27634,
+      "cpu_s": 13.811,
+      "ctrl_reasoning_mean": 0.3,
+      "id": "REP-ADAPTI-ECF351",
+      "mean_delta_pp": -2.366,
+      "retention_ratio": 1.0685,
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -6.428,
+        1.696
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "adaptive_fusion"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.29464,
+      "cpu_s": 16.275,
+      "ctrl_reasoning_mean": 0.29241,
+      "id": "REP-DYNAMI-6485D4",
+      "mean_delta_pp": 0.223,
+      "retention_ratio": 0.9125,
       "status": "INCONCLUSIVE",
       "t_ci95_pp": [
-        -3.328,
-        4.221
+        -2.071,
+        2.517
       ],
       "tier": "tier2_multistep_ood",
       "track": "dynamic_growth"
@@ -28029,15 +28077,15 @@
   "deduplication": {
     "active_reservations": 0,
     "duplicates_prevented": 18,
-    "followups_allowed": 2236,
+    "followups_allowed": 2243,
     "historical_campaigns_imported": 10,
-    "permanent_fingerprints": 1759,
+    "permanent_fingerprints": 1762,
     "reclaimed_interrupted": 0,
     "replications_allowed": 49,
-    "semantic_duplicates_prevented": 7534
+    "semantic_duplicates_prevented": 7540
   },
-  "experiments_completed": 1749,
-  "experiments_queued": 1,
+  "experiments_completed": 1752,
+  "experiments_queued": 2,
   "experiments_running": 0,
   "frontier_candidates": [
     {
@@ -28301,9 +28349,9 @@
     }
   ],
   "hypotheses_accepted": 37,
-  "hypotheses_generated": 1754,
-  "hypotheses_inconclusive": 871,
-  "hypotheses_rejected": 841,
+  "hypotheses_generated": 1758,
+  "hypotheses_inconclusive": 872,
+  "hypotheses_rejected": 843,
   "native_intelligence_improvements": {
     "actual_617m_latest_state": "REJECT_SCALE (0 exact generation, preserved from issue #8)",
     "actual_617m_latest_verified_run": 554421616622376,
@@ -28312,21 +28360,27 @@
   },
   "next_research_directions": [
     {
-      "id": "EXP-DYNAMI-FF9A88-CONF",
-      "priority": 0.81,
+      "id": "REP-DYNAMI-465165",
+      "priority": 0.88,
+      "tier": "tier2_multistep_ood",
+      "track": "dynamic_growth"
+    },
+    {
+      "id": "REP-DYNAMI-A3A442",
+      "priority": 0.88,
       "tier": "tier2_multistep_ood",
       "track": "dynamic_growth"
     }
   ],
   "recent_error_corrections": [],
   "resources": {
-    "consecutive_meaningful_cycles": 603,
-    "cpu_hours_consumed": 11.584087,
-    "cycles_completed": 898,
+    "consecutive_meaningful_cycles": 604,
+    "cpu_hours_consumed": 11.597479,
+    "cycles_completed": 899,
     "peak_ram_bytes": 875667456,
     "peak_ram_mib": 835.1,
-    "runner_cpu_model": "Intel(R) Xeon(R) 6975P-C",
-    "runner_mem_available_mib": 14537.1,
+    "runner_cpu_model": "AMD EPYC 9V45 96-Core Processor",
+    "runner_mem_available_mib": 14624.6,
     "runner_simd_flags": [
       "sse4_2",
       "avx2",
@@ -28349,6 +28403,6 @@
     "paid_compute": false
   },
   "status": "COMPLETED_MEANINGFUL",
-  "updated_at_utc": "2027-01-01T05:17:00.878388+00:00",
-  "workflow_run_id": "53093213280"
+  "updated_at_utc": "2027-01-01T05:31:47.854216+00:00",
+  "workflow_run_id": "53094771182"
 }
