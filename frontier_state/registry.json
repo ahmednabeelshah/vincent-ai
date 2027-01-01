@@ -2,10 +2,10 @@
   "counters": {
     "ablations_allowed": 0,
     "duplicates_prevented": 18,
-    "followups_allowed": 2313,
+    "followups_allowed": 2315,
     "reclaimed_interrupted": 0,
     "replications_allowed": 49,
-    "semantic_duplicates_prevented": 7656
+    "semantic_duplicates_prevented": 7668
   },
   "entries": {
     "0035a262881f7074f108786321ee2f57e58d23b3159cd74f2090adf74ad3e3be": {
@@ -73195,6 +73195,55 @@
       "status": "REJECTED",
       "tier": "tier2_multistep_ood",
       "track": "scientific_discovery"
+    },
+    "e9f46fb5fccc363de45b0d5a095ca09674ffa2690fac84093ba54d8f67fda9a3": {
+      "do_not_repeat": false,
+      "fingerprint": "e9f46fb5fccc363de45b0d5a095ca09674ffa2690fac84093ba54d8f67fda9a3",
+      "id": "REP-DYNAMI-8EE5FE",
+      "kind": "repair",
+      "mechanism": "dyn_rank_growth_sched_adamw_k381_highpower_ret_anchor_repair_ret_anchor_repair",
+      "parent_hypothesis_id": "REP-DYNAMI-10E7D4",
+      "recorded_at": 1798798596.6158435,
+      "semantic_tokens": [
+        "009",
+        "10e7d4",
+        "863",
+        "95",
+        "adamw",
+        "anchor",
+        "anchoring",
+        "clip",
+        "clipped",
+        "confirmation",
+        "dyn",
+        "dynami",
+        "dynamic",
+        "grad",
+        "growth",
+        "highpower",
+        "k381",
+        "lr",
+        "multistep",
+        "ood",
+        "rank",
+        "regression",
+        "rep",
+        "repair",
+        "ret",
+        "retention",
+        "round",
+        "satisfy",
+        "sched",
+        "start",
+        "stronger",
+        "tier2",
+        "updates",
+        "weight"
+      ],
+      "source_ref": "run:53124288415",
+      "status": "INCONCLUSIVE",
+      "tier": "tier2_multistep_ood",
+      "track": "dynamic_growth"
     },
     "ea30da679c9ac7830c4d062d6b9ee3f15d54eeb99ca3a181af161515e31c78f9": {
       "do_not_repeat": true,
