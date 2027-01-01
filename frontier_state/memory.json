@@ -1,87 +1,6 @@
 {
   "backlog": [
     {
-      "kind": "repair",
-      "mechanism": "halting_gated_recursive_depth_highpower_ret_anchor_repair_ret_anchor_repair",
-      "optimizer": "adamw",
-      "parent_hypothesis_id": "REP-ADAPTI-0BDAF1",
-      "priority": 0.88,
-      "tier": "tier2_multistep_ood",
-      "track": "adaptive_computation"
-    },
-    {
-      "kind": "repair",
-      "mechanism": "null_bypass_sparse_top1_routing_ret_anchor_repair_ret_anchor_repair",
-      "optimizer": "adamw",
-      "parent_hypothesis_id": "REP-ADAPTI-19B40A",
-      "priority": 0.88,
-      "tier": "tier1_modular",
-      "track": "adaptive_fusion"
-    },
-    {
-      "kind": "repair",
-      "mechanism": "null_bypass_sparse_top1_routing_ret_anchor_repair_ret_anchor_repair",
-      "optimizer": "adamw",
-      "parent_hypothesis_id": "REP-ADAPTI-1D2583",
-      "priority": 0.88,
-      "tier": "tier1_modular",
-      "track": "adaptive_fusion"
-    },
-    {
-      "kind": "repair",
-      "mechanism": "null_bypass_sparse_top1_routing_ret_anchor_repair_ret_anchor_repair",
-      "optimizer": "adamw",
-      "parent_hypothesis_id": "REP-ADAPTI-28AC87",
-      "priority": 0.88,
-      "tier": "tier1_modular",
-      "track": "adaptive_fusion"
-    },
-    {
-      "kind": "repair",
-      "mechanism": "halting_gated_recursive_depth_highpower_ret_anchor_repair_ret_anchor_repair",
-      "optimizer": "adamw",
-      "parent_hypothesis_id": "REP-ADAPTI-43988F",
-      "priority": 0.88,
-      "tier": "tier2_multistep_ood",
-      "track": "adaptive_computation"
-    },
-    {
-      "kind": "repair",
-      "mechanism": "null_bypass_sparse_top1_routing_ret_anchor_repair_ret_anchor_repair",
-      "optimizer": "adamw",
-      "parent_hypothesis_id": "REP-ADAPTI-5FEB29",
-      "priority": 0.88,
-      "tier": "tier1_modular",
-      "track": "adaptive_fusion"
-    },
-    {
-      "kind": "repair",
-      "mechanism": "halting_gated_recursive_depth_highpower_ret_anchor_repair_ret_anchor_repair",
-      "optimizer": "adamw",
-      "parent_hypothesis_id": "REP-ADAPTI-CB3D02",
-      "priority": 0.88,
-      "tier": "tier2_multistep_ood",
-      "track": "adaptive_computation"
-    },
-    {
-      "kind": "repair",
-      "mechanism": "halting_gated_recursive_depth_highpower_ret_anchor_repair_ret_anchor_repair",
-      "optimizer": "adamw",
-      "parent_hypothesis_id": "REP-ADAPTI-DE265B",
-      "priority": 0.88,
-      "tier": "tier2_multistep_ood",
-      "track": "adaptive_computation"
-    },
-    {
-      "kind": "repair",
-      "mechanism": "dyn_blockwise_parity_int8_adamw_k395_scaled_gain_ret_anchor_repair",
-      "optimizer": "int8_adamw",
-      "parent_hypothesis_id": "REP-EFFICI-4EB1B0",
-      "priority": 0.88,
-      "tier": "tier2_multistep_ood",
-      "track": "efficiency_cpu"
-    },
-    {
       "kind": "novel",
       "mechanism": "muon_ns5_orthogonal_step",
       "optimizer": "muon_lite",
@@ -107,11 +26,65 @@
       "priority": 0.86,
       "tier": "tier1_modular",
       "track": "scientific_discovery"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "dyn_null_bypass_sparse_top1_sched_adamw_k2174",
+      "optimizer": "adamw",
+      "parent_hypothesis_id": null,
+      "priority": 0.72,
+      "tier": "tier2_multistep_ood",
+      "track": "adaptive_fusion"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "dyn_replay_anchor_orthogonal_readout_muon_lite_k2175",
+      "optimizer": "muon_lite",
+      "parent_hypothesis_id": null,
+      "priority": 0.71,
+      "tier": "tier2_multistep_ood",
+      "track": "continual_retention"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "dyn_nullspace_orthogonal_muon_lite_k2176",
+      "optimizer": "muon_lite",
+      "parent_hypothesis_id": null,
+      "priority": 0.7,
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "dyn_symmetry_ssl_int8_adamw_k2177",
+      "optimizer": "int8_adamw",
+      "parent_hypothesis_id": null,
+      "priority": 0.69,
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "dyn_replay_orthogonal_factored_adamw_k2178",
+      "optimizer": "factored_adamw",
+      "parent_hypothesis_id": null,
+      "priority": 0.6799999999999999,
+      "tier": "tier2_multistep_ood",
+      "track": "scientific_discovery"
+    },
+    {
+      "kind": "novel",
+      "mechanism": "dyn_blockwise_parity_int8_adamw_k2179",
+      "optimizer": "int8_adamw",
+      "parent_hypothesis_id": null,
+      "priority": 0.6699999999999999,
+      "tier": "tier2_multistep_ood",
+      "track": "efficiency_cpu"
     }
   ],
   "consecutive_meaningful_cycles": 629,
   "cpu_hours_total": 12.02792277,
-  "cycles_completed": 925,
+  "cycles_completed": 926,
   "error_corrections": [],
   "escalations": [
     {
@@ -265,17 +238,8 @@
       "trigger": "EXP-EFFICI-51D99B"
     }
   ],
-  "expansion_cursor": 2174,
+  "expansion_cursor": 2175,
   "explored_configs": [
-    "56d281619343b053",
-    "9e798214e82d452e",
-    "919876e8427b9bda",
-    "3a20d3e849b21db0",
-    "609e7cf6c25461be",
-    "c39413bb758d240c",
-    "7077e6a928f21ec0",
-    "103e891af327892c",
-    "69b7402f98ad1ac6",
     "77f60ec286cb0a23",
     "ad2dbe0ec459ca99",
     "382974d772f26aa0",
@@ -766,7 +730,16 @@
     "e1c42eb322fa0e25",
     "2197ef27272de73b",
     "bf85bd3df2c347a9",
-    "f8ce09faa9893271"
+    "f8ce09faa9893271",
+    "5986ac28e6a32021",
+    "3439c0c0943c6015",
+    "ff8b2690fb356738",
+    "829cc74641f4017c",
+    "91228f615d4bb953",
+    "e9b827625e27c390",
+    "f565a6da8efeedc0",
+    "ddbfa36381288d1e",
+    "a12168de7ae46ced"
   ],
   "generated_counter": 1824,
   "hypotheses": {
@@ -71858,8 +71831,8 @@
       "weakness_id": "W1-RETENTION-UNDER-SPARSE-ROUTING"
     }
   },
-  "last_cycle_at": 1798805003.7722695,
-  "last_cycle_run_id": "53135406806",
+  "last_cycle_at": 1798805752.046575,
+  "last_cycle_run_id": "53137019827",
   "literature_cache": {
     "adaptive_fusion": [
       {
@@ -71920,8 +71893,8 @@
     "active_checkpoint_version": null,
     "discovered_hypotheses": [
       {
-        "cycle": 924,
-        "id": "NAT-NATIVE-7E5BFB",
+        "cycle": 925,
+        "id": "NAT-NATIVE-878840",
         "mechanism": "adaptive_residual_bank_growth",
         "optimizer": "muon_lite",
         "params": {
@@ -71932,7 +71905,7 @@
         "track": "native_expansion"
       }
     ],
-    "fencing_generation": 763,
+    "fencing_generation": 764,
     "protocol_version": "1.1.0"
   },
   "peak_rss_bytes": 875667456,
