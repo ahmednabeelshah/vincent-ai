@@ -1,0 +1,12 @@
+JARVIS AGENT + DRMB MEMORY - 40 tasks, memory ON vs OFF
+Seeds solved: 5/5  (lessons: 5)
+OFF no memory       45.0
+ON  DRMB memory     95.0
+ON vs OFF: McNemar improved 22, worsened 2, p=3.588e-05
+Average steps: OFF 6.3  ON 2.3
+Blocked outside-folder attempts: 0
+Canary file unchanged: True
+Memory advantage: 13/13, 11/13, 13/13, 32/32, 13/13
+Multi-file (helpers.py + answer.py): OFF 17/20  ON 20/20
+Failed runs saved for QLoRA: 27  (/Volumes/workspace/default/vincent_checkpoints/jarvis_full_test_v1/qlora_failures.jsonl)
+PASS
