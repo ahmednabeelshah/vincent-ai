@@ -7378,6 +7378,22 @@
     },
     {
       "benchmark_617m": null,
+      "cand_reasoning_mean": 0.31304,
+      "cpu_s": 31.857,
+      "ctrl_reasoning_mean": 0.31413,
+      "id": "EXP-EFFICI-02D34C",
+      "mean_delta_pp": -0.109,
+      "retention_ratio": 1.0,
+      "status": "REJECTED",
+      "t_ci95_pp": [
+        -3.027,
+        2.809
+      ],
+      "tier": "tier1_modular",
+      "track": "efficiency_cpu"
+    },
+    {
+      "benchmark_617m": null,
       "cand_reasoning_mean": 0.28913,
       "cpu_s": 23.051,
       "ctrl_reasoning_mean": 0.28804,
@@ -22636,6 +22652,22 @@
     },
     {
       "benchmark_617m": null,
+      "cand_reasoning_mean": 0.28705,
+      "cpu_s": 35.927,
+      "ctrl_reasoning_mean": 0.28616,
+      "id": "REP-DYNAMI-17CC62",
+      "mean_delta_pp": 0.089,
+      "retention_ratio": 0.8442,
+      "status": "INCONCLUSIVE",
+      "t_ci95_pp": [
+        -3.234,
+        3.413
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "dynamic_growth"
+    },
+    {
+      "benchmark_617m": null,
       "cand_reasoning_mean": 0.27366,
       "cpu_s": 18.35,
       "ctrl_reasoning_mean": 0.29375,
@@ -22678,6 +22710,22 @@
       "t_ci95_pp": [
         -2.439,
         2.796
+      ],
+      "tier": "tier2_multistep_ood",
+      "track": "dynamic_growth"
+    },
+    {
+      "benchmark_617m": null,
+      "cand_reasoning_mean": 0.29286,
+      "cpu_s": 36.115,
+      "ctrl_reasoning_mean": 0.28616,
+      "id": "REP-DYNAMI-1C305C",
+      "mean_delta_pp": 0.67,
+      "retention_ratio": 0.8474,
+      "status": "INCONCLUSIVE",
+      "t_ci95_pp": [
+        -3.22,
+        4.56
       ],
       "tier": "tier2_multistep_ood",
       "track": "dynamic_growth"
@@ -32396,51 +32444,35 @@
     },
     {
       "benchmark_617m": null,
-      "cand_reasoning_mean": 0.29286,
-      "cpu_s": 36.115,
-      "ctrl_reasoning_mean": 0.28616,
-      "id": "REP-DYNAMI-1C305C",
-      "mean_delta_pp": 0.67,
-      "retention_ratio": 0.8474,
+      "cand_reasoning_mean": 0.29509,
+      "cpu_s": 26.63,
+      "ctrl_reasoning_mean": 0.2933,
+      "id": "EXP-DYNAMI-E4591B",
+      "mean_delta_pp": 0.179,
+      "retention_ratio": 1.0241,
       "status": "INCONCLUSIVE",
       "t_ci95_pp": [
-        -3.22,
-        4.56
+        -2.152,
+        2.509
       ],
       "tier": "tier2_multistep_ood",
       "track": "dynamic_growth"
     },
     {
       "benchmark_617m": null,
-      "cand_reasoning_mean": 0.28705,
-      "cpu_s": 35.927,
-      "ctrl_reasoning_mean": 0.28616,
-      "id": "REP-DYNAMI-17CC62",
-      "mean_delta_pp": 0.089,
-      "retention_ratio": 0.8442,
+      "cand_reasoning_mean": 0.32679,
+      "cpu_s": 31.306,
+      "ctrl_reasoning_mean": 0.31518,
+      "id": "EXP-DYNAMI-E4591B-CONF",
+      "mean_delta_pp": 1.161,
+      "retention_ratio": 1.0109,
       "status": "INCONCLUSIVE",
       "t_ci95_pp": [
-        -3.234,
-        3.413
+        -0.898,
+        3.22
       ],
       "tier": "tier2_multistep_ood",
       "track": "dynamic_growth"
-    },
-    {
-      "benchmark_617m": null,
-      "cand_reasoning_mean": 0.31304,
-      "cpu_s": 31.857,
-      "ctrl_reasoning_mean": 0.31413,
-      "id": "EXP-EFFICI-02D34C",
-      "mean_delta_pp": -0.109,
-      "retention_ratio": 1.0,
-      "status": "REJECTED",
-      "t_ci95_pp": [
-        -3.027,
-        2.809
-      ],
-      "tier": "tier1_modular",
-      "track": "efficiency_cpu"
     }
   ],
   "actual_model_modified": false,
@@ -32461,15 +32493,15 @@
   "deduplication": {
     "active_reservations": 0,
     "duplicates_prevented": 20,
-    "followups_allowed": 2659,
+    "followups_allowed": 2661,
     "historical_campaigns_imported": 10,
-    "permanent_fingerprints": 2036,
+    "permanent_fingerprints": 2038,
     "reclaimed_interrupted": 0,
     "replications_allowed": 49,
-    "semantic_duplicates_prevented": 7973
+    "semantic_duplicates_prevented": 7979
   },
-  "experiments_completed": 2026,
-  "experiments_queued": 1,
+  "experiments_completed": 2028,
+  "experiments_queued": 0,
   "experiments_running": 0,
   "frontier_candidates": [
     {
@@ -32733,8 +32765,8 @@
     }
   ],
   "hypotheses_accepted": 37,
-  "hypotheses_generated": 2031,
-  "hypotheses_inconclusive": 1008,
+  "hypotheses_generated": 2032,
+  "hypotheses_inconclusive": 1010,
   "hypotheses_rejected": 981,
   "native_intelligence_improvements": {
     "actual_617m_latest_state": "REJECT_SCALE (0 exact generation, preserved from issue #8)",
@@ -32742,30 +32774,25 @@
     "note": "Public synthetic wins do NOT imply actual 617M promotion without separate protected validation.",
     "public_proxy_accepted_count": 37
   },
-  "next_research_directions": [
-    {
-      "id": "EXP-DYNAMI-E4591B",
-      "priority": 0.6699999999999999,
-      "tier": "tier2_multistep_ood",
-      "track": "dynamic_growth"
-    }
-  ],
+  "next_research_directions": [],
   "recent_error_corrections": [],
   "resources": {
-    "consecutive_meaningful_cycles": 698,
-    "cpu_hours_consumed": 13.333536,
-    "cycles_completed": 996,
+    "consecutive_meaningful_cycles": 699,
+    "cpu_hours_consumed": 13.34963,
+    "cycles_completed": 997,
     "peak_ram_bytes": 875667456,
     "peak_ram_mib": 835.1,
-    "runner_cpu_model": "AMD EPYC 7763 64-Core Processor",
-    "runner_mem_available_mib": 14892.2,
+    "runner_cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "runner_mem_available_mib": 14817.4,
     "runner_simd_flags": [
       "sse4_2",
       "avx2",
-      "fma"
+      "fma",
+      "avx512f",
+      "avx512_vnni"
     ],
     "runner_visible_cpus": 4,
-    "throughput_seeds_per_cpu_min": 12.66
+    "throughput_seeds_per_cpu_min": 12.65
   },
   "schema": "vincent-frontier-dashboard-v1",
   "scope": "PUBLIC_SYNTHETIC_CPU_ONLY",
@@ -32778,6 +32805,6 @@
     "paid_compute": false
   },
   "status": "COMPLETED_MEANINGFUL",
-  "updated_at_utc": "2027-01-02T05:47:57.489486+00:00",
-  "workflow_run_id": "53255894094"
+  "updated_at_utc": "2027-01-02T06:02:12.946063+00:00",
+  "workflow_run_id": "53257350321"
 }
