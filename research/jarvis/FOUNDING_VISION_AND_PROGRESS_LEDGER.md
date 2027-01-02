@@ -290,3 +290,88 @@ Use identical tasks, prompts, decoding limits and checkers wherever the comparis
 **Acceptance gates:** specialist routing must improve verified capability or efficiency without unacceptable quality regressions; the shared-base design must demonstrate its actual memory advantage; and any cross-model component must pass compatibility and held-out evaluation. If the evidence does not show a benefit over the simpler shared-model baseline, retain the simpler design.
 
 **Current decision:** treat GPU-aware shared-base specialist activation as the more practical first experiment. Keep ICER as a longer-term research direction. No model training, adapter creation, paid compute, notebook launch or production change is authorised by this proposal; each requires a separate explicit approval.
+
+
+---
+
+## 11. Practical capability roadmap and expanded Jarvis architecture — 2 January 2027
+
+This section records the current engineering assessment of what Jarvis can realistically become, the additional system components proposed, and the recommended development order. It extends the founding vision; it does not replace it.
+
+### 11.1 Realistic target capabilities
+
+With incremental development and independent validation, Jarvis can aim to become substantially more capable than a conventional chatbot. The practical target is a persistent, adaptive, semi-autonomous research and execution system built around an interchangeable model layer.
+
+| Capability | Realistic engineering target |
+|---|---|
+| Reasoning | Multi-step problem solving with explicit checks and verification |
+| Memory | Persistent experiential memory, including the DRMB research proposal |
+| Learning | Retain reusable skills and lessons from verified feedback and experience |
+| Research | Independently gather, compare and summarise evidence with provenance |
+| Tool execution | Use authorised APIs, MCP, GitHub and connected services |
+| Self-correction | Detect errors, retry safely and improve workflows |
+| Specialist intelligence | Task-specific agents and/or adapters |
+| Planning | Decompose complex goals into executable, trackable steps |
+| Multimodal | Process voice, documents and images; investigate video as a later capability |
+| Self-improvement | Propose, test and safely integrate software improvements under controlled approval |
+
+These are development targets, not claims that all capabilities currently exist or have been demonstrated. Their reliability must be measured separately.
+
+### 11.2 Proposed system components to introduce
+
+The following components add explicit system-level functions to the existing Jarvis Engine, memory, model and verification architecture:
+
+- **Capability Registry:** maintain a machine-readable inventory of available capabilities, tool access, model/adaptor requirements, limitations, confidence and validation status. It should distinguish implemented, tested, validated, unavailable and experimental capabilities.
+- **Experiment Engine:** formulate testable hypotheses, propose controlled experiments, manage task sets and configurations, and collect reproducible results. Execution must remain subject to resource and permission controls.
+- **Knowledge Validation Engine:** track provenance, evidence strength, uncertainty, contradictions and freshness; distinguish verified facts from assumptions, hypotheses and outdated information.
+- **Skill Library:** store versioned, reusable workflows with prerequisites, permissions, test cases, known failure modes and validation history—not merely conversational transcripts.
+- **Self-Evaluation Engine:** assess outputs and task outcomes using independent checkers, calibrated confidence and explicit acceptance criteria. The system must not be its own sole authority for declaring success.
+- **Recovery Engine:** manage interrupted work, checkpoints, bounded retries, idempotency, failure diagnosis, resource exhaustion and safe fallback.
+- **Permission and Policy Layer:** enforce least privilege, user approval gates, tool scopes, spending/compute limits, protected resources and auditable actions. Planning or proposing an action must not itself grant permission to execute it.
+- **Long-Term Goal Manager:** persist owner-approved objectives, milestones, dependencies, priorities and progress across sessions; surface blockers and request decisions when scope or authority is unclear.
+
+These components should have clear interfaces and independent tests. Avoid implementing them as one large, tightly coupled agent prompt.
+
+### 11.3 Proposed logical architecture
+
+The system-level flow is:
+
+1. **Jarvis Intelligence and Goal Manager:** interpret the user's objective, maintain goal state and decide what needs to be achieved.
+2. **Reasoning Engine:** analyse, plan, decompose tasks and manage uncertainty.
+3. **Learning Engine:** use DRMB, verified memory and skill acquisition to adapt from experience.
+4. **Execution Engine:** coordinate tools, APIs, MCP, code, browser and specialist agents.
+5. **Knowledge Engine:** research, retrieve evidence, track provenance and validate knowledge.
+6. **Verification, Safety and Recovery:** independently check outcomes, enforce permissions, handle failures and determine whether a task can be accepted.
+7. **Persistent Memory and Validated Experience:** retain approved goals, evidence, corrections, lessons, skills and execution history.
+8. **Replaceable Model and Compute Layer:** expose Dense, MoE or future models through stable interfaces, with CPU/GPU inference and specialist adapters or agents selected according to capability and resource constraints.
+
+This is a logical responsibility map, not a requirement that every responsibility be a separate process or model. Components may initially be implemented as small modules within one service and separated only when evidence justifies it.
+
+### 11.4 Staged feasibility assessment
+
+The stages below describe an ambition and difficulty assessment, not guaranteed delivery dates:
+
+- **Stage 1 — Reliable AI agent (highly achievable):** multi-step task execution, tool use, planning, persistent state, bounded retries and independent verification.
+- **Stage 2 — Adaptive AI system (achievable with focused research):** validated experiential memory, reusable skill learning, feedback-driven workflow adaptation and robust handling of unfamiliar workflows.
+- **Stage 3 — Semi-autonomous research assistant (challenging):** research questions and hypotheses, evidence comparison, experiment design, controlled experiment execution, reproducible evaluation and safe improvement of selected components.
+- **Stage 4 — Broadly general autonomous intelligence (unpredictable):** reliable human-level generality, unrestricted self-improvement and independent scientific discovery. Current engineering methods do not provide a dependable path or timetable for guaranteeing this outcome.
+
+Do not use AGI as a near-term acceptance criterion. Treat it as a long-term research aspiration, not a promised outcome.
+
+### 11.5 Recommended development priority
+
+Do not begin by inventing a new neural architecture or training a larger foundation model. Prioritise the three foundations that make the rest of the system measurable and controllable:
+
+1. **Jarvis Engine:** central orchestration, goal/task state, planning, routing, execution, bounded recovery and permission enforcement.
+2. **Verified Memory:** implement and evaluate DRMB against no-memory and properly configured conventional retrieval baselines, with held-out tasks and safeguards against irrelevant, stale or harmful memories.
+3. **Autonomous Evaluation:** independent outcome checking, experiment management, regression testing and reproducible evidence so Jarvis must demonstrate that its decisions and proposed improvements work.
+
+The Capability Registry, Knowledge Validation Engine, Skill Library, Self-Evaluation Engine, Recovery Engine and Long-Term Goal Manager should be introduced as modular extensions in dependency-aware order. The Permission and Policy Layer is a foundational safety requirement and must be present before enabling consequential autonomous execution.
+
+### 11.6 Intended end state and evidence standard
+
+The realistic engineering end goal is a persistent, adaptive, semi-autonomous AI research and execution system that can independently complete complex digital tasks within granted permissions, learn reusable skills from verified experience, research and validate information, recover from failures, and improve selected software components through controlled testing.
+
+Progress must be demonstrated through reproducible task success, quality, safety, reliability, transfer to unseen tasks, resource use and regression results—not through agent count, parameter count, memory volume or claims of autonomy. Each stage should have explicit entry and exit gates. Failure to meet a gate means improve or narrow the component rather than declaring the stage complete.
+
+The founding principle remains: **build a reliable autonomous system around an interchangeable AI model, rather than treating repeated foundation-model upgrades as the primary route to capability.**
