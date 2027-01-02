@@ -60,3 +60,10 @@ python scripts/train.py sft --config configs/sft_qwen3_32b_qlora.yaml        # D
 uvicorn vincent.serve.app:app_from_env --factory --port 8080                 # standalone API (needs models.yaml, VINCENT_API_KEY)
 ```
 Results and their limits: `docs/RESULTS.md`. Estimates: `docs/GPU_ESTIMATES.md`. Audit: `docs/00_AUDIT_AND_PLAN.md`.
+
+## Jarvis User-Specific Parameter Adaptation (Basis)
+
+Owner direction, 2027-01-02: Jarvis should become user-specific within the same 27B parameter budget. Parameters that are not useful for the owner should be identified, pruned or repurposed, and replaced with useful owner-specific parameters through training, so total size does not grow.
+
+Jarvis should eventually do this itself: observe its own mistakes, corrections, rewards and remarks, decide what to keep, forget or relearn, and update only the useful parts. This is the basis for future work. It is a direction, not yet implemented or validated. Harness, memory (DRMB), checker and verified evaluation come first; no training or parameter change without owner approval and measured tests.
+
