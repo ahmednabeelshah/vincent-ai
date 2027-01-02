@@ -232,3 +232,61 @@ The initial Muse report claimed a **2.48×** hybrid speedup. The subsequent read
 Bridge report #36 contains the Muse validation summary; report #37 contains the detailed audit; report #38 records the owner's corrected interpretation. Preserve all original reports rather than overwriting historical claims.
 
 Future hybrid benchmarks must use the same task population and correctness criteria, disclose prompt/output token counts, include routing/queue/scheduling overhead, define timing boundaries, report per-task CPU/GPU/hybrid timings and failures, and repeat the full end-to-end comparison. Until then, **1.17× is the current fairer reported result, not a general performance guarantee; 2.48× remains partially validated only.**
+
+
+---
+
+## 10. Cross-model capability routing and GPU-aware specialist activation — 2 January 2027
+
+The following two ideas extend the founding architecture. They are **research proposals**, not implemented or validated capabilities. Their purpose is to expand the range of specialist capabilities Jarvis can access while respecting GPU memory and inference constraints.
+
+### 10.1 Inter-Model Conditional Expert Routing (ICER)
+
+**Core idea:** investigate whether Jarvis can conditionally access selected specialist capabilities originating from more than one model, rather than loading and running every complete model for every task.
+
+The Jarvis Engine would first classify the task and identify the capability required. A routing layer would then select an eligible specialist source or component, invoke it through a compatible interface, and pass its result to an independent verifier or integrator.
+
+Important technical distinction:
+- Neural MoE experts are internal components of one compatible MoE architecture and are selected by that model's learned token-level router.
+- Independently pretrained models cannot generally have arbitrary weights connected, mixed or exchanged directly. Their architectures, tensor shapes, tokenisation and learned representation spaces may differ.
+- Cross-model knowledge reuse may require behavioural distillation into an adapter on the chosen shared base, explicit representation/weight alignment, or calling a separate specialist model. These are different approaches with different training, compatibility and memory costs.
+- A larger pool of accessible specialist capabilities does not automatically increase the active parameters used per token or prove greater intelligence.
+
+**Research questions:** Can selected capabilities from different models be made interoperable? Does conditional selection improve task quality or coverage? What are the costs of alignment, distillation, routing and verification? Can the system avoid activating irrelevant or incompatible components?
+
+**Initial boundary:** do not attempt arbitrary cross-model weight concatenation or claim that parameters from unrelated models can simply be connected. Begin with interface-level routing and measurable compatibility tests; investigate alignment or distillation only as a separately approved research phase.
+
+### 10.2 GPU-aware Subagent Parameter Activation
+
+**Core idea:** let Jarvis create task-specialist subagents while sharing a GPU-resident foundation model wherever possible. Instead of loading a full independent model for every subagent, the engine should activate only the required task configuration or lightweight adaptation.
+
+Proposed levels:
+1. **Shared-model role routing:** one resident base model serves sequential specialist roles through different instructions, tool permissions and task context. This is the lowest-complexity baseline.
+2. **Shared base plus specialist adapters:** keep one base model resident and load/select task-specific LoRA adapters when needed. Adapters are parameter deltas, not literal slices of a second model's original weights. They can specialise the shared base, but do not automatically transplant another model's knowledge.
+3. **Compatible MoE expert selection:** where the selected foundation is an MoE model, allow its native router to activate a sparse subset of its experts. Jarvis's task-level router may choose which model or specialist workflow to invoke, but must not be confused with the model's internal token-level expert router.
+4. **Separate specialist models:** use only when a capability cannot be provided adequately by the shared base/adapters and the memory budget permits it. Sequential loading or offloading may be tested; parallel full-model loading is not the default.
+
+**GPU and memory rules:**
+- Prefer one resident base model and serial specialist execution on constrained GPUs such as the A10G 24 GB.
+- Load or switch adapters only when required; measure adapter-switch overhead and memory.
+- Queue requests and cap concurrency. Multiple subagents do not save VRAM if each loads a separate full model; parallel contexts and KV caches can increase memory even when weights are shared.
+- Use CPU workers for orchestration, routing, lightweight tasks and queue management where appropriate; send demanding inference to an available GPU session.
+- Keep the model interface replaceable and preserve safe fallback when GPU capacity or sessions are unavailable.
+- Do not assume that adding MoE experts increases active parameters per token. Sparse MoE generally aims to increase total model capacity while activating only a subset of experts; actual active compute and memory depend on architecture and runtime.
+
+### 10.3 Evaluation plan and acceptance gates
+
+Compare at least these configurations on the same frozen task set and correctness criteria:
+- one shared base model with a single general role;
+- one shared base model serving sequential specialist roles;
+- one shared base with two or three specialist LoRA adapters, if compatible adapters are available;
+- a compatible MoE model using its native routing, if it can run within the available memory;
+- separate specialist full models only as a measured reference where resources permit.
+
+Record per-task correctness and verified completion, routing choice and routing errors, peak GPU VRAM and system RAM, model/adapter cold-load and switch time, TTFT, tokens/sec, end-to-end latency, context/KV-cache use, queue time, retries, failures and quality regressions. Report active-parameter estimates only where the architecture/runtime exposes a defensible measurement; do not infer them from the number of agents or adapters.
+
+Use identical tasks, prompts, decoding limits and checkers wherever the comparison permits. Include tasks that require different strategies, tasks that should remain with the base model, and cases where routing to a specialist would be harmful. Preserve raw logs and configurations.
+
+**Acceptance gates:** specialist routing must improve verified capability or efficiency without unacceptable quality regressions; the shared-base design must demonstrate its actual memory advantage; and any cross-model component must pass compatibility and held-out evaluation. If the evidence does not show a benefit over the simpler shared-model baseline, retain the simpler design.
+
+**Current decision:** treat GPU-aware shared-base specialist activation as the more practical first experiment. Keep ICER as a longer-term research direction. No model training, adapter creation, paid compute, notebook launch or production change is authorised by this proposal; each requires a separate explicit approval.
