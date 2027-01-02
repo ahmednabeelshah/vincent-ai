@@ -32498,7 +32498,7 @@
     "permanent_fingerprints": 2038,
     "reclaimed_interrupted": 0,
     "replications_allowed": 49,
-    "semantic_duplicates_prevented": 7985
+    "semantic_duplicates_prevented": 7991
   },
   "experiments_completed": 2028,
   "experiments_queued": 0,
@@ -32779,18 +32779,17 @@
   "resources": {
     "consecutive_meaningful_cycles": 699,
     "cpu_hours_consumed": 13.34963,
-    "cycles_completed": 998,
+    "cycles_completed": 999,
     "peak_ram_bytes": 875667456,
     "peak_ram_mib": 835.1,
-    "runner_cpu_model": "AMD EPYC 9V45 96-Core Processor",
-    "runner_mem_available_mib": 14732.0,
+    "runner_cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "runner_mem_available_mib": 14880.4,
     "runner_simd_flags": [
       "sse4_2",
       "avx2",
       "fma",
       "avx512f",
-      "avx512_vnni",
-      "avx512_bf16"
+      "avx512_vnni"
     ],
     "runner_visible_cpus": 4,
     "throughput_seeds_per_cpu_min": 12.65
@@ -32806,6 +32805,6 @@
     "paid_compute": false
   },
   "status": "IDLE",
-  "updated_at_utc": "2027-01-02T06:15:45.356660+00:00",
-  "workflow_run_id": "53258870623"
+  "updated_at_utc": "2027-01-02T06:30:59.410380+00:00",
+  "workflow_run_id": "53260414385"
 }
