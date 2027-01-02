@@ -1,0 +1,3 @@
+{"_fixture": "FAKE hand-written fixture item - NOT from the real benchmark", "ID": "2024-I-99", "Problem": "FIXTURE: Find the remainder when 1000 + 7 is divided by 1000.", "Solution": "...", "Answer": "7"}
+{"_fixture": "FAKE hand-written fixture item - NOT from the real benchmark", "ID": "2025-I-98", "Problem": "FIXTURE: Compute 12 * 12.", "Solution": "...", "Answer": "144"}
+{"_fixture": "FAKE hand-written fixture item - NOT from the real benchmark", "ID": "2025-II-97", "Problem": "FIXTURE: Compute 999 - 1.", "Solution": "...", "Answer": "998"}

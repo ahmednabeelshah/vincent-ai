@@ -1,0 +1,38 @@
+name: Vercel release guard (no deployment)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/vercel_release_guard.py'
+      - 'scripts/test_vercel_release_guard.py'
+      - '.github/workflows/vercel-release-guard.yml'
+      - 'vercel.json'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/vercel_release_guard.py'
+      - 'scripts/test_vercel_release_guard.py'
+      - '.github/workflows/vercel-release-guard.yml'
+      - 'vercel.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vincent-vercel-guard-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify automation lock and test guard without network or deployment
+        run: |
+          python -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python -m unittest discover -s scripts -p test_vercel_release_guard.py -v
+      - name: Verify release fingerprint of current checked-out application
+        run: |
+          PYTHONPATH=scripts python -c "from vercel_release_guard import fingerprint; print('Runtime fingerprint:',fingerprint('HEAD'))"

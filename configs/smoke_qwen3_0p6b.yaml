@@ -1,0 +1,8 @@
+# Cheap end-to-end smoke test of the real HF path on Qwen3-0.6B (downloads ~1.2 GB; needs authorisation). Use before any 32B run.
+strict_license: false
+model: {base_model: Qwen/Qwen3-0.6B, spec: Qwen3-0.6B, method: lora, lora_r: 16, lora_alpha: 32, max_len: 1024, micro_batch: 4, grad_ckpt: false, precision: bf16}
+data: data/accepted.jsonl
+out_dir: runs/smoke
+batch_size: 8
+accum: 1
+trainer: {steps: 50, lr: 2.0e-4, warmup: 5, ckpt_every: 25}

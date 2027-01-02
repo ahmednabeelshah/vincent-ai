@@ -1,0 +1,55 @@
+name: Vincent frontier autonomy CI
+on:
+  push:
+    branches: [research/frontier-autonomy-20261223]
+permissions:
+  contents: read
+env:
+  CUDA_VISIBLE_DEVICES: ""
+  OMP_NUM_THREADS: "2"
+  OPENBLAS_NUM_THREADS: "2"
+  VINCENT_CPU_PROFILE: github-public
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: vincent-frontier-pip-${{ runner.os }}-py312-torch211-np226
+      - name: Verify Vercel isolation and install CPU-only deps
+        run: |
+          python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python3 -m venv /tmp/vincent-frontier
+          /tmp/vincent-frontier/bin/pip install --disable-pip-version-check numpy==2.2.6 torch==2.11.0+cpu --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+      - name: Run existing + new contract tests
+        run: |
+          /tmp/vincent-frontier/bin/python -m unittest discover -s tests -p 'test_vincent_autonomy.py' -v
+          /tmp/vincent-frontier/bin/python -m unittest discover -s tests -p 'test_vincent_evolution.py' -v
+          /tmp/vincent-frontier/bin/python -m unittest discover -s tests -p 'test_vincent_native_feedback.py' -v
+          /tmp/vincent-frontier/bin/python -m unittest discover -s tests -p 'test_frontier_autonomy.py' -v
+      - name: Run real dry-run 3-experiment frontier cycle (includes 617M mmap/folding benchmark)
+        run: |
+          /tmp/vincent-frontier/bin/python -m vincent.frontier_autonomy.runner cycle \
+            --state-dir /tmp/frontier_dryrun \
+            --ckpt-dir /tmp/frontier_ckpt \
+            --budget-seconds 420 \
+            --max-experiments 3
+          cat /tmp/frontier_dryrun/DASHBOARD.md
+          cat /tmp/frontier_dryrun/dashboard.json
+          for f in /tmp/frontier_dryrun/results/*.json; do echo "=== $f ==="; cat "$f"; done
+          /tmp/vincent-frontier/bin/python -c "
+          import json
+          d = json.load(open('/tmp/frontier_dryrun/dashboard.json'))
+          assert d['experiments_completed'] >= 3, d
+          assert d['separation']['databricks_calls_made'] == 0
+          assert d['separation']['gpu_used'] is False
+          assert d['hypotheses_generated'] >= 15
+          print('DRYRUN_VERIFIED', d['experiments_completed'], d['hypotheses_accepted'], d['hypotheses_rejected'], d['hypotheses_inconclusive'])
+          "

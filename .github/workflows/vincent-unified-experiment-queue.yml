@@ -1,0 +1,683 @@
+name: Vincent Unified continuous research
+on:
+  push:
+    branches: [research/continuous-evolution-20261219, research/quota-aware-external-coding-20261224, main]
+    paths:
+      - 'scripts/vincent_evolution.py'
+      - 'scripts/vincent_evolution_runner.py'
+      - 'scripts/vincent_native_feedback.py'
+      - 'scripts/vincent_autonomy.py'
+      - 'scripts/vincent_native_v9b.py'
+      - 'vincent/frontier_autonomy/**'
+      - 'tests/test_multi_ai_batch_queue.py'
+      - 'research/batch_examples/**'
+      - 'tests/test_vincent_native_feedback.py'
+      - 'tests/test_vincent_evolution.py'
+      - 'tests/test_vincent_autonomy.py'
+      - 'tests/test_frontier_autonomy.py'
+      - 'tests/test_external_coding_engine.py'
+      - 'tests/test_external_coding_workflow.py'
+      - 'scripts/vincent_native_v9b.py'
+      - '.github/workflows/vincent-native-v9b-cpu.yml'
+      - 'tests/test_vincent_native_v9b_h003_budget.py'
+      - 'vincent/external_coding/**'
+      - 'docs/research_intelligence/DATABRICKS_EXTERNAL_CODING_ENGINE_20261224.md'
+      - 'docs/research_intelligence/DATABRICKS_EXTERNAL_CODING_ACTIVATION_20261224.md'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  repository_dispatch:
+    types: [native_v9b_continue]
+  workflow_call:
+    inputs:
+      external_coding_only:
+        description: "Run only the optional external coding lane; do not execute native research."
+        required: false
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: vincent-unified-continuous-${{ github.ref }}-${{ inputs.external_coding_only }}
+  cancel-in-progress: false
+env:
+  CUDA_VISIBLE_DEVICES: ""
+  OPENBLAS_NUM_THREADS: "2"
+  OMP_NUM_THREADS: "2"
+  VINCENT_CPU_PROFILE: github-public
+jobs:
+  contracts:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: vincent-frontier-pip-${{ runner.os }}-py312-torch211-np226
+      - run: |
+          python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python3 -m venv /tmp/vincent-public
+          /tmp/vincent-public/bin/pip install --disable-pip-version-check numpy==2.2.6 pytest==8.4.2 torch==2.11.0+cpu --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_evolution.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_feedback.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_autonomy.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_frontier_autonomy.py' -v
+          python3 -m unittest discover -s tests -p 'test_multi_ai_batch_queue.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_engine.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_workflow.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_standing.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_function_protocol.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_dynamic.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_inferaft.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_automerge.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_external_coding_recovery.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_continuation.py' -v
+          /tmp/vincent-public/bin/python -m unittest discover -s tests -p 'test_vincent_native_v9b_h003_budget.py' -v
+  external-coding-offline-output:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    outputs:
+      candidate_ready: ${{ steps.gate.outputs.candidate_ready }}
+      base_sha: ${{ steps.gate.outputs.base_sha }}
+      candidate_digest: ${{ steps.gate.outputs.candidate_digest }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exercise production gate and mocked proposal/claim
+        id: gate
+        run: PYTHONPATH=. python3 tests/external_coding_offline_workflow.py propose
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vincent-offline-candidate-${{ github.run_id }}
+          path: |
+            candidate/
+            offline-state/
+          if-no-files-found: error
+  external-coding-offline-admission:
+    if: needs.external-coding-offline-output.result == 'success' && needs.external-coding-offline-output.outputs.candidate_ready == 'true'
+    needs: [external-coding-offline-output]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      test_digest: ${{ steps.cpu.outputs.test_result_sha256 }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: vincent-offline-candidate-${{ github.run_id }}
+      - name: Build production CPU dependency image
+        run: docker build --tag vincent-external-cpu:local --file vincent/external_coding/Dockerfile.cpu vincent/external_coding
+      - name: Run actual gated CPU validation of the transferred mocked candidate
+        id: cpu
+        env:
+          BASE_SHA: ${{ needs.external-coding-offline-output.outputs.base_sha }}
+          EXPECTED_CANDIDATE_DIGEST: ${{ needs.external-coding-offline-output.outputs.candidate_digest }}
+          VINCENT_EXTERNAL_CPU_CONTAINER: vincent-external-cpu:local
+          VINCENT_REQUIRE_OS_SANDBOX: "true"
+        run: PYTHONPATH=. python3 tests/external_coding_offline_workflow.py test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vincent-offline-test-${{ github.run_id }}
+          path: offline-results/
+          if-no-files-found: error
+  external-coding-offline-publish:
+    if: needs.external-coding-offline-admission.result == 'success'
+    needs: [external-coding-offline-output, external-coding-offline-admission]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: vincent-offline-candidate-${{ github.run_id }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: vincent-offline-test-${{ github.run_id }}
+          path: offline-results
+      - name: Publish to isolated local Git remote and reconcile durable receipt
+        env:
+          VINCENT_REQUIRE_OS_SANDBOX: "true"
+          EXPECTED_CANDIDATE_DIGEST: ${{ needs.external-coding-offline-output.outputs.candidate_digest }}
+          EXPECTED_TEST_DIGEST: ${{ needs.external-coding-offline-admission.outputs.test_digest }}
+        run: PYTHONPATH=. python3 tests/external_coding_offline_workflow.py publish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vincent-offline-final-receipt-${{ github.run_id }}
+          path: |
+            offline-published.json
+            offline-state/receipts/
+            offline-state/queue.json
+            offline-state/journal.json
+          if-no-files-found: error
+  external-coding-offline-isolation:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build production CPU isolation image without credentials
+        run: docker build --tag vincent-external-cpu:local --file vincent/external_coding/Dockerfile.cpu vincent/external_coding
+      - name: Run actual sandbox boundary and mocked correction tests
+        env:
+          VINCENT_EXTERNAL_CPU_CONTAINER: vincent-external-cpu:local
+          VINCENT_REQUIRE_OS_SANDBOX: "true"
+        run: |
+          python3 -m unittest discover -s tests -p test_external_coding_isolation.py -v
+          python3 -m unittest discover -s tests -p test_external_coding_function_protocol.py -v
+          python3 -m unittest discover -s tests -p test_external_coding_dynamic.py -v
+          PYTHONPATH=tests:. python3 -m unittest test_external_coding_engine.ComprehensiveRepairRegression.test_cpu_failure_then_successful_correction_same_authorization -v
+  external-coding-offline-receipt:
+    if: always() && github.event_name == 'pull_request'
+    needs: [external-coding-offline-output, external-coding-offline-admission, external-coding-offline-publish, external-coding-offline-isolation]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - name: Reject silent downstream skips
+        env:
+          GATE: ${{ needs.external-coding-offline-output.result }}
+          ADMISSION: ${{ needs.external-coding-offline-admission.result }}
+          ISOLATION: ${{ needs.external-coding-offline-isolation.result }}
+          PUBLICATION: ${{ needs.external-coding-offline-publish.result }}
+        run: test "$GATE" = success && test "$ADMISSION" = success && test "$ISOLATION" = success && test "$PUBLICATION" = success
+  inferaft-live-verification:
+    if: github.event_name == 'pull_request' && github.head_ref == 'research/inferaft-integration-20261224' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Build credential-free CPU sandbox image
+        run: docker build --tag vincent-external-cpu:local --file vincent/external_coding/Dockerfile.cpu vincent/external_coding
+      - name: Verify live Inferaft auth, capabilities, and isolated coding task
+        env:
+          INFERAFT_API_KEY: ${{ secrets.INFERAFT_API_KEY }}
+          VINCENT_EXTERNAL_CPU_CONTAINER: vincent-external-cpu:local
+          VINCENT_REQUIRE_OS_SANDBOX: "true"
+          INFERAFT_VERIFY_OUTPUT: inferaft-verify-receipt.json
+        run: PYTHONPATH=. python3 scripts/verify_inferaft_integration.py
+      - name: Upload sanitized live verification receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: inferaft-live-verification-${{ github.run_id }}
+          path: inferaft-verify-receipt.json
+          if-no-files-found: ignore
+          retention-days: 7
+  external-coding-claim:
+    # Owner consent and unverified-pricing acceptance are task-scoped in the state queue
+    # and revalidated by worker.claim (exact task ID, cost_risk_accepted, one live cycle).
+    # This permits the existing controller push to start the explicitly authorized one-shot task.
+    if: always() && (needs.contracts.result == 'success' || needs.contracts.result == 'skipped') && github.ref == 'refs/heads/main' && github.event_name != 'repository_dispatch' && (inputs.external_coding_only == true || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
+    needs: [contracts]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    outputs:
+      claimed: ${{ steps.persist.outputs.claimed }}
+      task_id: ${{ steps.claim.outputs.task_id }}
+      target_branch: ${{ steps.claim.outputs.target_branch }}
+      target_ref: ${{ steps.claim.outputs.target_ref }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: research/vincent-external-coding-state
+          path: external-state
+          token: ${{ github.token }}
+          persist-credentials: true
+          lfs: false
+          submodules: false
+      - name: Claim one public coding task with a recoverable lease
+        id: claim
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: python3 -m vincent.external_coding.worker claim --state-dir external-state --run-id "$GITHUB_RUN_ID" --lease-seconds 3600
+      - name: Persist task lease (state branch only)
+        id: persist
+        env:
+          CLAIMED: ${{ steps.claim.outputs.claimed }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: |
+          EFFECTIVE_CLAIMED="$CLAIMED"
+          git -C external-state config user.name "Vincent External Coding Engine"
+          git -C external-state config user.email "vincent-ai@users.noreply.github.com"
+          git -C external-state add queue.json journal.json
+          if [ -f external-state/DASHBOARD.md ]; then git -C external-state add DASHBOARD.md; fi
+          if [ -d external-state/receipts ]; then git -C external-state add receipts; fi
+          if ! git -C external-state diff --cached --quiet; then
+            git -C external-state commit -m "Claim external coding task"
+            if ! git -C external-state push origin HEAD:research/vincent-external-coding-state; then
+              # Concurrent claim race: if another run won the lease, yield cleanly instead of failing the unified cycle.
+              git -C external-state fetch origin research/vincent-external-coding-state
+              echo "Concurrent claim push race detected; yielding to winning run."
+              EFFECTIVE_CLAIMED="false"
+            fi
+          fi
+          echo "claimed=$EFFECTIVE_CLAIMED" >> "$GITHUB_OUTPUT"
+
+  external-coding-propose:
+    if: always() && needs.external-coding-claim.result == 'success' && needs.external-coding-claim.outputs.claimed == 'true'
+    needs: [external-coding-claim]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      candidate_ready: ${{ steps.candidate-ready.outputs.candidate_ready }}
+      base_sha: ${{ steps.candidate-ready.outputs.base_sha }}
+      candidate_digest: ${{ steps.candidate-ready.outputs.candidate_digest }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.external-coding-claim.outputs.target_ref }}
+          path: target
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: research/vincent-external-coding-state
+          path: external-state
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Check verified-free provider secret presence without revealing values
+        id: databricks-auth
+        env:
+          INFERAFT_API_KEY: ${{ secrets.INFERAFT_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          mkdir -p candidate
+          if [ -n "$INFERAFT_API_KEY" ] || [ -n "$OPENROUTER_API_KEY" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Record missing credential as a hold
+        if: steps.databricks-auth.outputs.available != 'true'
+        run: python3 -m vincent.external_coding.worker failure --output candidate/failure.json --code AUTH_OR_PERMISSION --message "No verified-free external coding provider secret is configured"
+      - name: Run Inferaft-primary reasoning, coding and independent review
+        id: propose
+        if: steps.databricks-auth.outputs.available == 'true'
+        env:
+          TASK_ID: ${{ needs.external-coding-claim.outputs.task_id }}
+          INFERAFT_API_KEY: ${{ secrets.INFERAFT_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          VINCENT_SHARED_QUOTA_ENABLED: ${{ vars.VINCENT_SHARED_QUOTA_ENABLED }}
+          GITHUB_TOKEN: ${{ vars.VINCENT_SHARED_QUOTA_ENABLED == 'true' && github.token || '' }}
+        run: |
+          python3 -m vincent.external_coding.worker propose \
+            --repo target --state-dir external-state \
+            --task-id "$TASK_ID" --output-dir candidate \
+            --cycle-seconds 450 --failure-output candidate/failure.json
+      - name: Flush quota ledger to candidate artifact even on cancellation
+        if: always()
+        run: |
+          mkdir -p candidate
+          if [ ! -f candidate/inferaft-quota.json ] && [ -f external-state/inferaft-quota.json ]; then
+            cp external-state/inferaft-quota.json candidate/inferaft-quota.json
+          fi
+      - name: Verify candidate files and publish explicit test gate outputs
+        id: candidate-ready
+        if: always()
+        env:
+          EXPECTED_TASK_ID: ${{ needs.external-coding-claim.outputs.task_id }}
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          metadata_path = Path("candidate/candidate.json")
+          patch_path = Path("candidate/candidate.patch")
+          ready = False
+          base_sha = ""
+          candidate_digest = ""
+          if metadata_path.is_file() and patch_path.is_file() and not Path("candidate/failure.json").exists():
+              try:
+                  metadata_bytes = metadata_path.read_bytes()
+                  metadata = json.loads(metadata_bytes)
+                  patch = patch_path.read_bytes()
+                  ready = (
+                      metadata.get("status") == "AWAITING_ISOLATED_TEST"
+                      and metadata.get("review_verdict") == "PASS"
+                      and metadata.get("task_id") == os.environ["EXPECTED_TASK_ID"]
+                      and bool(metadata.get("fingerprint"))
+                      and isinstance(metadata.get("base_sha"), str)
+                      and bool(re.fullmatch(r"[0-9a-f]{40}", metadata["base_sha"]))
+                      and bool(metadata.get("changed_paths"))
+                      and hashlib.sha256(patch).hexdigest() == metadata.get("patch_sha256")
+                  )
+                  if ready:
+                      base_sha = metadata["base_sha"]
+                      candidate_digest = hashlib.sha256(metadata_bytes + b"\0" + patch).hexdigest()
+              except (OSError, ValueError, TypeError, AttributeError):
+                  ready = False
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"candidate_ready={str(ready).lower()}\n")
+              output.write(f"base_sha={base_sha}\n")
+              output.write(f"candidate_digest={candidate_digest}\n")
+          if not ready:
+              print("No complete reviewed candidate artifact; isolated CPU test remains gated.")
+          PY
+      - name: Upload sanitized candidate artifact (no prompt or reasoning transcript)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vincent-external-candidate-${{ github.run_id }}
+          path: candidate/
+          if-no-files-found: ignore
+          retention-days: 2
+
+  external-coding-test:
+    if: always() && needs.external-coding-propose.result == 'success' && needs.external-coding-propose.outputs.candidate_ready == 'true'
+    needs: [external-coding-claim, external-coding-propose]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      test_digest: ${{ steps.cpu.outputs.test_result_sha256 }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.external-coding-propose.outputs.base_sha }}
+          path: target
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: research/vincent-external-coding-state
+          path: external-state
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Build credential-free pinned CPU dependency image
+        run: docker build --tag vincent-external-cpu:local --file vincent/external_coding/Dockerfile.cpu vincent/external_coding
+      - uses: actions/download-artifact@v4
+        with:
+          name: vincent-external-candidate-${{ github.run_id }}
+          path: candidate
+      - name: Apply and test candidate in a credential-free CPU sandbox
+        id: cpu
+        env:
+          VINCENT_EXTERNAL_CPU_CONTAINER: vincent-external-cpu:local
+          VINCENT_REQUIRE_OS_SANDBOX: "true"
+          EXPECTED_CANDIDATE_DIGEST: ${{ needs.external-coding-propose.outputs.candidate_digest }}
+        run: python3 -m vincent.external_coding.worker test --repo target --state-dir external-state --candidate-dir candidate --output-dir test-results
+      - name: Upload CPU test and benchmark receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vincent-external-test-${{ github.run_id }}
+          path: test-results/test-result.json
+          if-no-files-found: ignore
+          retention-days: 2
+
+  external-coding-publish:
+    if: always() && needs.external-coding-claim.result == 'success' && needs.external-coding-claim.outputs.claimed == 'true'
+    needs: [external-coding-claim, external-coding-propose, external-coding-test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.external-coding-propose.outputs.base_sha || 'main' }}
+          path: target
+          persist-credentials: true
+          lfs: false
+          submodules: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: research/vincent-external-coding-state
+          path: external-state
+          token: ${{ github.token }}
+          persist-credentials: true
+          lfs: false
+          submodules: false
+      - name: Download candidate receipt
+        if: always()
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: vincent-external-candidate-${{ github.run_id }}
+          path: candidate
+      - name: Download isolated test receipt
+        if: needs.external-coding-test.result != 'skipped'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: vincent-external-test-${{ github.run_id }}
+          path: test-results
+      - name: Publish only an independently tested candidate branch
+        id: publish
+        if: always()
+        continue-on-error: true
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          TEST_JOB_RESULT: ${{ needs.external-coding-test.result }}
+          EXPECTED_CANDIDATE_DIGEST: ${{ needs.external-coding-propose.outputs.candidate_digest }}
+          EXPECTED_TEST_DIGEST: ${{ needs.external-coding-test.outputs.test_digest }}
+          VINCENT_REQUIRE_OS_SANDBOX: "true"
+        run: |
+          mkdir -p test-results
+          if [ "$TEST_JOB_RESULT" = success ] && [ -f test-results/test-result.json ] && python3 -c "import json; raise SystemExit(0 if json.load(open('test-results/test-result.json')).get('passed') else 1)"; then
+            python3 -m vincent.external_coding.worker commit --repo target --candidate-dir candidate --test-result test-results/test-result.json --output published.json
+          else
+            printf '{"status":"NOT_PUBLISHED"}\n' > published.json
+          fi
+      - name: Auto-merge verified low-risk improvement to main when all gates pass
+        id: automerge
+        if: always()
+        continue-on-error: true
+        env:
+          VINCENT_REQUIRE_OS_SANDBOX: "true"
+        run: |
+          if [ -f published.json ] && python3 -c "import json; raise SystemExit(0 if json.load(open('published.json')).get('status') == 'TESTED_CANDIDATE_PUSHED' else 1)"; then
+            python3 -m vincent.external_coding.worker automerge --repo target --state-dir external-state --candidate-dir candidate --test-result test-results/test-result.json --published published.json --output auto-merge.json
+          else
+            printf '{"status":"NOT_ELIGIBLE","reasons":["CANDIDATE_NOT_PUBLISHED"]}\n' > auto-merge.json
+          fi
+      - name: Monitor auto-merge commits on main and roll back regressions
+        if: always()
+        continue-on-error: true
+        run: python3 -m vincent.external_coding.worker monitor --repo target --state-dir external-state
+      - name: Persist result, failure feedback and lease release on separate state branch
+        if: always()
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          TASK_ID: ${{ needs.external-coding-claim.outputs.task_id }}
+          EXPECTED_CANDIDATE_DIGEST: ${{ needs.external-coding-propose.outputs.candidate_digest }}
+          EXPECTED_TEST_DIGEST: ${{ needs.external-coding-test.outputs.test_digest }}
+        run: |
+          if [ -f candidate/candidate.json ] && [ ! -f test-results/test-result.json ] && [ ! -f candidate/failure.json ]; then
+            python3 -m vincent.external_coding.worker failure --output candidate/failure.json --code CPU_RECEIPT_MISSING --message "Reviewed candidate did not produce a CPU test receipt"
+          fi
+          python3 -m vincent.external_coding.worker record \
+            --state-dir external-state --task-id "$TASK_ID" --run-id "$GITHUB_RUN_ID" \
+            --candidate-dir candidate --test-result test-results/test-result.json \
+            --published published.json --auto-merge-result auto-merge.json --failure candidate/failure.json
+          git -C external-state config user.name "Vincent External Coding Engine"
+          git -C external-state config user.email "vincent-ai@users.noreply.github.com"
+          git -C external-state add queue.json journal.json receipts
+          if [ -f external-state/DASHBOARD.md ]; then git -C external-state add DASHBOARD.md; fi
+          if [ -f external-state/inferaft-quota.json ]; then git -C external-state add inferaft-quota.json; fi
+          if [ -d external-state/pending ]; then git -C external-state add pending; fi
+          if ! git -C external-state diff --cached --quiet; then
+            git -C external-state commit -m "Record external coding cycle receipt"
+            git -C external-state push origin HEAD:research/vincent-external-coding-state
+          fi
+      - name: Surface incomplete or rejected execution after persisting receipt
+        if: always()
+        env:
+          PROPOSAL_RESULT: ${{ needs.external-coding-propose.result }}
+          TEST_RESULT: ${{ needs.external-coding-test.result }}
+        run: |
+          test "$PROPOSAL_RESULT" = success
+          test "$TEST_RESULT" = success
+          python3 -c "import json; assert json.load(open('published.json'))['status'] == 'TESTED_CANDIDATE_PUSHED'"
+
+  native-continuation-admission:
+    if: github.event_name == 'repository_dispatch' && github.event.action == 'native_v9b_continue'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    outputs:
+      continue: ${{ steps.gate.outputs.continue }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Validate the preceding native stage receipt
+        id: gate
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PARENT_RUN_ID: ${{ github.event.client_payload.parent_run_id }}
+        run: python3 scripts/vincent_native_v9b_continuation.py admit --parent-run-id "$PARENT_RUN_ID"
+
+  cycle:
+    if: always() && github.ref == 'refs/heads/main' && inputs.external_coding_only != true && (github.event_name == 'workflow_dispatch' || needs.contracts.result == 'success' || (github.event_name == 'repository_dispatch' && github.event.action == 'native_v9b_continue' && needs.native-continuation-admission.outputs.continue == 'true'))
+    needs: [contracts, native-continuation-admission]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Check evidence-based legacy campaign gate
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        id: legacy_gate
+        run: python3 -m scripts.vincent_autonomy --legacy-proxy-gate
+      - name: Run public multi-AI batch screen on existing research cadence
+        if: github.event_name == 'workflow_dispatch' && steps.legacy_gate.outputs.state != 'OWNER_PAUSED' && steps.legacy_gate.outputs.state != 'EVIDENCE_HOLD' && vars.VINCENT_BATCH_FREE_ATTESTATION == 'VERIFIED_FREE_PUBLIC_CPU'
+        timeout-minutes: 2
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VINCENT_BATCH_FREE_ATTESTATION: ${{ vars.VINCENT_BATCH_FREE_ATTESTATION }}
+        run: python3 -m vincent.frontier_autonomy.batch_queue cycle
+      - name: Prepare public CPU environment
+        if: steps.legacy_gate.outputs.allowed == 'true'
+        run: |
+          python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python3 -m venv /tmp/vincent-public
+          /tmp/vincent-public/bin/pip install --disable-pip-version-check numpy==2.2.6
+      - name: Run bounded adaptive neural campaign, save every completed trial
+        if: steps.legacy_gate.outputs.allowed == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: /tmp/vincent-public/bin/python -m scripts.vincent_evolution_runner
+      - name: Restore frontier pip cache
+        if: steps.legacy_gate.outputs.state != 'OWNER_PAUSED' && steps.legacy_gate.outputs.state != 'EVIDENCE_HOLD'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: vincent-frontier-pip-${{ runner.os }}-py312-torch211-np226
+      - name: Restore resumable frontier checkpoints
+        if: steps.legacy_gate.outputs.state != 'OWNER_PAUSED' && steps.legacy_gate.outputs.state != 'EVIDENCE_HOLD'
+        uses: actions/cache/restore@v4
+        with:
+          path: ckpt_frontier
+          key: vincent-frontier-ckpt-${{ github.run_id }}
+          restore-keys: |
+            vincent-frontier-ckpt-
+      - name: Prepare frontier GitHub CPU environment
+        if: steps.legacy_gate.outputs.state != 'OWNER_PAUSED' && steps.legacy_gate.outputs.state != 'EVIDENCE_HOLD'
+        run: |
+          python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+          python3 -m venv /tmp/vincent-frontier
+          /tmp/vincent-frontier/bin/pip install --disable-pip-version-check numpy==2.2.6 pytest==8.4.2 torch==2.11.0+cpu --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+          mkdir -p ckpt_frontier
+      - name: Run bounded frontier autonomous research cycle (GitHub CPU only)
+        if: steps.legacy_gate.outputs.state != 'OWNER_PAUSED' && steps.legacy_gate.outputs.state != 'EVIDENCE_HOLD'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          /tmp/vincent-frontier/bin/python -m vincent.frontier_autonomy.runner cycle \
+            --ckpt-dir ckpt_frontier \
+            --budget-seconds 480 \
+            --max-experiments 3 \
+            --allow-arxiv \
+            --post-receipt
+      - name: Save resumable frontier checkpoints
+        if: always() && steps.legacy_gate.outputs.state != 'OWNER_PAUSED' && steps.legacy_gate.outputs.state != 'EVIDENCE_HOLD'
+        uses: actions/cache/save@v4
+        with:
+          path: ckpt_frontier
+          key: vincent-frontier-ckpt-${{ github.run_id }}
+      - name: Sync public native numerical feedback
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -m scripts.vincent_native_feedback

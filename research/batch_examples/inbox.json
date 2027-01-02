@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "plans": [
+    {
+      "author": "chatgpt",
+      "kernel": "affine_fold",
+      "width": 4,
+      "seed_start": 0,
+      "seed_count": 6000
+    },
+    {
+      "author": "chatgpt",
+      "kernel": "affine_fold",
+      "width": 8,
+      "seed_start": 0,
+      "seed_count": 6000
+    },
+    {
+      "author": "chatgpt",
+      "kernel": "affine_fold",
+      "width": 16,
+      "seed_start": 0,
+      "seed_count": 6000
+    },
+    {
+      "author": "chatgpt",
+      "kernel": "affine_fold",
+      "width": 32,
+      "seed_start": 0,
+      "seed_count": 6000
+    },
+    {
+      "author": "chatgpt",
+      "kernel": "int8_projection",
+      "width": 4,
+      "seed_start": 0,
+      "seed_count": 6000
+    },
+    {
+      "author": "chatgpt",
+      "kernel": "int8_projection",
+      "width": 8,
+      "seed_start": 0,
+      "seed_count": 6000
+    },
+    {
+      "author": "chatgpt",
+      "kernel": "int8_projection",
+      "width": 16,
+      "seed_start": 0,
+      "seed_count": 6000
+    },
+    {
+      "author": "chatgpt",
+      "kernel": "int8_projection",
+      "width": 32,
+      "seed_start": 0,
+      "seed_count": 6000
+    },
+    {
+      "author": "chatgpt",
+      "kernel": "gradient_accumulation",
+      "width": 4,
+      "seed_start": 0,
+      "seed_count": 6000
+    },
+    {
+      "author": "chatgpt",
+      "kernel": "gradient_accumulation",
+      "width": 8,
+      "seed_start": 0,
+      "seed_count": 6000
+    },
+    {
+      "author": "chatgpt",
+      "kernel": "gradient_accumulation",
+      "width": 16,
+      "seed_start": 0,
+      "seed_count": 6000
+    },
+    {
+      "author": "chatgpt",
+      "kernel": "gradient_accumulation",
+      "width": 32,
+      "seed_start": 0,
+      "seed_count": 6000
+    },
+    {
+      "author": "chatgpt",
+      "kernel": "reasoning_dp",
+      "width": 4,
+      "seed_start": 0,
+      "seed_count": 6000
+    },
+    {
+      "author": "chatgpt",
+      "kernel": "reasoning_dp",
+      "width": 8,
+      "seed_start": 0,
+      "seed_count": 6000
+    },
+    {
+      "author": "chatgpt",
+      "kernel": "reasoning_dp",
+      "width": 16,
+      "seed_start": 0,
+      "seed_count": 6000
+    },
+    {
+      "author": "chatgpt",
+      "kernel": "reasoning_dp",
+      "width": 32,
+      "seed_start": 0,
+      "seed_count": 6000
+    },
+    {
+      "author": "chatgpt",
+      "kernel": "continual_replay",
+      "width": 4,
+      "seed_start": 0,
+      "seed_count": 6000
+    },
+    {
+      "author": "chatgpt",
+      "kernel": "continual_replay",
+      "width": 8,
+      "seed_start": 0,
+      "seed_count": 6000
+    },
+    {
+      "author": "chatgpt",
+      "kernel": "continual_replay",
+      "width": 16,
+      "seed_start": 0,
+      "seed_count": 6000
+    },
+    {
+      "author": "chatgpt",
+      "kernel": "continual_replay",
+      "width": 32,
+      "seed_start": 0,
+      "seed_count": 6000
+    }
+  ]
+}

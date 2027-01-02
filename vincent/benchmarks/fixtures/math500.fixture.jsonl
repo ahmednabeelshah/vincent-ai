@@ -1,0 +1,3 @@
+{"_fixture": "FAKE hand-written fixture item - NOT from the real benchmark", "problem": "FIXTURE: Compute $\\frac{1}{2} + \\frac{1}{4}$.", "solution": "...", "answer": "\\frac{3}{4}", "subject": "Prealgebra", "level": 1, "unique_id": "fixture/prealgebra/1.json"}
+{"_fixture": "FAKE hand-written fixture item - NOT from the real benchmark", "problem": "FIXTURE: Simplify $\\sqrt{8}$.", "solution": "...", "answer": "2\\sqrt{2}", "subject": "Algebra", "level": 2, "unique_id": "fixture/algebra/2.json"}
+{"_fixture": "FAKE hand-written fixture item - NOT from the real benchmark", "problem": "FIXTURE: What is $3 \\cdot 4$?", "solution": "...", "answer": "12", "subject": "Prealgebra", "level": 1, "unique_id": "fixture/prealgebra/3.json"}

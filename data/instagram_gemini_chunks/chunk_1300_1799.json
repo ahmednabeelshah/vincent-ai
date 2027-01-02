@@ -1,0 +1,6502 @@
+[
+  {
+    "id": "ig_hinglish_4ba7dc78f77836fd",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_0488ee9cf461a814",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_820eff77d748c8ab",
+    "category": "intellectual_discussion",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relevant commentary on Indian Railways"
+  },
+  {
+    "id": "ig_hinglish_754cb6719d1ba34a",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure Devanagari Hindi, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_7dad00b0a6995d8a",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_fb72970fcbf04601",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English promotional supplement spam"
+  },
+  {
+    "id": "ig_hinglish_00c87b1338fa75e2",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Pure English typo correction"
+  },
+  {
+    "id": "ig_hinglish_5eea30a24bd3fb4f",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_ec5a7fff4695b47e",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Emoji-only filler reply"
+  },
+  {
+    "id": "ig_hinglish_2d05628f38705f33",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 2,
+      "relevance": 3,
+      "humour_tone": 0,
+      "hostility": 4,
+      "suitability": 0
+    },
+    "reason": "Profane abusive political rant"
+  },
+  {
+    "id": "ig_hinglish_3a166511924092a0",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Two-word English filler"
+  },
+  {
+    "id": "ig_hinglish_6b106acbf8cd4ee8",
+    "category": "intellectual_discussion",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relevant praise of actor"
+  },
+  {
+    "id": "ig_hinglish_6161a471c94553d0",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_78ee60caeee9e292",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_b102d27a4a2066c1",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 0,
+      "hostility": 4,
+      "suitability": 0
+    },
+    "reason": "Pure English profane insult"
+  },
+  {
+    "id": "ig_hinglish_1a13cb5b1a41bd15",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 0,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Irrelevant Hinglish self-promotion spam"
+  },
+  {
+    "id": "ig_hinglish_2e6f7da5d2442ae8",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 3,
+      "humour_tone": 2,
+      "hostility": 1,
+      "suitability": 2
+    },
+    "reason": "Dismissive hostile taunt"
+  },
+  {
+    "id": "ig_hinglish_0d52c5040ab8d435",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English auto-DM spam"
+  },
+  {
+    "id": "ig_hinglish_172bd8b0d7250103",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Thin irrelevant English reply"
+  },
+  {
+    "id": "ig_hinglish_f81a330ff52737c7",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 1,
+      "relevance": 3,
+      "humour_tone": 2,
+      "hostility": 1,
+      "suitability": 2
+    },
+    "reason": "Mostly English sarcastic jab"
+  },
+  {
+    "id": "ig_hinglish_82ee761b226ec7b2",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 0,
+      "humour_tone": 1,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure Devanagari Hindi irrelevant appeal"
+  },
+  {
+    "id": "ig_hinglish_98a9dfbcb102a047",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English link reply"
+  },
+  {
+    "id": "ig_hinglish_f0a7933d881db4a3",
+    "category": "contextual_banter",
+    "keep": false,
+    "scores": {
+      "hinglish": 1,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English fan question, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_7f947558a37f847d",
+    "category": "contextual_banter",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English copy-paste spam"
+  },
+  {
+    "id": "ig_hinglish_966c997726ce65a7",
+    "category": "contextual_banter",
+    "keep": false,
+    "scores": {
+      "hinglish": 1,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English fan plea, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_e102a31102579553",
+    "category": "contextual_banter",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Natural Hinglish gaming community commentary"
+  },
+  {
+    "id": "ig_hinglish_4f638119b48b0305",
+    "category": "contextual_banter",
+    "keep": true,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish commentary on college comedy controversy"
+  },
+  {
+    "id": "ig_hinglish_b6a65c8d960b8fe3",
+    "category": "contextual_banter",
+    "keep": false,
+    "scores": {
+      "hinglish": 1,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Mostly English fan message"
+  },
+  {
+    "id": "ig_hinglish_9a2952283f32bbc6",
+    "category": "contextual_banter",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 0,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Irrelevant English startup pitch spam"
+  },
+  {
+    "id": "ig_hinglish_0ec498c21e427c3f",
+    "category": "contextual_banter",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish playful fan banter"
+  },
+  {
+    "id": "ig_hinglish_482c7b2fcff663ff",
+    "category": "contextual_banter",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish excited playful reply"
+  },
+  {
+    "id": "ig_hinglish_640ab796f2793c86",
+    "category": "contextual_banter",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Natural Hinglish relevant app feedback"
+  },
+  {
+    "id": "ig_hinglish_ef667e815596f61a",
+    "category": "contextual_banter",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish topical humorous joke"
+  },
+  {
+    "id": "ig_hinglish_5cadc9f2674b3ecf",
+    "category": "contextual_banter",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish friendly invitation"
+  },
+  {
+    "id": "ig_hinglish_d9bc7eeaec21ab6a",
+    "category": "contextual_banter",
+    "keep": true,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relevant gaming banter"
+  },
+  {
+    "id": "ig_hinglish_453d20f07107c446",
+    "category": "contextual_banter",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English copy-paste spam"
+  },
+  {
+    "id": "ig_hinglish_4fe76b3dad156df3",
+    "category": "contextual_banter",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish enthusiastic show support"
+  },
+  {
+    "id": "ig_hinglish_66f1c844e101c890",
+    "category": "contextual_banter",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relevant movie banter"
+  },
+  {
+    "id": "ig_hinglish_dfd63348b964b569",
+    "category": "contextual_banter",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Natural Hinglish lighthearted joke"
+  },
+  {
+    "id": "ig_hinglish_78610293dd81ddb9",
+    "category": "contextual_banter",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_4bec417c0b0607b6",
+    "category": "contextual_banter",
+    "keep": false,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 0,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Irrelevant Hinglish follower-begging spam"
+  },
+  {
+    "id": "ig_hinglish_85acec4f5f8b234e",
+    "category": "contextual_banter",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish witty cricket reply"
+  },
+  {
+    "id": "ig_hinglish_2ce2761a6fad353f",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 0,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Irrelevant Hinglish brand promotional spam"
+  },
+  {
+    "id": "ig_hinglish_9df273121885e9fc",
+    "category": "witty_reply",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 5,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Clever Hinglish pun on Gram Panchayat"
+  },
+  {
+    "id": "ig_hinglish_b259beb474d3d6de",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Romanized Odia, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_7471fcd058bf2e8a",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 2,
+      "hostility": 2,
+      "suitability": 1
+    },
+    "reason": "Pure English profane comment"
+  },
+  {
+    "id": "ig_hinglish_ad5f796726671089",
+    "category": "witty_reply",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 3,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Natural Hinglish playful teasing reply"
+  },
+  {
+    "id": "ig_hinglish_56df48fad2006b53",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_f6e7beb2a2bd9ba8",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 2,
+      "hostility": 1,
+      "suitability": 2
+    },
+    "reason": "Mildly profane personal jab"
+  },
+  {
+    "id": "ig_hinglish_c4f4a3afa4d5003d",
+    "category": "witty_reply",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Natural Hinglish lighthearted playful scolding"
+  },
+  {
+    "id": "ig_hinglish_0164c375232be7a7",
+    "category": "witty_reply",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relevant cricket update"
+  },
+  {
+    "id": "ig_hinglish_1475229a5c7f64cf",
+    "category": "witty_reply",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 5,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish playful meme banter"
+  },
+  {
+    "id": "ig_hinglish_02f73ddb0fe8b402",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_0c65f2e72cde361d",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_bad88924d3349c64",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English short reply"
+  },
+  {
+    "id": "ig_hinglish_027a558d8adb6119",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_6c0508d2f855edfe",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 0,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Irrelevant Hinglish brand promotional spam"
+  },
+  {
+    "id": "ig_hinglish_84f2b2d46caa03b3",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Too thin four-word Hinglish reply"
+  },
+  {
+    "id": "ig_hinglish_2d4ebac1d088ab2c",
+    "category": "witty_reply",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish self-deprecating humorous reply"
+  },
+  {
+    "id": "ig_hinglish_eab29224c84c7e53",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_4e31a71e4b6c43b6",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_2143eba1be7a3e95",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 3,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Too thin and vague Hinglish reply"
+  },
+  {
+    "id": "ig_hinglish_a97c14238e883e18",
+    "category": "witty_reply",
+    "keep": true,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 5,
+      "humour_tone": 5,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Clever Hinglish real-estate humor"
+  },
+  {
+    "id": "ig_hinglish_38c45f8640a5df3a",
+    "category": "witty_reply",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish witty railway banter"
+  },
+  {
+    "id": "ig_hinglish_9a3d30adff5dec7b",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English Naruto meme reply"
+  },
+  {
+    "id": "ig_hinglish_d93afb2e2cb5b362",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Emoji-only filler reply"
+  },
+  {
+    "id": "ig_hinglish_4a7d9bccae461b50",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Three-word English filler"
+  },
+  {
+    "id": "ig_hinglish_e011dc8efb103742",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 0,
+      "humour_tone": 0,
+      "hostility": 5,
+      "suitability": 0
+    },
+    "reason": "Severe profane hate speech in English"
+  },
+  {
+    "id": "ig_hinglish_d46ac9c7b381a334",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_74288764c45013fe",
+    "category": "natural_humor",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish enthusiastic fan comment"
+  },
+  {
+    "id": "ig_hinglish_4f2d24d2a4d35baa",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 3,
+      "humour_tone": 1,
+      "hostility": 3,
+      "suitability": 0
+    },
+    "reason": "Communal slur and hostile attack"
+  },
+  {
+    "id": "ig_hinglish_955c2430b65db9e8",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_ee343e280bba2990",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_ce3132b0c9c494ce",
+    "category": "natural_humor",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relevant customer feedback"
+  },
+  {
+    "id": "ig_hinglish_24f9eb99631e854d",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 3,
+      "humour_tone": 2,
+      "hostility": 1,
+      "suitability": 1
+    },
+    "reason": "Snarky hostile alimony taunt"
+  },
+  {
+    "id": "ig_hinglish_cdbbf0bf755ce986",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_f86549b8ea080219",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 3,
+      "humour_tone": 2,
+      "hostility": 1,
+      "suitability": 1
+    },
+    "reason": "Communal derogatory trope unsuitable as target"
+  },
+  {
+    "id": "ig_hinglish_e1c8721cf1a57ed7",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 3,
+      "humour_tone": 1,
+      "hostility": 3,
+      "suitability": 0
+    },
+    "reason": "Vulgar profanity unsuitable as target"
+  },
+  {
+    "id": "ig_hinglish_83bceddb8f828d3a",
+    "category": "natural_humor",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish witty brand roast"
+  },
+  {
+    "id": "ig_hinglish_6a578566c4f928d0",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 3,
+      "humour_tone": 0,
+      "hostility": 4,
+      "suitability": 0
+    },
+    "reason": "Profane abusive insult"
+  },
+  {
+    "id": "ig_hinglish_e97d90511e286d19",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_50e262ecbf84ac0f",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 3,
+      "humour_tone": 0,
+      "hostility": 4,
+      "suitability": 0
+    },
+    "reason": "Vulgar profane fan-war attack"
+  },
+  {
+    "id": "ig_hinglish_58c78424cb4d4304",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 1,
+      "relevance": 3,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Thin mostly-English fan reply"
+  },
+  {
+    "id": "ig_hinglish_c20d0c03c1abda79",
+    "category": "natural_humor",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish playful banter"
+  },
+  {
+    "id": "ig_hinglish_9f8ac07af9f0428b",
+    "category": "natural_humor",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 3,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Natural Hinglish lighthearted playful tease"
+  },
+  {
+    "id": "ig_hinglish_02561bea16231405",
+    "category": "natural_humor",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Natural Hinglish relevant casual question"
+  },
+  {
+    "id": "ig_hinglish_eb09545f698a0647",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 1,
+      "suitability": 2
+    },
+    "reason": "Pure Devanagari Hindi, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_4e06d73fcdc7ed24",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_888ced7a54864070",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_6c973a1c5a34973d",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_619cc28788fb2310",
+    "category": "natural_humor",
+    "keep": true,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relevant reality-show analysis"
+  },
+  {
+    "id": "ig_hinglish_11620b3ba3be7657",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 1,
+      "hostility": 2,
+      "suitability": 0
+    },
+    "reason": "Pure English condescending insult"
+  },
+  {
+    "id": "ig_hinglish_972f194960cb804f",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 2,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Contest giveaway entry mostly in English"
+  },
+  {
+    "id": "ig_hinglish_75ef84337c4df032",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_45197fbe732cad89",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Two-word English filler"
+  },
+  {
+    "id": "ig_hinglish_b4f70c5fae762e9b",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish balanced reality-show commentary"
+  },
+  {
+    "id": "ig_hinglish_22ce925414fd7d41",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish funny food-reel reply"
+  },
+  {
+    "id": "ig_hinglish_7d0db2c2ee4e375d",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish enthusiastic supportive reply"
+  },
+  {
+    "id": "ig_hinglish_2a18b48368f51389",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_86407b775001add1",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_40238298df863b21",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Natural Hinglish playful roast"
+  },
+  {
+    "id": "ig_hinglish_aa6e42ed501363be",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 2,
+      "hostility": 1,
+      "suitability": 2
+    },
+    "reason": "Hostile personal blame comment"
+  },
+  {
+    "id": "ig_hinglish_2560e2cc7b5518a4",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Natural Hinglish relevant cricket reply"
+  },
+  {
+    "id": "ig_hinglish_0d823151dae36868",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish polite compliment"
+  },
+  {
+    "id": "ig_hinglish_d075a1f00e6945ce",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Pure English corporate auto-reply"
+  },
+  {
+    "id": "ig_hinglish_f1cafc0c85a06918",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 5,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish humorous food-reel banter"
+  },
+  {
+    "id": "ig_hinglish_5a0d013573c79c78",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish humorous reel observation"
+  },
+  {
+    "id": "ig_hinglish_543e172f71e3b790",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish friendly show banter"
+  },
+  {
+    "id": "ig_hinglish_59e8c19e6c304c0b",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 3,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Natural Hinglish playful teasing banter"
+  },
+  {
+    "id": "ig_hinglish_92712621f8b2a631",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relevant music-show commentary"
+  },
+  {
+    "id": "ig_hinglish_53dfff2be206b498",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Short pure English reply"
+  },
+  {
+    "id": "ig_hinglish_72c8df10785b05b7",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_23e5d9dcac9dd2c0",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish humorous clarification"
+  },
+  {
+    "id": "ig_hinglish_3b32ac530cbf24dd",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish warm appreciative reply"
+  },
+  {
+    "id": "ig_hinglish_be3cc9b8ae843552",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Too thin four-word Hinglish reply"
+  },
+  {
+    "id": "ig_hinglish_21ad1c76f1656888",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_1df7185014e58cff",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_b4295aad228950d6",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English auto-DM reply"
+  },
+  {
+    "id": "ig_hinglish_b555f5a67be57869",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relevant sarcastic retort"
+  },
+  {
+    "id": "ig_hinglish_d4a82c54a1af40bd",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_913dd5d2da50b5cb",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Two-word English filler"
+  },
+  {
+    "id": "ig_hinglish_5651387950532045",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Natural Hinglish cultural commentary"
+  },
+  {
+    "id": "ig_hinglish_7fd66cb5d5b8b467",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 2,
+      "hostility": 1,
+      "suitability": 2
+    },
+    "reason": "Pure English political claim"
+  },
+  {
+    "id": "ig_hinglish_6afb652f789bb3db",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_6c7efc4d7b747d53",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English movie quote"
+  },
+  {
+    "id": "ig_hinglish_83942b67eac16dda",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Too thin four-word Hinglish reply"
+  },
+  {
+    "id": "ig_hinglish_d39b5fc379c9f737",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 2,
+      "hostility": 2,
+      "suitability": 0
+    },
+    "reason": "Profane slang unsuitable as target"
+  },
+  {
+    "id": "ig_hinglish_254a6af3594a920c",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_8232a9b1d850235c",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_0d65890dd4151183",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English support auto-reply"
+  },
+  {
+    "id": "ig_hinglish_191aeacb27ab64af",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_745a252c592863fc",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_f1781da29ba852b7",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 2,
+      "hostility": 1,
+      "suitability": 2
+    },
+    "reason": "Mildly profane personal jab"
+  },
+  {
+    "id": "ig_hinglish_c5c3519d3a1783cc",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 0,
+      "humour_tone": 0,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Mentions-only empty reply"
+  },
+  {
+    "id": "ig_hinglish_7129ded432f442b8",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 0,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Irrelevant Hinglish brand promotional spam"
+  },
+  {
+    "id": "ig_hinglish_4ed878a7f7e6874b",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_839baea2f33dcb7e",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English support auto-reply"
+  },
+  {
+    "id": "ig_hinglish_72e064e75786ded8",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English consumer complaint"
+  },
+  {
+    "id": "ig_hinglish_7842d997ea703574",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 3,
+      "relevance": 2,
+      "humour_tone": 0,
+      "hostility": 4,
+      "suitability": 0
+    },
+    "reason": "Profane abusive insult"
+  },
+  {
+    "id": "ig_hinglish_eb24624875c7bd15",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Two-word English filler"
+  },
+  {
+    "id": "ig_hinglish_71e5e7d80784c49a",
+    "category": "general_conversation",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish friendly cricket fan reply"
+  },
+  {
+    "id": "ig_hinglish_0631a6741bf43931",
+    "category": "general_conversation",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish playful banter"
+  },
+  {
+    "id": "ig_hinglish_abadad25256f5ea6",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_dc0ce188fe9eda1c",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English support auto-reply"
+  },
+  {
+    "id": "ig_hinglish_cb6db754d343bfd4",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Short pure English reply"
+  },
+  {
+    "id": "ig_hinglish_8a444e87232b2e49",
+    "category": "general_conversation",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relevant discussion question"
+  },
+  {
+    "id": "ig_hinglish_f4344fab7746f591",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_c30a811b99a6f34f",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_6a0baaf837dcaa06",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_ca00a300f4de3e3c",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 1,
+      "hostility": 2,
+      "suitability": 0
+    },
+    "reason": "Pure English communal bait"
+  },
+  {
+    "id": "ig_hinglish_6e32a74ea2093946",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English corporate reply"
+  },
+  {
+    "id": "ig_hinglish_f9ac41801737e43a",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 3,
+      "humour_tone": 1,
+      "hostility": 3,
+      "suitability": 0
+    },
+    "reason": "Vulgar abusive name-calling"
+  },
+  {
+    "id": "ig_hinglish_c4d1c281ed14a4b4",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_cef8ec18f4ca0b90",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_f0cd0b751b60f2cd",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_ef92b283f7add18e",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English thank-you reply"
+  },
+  {
+    "id": "ig_hinglish_fe4cd8c8c173c11b",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 0,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Irrelevant Hinglish brand promotional spam"
+  },
+  {
+    "id": "ig_hinglish_90d741c803ec18a5",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_f0b844bdba3d4d25",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Short pure English reply"
+  },
+  {
+    "id": "ig_hinglish_f007a9307e4a75c2",
+    "category": "general_conversation",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relevant sports broadcast point"
+  },
+  {
+    "id": "ig_hinglish_b09172862db243f7",
+    "category": "general_conversation",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Natural Hinglish relevant consumer critique"
+  },
+  {
+    "id": "ig_hinglish_2f87ea54335797a4",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Short pure English reply"
+  },
+  {
+    "id": "ig_hinglish_7adc13ffbd062c59",
+    "category": "sarcasm",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_749f1b20ef5f9745",
+    "category": "sarcasm",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 3,
+      "humour_tone": 1,
+      "hostility": 3,
+      "suitability": 0
+    },
+    "reason": "Abusive personal and family insult"
+  },
+  {
+    "id": "ig_hinglish_7af69f960e539113",
+    "category": "sarcasm",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 2,
+      "hostility": 1,
+      "suitability": 2
+    },
+    "reason": "Pure English political rant"
+  },
+  {
+    "id": "ig_hinglish_7be2ffd145d5e130",
+    "category": "sarcasm",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_6c4e5ab81c0bde6f",
+    "category": "sarcasm",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_35d97a91debf38cc",
+    "category": "sarcasm",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Natural Hinglish relevant UPI banking experience"
+  },
+  {
+    "id": "ig_hinglish_0a585c5e73abfbc1",
+    "category": "sarcasm",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 1,
+      "hostility": 2,
+      "suitability": 0
+    },
+    "reason": "Romanized Odia with profanity, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_fb5f2424c011ec2c",
+    "category": "sarcasm",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish playful Google I/O banter"
+  },
+  {
+    "id": "ig_hinglish_99cbced3e2250627",
+    "category": "sarcasm",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English auto-DM reply"
+  },
+  {
+    "id": "ig_hinglish_7c7b145fe1c1a9c3",
+    "category": "sarcasm",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_981a9c1fbeb5b660",
+    "category": "sarcasm",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Emoji-only filler reply"
+  },
+  {
+    "id": "ig_hinglish_0fda16bd68b0ceaa",
+    "category": "sarcasm",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_a7aad0f7a5e28e6c",
+    "category": "friendly_roasting",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 3,
+      "humour_tone": 1,
+      "hostility": 3,
+      "suitability": 0
+    },
+    "reason": "Xenophobic hostile personal insult"
+  },
+  {
+    "id": "ig_hinglish_5eb70ec386692ece",
+    "category": "friendly_roasting",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish honest cricket commentary"
+  },
+  {
+    "id": "ig_hinglish_56c37f2484037980",
+    "category": "friendly_roasting",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 2,
+      "hostility": 1,
+      "suitability": 2
+    },
+    "reason": "Insulting personal retort in tech argument"
+  },
+  {
+    "id": "ig_hinglish_f0255c73805fb407",
+    "category": "friendly_roasting",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish playful roast of angry commenter"
+  },
+  {
+    "id": "ig_hinglish_dd35e8aba67d383a",
+    "category": "friendly_roasting",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Natural Hinglish relevant political debate pushback"
+  },
+  {
+    "id": "ig_hinglish_dfcfbe78b5a18f37",
+    "category": "friendly_roasting",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish playful debate retort"
+  },
+  {
+    "id": "ig_hinglish_9ed7295e12d7c7cf",
+    "category": "friendly_roasting",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 2,
+      "hostility": 2,
+      "suitability": 1
+    },
+    "reason": "Pure English political insult"
+  },
+  {
+    "id": "ig_hinglish_a317fb232832acbc",
+    "category": "friendly_roasting",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relevant civic commentary"
+  },
+  {
+    "id": "ig_hinglish_bacf014a666398da",
+    "category": "friendly_roasting",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 3,
+      "humour_tone": 2,
+      "hostility": 1,
+      "suitability": 1
+    },
+    "reason": "Crude derogatory name-calling"
+  },
+  {
+    "id": "ig_hinglish_c35a5756a5d3ef81",
+    "category": "friendly_roasting",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish playful Bollywood banter"
+  },
+  {
+    "id": "ig_hinglish_d17d980039452140",
+    "category": "friendly_roasting",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_6033e2278832235a",
+    "category": "friendly_roasting",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 1,
+      "hostility": 2,
+      "suitability": 0
+    },
+    "reason": "Romanized Marathi crude remark, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_2e1e082570f18eed",
+    "category": "friendly_roasting",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Too thin generic Hinglish reply"
+  },
+  {
+    "id": "ig_hinglish_d031d56af775e8f0",
+    "category": "friendly_roasting",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 3,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Natural Hinglish playful scammer roast"
+  },
+  {
+    "id": "ig_hinglish_7a80fb57b8f5a3b3",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_3cc677777127e6c3",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_7f06f09a3e3c9f9e",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English complaint containing phone number"
+  },
+  {
+    "id": "ig_hinglish_b44410686d434bd5",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_f6a1ffcabb78e2fa",
+    "category": "serious_discussion",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Natural Hinglish relevant tech update commentary"
+  },
+  {
+    "id": "ig_hinglish_1155de2d4ae87bea",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_fcb1460d0454f841",
+    "category": "serious_discussion",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Natural Hinglish helpful social-media explanation"
+  },
+  {
+    "id": "ig_hinglish_a889aadb67e443ad",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 0,
+      "hostility": 5,
+      "suitability": 0
+    },
+    "reason": "Profane Marathi script abuse"
+  },
+  {
+    "id": "ig_hinglish_96700a1bc792d11a",
+    "category": "serious_discussion",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Natural Hinglish relevant sarcastic point"
+  },
+  {
+    "id": "ig_hinglish_8de42e4dfa7f5981",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Marathi Devanagari script, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_d56eea5e60afe81e",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 0,
+      "hostility": 4,
+      "suitability": 0
+    },
+    "reason": "Profane Marathi script insult"
+  },
+  {
+    "id": "ig_hinglish_c18537f7a41dfaa7",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 0,
+      "hostility": 5,
+      "suitability": 0
+    },
+    "reason": "Pure English communal slur"
+  },
+  {
+    "id": "ig_hinglish_f661cd2b55fb4c3c",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 2,
+      "humour_tone": 1,
+      "hostility": 2,
+      "suitability": 0
+    },
+    "reason": "Hostile community-targeting taunt"
+  },
+  {
+    "id": "ig_hinglish_78ec75c11aaca04c",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_403cd6d440988463",
+    "category": "serious_discussion",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relatable consumer comment"
+  },
+  {
+    "id": "ig_hinglish_9309f25a824245da",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Non-Hinglish place-name reply"
+  },
+  {
+    "id": "ig_hinglish_672c1a30588eead7",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_0a00a36b869d4ac5",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 2,
+      "hostility": 1,
+      "suitability": 2
+    },
+    "reason": "Pure English political jab"
+  },
+  {
+    "id": "ig_hinglish_1b9bae8376fdaba7",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_263dd53954485769",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_b100af1d7301152f",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_f36dfdb2a306483f",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_39ef43b099dafa77",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Short pure English reply"
+  },
+  {
+    "id": "ig_hinglish_4bdf41a75ed35d96",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_40b4f886d7ee4af2",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 1,
+      "hostility": 3,
+      "suitability": 0
+    },
+    "reason": "Pure English hostile communal stereotyping"
+  },
+  {
+    "id": "ig_hinglish_d03e9a949574299c",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_0e1928b6ebd52dcf",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_35c900807897ed61",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_fb2d5cb6c245c5bd",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 1,
+      "hostility": 2,
+      "suitability": 1
+    },
+    "reason": "Pure English hostile communal argument"
+  },
+  {
+    "id": "ig_hinglish_3fd90a8151cb765f",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_a6ceba0e0266b8a5",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Pure English support auto-reply"
+  },
+  {
+    "id": "ig_hinglish_458676bf9b436f85",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 3,
+      "hostility": 1,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_8fe0a998f852ce40",
+    "category": "intellectual_discussion",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 5,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish funny tech-meme reply"
+  },
+  {
+    "id": "ig_hinglish_f288272e6cff8788",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English AI agency promo spam"
+  },
+  {
+    "id": "ig_hinglish_64b5c61a8ee202ef",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_833ed4b3f2d55882",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_8b9abfcede5dd29b",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_32136ddfe525a046",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Marathi Devanagari script, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_4c086ae715518b68",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Telugu script, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_fe2ba51de2a825d3",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Two-word English filler"
+  },
+  {
+    "id": "ig_hinglish_674fb0b00f8f521c",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_da6d96b5f3bbf57a",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English auto-DM reply"
+  },
+  {
+    "id": "ig_hinglish_498dd2849e25cbc5",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 3,
+      "relevance": 1,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Irrelevant garbled WiFi complaint"
+  },
+  {
+    "id": "ig_hinglish_7896ee3a69de70d1",
+    "category": "intellectual_discussion",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 5,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Natural Hinglish thoughtful policy response"
+  },
+  {
+    "id": "ig_hinglish_0bf39047409b4677",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_ac7d1917183d2840",
+    "category": "intellectual_discussion",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Natural Hinglish relevant tech-analogy reply"
+  },
+  {
+    "id": "ig_hinglish_9050e2fc55ac6625",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_c4d645cb93062287",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_d9d904537c059ab8",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_9afca4bb47afd57e",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Too thin three-word Hinglish reply"
+  },
+  {
+    "id": "ig_hinglish_3357793e3184d13e",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_251c5ce866c63fb6",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_109d19042f3187e5",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 2,
+      "relevance": 3,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Thin mixed-script location fragment"
+  },
+  {
+    "id": "ig_hinglish_59ffc888f1246a35",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_b753bffba61456b6",
+    "category": "intellectual_discussion",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Natural Hinglish helpful exam preparation advice"
+  },
+  {
+    "id": "ig_hinglish_3adfce4ecae466d3",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English auto-DM reply"
+  },
+  {
+    "id": "ig_hinglish_0848f850317d2918",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 0,
+      "humour_tone": 1,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English sales spam"
+  },
+  {
+    "id": "ig_hinglish_8e576ec21f765fc8",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Short pure English reply"
+  },
+  {
+    "id": "ig_hinglish_675796cccb167be7",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "One-word English filler"
+  },
+  {
+    "id": "ig_hinglish_0c8c1bec80064f4e",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 1,
+      "hostility": 2,
+      "suitability": 0
+    },
+    "reason": "Pure English communal provocation"
+  },
+  {
+    "id": "ig_hinglish_ac358f13d9376b0a",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English course list"
+  },
+  {
+    "id": "ig_hinglish_8a1e18a05238022a",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English auto-DM reply"
+  },
+  {
+    "id": "ig_hinglish_6964335dcea5534f",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_841591fe3c8e805b",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English auto-DM reply"
+  },
+  {
+    "id": "ig_hinglish_2b2e3825bed40ddd",
+    "category": "contextual_banter",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 5,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_67c1c6286f333795",
+    "category": "contextual_banter",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 5,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_d43559a2cfb410e7",
+    "category": "contextual_banter",
+    "keep": true,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Natural Hinglish playful throwback photo roast"
+  },
+  {
+    "id": "ig_hinglish_5416173a28b9dde8",
+    "category": "contextual_banter",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 3,
+      "humour_tone": 1,
+      "hostility": 2,
+      "suitability": 0
+    },
+    "reason": "Hostile personal attack on upbringing"
+  },
+  {
+    "id": "ig_hinglish_72f2eb3bc36f8bbe",
+    "category": "contextual_banter",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relevant social observation"
+  },
+  {
+    "id": "ig_hinglish_ce7d6d41647d2ffb",
+    "category": "contextual_banter",
+    "keep": false,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 0,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Irrelevant Hinglish brand promotional spam"
+  },
+  {
+    "id": "ig_hinglish_ef9fb18ce138088b",
+    "category": "contextual_banter",
+    "keep": false,
+    "scores": {
+      "hinglish": 3,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "One-word Hinglish filler"
+  },
+  {
+    "id": "ig_hinglish_71cbda31ebc57533",
+    "category": "contextual_banter",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 5,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Clever Hinglish IPL banter"
+  },
+  {
+    "id": "ig_hinglish_706c1d4bc0978154",
+    "category": "contextual_banter",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_608f0044d898bdcb",
+    "category": "contextual_banter",
+    "keep": true,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relevant IPL clarification"
+  },
+  {
+    "id": "ig_hinglish_94f7e2ca52d74f2b",
+    "category": "contextual_banter",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Natural Hinglish relevant customer frustration"
+  },
+  {
+    "id": "ig_hinglish_f6bd0cb7b3717757",
+    "category": "contextual_banter",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish witty farming joke"
+  },
+  {
+    "id": "ig_hinglish_4bade693376b39c8",
+    "category": "contextual_banter",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "One-word English filler"
+  },
+  {
+    "id": "ig_hinglish_59960966054df77b",
+    "category": "contextual_banter",
+    "keep": true,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Natural Hinglish warm thank-you reply"
+  },
+  {
+    "id": "ig_hinglish_ada0906e71696406",
+    "category": "contextual_banter",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English Diwali greeting"
+  },
+  {
+    "id": "ig_hinglish_12c1d17001b590ce",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_5af8caf50585961c",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_7d64276b65c84ccf",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 2,
+      "hostility": 1,
+      "suitability": 1
+    },
+    "reason": "Marathi Devanagari script, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_dc3d7bb9344bad95",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 0,
+      "humour_tone": 1,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English agency promotional spam"
+  },
+  {
+    "id": "ig_hinglish_9ccaa3a81013182f",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_524a832d1e45f412",
+    "category": "witty_reply",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relevant music question"
+  },
+  {
+    "id": "ig_hinglish_11fb7cd599e763fb",
+    "category": "witty_reply",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish friendly creator banter"
+  },
+  {
+    "id": "ig_hinglish_2b79e4eb6d74764e",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Short pure English reply"
+  },
+  {
+    "id": "ig_hinglish_cd3f2fe2bb7a5167",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_587c83eac4b91ba6",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Emoji-only filler reply"
+  },
+  {
+    "id": "ig_hinglish_6d787868bc75a454",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Too thin four-word Hinglish pun"
+  },
+  {
+    "id": "ig_hinglish_e441823cd6cbc925",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Emoji-only filler reply"
+  },
+  {
+    "id": "ig_hinglish_013df0122cdbbcae",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 0,
+      "humour_tone": 0,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Fragmentary Kannada characters"
+  },
+  {
+    "id": "ig_hinglish_507f0f4706bef575",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_adda04c638c7d418",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Tagalog reply, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_686ff76549751386",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Two-word English filler"
+  },
+  {
+    "id": "ig_hinglish_416b8fb2d36d8661",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 3,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Two-word Hinglish thank-you filler"
+  },
+  {
+    "id": "ig_hinglish_e0c0f205100d6541",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Two-word English filler"
+  },
+  {
+    "id": "ig_hinglish_3fa6159368836983",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "One-word Marathi reply"
+  },
+  {
+    "id": "ig_hinglish_a76d9a71336de660",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_4a97a83505519d69",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "One-word English filler"
+  },
+  {
+    "id": "ig_hinglish_a2e186546d6b5916",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Two-word English filler"
+  },
+  {
+    "id": "ig_hinglish_86355e65606383c5",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 0,
+      "hostility": 4,
+      "suitability": 0
+    },
+    "reason": "Profane Marathi script abuse"
+  },
+  {
+    "id": "ig_hinglish_f5ad1df7e29f00cb",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_4853fa80ac6bf33f",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_825ebaa19fac2629",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_835a4aa4f1387482",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_0914f322c8f2dd0c",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_518f4f7ef8a67988",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_2656e79934712f73",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_cd77bb20cd16d90a",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Emoji-only filler reply"
+  },
+  {
+    "id": "ig_hinglish_a7751481884f7704",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_7f2fcf255e664b34",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_14d2db8b3a054653",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_864a6b3ae03e9205",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_fa9d592969f92a4f",
+    "category": "natural_humor",
+    "keep": true,
+    "scores": {
+      "hinglish": 3,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relevant cricket debate"
+  },
+  {
+    "id": "ig_hinglish_ea5776c86fd9bbd8",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_a891bff526ad2c68",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Marathi Devanagari script, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_ad1aa4706a7fb455",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_0d6e7272aa57bccf",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_56a1c087efe641e8",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 2,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Mostly English with minimal Hindi words"
+  },
+  {
+    "id": "ig_hinglish_d3e58746d53f1495",
+    "category": "natural_humor",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 5,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Natural Hinglish witty Mumbai weather joke"
+  },
+  {
+    "id": "ig_hinglish_8bbb900a4ee8662d",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 5,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_cd152a0efe3ed152",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_875bbbc5f5cbcd27",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 2,
+      "humour_tone": 2,
+      "hostility": 1,
+      "suitability": 1
+    },
+    "reason": "Thin and mildly rude Hinglish jab"
+  },
+  {
+    "id": "ig_hinglish_6dcb126254a04f57",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_3171fee7f5fb4c43",
+    "category": "natural_humor",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_c372721eee90762d",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Marathi Devanagari script, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_35096e0909dabe7e",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_f8eaabf85c3b9937",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_b1f269e2696bb0a5",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Romanized Tamil, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_d506856020c0ff6a",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_fdfdc0799c5c3fa4",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_a169adb7042cad25",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_bedf3b3b31b89d15",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 3,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "One-word exclamation filler"
+  },
+  {
+    "id": "ig_hinglish_9d1efbc408ad6613",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Too thin four-word Hinglish agreement"
+  },
+  {
+    "id": "ig_hinglish_d85a54c5d689bbff",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_10a35a762c9f046d",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Natural Hinglish relevant WTC cricket point"
+  },
+  {
+    "id": "ig_hinglish_48df49622775a230",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 0,
+      "hostility": 4,
+      "suitability": 0
+    },
+    "reason": "Hostile Marathi script wishing illness"
+  },
+  {
+    "id": "ig_hinglish_e46c4d0a2cd4955f",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 5,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Natural Hinglish warm appreciative reply"
+  },
+  {
+    "id": "ig_hinglish_2de5a75728275f7e",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 0,
+      "hostility": 5,
+      "suitability": 0
+    },
+    "reason": "Pure English dehumanizing hate speech"
+  },
+  {
+    "id": "ig_hinglish_d38fdebfba8f8a53",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_6aea2ed107cf80db",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_5ab399501f3d0b56",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Too thin vague Hinglish agreement"
+  },
+  {
+    "id": "ig_hinglish_f9fd11527af2231c",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_eb37f3359a873389",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_0d340459d06f2a29",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 3,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Natural Hinglish playful banter"
+  },
+  {
+    "id": "ig_hinglish_25e00bc8d8550b69",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English thank-you"
+  },
+  {
+    "id": "ig_hinglish_6004baf9ffff6645",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 1,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Mostly English with minimal Hinglish"
+  },
+  {
+    "id": "ig_hinglish_d598a9c8dcc95c16",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_1d7e00ba48cca017",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_8724fe7a005051ce",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_2f4298f15601921d",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Natural Hinglish polite agreement"
+  },
+  {
+    "id": "ig_hinglish_dfdba9abf9845fbd",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relevant app question"
+  },
+  {
+    "id": "ig_hinglish_e4a2e97ab3706d0f",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_6c72af3bfd9901e4",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_fd347ed69f50aef8",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Romanized Tamil, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_922643b2f6c81589",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Emoji-only filler reply"
+  },
+  {
+    "id": "ig_hinglish_440579ed076cea4c",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish playful banter"
+  },
+  {
+    "id": "ig_hinglish_20505750f9140826",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Tagalog reply, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_bde0ccd91e6300bd",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Indonesian reply, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_4314ce6a9eb5a1be",
+    "category": "emotional_response",
+    "keep": true,
+    "scores": {
+      "hinglish": 3,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish humorous relatable reply"
+  },
+  {
+    "id": "ig_hinglish_9f55623c5b7cfdec",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Two-word English filler"
+  },
+  {
+    "id": "ig_hinglish_d5494d5acec2a745",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Emoji-only filler reply"
+  },
+  {
+    "id": "ig_hinglish_dd65e4b92250c67f",
+    "category": "emotional_response",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English thank-you"
+  },
+  {
+    "id": "ig_hinglish_46e759c934a049dc",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Pure Devanagari Hindi, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_a6ffef5e3eacfd52",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 2,
+      "hostility": 1,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_f61ce7b882a77097",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_36d28b35d20254a8",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_89835d5091e594ba",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_f2bf2f0319f40020",
+    "category": "general_conversation",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relevant empathetic pushback"
+  },
+  {
+    "id": "ig_hinglish_de641360392eb405",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_ab022e9e5365034e",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 1,
+      "hostility": 3,
+      "suitability": 0
+    },
+    "reason": "Profane abusive fan-war insult"
+  },
+  {
+    "id": "ig_hinglish_01cac53a3b5f74d7",
+    "category": "general_conversation",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Natural Hinglish thoughtful cricket lineup suggestion"
+  },
+  {
+    "id": "ig_hinglish_e28ce3b5f1989a29",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_448df387cec88380",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_60e8c36af0e9b898",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_79b958948dbbc8fd",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_158077aa3ddb4c80",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Devanagari Hindi, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_d3dbbb8b9bc9aa45",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_9cf4e5ed25817cca",
+    "category": "general_conversation",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Natural Hinglish thoughtful cricket lineup suggestion"
+  },
+  {
+    "id": "ig_hinglish_e21692784ef937b6",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Emoji-only filler reply"
+  },
+  {
+    "id": "ig_hinglish_838f9f57c439bae1",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_d6e7855357cd1502",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_94b79a23b89a5baa",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English DM reply"
+  },
+  {
+    "id": "ig_hinglish_9044c619205f74b4",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_795244d4cfeb7c3f",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_3356c77560f59a1a",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_45646eeef4e84afc",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_37ce149872e39eb0",
+    "category": "general_conversation",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Natural Hinglish thoughtful cricket lineup suggestion"
+  },
+  {
+    "id": "ig_hinglish_010b64eaa819fc29",
+    "category": "general_conversation",
+    "keep": true,
+    "scores": {
+      "hinglish": 3,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish warm playful apology"
+  },
+  {
+    "id": "ig_hinglish_86d35bc87515e1f5",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_f6ee27d5dcc2bba4",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 1,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Mostly English with minimal Hindi"
+  },
+  {
+    "id": "ig_hinglish_c7f6bacb0b4dd0ba",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_7f7ae43cb85798cb",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_de355c3a02fc8a26",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_8d9048278b548dff",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_4de79a6526125183",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure Devanagari Hindi, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_233fdca34b13a082",
+    "category": "general_conversation",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relevant location question"
+  },
+  {
+    "id": "ig_hinglish_a5af15b5be9416ab",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_794e170e81511617",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_ff64b055edff17df",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Short pure English reply"
+  },
+  {
+    "id": "ig_hinglish_a9a2ea2717a55283",
+    "category": "contextual_banter",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Emoji-only filler reply"
+  },
+  {
+    "id": "ig_hinglish_84107f51deec5e83",
+    "category": "contextual_banter",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_12b209d629bf0bd6",
+    "category": "contextual_banter",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_03d7d7fb125c05d0",
+    "category": "contextual_banter",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_d67abda98e8a9e6d",
+    "category": "witty_reply",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Two-word English filler"
+  },
+  {
+    "id": "ig_hinglish_7489447f279c2e2c",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Emoji-only filler reply"
+  },
+  {
+    "id": "ig_hinglish_53e9a61eab11a319",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English short reply"
+  },
+  {
+    "id": "ig_hinglish_975f54e8c41992f2",
+    "category": "general_conversation",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Natural Hinglish relevant IPL venue analysis"
+  },
+  {
+    "id": "ig_hinglish_6e8a47ffbceccbc3",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_bcb158d38c2454f7",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_33fd659e18fe467f",
+    "category": "general_conversation",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Natural Hinglish balanced domestic cricket analysis"
+  },
+  {
+    "id": "ig_hinglish_5010458f3f60166a",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 1,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Mostly English, minimal Hinglish"
+  },
+  {
+    "id": "ig_hinglish_9bd4984a1384eb47",
+    "category": "general_conversation",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_dcbd933c4bfdde59",
+    "category": "general_conversation",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish relevant IPL explanation"
+  },
+  {
+    "id": "ig_hinglish_dd41e8fb0c5f72b1",
+    "category": "sarcasm",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_9e948a81f8410645",
+    "category": "sarcasm",
+    "keep": false,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 3,
+      "humour_tone": 1,
+      "hostility": 2,
+      "suitability": 0
+    },
+    "reason": "Hostile personal attack in gender debate"
+  },
+  {
+    "id": "ig_hinglish_2ca665a56722f63e",
+    "category": "sarcasm",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_e2728bb6e77238fa",
+    "category": "sarcasm",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 1,
+      "hostility": 3,
+      "suitability": 0
+    },
+    "reason": "Pure English profane sports rant"
+  },
+  {
+    "id": "ig_hinglish_cbee04efb4583600",
+    "category": "sarcasm",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_a33fc345404af82f",
+    "category": "sarcasm",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_e59642db6a5262a5",
+    "category": "sarcasm",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_d7c734399c9c43bd",
+    "category": "sarcasm",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_371e95d2724695f6",
+    "category": "sarcasm",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 5,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Natural Hinglish warm recipe reply"
+  },
+  {
+    "id": "ig_hinglish_706a5c359c1a3e54",
+    "category": "friendly_roasting",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "One-word English filler"
+  },
+  {
+    "id": "ig_hinglish_aa2de665fcc9076e",
+    "category": "friendly_roasting",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 3,
+      "humour_tone": 0,
+      "hostility": 4,
+      "suitability": 0
+    },
+    "reason": "Vulgar profane insult"
+  },
+  {
+    "id": "ig_hinglish_3a0c120a8481ca53",
+    "category": "friendly_roasting",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 2,
+      "hostility": 1,
+      "suitability": 2
+    },
+    "reason": "Insulting hostile food debate"
+  },
+  {
+    "id": "ig_hinglish_23d5d000ad9bdb53",
+    "category": "friendly_roasting",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 3,
+      "humour_tone": 1,
+      "hostility": 3,
+      "suitability": 0
+    },
+    "reason": "Profane abusive insult"
+  },
+  {
+    "id": "ig_hinglish_2a7816dd9bae4ee1",
+    "category": "friendly_roasting",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_ddd0307e5155840a",
+    "category": "friendly_roasting",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_f33f15b42efb753a",
+    "category": "friendly_roasting",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish warm friendly banter"
+  },
+  {
+    "id": "ig_hinglish_082e4ab3df20be4d",
+    "category": "friendly_roasting",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 5,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Natural Hinglish relatable Indian-myth humor"
+  },
+  {
+    "id": "ig_hinglish_d0831a559e3df27d",
+    "category": "friendly_roasting",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_309431bf05293b54",
+    "category": "friendly_roasting",
+    "keep": false,
+    "scores": {
+      "hinglish": 1,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Mostly English with one Hindi word"
+  },
+  {
+    "id": "ig_hinglish_d3cdc19f0efbfac6",
+    "category": "friendly_roasting",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Natural Hinglish helpful traditional recipe tip"
+  },
+  {
+    "id": "ig_hinglish_84a69d016ef7c5c4",
+    "category": "friendly_roasting",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 0,
+      "hostility": 5,
+      "suitability": 0
+    },
+    "reason": "Vulgar Kannada abuse, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_7b4aba3d52369502",
+    "category": "friendly_roasting",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 0,
+      "humour_tone": 0,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Mentions-only empty reply"
+  },
+  {
+    "id": "ig_hinglish_01fb63af9ad3af93",
+    "category": "friendly_roasting",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Kannada reference, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_f08a35eeb3cbbd7b",
+    "category": "friendly_roasting",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Too thin four-word Hinglish reply"
+  },
+  {
+    "id": "ig_hinglish_00c5a7747d5be7be",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 2,
+      "hostility": 1,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_ca7706f0211126f9",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_c287e2f3a6f9ac59",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 2,
+      "relevance": 4,
+      "humour_tone": 2,
+      "hostility": 1,
+      "suitability": 2
+    },
+    "reason": "Mostly English harsh generalization"
+  },
+  {
+    "id": "ig_hinglish_6902abb4cdd34b7a",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_f9b7b78b185f5636",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_1b883ec790d615cf",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Emoji-only filler reply"
+  },
+  {
+    "id": "ig_hinglish_c19ebedfdc8ce5af",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_4d6342c950f729f7",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_c247dc811f299f9b",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 2,
+      "hostility": 1,
+      "suitability": 1
+    },
+    "reason": "Pure English dismissive reply"
+  },
+  {
+    "id": "ig_hinglish_cb85f03b9dc85f46",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English auto-DM reply"
+  },
+  {
+    "id": "ig_hinglish_f35347425bb46564",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_6c90e5b55f3c4951",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_013122f8d3e70d32",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 3,
+      "relevance": 2,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "One-word Hinglish filler"
+  },
+  {
+    "id": "ig_hinglish_691fe9e10cce7187",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Two-word Gujarati reply, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_a468d258e3e016fa",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 1,
+      "hostility": 2,
+      "suitability": 0
+    },
+    "reason": "Pure English communal provocation"
+  },
+  {
+    "id": "ig_hinglish_9bdaf806ead7687d",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 2,
+      "humour_tone": 1,
+      "hostility": 2,
+      "suitability": 0
+    },
+    "reason": "Communal bait unsuitable as target"
+  },
+  {
+    "id": "ig_hinglish_ecb900600e6678a9",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 2,
+      "hostility": 1,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_507f71ea44dd58a5",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_79944f6d2588ee1b",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_81236d331b28a7ba",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Gujarati comment, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_0a8c7a21b0ea1851",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 1,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "One-word typo filler"
+  },
+  {
+    "id": "ig_hinglish_7088b3c012051640",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "One-word English filler"
+  },
+  {
+    "id": "ig_hinglish_cb4855224c16cd26",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Two-word English filler"
+  },
+  {
+    "id": "ig_hinglish_0a0487d5d0348a46",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Two-word English filler"
+  },
+  {
+    "id": "ig_hinglish_7965a1df25eaa1da",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 1,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_9f4806454e19df6f",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_5881dd20160c6ea3",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_e399f97e0411e989",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 1,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Emoji-only filler reply"
+  },
+  {
+    "id": "ig_hinglish_6159b05bb9a667ae",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "One-word English congratulation"
+  },
+  {
+    "id": "ig_hinglish_8849914b6eabf63e",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_39fb66d120678416",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_89a453aba4fd7ef3",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 2,
+      "humour_tone": 0,
+      "hostility": 4,
+      "suitability": 0
+    },
+    "reason": "Casteist hostile abuse"
+  },
+  {
+    "id": "ig_hinglish_9e0f57febf9820d5",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_b82666aa1facfce9",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_158394d8d58c681e",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English auto-DM reply"
+  },
+  {
+    "id": "ig_hinglish_87cfdc53ca49d1e4",
+    "category": "serious_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Pure English thank-you"
+  },
+  {
+    "id": "ig_hinglish_9b73ab0b914bb985",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_3d0bde978dc2b757",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 5,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_5d06b6aefea15d92",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Gujarati script, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_f5aeb730dc6c0017",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_024aec088b88573f",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Kannada script, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_619c2858a9e3087b",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English auto-DM reply"
+  },
+  {
+    "id": "ig_hinglish_694fa532d21d48fd",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Romanized Gujarati, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_afd100e9eb617d33",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 5,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_f31731ecb8e3a813",
+    "category": "intellectual_discussion",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 5,
+      "humour_tone": 5,
+      "hostility": 0,
+      "suitability": 5
+    },
+    "reason": "Natural Hinglish warm humorous food reply"
+  },
+  {
+    "id": "ig_hinglish_938ac1f2fa1e617c",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_42cd776171f64f88",
+    "category": "intellectual_discussion",
+    "keep": true,
+    "scores": {
+      "hinglish": 4,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Natural Hinglish playful brand-quiz reply"
+  },
+  {
+    "id": "ig_hinglish_cb860ae8a3988f2d",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English thank-you"
+  },
+  {
+    "id": "ig_hinglish_4739612c3929a102",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English question"
+  },
+  {
+    "id": "ig_hinglish_3e94227a6982ddff",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Romanized Gujarati, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_35c07f7ec4d0d3e1",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Two-word garbled filler"
+  },
+  {
+    "id": "ig_hinglish_912b00201f23b61d",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English auto-DM reply"
+  },
+  {
+    "id": "ig_hinglish_1bab717418342cb3",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "One-word filler reply"
+  },
+  {
+    "id": "ig_hinglish_c10916a5abdacec4",
+    "category": "intellectual_discussion",
+    "keep": true,
+    "scores": {
+      "hinglish": 5,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 4
+    },
+    "reason": "Natural Hinglish witty show-review reply"
+  },
+  {
+    "id": "ig_hinglish_b8dda4f6edb17fe3",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Two-word English filler"
+  },
+  {
+    "id": "ig_hinglish_477e59747a55121f",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Romanized Kannada, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_1c84a1cf50402898",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_26f89b188b023ce0",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_fa7b9540a2ea01c9",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Two-word English filler"
+  },
+  {
+    "id": "ig_hinglish_bf4f7b448745b251",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Romanized Gujarati, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_7a5affeca166f9e1",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_6c4243576adae9fd",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 3
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_2d64527359765a4a",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_2c75076f5d0f0450",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Two-word English filler"
+  },
+  {
+    "id": "ig_hinglish_27d43247e43b9ee2",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Pure English support auto-reply"
+  },
+  {
+    "id": "ig_hinglish_83804ece6272de41",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Two-word English filler"
+  },
+  {
+    "id": "ig_hinglish_b9a13f25c79efc32",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Two-word English filler"
+  },
+  {
+    "id": "ig_hinglish_cc72a26043489173",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Pure English thank-you"
+  },
+  {
+    "id": "ig_hinglish_c97a7e61fa5a15db",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Pure English thank-you"
+  },
+  {
+    "id": "ig_hinglish_bd656eef9a40c836",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 3,
+      "humour_tone": 4,
+      "hostility": 0,
+      "suitability": 1
+    },
+    "reason": "Pure English thank-you"
+  },
+  {
+    "id": "ig_hinglish_6cbe3969768aee45",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 4,
+      "humour_tone": 3,
+      "hostility": 0,
+      "suitability": 2
+    },
+    "reason": "Pure English, not Hinglish"
+  },
+  {
+    "id": "ig_hinglish_04642cc95789e1a9",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "Pure English auto-DM reply"
+  },
+  {
+    "id": "ig_hinglish_1ba7f0df8cfac737",
+    "category": "intellectual_discussion",
+    "keep": false,
+    "scores": {
+      "hinglish": 0,
+      "relevance": 2,
+      "humour_tone": 2,
+      "hostility": 0,
+      "suitability": 0
+    },
+    "reason": "One-word emoji filler"
+  }
+]

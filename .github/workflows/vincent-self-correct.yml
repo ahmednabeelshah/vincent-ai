@@ -1,0 +1,65 @@
+name: Vincent self code correction
+# Runs the sandboxed tests of selected repository modules. Only when one fails, the local 27B backend proposes a fix on a throwaway copy, the fix is
+# verified in a fresh sandbox, and the diff is kept as an artifact for review. Nothing is changed or merged. Free public CPU, no secrets, no weights of Vincent.
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/**', 'tests/**', '.github/workflows/vincent-self-correct.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vincent-self-correct
+  cancel-in-progress: false
+env:
+  TOOL_SOURCE: f36cf2843a32f5366ea863a6ca4e831351793af0
+  OPENSET_COMMIT: e817f14b0a6cf2f8678f19e978cc237fc1e25474
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      failing: ${{ steps.check.outputs.failing }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {path: repo, persist-credentials: false}
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {ref: '${{ env.TOOL_SOURCE }}', path: tool, persist-credentials: false}
+      - name: Sandboxed tests
+        id: check
+        run: |
+          set -euo pipefail
+          failing=()
+          for t in autonomy-gate native-feedback; do
+            rc=0; (cd tool && python3 -m vincent.agents.self_correct check --repo ../repo --target "$t") || rc=$?
+            case "$rc" in 0) ;; 3) failing+=("\"$t\"") ;; *) exit "$rc" ;; esac
+          done
+          echo "failing=[$(IFS=,; echo "${failing[*]-}")]" >> "$GITHUB_OUTPUT"
+  propose:
+    needs: check
+    if: needs.check.outputs.failing != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.check.outputs.failing) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {path: repo, persist-credentials: false}
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {ref: '${{ env.TOOL_SOURCE }}', path: tool, persist-credentials: false}
+      - name: Start the local backend and propose a fix
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost /usr/share/swift
+          git clone -q https://github.com/opensetlabs/openset-llm "$HOME/openset"
+          git -C "$HOME/openset" checkout -q "$OPENSET_COMMIT"
+          (cd "$HOME/openset" && { ./install.sh --prebuilt --model 27b || ./install.sh --model 27b; }) 2>&1 | tail -5
+          (cd "$HOME/openset" && ./serve --model 27b --ctx 8192 --no-webui --port 8080 > "$HOME/server.log" 2>&1) &
+          for i in $(seq 1 120); do curl -sf -m 5 http://127.0.0.1:8080/health >/dev/null && break; sleep 5; done
+          cd tool && python3 -m vincent.agents.self_correct correct --repo ../repo --target "$TARGET" --out ../result.json
+      - uses: actions/upload-artifact@v4
+        with: {name: 'proposal-${{ matrix.target }}', path: result.json, retention-days: 30}

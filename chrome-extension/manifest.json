@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Vincent",
+  "version": "1.0.0",
+  "description": "Chat with Vincent from your browser toolbar or side panel.",
+  "action": {
+    "default_title": "Vincent",
+    "default_popup": "chat.html"
+  },
+  "side_panel": {
+    "default_path": "chat.html"
+  },
+  "permissions": [
+    "storage",
+    "sidePanel"
+  ]
+}

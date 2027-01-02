@@ -1,0 +1,51 @@
+name: Jarvis 1M materialize
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  materialize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: data/frontier
+          fetch-depth: 1
+      - name: Generate shards
+        run: python3 data/frontier/jarvis_1m/generate_jarvis_1m.py --total 1000000 --shards 20 --out data/frontier/jarvis_1m/shards
+      - name: Verify count checksums batches sample
+        run: |
+          ls -lh data/frontier/jarvis_1m/shards
+          ls data/frontier/jarvis_1m/shards | wc -l
+          du -sh data/frontier/jarvis_1m/shards
+          cat data/frontier/jarvis_1m/manifest.json
+          python3 - <<'PY'
+          import gzip, glob, hashlib, json, os
+          files=sorted(glob.glob('data/frontier/jarvis_1m/shards/*'))
+          print('SHARD_FILES', len(files))
+          total=0
+          for f in files:
+              h=hashlib.sha256(open(f,'rb').read()).hexdigest()
+              n=sum(1 for _ in gzip.open(f,'rt')) if f.endswith('.gz') else sum(1 for _ in open(f))
+              total+=n
+              print('SHARD', os.path.basename(f), n, h)
+          print('TOTAL_EXAMPLES', total)
+          man=json.load(open('data/frontier/jarvis_1m/manifest.json'))
+          print('MANIFEST', json.dumps(man)[:4000])
+          batches=sorted(glob.glob('data/frontier/batch_*.jsonl'))
+          print('BATCH_FILES', len(batches), batches[:2], batches[-2:])
+          print('BATCH_LINES', sum(sum(1 for _ in open(b)) for b in batches))
+          with gzip.open(files[0],'rt') as fh:
+              for i in range(5):
+                  print('SAMPLE', fh.readline().strip()[:600])
+          PY
+      - name: Commit and push shards
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add data/frontier/jarvis_1m/shards
+          git status --short
+          git commit -m 'data(frontier): materialize jarvis 1M 20 shards'
+          git push origin HEAD:data/frontier
+          git rev-parse HEAD

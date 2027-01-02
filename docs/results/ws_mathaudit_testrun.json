@@ -1,0 +1,68 @@
+{
+ "experiment": "ws_mathaudit",
+ "runs": 3,
+ "n_tests": 32,
+ "passed_all_runs": 32,
+ "flaky": [],
+ "failed": [],
+ "by_group": {
+  "calibration_stats": {
+   "tests": 7,
+   "passed": 7
+  },
+  "model": {
+   "tests": 7,
+   "passed": 7
+  },
+  "optim": {
+   "tests": 7,
+   "passed": 7
+  },
+  "losses": {
+   "tests": 7,
+   "passed": 7
+  },
+  "data": {
+   "tests": 2,
+   "passed": 2
+  },
+  "merge": {
+   "tests": 2,
+   "passed": 2
+  }
+ },
+ "tests": {
+  "test_beta_gt_half_vs_scipy": "PASSED",
+  "test_causal_mask_padding_and_alignment[0]": "PASSED",
+  "test_causal_mask_padding_and_alignment[4]": "PASSED",
+  "test_clipping_bounds_update": "PASSED",
+  "test_dml_reference_gradcheck_and_detach": "PASSED",
+  "test_dpo_formula_gradcheck_stability": "PASSED",
+  "test_dpo_step_uses_summed_logprobs_and_detached_reference": "PASSED",
+  "test_early_stopping_restores_best_weights[False]": "PASSED",
+  "test_early_stopping_restores_best_weights[True]": "PASSED",
+  "test_estimator_param_counts_and_lora_accounting": "PASSED",
+  "test_expert_utilization_gini_entropy": "PASSED",
+  "test_generate_batched_equals_single_and_respects_max_len": "PASSED",
+  "test_grad_accumulation_equals_full_batch_and_metric_average": "PASSED",
+  "test_gradscaler_overflow_step_is_skipped_and_scale_backs_off": "PASSED",
+  "test_group_advantages": "PASSED",
+  "test_grpo_hand_example_token_normalisation_and_gradcheck": "PASSED",
+  "test_hpo_nan_trial_is_never_promoted": "PASSED",
+  "test_kd_matches_explicit_kl_and_gradcheck": "PASSED",
+  "test_lora_init_merge_equivalence_and_trainable_set": "PASSED",
+  "test_lr_schedule_values": "PASSED",
+  "test_minhash_jaccard_estimate_unbiased_on_random_sets": "PASSED",
+  "test_moe_gating_and_aux_loss": "PASSED",
+  "test_nf4_codebook_and_quantiser_properties": "PASSED",
+  "test_paired_bootstrap_coverage_simulation": "PASSED",
+  "test_platt_calibrator_reaches_mle": "PASSED",
+  "test_router_manual_backprop_matches_finite_differences": "PASSED",
+  "test_scoring_jeffreys_and_ridge": "PASSED",
+  "test_sft_reference_gradcheck_and_padding_invariance": "PASSED",
+  "test_slerp_properties": "PASSED",
+  "test_temperature_scaling_grid_is_near_optimal": "PASSED",
+  "test_ties_hand_example_dare_unbiased_task_arithmetic": "PASSED",
+  "test_wilson_matches_scipy_and_exact_coverage": "PASSED"
+ }
+}

@@ -1,0 +1,7 @@
+FIXTURE task description.
+
+-----
+
+Q: FIXTURE: True or False is
+A: Let's think step by step.
+True or False is True. So the answer is True.

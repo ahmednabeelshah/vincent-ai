@@ -1,0 +1,535 @@
+name: Pilot retry unverified (16 API-error samples only)
+# Retries ONLY the 13 Instagram + 3 Frontier samples that previously failed
+# with API errors (HTTP 429 free-quota exhaustion). Those 16 are classified
+# UNVERIFIED (not rejected) until a retry actually returns a verdict.
+# No full-scale run, no training. Strictly free quota (₹0).
+"on":
+  workflow_dispatch:
+    inputs:
+      instagram_run_id:
+        description: "Run id holding artifact instagram-pilot-verify-results"
+        default: "52680465415"
+      frontier_run8_id:
+        description: "Run id holding artifact jarvis-verify-results (run8, 55 items)"
+        default: "52678021798"
+      frontier_run9_id:
+        description: "Run id holding artifact jarvis-verify-results (run9, 45 items)"
+        default: "52687643164"
+      manual_instagram_ids:
+        description: "Exact 13 Instagram api_error ids (unverified). Pre-filled; also the fallback if cross-run artifact download fails. Do not change."
+        default: "ig_hinglish_9cb721014a4174dc,ig_hinglish_1a472a447f5a33ef,ig_hinglish_198c612aff97b527,ig_hinglish_32a99a9fac8e9033,ig_hinglish_5f6671a20fe25215,ig_hinglish_c7f359dd065eca2b,ig_hinglish_19ac1cea49cdeea3,ig_hinglish_cde0d6134d1732fa,ig_hinglish_da1ba8a1bf2a9851,ig_hinglish_b04522963345af00,ig_hinglish_990fb53a0b82c597,ig_hinglish_40453d36b06b2ff0,ig_hinglish_0f8f9fab8c6c70c0"
+      manual_frontier_ids:
+        description: "Exact 3 Frontier api_error ids (unverified): b1_155,b12_478 from run8, b2_196 from run9. Pre-filled; do not change."
+        default: "b1_155,b12_478,b2_196"
+      prior_retry_run_id:
+        description: "Optional: run id of a previous pilot-retry run; ids already verified there are skipped (resume)"
+        default: ""
+      exclude_ids:
+        description: "Optional resume control: comma/space separated targeted ids to skip this run (they stay unverified)"
+        default: ""
+      concurrency:
+        description: "Parallel API workers, 1-2 (1 recommended for free quota)"
+        default: "1"
+      min_spacing_seconds:
+        description: "Minimum spacing between API call starts, seconds"
+        default: "20"
+      max_attempts:
+        description: "Max attempts per sample before it stays unverified and quota-stop triggers"
+        default: "10"
+      max_wall_minutes:
+        description: "Stop starting new work after this many minutes; checkpoint and exit cleanly for resume"
+        default: "300"
+permissions:
+  contents: read
+  actions: read
+# Never let two retry runs burn the same free quota in parallel.
+concurrency:
+  group: pilot-retry-unverified
+  cancel-in-progress: false
+jobs:
+  retry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      # Instagram source data (default branch), single file only.
+      - uses: actions/checkout@v4
+        with:
+          path: repo-main
+          sparse-checkout: data/instagram_pilot100.json
+          sparse-checkout-cone-mode: false
+      # Frontier source data (data/frontier branch), sparse like jarvis-verify.yml.
+      - uses: actions/checkout@v4
+        with:
+          ref: data/frontier
+          path: repo-frontier
+          sparse-checkout: data/frontier
+      # Cross-run artifact download (download-artifact@v4): github-token +
+      # run-id + actions:read. continue-on-error so the manual-ids fallback
+      # can still run; the Python step fails loudly if neither source yields
+      # exactly 13 + 3 ids.
+      - name: Download Instagram pilot artifact (run 52680465415)
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: instagram-pilot-verify-results
+          path: artifacts/instagram
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.instagram_run_id }}
+      - name: Download Frontier run8 artifact (run 52678021798)
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: jarvis-verify-results
+          path: artifacts/frontier8
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.frontier_run8_id }}
+      - name: Download Frontier run9 artifact (run 52687643164)
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: jarvis-verify-results
+          path: artifacts/frontier9
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.frontier_run9_id }}
+      - name: Download prior retry checkpoint (resume, optional)
+        if: ${{ inputs.prior_retry_run_id != '' }}
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: pilot-retry-results
+          path: artifacts/prior
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.prior_retry_run_id }}
+      - name: Retry exactly the 16 unverified API-error samples
+        env:
+          KEY: ${{ secrets.JARVIS_DEEPSEEK_API_KEY }}
+          MANUAL_INSTAGRAM_IDS: ${{ inputs.manual_instagram_ids }}
+          MANUAL_FRONTIER_IDS: ${{ inputs.manual_frontier_ids }}
+          EXCLUDE_IDS: ${{ inputs.exclude_ids }}
+          CONCURRENCY: ${{ inputs.concurrency }}
+          MIN_SPACING_SECONDS: ${{ inputs.min_spacing_seconds }}
+          MAX_ATTEMPTS: ${{ inputs.max_attempts }}
+          MAX_WALL_MINUTES: ${{ inputs.max_wall_minutes }}
+        run: |
+          python3 - <<'PY'
+          import os, json, glob, urllib.request, urllib.error, time, re, collections, hashlib, random, threading
+          from concurrent.futures import ThreadPoolExecutor, as_completed
+          from email.utils import parsedate_to_datetime
+          from datetime import datetime, timezone
+
+          BASE = 'https://inferaft.com/v1'
+          MODEL = 'deepseek-v4.1-flash'
+          EXPECTED_INSTAGRAM = 13
+          EXPECTED_FRONTIER = 3
+          # Exact known API-error ids, verified from the downloaded artifacts
+          # (Instagram run 52680465415; Frontier run8 52678021798 + run9
+          # 52687643164). All 16 are classified UNVERIFIED, not rejected.
+          # The retry refuses any other target set.
+          DEFAULT_INSTAGRAM_IDS = ['ig_hinglish_9cb721014a4174dc', 'ig_hinglish_1a472a447f5a33ef', 'ig_hinglish_198c612aff97b527', 'ig_hinglish_32a99a9fac8e9033', 'ig_hinglish_5f6671a20fe25215', 'ig_hinglish_c7f359dd065eca2b', 'ig_hinglish_19ac1cea49cdeea3', 'ig_hinglish_cde0d6134d1732fa', 'ig_hinglish_da1ba8a1bf2a9851', 'ig_hinglish_b04522963345af00', 'ig_hinglish_990fb53a0b82c597', 'ig_hinglish_40453d36b06b2ff0', 'ig_hinglish_0f8f9fab8c6c70c0']
+          DEFAULT_FRONTIER_IDS = ['b1_155', 'b12_478', 'b2_196']  # run8, run8, run9; all HTTP 429
+
+          # ---------- pure extraction / targeting logic (unit-simulated) ----------
+          def parse_ids(s):
+              return [x for x in re.split(r'[,\s]+', str(s or '').strip()) if x]
+
+          def checkpoint_rows(path):
+              """Return list of result rows from a checkpoint file, or None if absent."""
+              if not path or not os.path.exists(path):
+                  return None
+              data = json.load(open(path))
+              if isinstance(data, list):
+                  return data
+              if isinstance(data, dict):
+                  for k in ('results', 'checkpoint', 'items'):
+                      if isinstance(data.get(k), list):
+                          return data[k]
+              raise SystemExit(f'FATAL unrecognised checkpoint schema in {path}')
+
+          def find_checkpoint(directory, basename):
+              hits = sorted(glob.glob(os.path.join(directory, '**', basename), recursive=True))
+              return hits[0] if hits else None
+
+          def extract_instagram_error_ids(rows):
+              # Original instagram-pilot-verify.yml: api failure =>
+              # verdict {'keep': False, 'reason': 'api_error'} plus 'error' key.
+              out = []
+              for r in rows or []:
+                  verdict = r.get('verdict') or {}
+                  if 'error' in r or verdict.get('reason') == 'api_error':
+                      out.append(r['id'])
+              return out
+
+          def extract_frontier_error_ids(rows):
+              # Original jarvis-verify.yml: exception => class 'rejected' plus
+              # 'error' key. That label meant API failure, not a content
+              # rejection, so these are reclassified UNVERIFIED here.
+              out = []
+              for r in rows or []:
+                  if r.get('class') == 'rejected' or 'error' in r:
+                      out.append(r['id'])
+              return out
+
+          def resolve_ids(label, manual, extracted, expected):
+              """Pick targeted ids from manual input and/or extracted artifact ids.
+              Fails loudly on any count mismatch, duplicates, or disagreement."""
+              if len(set(manual)) != len(manual):
+                  raise SystemExit(f'FATAL {label}: duplicate ids in manual input {manual}')
+              if manual and extracted is not None and set(manual) != set(extracted):
+                  raise SystemExit(
+                      f'FATAL {label}: manual ids {sorted(manual)} disagree with artifact-extracted '
+                      f'ids {sorted(extracted)}. Clear the manual input or fix it; refusing to guess.')
+              ids = manual if manual else extracted
+              if ids is None:
+                  raise SystemExit(
+                      f'FATAL {label}: no artifact checkpoint downloaded and no manual ids supplied. '
+                      f'Use the manual ids fallback input (see README).')
+              if len(ids) != expected or len(set(ids)) != expected:
+                  raise SystemExit(
+                      f'FATAL {label}: expected exactly {expected} unique api_error ids, got '
+                      f'{len(ids)} ({len(set(ids))} unique): {ids}. Refusing to retry a wrong set.')
+              return list(ids)
+
+          def validate_exclude(exclude, targeted):
+              unknown = [x for x in exclude if x not in targeted]
+              if unknown:
+                  raise SystemExit(f'FATAL exclude_ids not in targeted 16: {unknown} (typo? refusing to silently ignore)')
+              return set(exclude)
+
+          def apply_prior(entries, prior_results):
+              """Seed entries already verified in a prior retry checkpoint. Returns count."""
+              done = {r['id']: r for r in (prior_results or [])
+                      if r.get('status') == 'verified' and r.get('id')}
+              n = 0
+              for e in entries:
+                  if e['id'] in done:
+                      keep = {k: e[k] for k in ('source', 'id', 'prior_classification')}
+                      e.update(done[e['id']]); e.update(keep)
+                      e['resumed_from_prior'] = True
+                      n += 1
+              return n
+
+          # ---------- quota-aware pacing / adaptive backoff ----------
+          class ApiFail(Exception):
+              def __init__(self, kind, detail):
+                  super().__init__(detail); self.kind = kind; self.detail = detail
+
+          PACE = {}
+          def init_pacing(spacing, deadline):
+              PACE.update(lock=threading.Lock(), spacing=spacing, deadline=deadline,
+                          last_start=0.0, pause_until=0.0, consec_429=0, total_429=0,
+                          stop=threading.Event())
+
+          def pace():
+              """Reserve a call-start slot honouring min spacing and pause windows."""
+              while True:
+                  with PACE['lock']:
+                      now = time.time()
+                      slot = max(now, PACE['last_start'] + PACE['spacing'], PACE['pause_until'])
+                      PACE['last_start'] = slot
+                  wait = slot - time.time()
+                  if wait > 0:
+                      time.sleep(wait)
+                  with PACE['lock']:
+                      if PACE['pause_until'] <= time.time():
+                          return
+                  # A pause window opened while we slept; re-reserve.
+
+          def note_429():
+              with PACE['lock']:
+                  PACE['total_429'] += 1
+                  PACE['consec_429'] += 1
+                  streak = PACE['consec_429']
+                  if streak >= 3:
+                      pause = min(1800, 300 * (2 ** (streak - 3)))
+                      PACE['pause_until'] = max(PACE['pause_until'], time.time() + pause)
+                      print(f'PAUSE_WINDOW consecutive_429={streak} pause_seconds={pause}', flush=True)
+                  return streak
+
+          def note_success():
+              with PACE['lock']:
+                  PACE['consec_429'] = 0
+
+          def retry_after_seconds(headers):
+              raw = headers.get('Retry-After') if headers else None
+              if not raw:
+                  return None
+              try:
+                  return max(0, int(raw))
+              except ValueError:
+                  try:
+                      dt = parsedate_to_datetime(raw)
+                      if dt.tzinfo is None:
+                          dt = dt.replace(tzinfo=timezone.utc)
+                      return max(0, (dt - datetime.now(timezone.utc)).total_seconds())
+                  except Exception:
+                      return None
+
+          def call(prompt, max_tokens, max_attempts, item_stats):
+              """One logical API call with adaptive exponential backoff + jitter on
+              429/5xx, Retry-After respected, global pacing. Raises ApiFail."""
+              key = os.environ['KEY']
+              payload = {'model': MODEL, 'messages': [{'role': 'user', 'content': prompt}],
+                         'max_tokens': max_tokens, 'temperature': 0}
+              last = ('unknown', 'no attempt made')
+              for attempt in range(max_attempts):
+                  if time.time() >= PACE['deadline']:
+                      raise ApiFail('wall_clock_stop', 'max_wall_minutes reached before attempt')
+                  pace()
+                  item_stats['attempts'] += 1
+                  ra = None
+                  req = urllib.request.Request(
+                      BASE + '/chat/completions', data=json.dumps(payload).encode(), method='POST',
+                      headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})
+                  try:
+                      with urllib.request.urlopen(req, timeout=180) as resp:
+                          data = json.load(resp)
+                      note_success()
+                      return data
+                  except urllib.error.HTTPError as e:
+                      body = e.read()[:200]
+                      print('HTTP', e.code, body, flush=True)
+                      ra = retry_after_seconds(e.headers)
+                      if e.code == 429:
+                          item_stats['http_429'] += 1
+                          note_429()
+                          last = ('quota_429', f'HTTP 429 {body!r}')
+                      elif 500 <= e.code < 600:
+                          last = ('http_5xx', f'HTTP {e.code} {body!r}')
+                      else:
+                          raise ApiFail('http_error', f'HTTP {e.code} {body!r}')
+                  except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+                      print('NETERR', type(e).__name__, str(e)[:200], flush=True)
+                      last = ('network', type(e).__name__ + ':' + str(e)[:200])
+                  if attempt == max_attempts - 1:
+                      break
+                  # Adaptive exponential backoff: 15,30,60,120,240,300... + up to 25% jitter.
+                  delay = min(300, 15 * (2 ** attempt))
+                  if ra:
+                      delay = max(delay, min(1800, ra))
+                  delay += random.uniform(0, 0.25 * delay)
+                  print(f'BACKOFF attempt={attempt + 1}/{max_attempts} sleep={delay:.0f}s kind={last[0]}', flush=True)
+                  time.sleep(delay)
+              raise ApiFail(last[0], last[1])
+
+          # ---------- original prompts / matching logic (verbatim semantics) ----------
+          HARD = ['prove','theorem','invariant','optimal','complexity','asymptotic','counterexample',
+                  'derive','convergence','eigen','integral','probability','algorithm','optimize','constraint']
+          def norm(s): return re.sub(r'[^a-z0-9.+-]', '', str(s or '').lower())
+          def skel(p): return re.sub(r'\s+', ' ', re.sub(r'[^a-z# ]', ' ', re.sub(r'[0-9]+', '#', str(p).lower()))).strip()
+
+          def instagram_prompt(r):
+              convo = '\n'.join(f"[{t['turn']}] {t['speaker_role']}: {t['content']}" for t in r['turns'])
+              return ('You are semantically verifying one Instagram Hinglish conversation thread for a behavioural dataset. '
+                'Judge: natural Hinglish quality, humour/sarcasm, emotional intelligence, friendly banter vs genuine hostility, '
+                'spam/commercial content, whether the given category is correct, and whether the assistant_response_target turn '
+                'is a suitable assistant response target (natural, safe, in-context; null target = unsuitable). '
+                'Reply with ONLY a JSON object, no markdown, with keys: keep (bool), category_correct (bool), '
+                'suggested_category (string), natural_hinglish (0-5), humour (0-5), emotional_intelligence (0-5), '
+                'friendly_banter (bool), genuine_hostility (bool), spam (bool), target_suitable (bool), reason (short string).\n\n'
+                f"category: {r['behavioral_category']}\nassistant_response_target_turn: {r['assistant_response_target_turn']}\nconversation:\n{convo[:6000]}")
+
+          def frontier_row(fid):
+              m = re.fullmatch(r'b(\d+)_(\d+)', fid)
+              if not m:
+                  raise SystemExit(f'FATAL frontier id not in b<batch>_<idx> form: {fid}')
+              batch, idx = int(m.group(1)), int(m.group(2))
+              path = f'repo-frontier/data/frontier/batch_{batch}.jsonl'
+              lines = open(path).read().splitlines()
+              if idx >= len(lines):
+                  raise SystemExit(f'FATAL {fid}: idx {idx} beyond {path} ({len(lines)} lines)')
+              d = json.loads(lines[idx])
+              p = d.get('problem') or d.get('prompt') or d.get('question') or d.get('instruction') or ''
+              a = d.get('final_answer') or d.get('answer') or d.get('solution') or ''
+              if isinstance(p, list):
+                  p = ' '.join(str(x.get('content', '')) if isinstance(x, dict) else str(x) for x in p)
+              problem, answer = str(p), str(a)
+              score = len(problem) + 500 * sum(problem.lower().count(h) for h in HARD)
+              return {'id': fid, 'batch': batch, 'idx': idx, 'problem': problem, 'answer': answer,
+                      'score': score, 'skel_hash': hashlib.sha256(skel(problem).encode()).hexdigest()[:16]}
+
+          def work(entry, src, max_attempts):
+              stats = {'attempts': 0, 'http_429': 0}
+              entry = dict(entry)
+              try:
+                  if entry['source'] == 'instagram':
+                      resp = call(instagram_prompt(src), 1024, max_attempts, stats)
+                      msg = (resp.get('choices') or [{}])[0].get('message') or {}
+                      txt = msg.get('content') or msg.get('reasoning_content') or ''
+                      m = re.search(r'\{.*\}', txt, re.S)
+                      verdict = json.loads(m.group(0)) if m else {'keep': False, 'reason': 'unparseable model output', 'raw': txt[:300]}
+                      entry.update(status='verified',
+                                   outcome=('keep' if verdict.get('keep') else
+                                            'unparseable' if verdict.get('reason') == 'unparseable model output'
+                                            else 'semantic_reject'),
+                                   category=src['behavioral_category'], split=src['split'],
+                                   target_turn=src['assistant_response_target_turn'], verdict=verdict,
+                                   tokens=(resp.get('usage') or {}).get('total_tokens', 0))
+                  else:
+                      prompt = 'Solve independently. End with exactly: FINAL: <answer>\n\n' + src['problem'][:6000]
+                      resp = call(prompt, 4096, max_attempts, stats)
+                      msg = (resp.get('choices') or [{}])[0].get('message') or {}
+                      txt = msg.get('content') or msg.get('reasoning_content') or ''
+                      m = re.search(r'FINAL:\s*(.+)', txt, re.S)
+                      got = (m.group(1).strip().splitlines()[0] if m else txt.strip().splitlines()[-1] if txt.strip() else '')
+                      exp = str(src['answer']).strip().splitlines()[-1] if str(src['answer']).strip() else ''
+                      match = bool(norm(got)) and (norm(got) == norm(exp) or norm(got) in norm(src['answer']) or norm(exp) in norm(got))
+                      hard = src['score'] >= 800
+                      cls = 'frontier-approved' if match and hard else 'benchmark-approved' if match else 'quarantined'
+                      entry.update(status='verified', outcome=cls, **{'class': cls}, match=match, hard=hard,
+                                   batch=src['batch'], idx=src['idx'], score=src['score'],
+                                   got=got[:200], expected=exp[:200], skel_hash=src['skel_hash'],
+                                   tokens=(resp.get('usage') or {}).get('total_tokens', 0))
+                  entry.pop('error', None)
+              except ApiFail as e:
+                  # Still no verdict: stays UNVERIFIED, never 'rejected'.
+                  entry.update(status='unverified', outcome=None, error=f'{e.kind}: {e.detail}'[:300], tokens=0)
+                  if entry['source'] == 'frontier':
+                      entry['class'] = 'unverified'
+                  else:
+                      entry['verdict'] = {'keep': None, 'reason': 'unverified_api_error'}
+                  if e.kind in ('quota_429', 'wall_clock_stop'):
+                      PACE['stop'].set()
+                      print('QUOTA_OR_WALL_STOP', entry['id'], e.kind, flush=True)
+              except Exception as e:
+                  entry.update(status='unverified', outcome=None,
+                               error=type(e).__name__ + ':' + str(e)[:200], tokens=0)
+                  if entry['source'] == 'frontier':
+                      entry['class'] = 'unverified'
+                  else:
+                      entry['verdict'] = {'keep': None, 'reason': 'unverified_api_error'}
+              entry.update(stats)
+              return entry
+
+          # ---------- main ----------
+          def main():
+              print('KEY_PRESENT', bool(os.environ.get('KEY')), flush=True)
+              if not os.environ.get('KEY'):
+                  raise SystemExit('FATAL secret JARVIS_DEEPSEEK_API_KEY not present in workflow env')
+              print('ENDPOINT inferaft MODEL', MODEL, flush=True)
+              concurrency = max(1, min(2, int(os.environ.get('CONCURRENCY') or 1)))
+              spacing = max(0, int(os.environ.get('MIN_SPACING_SECONDS') or 20))
+              max_attempts = max(1, min(12, int(os.environ.get('MAX_ATTEMPTS') or 10)))
+              max_wall = max(10, min(330, int(os.environ.get('MAX_WALL_MINUTES') or 300)))
+              init_pacing(spacing, time.time() + max_wall * 60)
+
+              ig_rows = checkpoint_rows(find_checkpoint('artifacts/instagram', 'instagram_pilot_checkpoint.json'))
+              f8_rows = checkpoint_rows(find_checkpoint('artifacts/frontier8', 'verify_checkpoint.json'))
+              f9_rows = checkpoint_rows(find_checkpoint('artifacts/frontier9', 'verify_checkpoint.json'))
+              ig_extracted = extract_instagram_error_ids(ig_rows) if ig_rows is not None else None
+              if f8_rows is None and f9_rows is None:
+                  f_extracted = None
+              elif f8_rows is None or f9_rows is None:
+                  if parse_ids(os.environ.get('MANUAL_FRONTIER_IDS')):
+                      print('WARN partial Frontier artifact download; using manual_frontier_ids fallback', flush=True)
+                      f_extracted = None
+                  else:
+                      raise SystemExit('FATAL only one Frontier artifact downloaded; refusing partial targeting. '
+                                       'Retry download or supply all 3 manual_frontier_ids as fallback.')
+              else:
+                  f_extracted = extract_frontier_error_ids(f8_rows) + extract_frontier_error_ids(f9_rows)
+                  print('FRONTIER_EXTRACTED run8', extract_frontier_error_ids(f8_rows),
+                        'run9', extract_frontier_error_ids(f9_rows), flush=True)
+              ig_ids = resolve_ids('instagram', parse_ids(os.environ.get('MANUAL_INSTAGRAM_IDS')),
+                                   ig_extracted, EXPECTED_INSTAGRAM)
+              f_ids = resolve_ids('frontier', parse_ids(os.environ.get('MANUAL_FRONTIER_IDS')),
+                                  f_extracted, EXPECTED_FRONTIER)
+              if set(ig_ids) != set(DEFAULT_INSTAGRAM_IDS) or set(f_ids) != set(DEFAULT_FRONTIER_IDS):
+                  raise SystemExit('FATAL targeted ids differ from the exact known 16 unverified ids; '
+                                   f'instagram={ig_ids} frontier={f_ids}. Refusing to retry any other set.')
+              overlap = set(ig_ids) & set(f_ids)
+              if overlap:
+                  raise SystemExit(f'FATAL id overlap between sources: {overlap}')
+              print('TARGETED instagram', len(ig_ids), ig_ids, flush=True)
+              print('TARGETED frontier', len(f_ids), f_ids, flush=True)
+
+              # Source rows for exactly the targeted ids; fail before any API call if missing.
+              ig_src_all = {r['id']: r for r in json.load(open('repo-main/data/instagram_pilot100.json'))}
+              missing = [i for i in ig_ids if i not in ig_src_all]
+              if missing:
+                  raise SystemExit(f'FATAL instagram ids not in data/instagram_pilot100.json: {missing}')
+              sources = {i: ig_src_all[i] for i in ig_ids}
+              for fid in f_ids:
+                  sources[fid] = frontier_row(fid)
+
+              entries = ([{'source': 'instagram', 'id': i, 'prior_classification': 'unverified',
+                           'status': 'unverified', 'outcome': None, 'tokens': 0,
+                           'attempts': 0, 'http_429': 0} for i in ig_ids] +
+                         [{'source': 'frontier', 'id': i, 'prior_classification': 'unverified',
+                           'status': 'unverified', 'outcome': None, 'class': 'unverified', 'tokens': 0,
+                           'attempts': 0, 'http_429': 0} for i in f_ids])
+              prior_rows = checkpoint_rows(find_checkpoint('artifacts/prior', 'pilot_retry_checkpoint.json'))
+              resumed = apply_prior(entries, prior_rows)
+              exclude = validate_exclude(parse_ids(os.environ.get('EXCLUDE_IDS')),
+                                         {e['id'] for e in entries})
+              print('RESUMED_FROM_PRIOR', resumed, 'EXCLUDED', sorted(exclude), flush=True)
+
+              def summary():
+                  by = {}
+                  for src in ('instagram', 'frontier'):
+                      sub = [e for e in entries if e['source'] == src]
+                      by[src] = {'targeted': len(sub),
+                                 'verified': sum(1 for e in sub if e['status'] == 'verified'),
+                                 'unverified': sum(1 for e in sub if e['status'] == 'unverified'),
+                                 'outcomes': dict(collections.Counter(str(e.get('outcome')) for e in sub))}
+                  s = {'targeted_total': len(entries), 'by_source': by,
+                       'verified_total': sum(1 for e in entries if e['status'] == 'verified'),
+                       'unverified_total': sum(1 for e in entries if e['status'] == 'unverified'),
+                       'resumed_from_prior': resumed, 'excluded_ids': sorted(exclude),
+                       'tokens': sum(e.get('tokens', 0) for e in entries),
+                       'attempts': sum(e.get('attempts', 0) for e in entries),
+                       'http_429_total_this_run': PACE['total_429'],
+                       'quota_or_wall_stop': PACE['stop'].is_set(),
+                       'classification_rule': 'api_error samples are UNVERIFIED until a retry returns a verdict; never rejected on API failure',
+                       'endpoint': 'inferaft', 'model': MODEL}
+                  assert s['targeted_total'] == EXPECTED_INSTAGRAM + EXPECTED_FRONTIER == 16
+                  assert s['verified_total'] + s['unverified_total'] == 16
+                  assert by['instagram']['targeted'] == 13 and by['frontier']['targeted'] == 3
+                  return s
+
+              def checkpoint():
+                  doc = {'targeted': {'instagram': ig_ids, 'frontier': f_ids},
+                         'results': entries, 'summary': summary()}
+                  with open('pilot_retry_checkpoint.json.tmp', 'w') as fh:
+                      json.dump(doc, fh, indent=1, ensure_ascii=False)
+                  os.replace('pilot_retry_checkpoint.json.tmp', 'pilot_retry_checkpoint.json')
+                  json.dump(doc['summary'], open('pilot_retry_summary.json', 'w'), indent=1)
+
+              checkpoint()  # initial all-unverified checkpoint before any API call
+              todo = [e for e in entries if e['status'] != 'verified' and e['id'] not in exclude]
+              print('TODO', len(todo), 'CONCURRENCY', concurrency, 'SPACING', spacing,
+                    'MAX_ATTEMPTS', max_attempts, 'MAX_WALL_MIN', max_wall, flush=True)
+
+              def run_one(entry):
+                  if PACE['stop'].is_set() or time.time() >= PACE['deadline']:
+                      e = dict(entry); e['error'] = 'not_attempted: quota/wall stop before dispatch'
+                      return e
+                  return work(entry, sources[entry['id']], max_attempts)
+
+              with ThreadPoolExecutor(max_workers=concurrency) as ex:
+                  futs = {ex.submit(run_one, e): e['id'] for e in todo}
+                  for fut in as_completed(futs):
+                      res = fut.result()
+                      for i, e in enumerate(entries):
+                          if e['id'] == res['id'] and e['source'] == res['source']:
+                              entries[i] = res; break
+                      print('RESULT', res['source'], res['id'], res['status'], res.get('outcome'),
+                            'attempts', res.get('attempts'), '429s', res.get('http_429'),
+                            'tokens', res.get('tokens'), flush=True)
+                      checkpoint()  # checkpoint after EVERY result
+              checkpoint()
+              print('SUMMARY', json.dumps(summary()), flush=True)
+              if summary()['unverified_total']:
+                  print('NOTE still unverified (not rejected); re-run later with '
+                        'prior_retry_run_id=<this run id> to resume only the remainder.', flush=True)
+
+          if __name__ == '__main__':
+              main()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pilot-retry-results
+          path: |
+            pilot_retry_checkpoint.json
+            pilot_retry_summary.json
+          if-no-files-found: ignore

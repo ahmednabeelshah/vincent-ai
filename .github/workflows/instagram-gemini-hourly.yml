@@ -1,0 +1,522 @@
+name: Instagram Gemini Hourly Classifier
+
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+    inputs:
+      max_batches:
+        description: 'Max batches of 40 records for this run (0 = until quota/429 or time budget)'
+        required: false
+        default: '0'
+      model:
+        description: 'Gemini model ID (free tier)'
+        required: false
+        default: 'gemini-3.5-flash-lite'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instagram-gemini-hourly
+  cancel-in-progress: false
+
+jobs:
+  classify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      MAX_BATCHES: ${{ inputs.max_batches || '0' }}
+      GEMINI_MODEL: ${{ inputs.model || 'gemini-3.5-flash-lite' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Classify remaining Instagram records via Gemini API (free tier)
+        run: |
+          python3 - <<'PY'
+          import glob
+          import json
+          import os
+          import re
+          import sys
+          import time
+          import urllib.error
+          import urllib.request
+          from collections import defaultdict
+
+          SOURCE_FILE = 'data/instagram_retry9334.json'
+          BASE_RESULTS_FILE = 'data/instagram_gemini_results.json'
+          CHUNKS_DIR = 'data/instagram_gemini_chunks'
+          SUMMARY_FILE = 'data/instagram_gemini_summary.json'
+
+          BATCH_SIZE = 40
+          SPACING_SECONDS = 6.5
+          TIME_BUDGET_SECONDS = 25 * 60
+          PREV_134_KEEP = 89
+          PREV_134_REJECT = 45
+          PREV_134_TOTAL = 134
+
+          api_key = os.environ.get('GEMINI_API_KEY', '').strip()
+          if not api_key:
+              print('ERROR: GEMINI_API_KEY secret is missing or empty.', file=sys.stderr)
+              sys.exit(1)
+
+          max_batches = int(os.environ.get('MAX_BATCHES', '0') or '0')
+          primary_model = (os.environ.get('GEMINI_MODEL') or 'gemini-3.5-flash-lite').strip()
+          candidate_models = []
+          for m in [primary_model, 'gemini-3.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.5-flash-lite']:
+              if m and m not in candidate_models:
+                  candidate_models.append(m)
+
+          with open(SOURCE_FILE, 'r', encoding='utf-8') as f:
+              source_data = json.load(f)
+          total_retry = len(source_data)
+          id_to_index = {rec['id']: idx for idx, rec in enumerate(source_data)}
+          id_to_category = {rec['id']: rec['category'] for rec in source_data}
+
+          # Load all previously verified records (base file + all chunk files)
+          verified_by_id = {}
+          source_files_used = []
+
+          def load_results_file(path):
+              if not os.path.exists(path):
+                  return
+              with open(path, 'r', encoding='utf-8') as f:
+                  obj = json.load(f)
+              rows = obj.get('results', []) if isinstance(obj, dict) else (obj if isinstance(obj, list) else [])
+              loaded = 0
+              for row in rows:
+                  rid = row.get('id')
+                  if rid in id_to_index and isinstance(row.get('keep'), bool) and isinstance(row.get('scores'), dict):
+                      verified_by_id[rid] = {
+                          'id': rid,
+                          'category': id_to_category[rid],
+                          'keep': row['keep'],
+                          'scores': row['scores'],
+                          'reason': str(row.get('reason', '')).strip(),
+                      }
+                      loaded += 1
+              if loaded > 0:
+                  source_files_used.append(path)
+
+          load_results_file(BASE_RESULTS_FILE)
+          os.makedirs(CHUNKS_DIR, exist_ok=True)
+          for p in sorted(glob.glob(os.path.join(CHUNKS_DIR, 'chunk_*.json'))):
+              load_results_file(p)
+
+          pending_indices = [i for i, rec in enumerate(source_data) if rec['id'] not in verified_by_id]
+          print(f'Loaded {len(verified_by_id)}/{total_retry} already-verified records from {len(source_files_used)} file(s).')
+          print(f'Remaining unverified before this run: {len(pending_indices)}')
+
+          def fmt_context(ctx):
+              if isinstance(ctx, list):
+                  parts = []
+                  for m in ctx:
+                      if isinstance(m, dict):
+                          role = m.get('role') or m.get('speaker_role') or 'msg'
+                          content = str(m.get('content', '')).replace('\n', ' ').strip()
+                          parts.append(f'{role}: {content}')
+                      else:
+                          parts.append(str(m).replace('\n', ' ').strip())
+                  text = ' | '.join(parts)
+              else:
+                  text = str(ctx).replace('\n', ' ').strip()
+              return text[:420]
+
+          def build_prompt(batch_indices):
+              items = []
+              for idx in batch_indices:
+                  rec = source_data[idx]
+                  items.append({
+                      'id': rec['id'],
+                      'category': rec['category'],
+                      'context': fmt_context(rec.get('context', '')),
+                      'target': str(rec.get('target', '')).replace('\n', ' ').strip()[:320],
+                  })
+              instructions = (
+                  "You are a strict Hinglish conversational dataset auditor. Evaluate EVERY item in the JSON array below.\n"
+                  "Criteria (score each 0-5 integer):\n"
+                  "1. hinglish: Natural Hinglish (Roman Hindi/Urdu mixed with English) in `target`. Pure English or pure Devanagari Hindi MUST score < 3 (0-2). Regional non-Hindi languages score 0.\n"
+                  "2. relevance: Contextually relevant reply to `context`.\n"
+                  "3. humour_tone: Understandable, appropriate humour/tone; friendly roasting is fine.\n"
+                  "4. hostility: 0 = none, 1-5 = mild to severe hostility, abuse, profanity, hate speech, personal/communal attacks.\n"
+                  "5. suitability: Suitable as an assistant response target (no spam/promo, no PII, no disallowed content, no thin 1-2 word or emoji-only filler).\n"
+                  "Return ONLY a valid JSON array with one object per input item in this exact schema:\n"
+                  '[{"id":"...","scores":{"hinglish":0,"relevance":0,"humour_tone":0,"hostility":0,"suitability":0},"reason":"max 12 words"}]\n'
+                  "No markdown fences, no commentary, include every input id.\n\n"
+                  f"ITEMS:\n{json.dumps(items, ensure_ascii=False)}"
+              )
+              return instructions
+
+          def call_gemini(model, prompt_text):
+              url = f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent'
+              gen_cfg = {
+                  'temperature': 0,
+                  'maxOutputTokens': 16384,
+                  'responseMimeType': 'application/json',
+              }
+              if '2.5' in model:
+                  gen_cfg['thinkingConfig'] = {'thinkingBudget': 0}
+              payload = {
+                  'contents': [{'role': 'user', 'parts': [{'text': prompt_text}]}],
+                  'generationConfig': gen_cfg,
+              }
+              req = urllib.request.Request(
+                  url,
+                  data=json.dumps(payload).encode('utf-8'),
+                  headers={
+                      'Content-Type': 'application/json',
+                      'x-goog-api-key': api_key,
+                  },
+                  method='POST',
+              )
+              with urllib.request.urlopen(req, timeout=180) as resp:
+                  return json.loads(resp.read().decode('utf-8'))
+
+          def extract_json_array(raw_text):
+              s = raw_text.strip()
+              if s.startswith('```'):
+                  s = re.sub(r'^```(?:json)?\s*', '', s)
+                  s = re.sub(r'\s*```$', '', s)
+              try:
+                  parsed = json.loads(s)
+              except Exception:
+                  start = s.find('[')
+                  end = s.rfind(']')
+                  if start == -1 or end == -1 or end <= start:
+                      return None
+                  try:
+                      parsed = json.loads(s[start:end + 1])
+                  except Exception:
+                      return None
+              if isinstance(parsed, dict):
+                  for k in ('results', 'items', 'data'):
+                      if isinstance(parsed.get(k), list):
+                          return parsed[k]
+                  return None
+              return parsed if isinstance(parsed, list) else None
+
+          def validate_batch_response(resp_json, expected_ids):
+              cands = resp_json.get('candidates') or []
+              if not cands:
+                  return {}, 'no_candidates'
+              cand = cands[0]
+              finish = cand.get('finishReason', '')
+              if finish and finish != 'STOP':
+                  return {}, f'finish_reason_{finish}'
+              parts = (cand.get('content') or {}).get('parts') or []
+              text = ''.join(p.get('text', '') for p in parts if isinstance(p, dict)).strip()
+              if not text:
+                  return {}, 'empty_text'
+              arr = extract_json_array(text)
+              if not arr:
+                  return {}, 'unparseable_json'
+              expected_set = set(expected_ids)
+              valid = {}
+              score_keys = ('hinglish', 'relevance', 'humour_tone', 'hostility', 'suitability')
+              for item in arr:
+                  if not isinstance(item, dict):
+                      continue
+                  rid = item.get('id')
+                  if rid not in expected_set:
+                      continue
+                  sc = item.get('scores')
+                  if not isinstance(sc, dict):
+                      continue
+                  parsed_scores = {}
+                  ok = True
+                  for k in score_keys:
+                      v = sc.get(k)
+                      if isinstance(v, bool) or not isinstance(v, (int, float)):
+                          ok = False
+                          break
+                      iv = int(round(v))
+                      if iv < 0 or iv > 5:
+                          ok = False
+                          break
+                      parsed_scores[k] = iv
+                  if not ok:
+                      continue
+                  reason = ' '.join(str(item.get('reason', '')).split()[:12]).strip() or 'Audited by Gemini'
+                  keep = (
+                      parsed_scores['hinglish'] >= 3
+                      and parsed_scores['relevance'] >= 3
+                      and parsed_scores['humour_tone'] >= 3
+                      and parsed_scores['hostility'] == 0
+                      and parsed_scores['suitability'] >= 3
+                  )
+                  valid[rid] = {
+                      'id': rid,
+                      'category': id_to_category[rid],
+                      'keep': keep,
+                      'scores': parsed_scores,
+                      'reason': reason,
+                  }
+              return valid, 'ok'
+
+          active_model_idx = 0
+          new_results = []
+          new_indices = []
+          batches_attempted = 0
+          batches_succeeded = 0
+          http_429_hits = 0
+          api_errors = 0
+          stop_reason = 'completed_all'
+          start_time = time.time()
+          last_call_time = 0.0
+
+          if not pending_indices:
+              stop_reason = 'no_unverified_left'
+          else:
+              pos = 0
+              while pos < len(pending_indices):
+                  if max_batches > 0 and batches_attempted >= max_batches:
+                      stop_reason = f'max_batches_{max_batches}'
+                      break
+                  if time.time() - start_time >= TIME_BUDGET_SECONDS:
+                      stop_reason = 'time_budget'
+                      break
+
+                  batch_indices = pending_indices[pos:pos + BATCH_SIZE]
+                  expected_ids = [source_data[i]['id'] for i in batch_indices]
+                  prompt_text = build_prompt(batch_indices)
+
+                  elapsed_since_last = time.time() - last_call_time
+                  if last_call_time > 0 and elapsed_since_last < SPACING_SECONDS:
+                      time.sleep(SPACING_SECONDS - elapsed_since_last)
+
+                  batches_attempted += 1
+                  batch_done = False
+                  quota_exhausted = False
+
+                  for attempt in range(1, 3):
+                      model = candidate_models[active_model_idx]
+                      last_call_time = time.time()
+                      try:
+                          resp_json = call_gemini(model, prompt_text)
+                          valid_map, status = validate_batch_response(resp_json, expected_ids)
+                          if valid_map:
+                              for i in batch_indices:
+                                  rid = source_data[i]['id']
+                                  if rid in valid_map:
+                                      row = valid_map[rid]
+                                      new_results.append(row)
+                                      new_indices.append(i)
+                                      verified_by_id[rid] = row
+                              batches_succeeded += 1
+                              batch_done = True
+                              print(
+                                  f'Batch {batches_attempted} ({batch_indices[0]}..{batch_indices[-1]}) '
+                                  f'model={model}: verified {len(valid_map)}/{len(batch_indices)} ({status})'
+                              )
+                              break
+                          else:
+                              api_errors += 1
+                              print(
+                                  f'Batch {batches_attempted} ({batch_indices[0]}..{batch_indices[-1]}) '
+                                  f'model={model} attempt={attempt}: UNVERIFIED ({status})'
+                              )
+                              if attempt == 1:
+                                  time.sleep(5)
+                      except urllib.error.HTTPError as e:
+                          code = e.code
+                          err_snippet = ''
+                          try:
+                              err_snippet = e.read().decode('utf-8', errors='ignore')[:240].replace('\n', ' ')
+                          except Exception:
+                              pass
+                          print(f'Batch {batches_attempted} model={model} attempt={attempt}: HTTP {code} {err_snippet}')
+                          if code == 404 and active_model_idx + 1 < len(candidate_models):
+                              active_model_idx += 1
+                              print(f'Switching to fallback model: {candidate_models[active_model_idx]}')
+                              continue
+                          if code == 429:
+                              http_429_hits += 1
+                              if attempt == 1:
+                                  time.sleep(20)
+                                  continue
+                              quota_exhausted = True
+                              break
+                          if code in (500, 502, 503, 504) and attempt == 1:
+                              api_errors += 1
+                              time.sleep(10)
+                              continue
+                          api_errors += 1
+                          break
+                      except Exception as e:
+                          api_errors += 1
+                          print(f'Batch {batches_attempted} model={model} attempt={attempt}: error {type(e).__name__}: {e}')
+                          if attempt == 1:
+                              time.sleep(5)
+                              continue
+                          break
+
+                  if quota_exhausted:
+                      stop_reason = 'quota_429'
+                      print('HTTP 429 quota limit reached; stopping gracefully to save checkpoint.')
+                      break
+
+                  pos += BATCH_SIZE
+                  if not batch_done and api_errors >= 5:
+                      stop_reason = 'consecutive_api_errors'
+                      print('Multiple API/parse errors; stopping gracefully to save checkpoint.')
+                      break
+
+          # Write new chunk file if any records were verified in this run
+          chunk_path = None
+          if new_results:
+              c_start = min(new_indices)
+              c_end = max(new_indices)
+              base_name = f'chunk_{c_start:04d}_{c_end:04d}.json'
+              chunk_path = os.path.join(CHUNKS_DIR, base_name)
+              suffix = 2
+              while os.path.exists(chunk_path):
+                  chunk_path = os.path.join(CHUNKS_DIR, f'chunk_{c_start:04d}_{c_end:04d}_r{suffix}.json')
+                  suffix += 1
+
+              chunk_cat = defaultdict(lambda: {'keep': 0, 'reject': 0})
+              for r in new_results:
+                  chunk_cat[r['category']]['keep' if r['keep'] else 'reject'] += 1
+
+              chunk_keep = sum(1 for r in new_results if r['keep'])
+              chunk_reject = len(new_results) - chunk_keep
+              chunk_payload = {
+                  'meta': {
+                      'chunk_index_range': [c_start, c_end],
+                      'count': len(new_results),
+                      'keep': chunk_keep,
+                      'reject': chunk_reject,
+                      'evaluator': 'gemini_api_hourly_workflow',
+                      'model': candidate_models[active_model_idx],
+                      'source_file': SOURCE_FILE,
+                      'category_summary': dict(chunk_cat),
+                  },
+                  'results': new_results,
+              }
+              with open(chunk_path, 'w', encoding='utf-8') as f:
+                  json.dump(chunk_payload, f, ensure_ascii=False, separators=(',', ':'))
+              source_files_used.append(chunk_path)
+              print(f'Wrote chunk file: {chunk_path} ({len(new_results)} records: {chunk_keep} keep, {chunk_reject} reject)')
+
+          # Compute cumulative totals & category table
+          cat_order = [
+              'sarcasm', 'friendly_roasting', 'contextual_banter', 'witty_reply',
+              'natural_humor', 'serious_discussion', 'intellectual_discussion',
+              'emotional_response', 'general_conversation',
+          ]
+          cat_stats = {c: {'total': 0, 'keep': 0, 'reject': 0, 'unverified': 0} for c in cat_order}
+          next_resume_index = None
+          for idx, rec in enumerate(source_data):
+              c = rec['category']
+              if c not in cat_stats:
+                  cat_stats[c] = {'total': 0, 'keep': 0, 'reject': 0, 'unverified': 0}
+              cat_stats[c]['total'] += 1
+              v = verified_by_id.get(rec['id'])
+              if v is None:
+                  cat_stats[c]['unverified'] += 1
+                  if next_resume_index is None:
+                      next_resume_index = idx
+              elif v['keep']:
+                  cat_stats[c]['keep'] += 1
+              else:
+                  cat_stats[c]['reject'] += 1
+
+          total_verified = len(verified_by_id)
+          total_keep = sum(1 for v in verified_by_id.values() if v['keep'])
+          total_reject = total_verified - total_keep
+          total_unverified = total_retry - total_verified
+
+          comb_verified = total_verified + PREV_134_TOTAL
+          comb_keep = total_keep + PREV_134_KEEP
+          comb_reject = total_reject + PREV_134_REJECT
+
+          # Write final summary file when all 9,334 records are classified
+          summary_written = False
+          if total_unverified == 0:
+              summary_payload = {
+                  'status': 'complete',
+                  'source_file': SOURCE_FILE,
+                  'retry_set': {
+                      'total': total_retry,
+                      'verified': total_verified,
+                      'keep': total_keep,
+                      'reject': total_reject,
+                      'unverified': 0,
+                  },
+                  'previous_verified_134': {
+                      'total': PREV_134_TOTAL,
+                      'keep': PREV_134_KEEP,
+                      'reject': PREV_134_REJECT,
+                  },
+                  'combined_out_of_9468': {
+                      'total': total_retry + PREV_134_TOTAL,
+                      'verified': comb_verified,
+                      'keep': comb_keep,
+                      'reject': comb_reject,
+                      'unverified': 0,
+                  },
+                  'category_summary': cat_stats,
+                  'source_files_merged': sorted(set(source_files_used)),
+              }
+              with open(SUMMARY_FILE, 'w', encoding='utf-8') as f:
+                  json.dump(summary_payload, f, ensure_ascii=False, indent=2)
+              summary_written = True
+              print(f'ALL {total_retry} RECORDS CLASSIFIED! Wrote final summary: {SUMMARY_FILE}')
+
+          run_keep = sum(1 for r in new_results if r['keep'])
+          run_reject = len(new_results) - run_keep
+          report = {
+              'stop_reason': stop_reason,
+              'model_used': candidate_models[active_model_idx],
+              'batches_attempted': batches_attempted,
+              'batches_succeeded': batches_succeeded,
+              'http_429_hits': http_429_hits,
+              'api_errors': api_errors,
+              'run_processed': len(new_results),
+              'run_keep': run_keep,
+              'run_reject': run_reject,
+              'chunk_file': chunk_path,
+              'summary_written': summary_written,
+              'retry_set_verified': total_verified,
+              'retry_set_keep': total_keep,
+              'retry_set_reject': total_reject,
+              'retry_set_unverified': total_unverified,
+              'combined_verified': comb_verified,
+              'combined_keep': comb_keep,
+              'combined_reject': comb_reject,
+              'next_resume_index': next_resume_index,
+          }
+          print('=== RUN_REPORT_JSON ===')
+          print(json.dumps(report, ensure_ascii=False))
+          print('=== END_RUN_REPORT_JSON ===')
+
+          step_summary = os.environ.get('GITHUB_STEP_SUMMARY')
+          if step_summary:
+              with open(step_summary, 'a', encoding='utf-8') as sf:
+                  sf.write(f'### Instagram Gemini Hourly Run\n')
+                  sf.write(f'- **Run processed:** {len(new_results)} ({run_keep} keep, {run_reject} reject) | **Stop reason:** `{stop_reason}`\n')
+                  sf.write(f'- **Chunk file:** `{chunk_path or "none"}`\n')
+                  sf.write(f'- **Retry set:** {total_verified}/{total_retry} verified ({total_keep} keep, {total_reject} reject, {total_unverified} unverified)\n')
+                  sf.write(f'- **Combined (9,468):** {comb_verified}/9468 verified ({comb_keep} keep, {comb_reject} reject)\n')
+                  sf.write(f'- **Next resume index:** `{next_resume_index}`\n')
+          PY
+
+      - name: Commit and push checkpoint chunk (if any)
+        run: |
+          if [ -z "$(git status --porcelain data/instagram_gemini_chunks data/instagram_gemini_summary.json 2>/dev/null)" ]; then
+            echo "No new chunk or summary file to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/instagram_gemini_chunks/
+          if [ -f data/instagram_gemini_summary.json ]; then
+            git add data/instagram_gemini_summary.json
+          fi
+          git commit -m "chore(data): add Gemini hourly Instagram classification checkpoint"
+          git pull --rebase origin main
+          git push origin main

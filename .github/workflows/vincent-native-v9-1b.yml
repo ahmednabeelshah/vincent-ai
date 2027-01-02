@@ -1,0 +1,149 @@
+name: Vincent GitHub-only V9 autonomous 1.02B intelligence
+
+on:
+  push:
+    branches:
+      - main
+      - integration/v10-1b-autonomous-on-main-20261227
+    paths:
+      - '.github/workflows/vincent-native-v9-1b.yml'
+      - 'scripts/run_github_native_v9_1b.py'
+      - 'vincent/optimization_engine/v9_autonomous_intelligence.py'
+      - 'vincent/optimization_engine/v8_self_improving.py'
+      - 'vincent/optimization_engine/v7_one_billion.py'
+  workflow_dispatch:
+  schedule:
+    # Single canonical 15m 1.02B schedule (offset from 5m controller 2-59/5 and V6 14-59/15).
+    - cron: '7-59/15 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vincent-native-v9-1b
+  cancel-in-progress: true
+
+jobs:
+  native-v9-1b-autonomous:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && vars.VINCENT_GITHUB_NATIVE_V7_ENABLED == 'true')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+
+      - name: Checkout existing frontier dataset for global duplicate checks
+        if: vars.VINCENT_SHARED_QUOTA_ENABLED == 'true'
+        continue-on-error: true
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: data/frontier
+          path: .frontier-checkout
+          sparse-checkout: data/frontier
+          persist-credentials: false
+          lfs: false
+          submodules: false
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install CPU-only PyTorch and safetensors
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+          python3 -m pip install numpy safetensors
+
+      - name: Run V9 zero-forgetting autonomous 1.02B cycle
+        env:
+          DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+          DATABRICKS_CHECKPOINT_CLIENT_ID: ${{ vars.DATABRICKS_CHECKPOINT_CLIENT_ID }}
+          DATABRICKS_CHECKPOINT_CLIENT_SECRET: ${{ secrets.DATABRICKS_CHECKPOINT_CLIENT_SECRET }}
+          DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          OMP_NUM_THREADS: "4"
+          MKL_NUM_THREADS: "4"
+          INFERAFT_API_KEY: ${{ secrets.INFERAFT_API_KEY }}
+          VINCENT_SHARED_QUOTA_ENABLED: ${{ vars.VINCENT_SHARED_QUOTA_ENABLED }}
+          FRONTIER_DATA_DIR: ${{ github.workspace }}/.frontier-checkout/data/frontier
+          GITHUB_TOKEN: ${{ vars.VINCENT_SHARED_QUOTA_ENABLED == 'true' && github.token || '' }}
+        run: |
+          python3 scripts/frontier_wrap.py \
+            --cpu-threads "$(nproc)" \
+            --cycles 1 \
+            --steps-per-cycle 2 \
+            --base-lr 1e-6 \
+            --max-candidates-score 6 \
+            --deadline-seconds 780 \
+            --run-id "${{ github.run_id }}" \
+            --save-state-to-volume \
+            --receipt-out "/tmp/vincent_native_v9_1b_receipt_${{ github.run_id }}.json"
+
+      - name: Upload sanitized V9 receipt only (never weights, DB, or secrets)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vincent-native-v9-1b-receipt-${{ github.run_id }}
+          path: /tmp/vincent_native_v9_1b_receipt_${{ github.run_id }}.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  frontier-dataset-generation:
+    # Independent of checkpoint/training success; run alongside native training.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.VINCENT_SHARED_QUOTA_ENABLED == 'true' && vars.VINCENT_FRONTIER_DATASET_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+      - name: Checkout existing dataset
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: data/frontier
+          path: .frontier-checkout
+          sparse-checkout: data/frontier
+          persist-credentials: true
+          lfs: false
+          submodules: false
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install verifier sandbox
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq bubblewrap && (echo 0 | sudo tee /proc/sys/kernel/apparmor_restrict_unprivileged_userns || true) && (sudo sysctl -w kernel.unprivileged_userns_clone=1 || true) && bwrap --version && bwrap --unshare-all --clearenv --uid 65534 --gid 65534 --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --symlink usr/sbin /sbin --proc /proc --dev /dev --tmpfs /tmp --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --chdir /tmp /bin/id
+      - name: Generate and blind-check at most one hourly batch
+        env:
+          VINCENT_SHARED_QUOTA_ENABLED: ${{ vars.VINCENT_SHARED_QUOTA_ENABLED }}
+          VINCENT_FRONTIER_DATASET_ENABLED: ${{ vars.VINCENT_FRONTIER_DATASET_ENABLED }}
+          GITHUB_TOKEN: ${{ github.token }}
+          INFERAFT_API_KEY: ${{ secrets.INFERAFT_API_KEY }}
+        run: python3 scripts/run_frontier_production.py --data-dir .frontier-checkout/data/frontier
+      - name: Commit only verified frontier output and pending state
+        working-directory: .frontier-checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain -- data/frontier)" ]; then exit 0; fi
+          # Immutable historical batches: modifications/deletions forbidden.
+          if ! git diff --quiet -- data/frontier/'batch_*.jsonl'; then
+            echo 'Existing batch changed; refusing to publish'; exit 1
+          fi
+          git config user.name 'Vincent frontier generation'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- data/frontier
+          git diff --cached --name-status
+          git commit -m 'Append checked frontier generation state'
+          git push origin HEAD:refs/heads/data/frontier
+          test "$(git ls-remote origin refs/heads/data/frontier | cut -f1)" = "$(git rev-parse HEAD)"

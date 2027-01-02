@@ -1,0 +1,106 @@
+name: Instagram DeepSeek deep analysis (remaining 9468, auto-resume)
+on:
+  workflow_dispatch:
+    inputs:
+      limit: {description: "Records per run", default: "200"}
+      offset: {description: "Start offset (blank = resume from checkpoint)", default: ""}
+  schedule:
+    - cron: "0 */6 * * *"   # auto-resume every 6h until checkpoint complete
+permissions: {contents: write}
+concurrency: {group: ig-deepseek-full, cancel-in-progress: false}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      KEY: ${{ secrets.JARVIS_DEEPSEEK_API_KEY }}
+      LIMIT: ${{ inputs.limit || '200' }}
+      OFFSET: ${{ inputs.offset || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: "data/instagram_remaining.json", fetch-depth: 1}
+      - name: Fetch checkpoint branch
+        run: |
+          git fetch origin ig-deepseek-checkpoint:refs/remotes/origin/ig-deepseek-checkpoint || true
+          if git rev-parse origin/ig-deepseek-checkpoint >/dev/null 2>&1; then
+            git show origin/ig-deepseek-checkpoint:checkpoint.json > checkpoint_prev.json || echo '{"done_ids":[],"results":[]}' > checkpoint_prev.json
+          else echo '{"done_ids":[],"results":[]}' > checkpoint_prev.json; fi
+      - name: DeepSeek strict v2 chunk
+        run: |
+          python3 - <<'PY'
+          import json,os,time,random,urllib.request,urllib.error
+          BASE='https://inferaft.com/v1'; MODEL='deepseek-v4.1-flash'
+          data=json.load(open('data/instagram_remaining.json'))
+          prev=json.load(open('checkpoint_prev.json')); done=set(prev.get('done_ids',[])); results=prev.get('results',[])
+          limit=int(os.environ.get('LIMIT') or 200)
+          pending=[x for x in data if x['id'] not in done]
+          off=os.environ.get('OFFSET') or ''
+          if off: pending=pending[int(off):]
+          chunk=pending[:limit]
+          print(f"total={len(data)} done={len(done)} chunk={len(chunk)}",flush=True)
+          stats={'attempts':0,'http_429':0,'tokens':0,'started':time.time()}; last=0; consec=0; pause=300
+          def save():
+              json.dump({'done_ids':sorted(done),'results':results,'stats':stats,'updated':time.time()},
+                        open('checkpoint.json','w'),ensure_ascii=False)
+          def call(prompt):
+              global last,consec,pause
+              delay=15
+              for attempt in range(1,11):
+                  wait=20-(time.time()-last)
+                  if wait>0: time.sleep(wait)
+                  last=time.time(); stats['attempts']+=1
+                  body=json.dumps({'model':MODEL,'messages':[{'role':'user','content':prompt}],
+                    'max_tokens':400,'temperature':0}).encode()
+                  req=urllib.request.Request(BASE+'/chat/completions',data=body,headers={
+                    'Authorization':'Bearer '+os.environ['KEY'],'Content-Type':'application/json'})
+                  try:
+                      with urllib.request.urlopen(req,timeout=300) as r: resp=json.load(r)
+                      consec=0; stats['tokens']+=(resp.get('usage') or {}).get('total_tokens',0)
+                      return resp['choices'][0]['message'].get('content') or '', resp['choices'][0].get('finish_reason')
+                  except urllib.error.HTTPError as e:
+                      if e.code==429:
+                          stats['http_429']+=1; consec+=1
+                          ra=e.headers.get('Retry-After')
+                          sleep=min(1800,float(ra)) if ra and ra.isdigit() else delay+random.uniform(0,delay*0.25)
+                          if consec>=3: sleep=max(sleep,pause); pause=min(1800,pause*2); consec=0
+                          delay=min(300,delay*2)
+                          if attempt<10: time.sleep(sleep); continue
+                      raise RuntimeError(f'HTTP {e.code}')
+              raise RuntimeError('quota_exhausted_429')
+          for item in chunk:
+              convo='\n'.join(f"{m['role']}: {m['content']}" for m in item['context'])
+              prompt=("Strict v2 audit of target reply. Reply ONLY JSON {\"keep\":bool,\"hinglish\":0-5,"
+                "\"humour\":0-5,\"contextual_relevance\":0-5,\"hostility\":0-5,\"response_suitability\":0-5,"
+                "\"correct_category\":\"...\",\"reason\":\"...\"}. Keep only if natural Hinglish, natural "
+                "humour, contextually relevant, no genuine hostility/spam, suitable as assistant response.\n"
+                f"Category: {item['category']}\nContext:\n{convo}\nTarget reply: {item['target']}")
+              entry={'id':item['id'],'status':'unverified','outcome':None}
+              try:
+                  txt,fin=call(prompt)
+                  if not txt.strip() or fin=='length': entry['outcome']='unverified_empty_or_truncated'
+                  else:
+                      s=txt[txt.find('{'):txt.rfind('}')+1]; v=json.loads(s)
+                      entry.update(status='verified',outcome='keep' if v.get('keep') else 'reject',scores=v)
+              except Exception as e:
+                  entry['outcome']='unverified_'+str(e)[:80]
+              # Only verified outcomes are marked done; unverified retry next run.
+              if entry['status']=='verified': done.add(item['id'])
+              results.append(entry); save()
+              print(f"RESULT {len(done)}/{len(data)} {item['id']} {entry['status']} {entry['outcome']}",flush=True)
+          save(); print('SUMMARY',json.dumps(stats),flush=True)
+          PY
+      - name: Commit checkpoint to resume branch
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan ig-deepseek-checkpoint-tmp
+          git rm -rf . >/dev/null 2>&1 || true
+          cp checkpoint.json checkpoint_keep.json 2>/dev/null || echo '{"done_ids":[],"results":[]}' > checkpoint_keep.json
+          mv checkpoint_keep.json checkpoint.json
+          git add checkpoint.json
+          git commit -m "checkpoint $(date -u +%FT%TZ)" || true
+          git push -f origin HEAD:ig-deepseek-checkpoint
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: ig-deepseek-checkpoint, path: checkpoint.json, if-no-files-found: ignore}

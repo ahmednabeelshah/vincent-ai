@@ -1,0 +1,44 @@
+# Vincent Jarvis: Qwen3.8-27B high-rank LoRA, Databricks A10G 24GB, extreme GPU optimization, no quality compromise.
+# 100% target path: high-rank LoRA (r=128) + merge into base + quality DeepSeek/mine-curated data.
+strict_license: true
+model:
+  base_model: Qwen/Qwen3.8-27B   # verify exact HF id at download; Apache-2.0
+  method: qlora                  # 4-bit NF4 base, BF16 compute (full FT does not fit 24GB)
+  load_in_4bit: true
+  bnb_4bit_quant_type: nf4
+  bnb_4bit_compute_dtype: bf16
+  bnb_4bit_use_double_quant: true
+  lora_r: 128                    # high rank for 100% target (vs 64 default)
+  lora_alpha: 256
+  lora_dropout: 0.0              # no dropout: max capacity, data quality gated instead
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  max_len: 4096
+  micro_batch: 2                 # A10G 24GB with packing + grad ckpt; drop to 1 on OOM
+  grad_ckpt: true
+  attn_implementation: flash_attention_2
+  vram_gb: 24
+data: /Volumes/workspace/default/vincent_checkpoint_sync/jarvis_sft/accepted.jsonl
+out_dir: /Volumes/workspace/default/vincent_checkpoint_sync/jarvis_sft/runs/lora_v1
+batch_size: 2
+accum: 8                         # effective batch 16
+packing: true                    # sequence packing: no padding waste
+trainer:
+  steps: 3000
+  lr: 1.0e-4                     # high-rank LoRA: lower than r=64 default
+  lr_scheduler: cosine
+  warmup_ratio: 0.03
+  weight_decay: 0.0
+  precision: bf16
+  tf32: true
+  optim: adamw_torch_fused       # fused optimizer
+  max_grad_norm: 1.0
+  logging_steps: 10
+  ckpt_every: 250
+  keep_last: 3
+  eval_every: 250
+  dataloader_num_workers: 4
+  group_by_length: true
+merge:
+  merge_and_unload: true         # adapter merged into base -> standalone local model
+  output_dtype: bf16
+  save_to: /Volumes/workspace/default/vincent_checkpoint_sync/jarvis_sft/merged_v1

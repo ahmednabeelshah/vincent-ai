@@ -1,0 +1,132 @@
+name: Vincent autonomous research controller
+# External coding one-shot trigger: bridge-fold-signature-memoization-002 (existing controller only; no native cycle)
+on:
+  push:
+    branches: [research/unified-controller-20261217, research/unified-autonomy-v2-20261222, research/autonomy-v3-campaigns-20261222, research/autonomy-v4-model-coding-20261222, research/autonomy-v4-immediate-publish-20261222, research/quota-aware-external-coding-20261224, fix/task-scoped-live-authorization-20261224, main]
+    paths:
+      - '.github/workflows/vincent-autonomous-controller.yml'
+      - '.github/vincent-research-queue.json'
+      - 'scripts/vincent_controller.py'
+      - 'tests/test_vincent_controller.py'
+      - 'scripts/vincent_autonomy.py'
+      - 'tests/test_vincent_autonomy.py'
+      - 'scripts/vincent_campaign.py'
+      - 'tests/test_vincent_campaign.py'
+      - 'scripts/vincent_model_coder.py'
+      - 'tests/test_vincent_model_coder.py'
+      - 'vincent/external_coding/**'
+      - 'tests/test_external_coding_engine.py'
+      - 'tests/test_external_coding_workflow.py'
+      - '.github/workflows/vincent-unified-experiment-queue.yml'
+  schedule:
+    - cron: '2-59/5 * * * *'
+  workflow_dispatch:
+  # Event-driven continuation through this controller after unified research completes.
+  workflow_run:
+    workflows: ["Vincent Unified continuous research"]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: write
+  actions: read
+  issues: write
+concurrency:
+  group: vincent-public-controller-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  contracts:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Test controller and deployment isolation
+        run: |
+          python3 -m unittest discover -s tests -p test_vincent_controller.py -v
+          python3 -m unittest discover -s tests -p test_vincent_autonomy.py -v
+          python3 -m unittest discover -s tests -p test_vincent_campaign.py -v
+          python3 -m unittest discover -s tests -p test_vincent_model_coder.py -v
+          python3 -m unittest discover -s tests -p test_external_coding_engine.py -v
+          python3 -m unittest discover -s tests -p test_external_coding_workflow.py -v
+          python3 -m unittest discover -s tests -p test_external_coding_standing.py -v
+          python3 -m unittest discover -s tests -p test_external_coding_function_protocol.py -v
+          python3 -m unittest discover -s tests -p test_external_coding_dynamic.py -v
+          python3 -m unittest discover -s tests -p test_external_coding_inferaft.py -v
+          python3 -m unittest discover -s tests -p test_external_coding_automerge.py -v
+          python3 -m unittest discover -s tests -p test_external_coding_recovery.py -v
+          python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+      - name: Read-only live evidence preview
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -m scripts.vincent_autonomy
+  scan:
+    needs: contracts
+    if: always() && github.ref == 'refs/heads/main' && ((github.event_name == 'push' && needs.contracts.result == 'success') || ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.contracts.result == 'skipped'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          lfs: false
+          submodules: false
+      - name: Verify deployment isolation
+        run: python3 -c "import json; assert json.load(open('vercel.json'))['git']['deploymentEnabled'] is False"
+      - name: Read-only multi-AI experiment queue status
+        if: vars.VINCENT_BATCH_FREE_ATTESTATION == 'VERIFIED_FREE_PUBLIC_CPU'
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VINCENT_BATCH_FREE_ATTESTATION: ${{ vars.VINCENT_BATCH_FREE_ATTESTATION }}
+          CUDA_VISIBLE_DEVICES: ''
+        run: python3 -m vincent.frontier_autonomy.batch_queue status
+      - name: Inspect prior model coding receipt
+        id: model_task
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -m scripts.vincent_model_coder --prepare
+      - name: Install public CPU inference dependencies
+        if: steps.model_task.outputs.needed == 'true'
+        continue-on-error: true
+        run: |
+          python3 -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+          python3 -m pip install transformers==4.51.3 accelerate==1.6.0
+      - name: Generate one review-only code proposal on CPU
+        if: steps.model_task.outputs.needed == 'true'
+        env:
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+          CUDA_VISIBLE_DEVICES: ''
+        run: python3 -m scripts.vincent_model_coder --generate
+      - name: Scan major milestones and update queue only on change
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -m scripts.vincent_autonomy --publish
+  external-coding:
+    # Reuse this existing five-minute controller cadence.
+    concurrency:
+      group: vincent-external-coding-admission-${{ github.repository }}-${{ github.ref }}
+      cancel-in-progress: false # The reusable workflow
+    # has its own owner/task authorization and provider quota/lease gates.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'))
+    uses: ./.github/workflows/vincent-unified-experiment-queue.yml
+    with:
+      external_coding_only: true
+    permissions:
+      contents: write
+      actions: read
+      issues: write
+    secrets: inherit

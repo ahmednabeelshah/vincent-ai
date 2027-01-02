@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "kernel_version": "public-micro-v1",
+  "groups": {},
+  "lease": null,
+  "day": null,
+  "reserved_seconds": 0,
+  "reserved_trials": 0,
+  "last_start": null,
+  "completed": 0,
+  "verdicts": {},
+  "duplicates": 0,
+  "interrupted": 0,
+  "seen_submissions": [],
+  "reserved_receipt_bytes": 0
+}

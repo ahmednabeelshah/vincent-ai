@@ -1,0 +1,12 @@
+{
+  "dataset": "routing_eval_v1",
+  "rows": 405,
+  "data_sha256_over_concatenated_parts": "cae2f0b98474631b1b80c5ca22f379e60edea6bb726d214cde93c3072041b38e",
+  "parts_git_blob_sha1": {
+    "part_0.jsonl": "f012d89170048d61624594956759fb06c9a899d9",
+    "part_1.jsonl": "2e2fc299d9f3485d311b1c3379b9f7a2daecbab1",
+    "part_2.jsonl": "d34967cd61e808e17b68f75a76fd07b5a6e407c2",
+    "part_3.jsonl": "ebaf46092a59633afcd1e9fb7a9943a1c5f9716a"
+  },
+  "note": "parts 0-2 SHA-verified on branch after push. part_3 SHA is the local expected value; verify with a directory listing (fields name,sha). Then dataset.load() must pass its hash check."
+}
