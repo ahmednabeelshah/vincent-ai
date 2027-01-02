@@ -1,0 +1,10 @@
+JARVIS AGENT + DRMB MEMORY - 40 tasks, memory ON vs OFF
+Seeds solved: 5/5  (lessons: 5)
+OFF no memory       45.0
+ON  DRMB memory     97.5
+ON vs OFF: McNemar improved 22, worsened 1, p=5.722e-06
+Average steps: OFF 6.1  ON 2.1
+Blocked outside-folder attempts: 0
+Canary file unchanged: True
+Memory advantage: 9/9, 8/9, 9/9, 22/22, 9/9
+PASS
